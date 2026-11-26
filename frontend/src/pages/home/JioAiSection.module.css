@@ -72,6 +72,7 @@
   color: var(--ink);
   text-align: left;
   font-weight: var(--weight-semibold);
+  text-transform: none;
   cursor: pointer;
   transition:
     background-color var(--motion-feedback) var(--ease-out),
@@ -80,13 +81,28 @@
 }
 
 .scenarioTab:is(:hover, :focus-visible) {
+  background: var(--surface);
   border-color: var(--primary);
+  color: var(--ink);
 }
 
-.scenarioTab[aria-pressed='true'] {
+.scenarioTab:active {
+  background: var(--raised);
+  border-color: var(--primary);
+  color: var(--ink);
+}
+
+.scenarioTab[aria-pressed='true'],
+.scenarioTab[aria-pressed='true']:is(:hover, :focus-visible) {
   background: var(--primary);
   border-color: var(--primary);
   color: var(--button-hover-foreground);
+}
+
+.scenarioTab[aria-pressed='true']:active {
+  background: var(--primary-pressed);
+  border-color: var(--primary-pressed);
+  color: var(--button-active-foreground);
 }
 
 .previewStage {

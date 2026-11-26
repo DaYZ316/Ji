@@ -402,6 +402,9 @@
 }
 
 .setRow .typeButton:active {
+  background: var(--raised);
+  border-color: var(--border-strong);
+  color: var(--ink);
   transform: scale(var(--press-scale));
 }
 
@@ -885,6 +888,7 @@
   color: var(--ink);
   font-size: var(--font-small);
   font-weight: var(--weight-semibold);
+  text-transform: none;
   cursor: pointer;
   transition:
     background-color var(--motion-feedback) var(--ease-out),
@@ -893,14 +897,28 @@
 }
 
 .weekHeader .deloadToggle:is(:hover, :focus-visible) {
+  background: var(--ground);
   border-color: var(--primary);
   color: var(--brand-ink);
 }
 
-.weekHeader .deloadToggle[aria-pressed='true'] {
+.weekHeader .deloadToggle:active {
+  background: var(--raised);
+  border-color: var(--primary);
+  color: var(--brand-ink);
+}
+
+.weekHeader .deloadToggle[aria-pressed='true'],
+.weekHeader .deloadToggle[aria-pressed='true']:is(:hover, :focus-visible) {
   background: var(--primary);
   border-color: var(--primary);
   color: var(--button-hover-foreground);
+}
+
+.weekHeader .deloadToggle[aria-pressed='true']:active {
+  background: var(--primary-pressed);
+  border-color: var(--primary-pressed);
+  color: var(--button-active-foreground);
 }
 
 .weekBars {

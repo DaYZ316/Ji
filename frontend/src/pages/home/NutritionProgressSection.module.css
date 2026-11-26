@@ -103,6 +103,7 @@
   color: var(--ink);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
+  text-transform: none;
   cursor: pointer;
   transition:
     background-color var(--motion-feedback) var(--ease-out),
@@ -111,14 +112,28 @@
 }
 
 .modePill:is(:hover, :focus-visible) {
+  background: var(--ground);
   border-color: var(--primary);
   color: var(--brand-ink);
 }
 
-.modePill[aria-pressed='true'] {
+.modePill:active {
+  background: var(--raised);
+  border-color: var(--primary);
+  color: var(--brand-ink);
+}
+
+.modePill[aria-pressed='true'],
+.modePill[aria-pressed='true']:is(:hover, :focus-visible) {
   background: var(--primary);
   border-color: var(--primary);
   color: var(--button-hover-foreground);
+}
+
+.modePill[aria-pressed='true']:active {
+  background: var(--primary-pressed);
+  border-color: var(--primary-pressed);
+  color: var(--button-active-foreground);
 }
 
 /* Energy ring + macro bars */
