@@ -36,36 +36,32 @@ const BASE_MEAL = {
 const e1rmSeries: Record<WindowRange, readonly E1rmTrendPoint[]> = {
   '30': [
     { date: '2026-11-01', weight: 105, reps: 5, e1rm: 122.5 },
-    { date: '2026-11-06', weight: 107.5, reps: 5, e1rm: 125.4 },
-    { date: '2026-11-11', weight: 110, reps: 5, e1rm: 128.3 },
-    { date: '2026-11-16', weight: 110, reps: 6, e1rm: 132.0 },
-    { date: '2026-11-21', weight: 112.5, reps: 6, e1rm: 135.0 },
+    { date: '2026-11-07', weight: 107.5, reps: 5, e1rm: 125.4 },
+    { date: '2026-11-13', weight: 110, reps: 5, e1rm: 128.3 },
+    { date: '2026-11-19', weight: 112.5, reps: 6, e1rm: 135.0 },
     { date: '2026-11-25', weight: 115, reps: 6, e1rm: 138.0 },
   ],
   '90': [
     { date: '2026-09-05', weight: 92.5, reps: 5, e1rm: 107.9 },
-    { date: '2026-09-22', weight: 97.5, reps: 5, e1rm: 113.8 },
-    { date: '2026-10-10', weight: 102.5, reps: 5, e1rm: 119.6 },
-    { date: '2026-10-28', weight: 105, reps: 6, e1rm: 126.0 },
-    { date: '2026-11-12', weight: 110, reps: 6, e1rm: 132.0 },
+    { date: '2026-09-25', weight: 97.5, reps: 5, e1rm: 113.8 },
+    { date: '2026-10-15', weight: 102.5, reps: 6, e1rm: 123.0 },
+    { date: '2026-11-04', weight: 110, reps: 6, e1rm: 132.0 },
     { date: '2026-11-25', weight: 115, reps: 6, e1rm: 138.0 },
   ],
   '180': [
     { date: '2026-06-15', weight: 80, reps: 5, e1rm: 93.3 },
-    { date: '2026-07-20', weight: 87.5, reps: 5, e1rm: 102.1 },
-    { date: '2026-08-25', weight: 92.5, reps: 5, e1rm: 107.9 },
-    { date: '2026-09-30', weight: 100, reps: 5, e1rm: 116.7 },
-    { date: '2026-10-30', weight: 107.5, reps: 6, e1rm: 129.0 },
+    { date: '2026-07-25', weight: 87.5, reps: 5, e1rm: 102.1 },
+    { date: '2026-09-04', weight: 95, reps: 5, e1rm: 110.8 },
+    { date: '2026-10-15', weight: 105, reps: 6, e1rm: 126.0 },
     { date: '2026-11-25', weight: 115, reps: 6, e1rm: 138.0 },
   ],
 }
 
 const weightPoints: readonly WeightTrendInputPoint[] = [
   { date: '2026-11-01', weightKg: 74.2, trendWeightKg: 74.2 },
-  { date: '2026-11-05', weightKg: 73.6, trendWeightKg: 74.1 },
-  { date: '2026-11-10', weightKg: 73.9, trendWeightKg: 74.0 },
-  { date: '2026-11-15', weightKg: 73.3, trendWeightKg: 73.9 },
-  { date: '2026-11-20', weightKg: 73.0, trendWeightKg: 73.7 },
+  { date: '2026-11-07', weightKg: 73.6, trendWeightKg: 74.1 },
+  { date: '2026-11-13', weightKg: 73.9, trendWeightKg: 74.0 },
+  { date: '2026-11-19', weightKg: 73.1, trendWeightKg: 73.7 },
   { date: '2026-11-25', weightKg: 72.7, trendWeightKg: 73.5 },
 ]
 
@@ -310,125 +306,131 @@ export function NutritionProgressSection() {
               <h3 id="progress-console-title" className={styles.panelTitle}>
                 {t(($) => $.nutrition.progressTitle)}
               </h3>
-              <SegmentedControl
-                label={t(($) => $.nutrition.progressSwitchLabel)}
-                variant="option"
-                value={progressTab}
-                onChange={(v) => setProgressTab(v as ProgressTab)}
-                options={[
-                  { value: 'e1rm', label: t(($) => $.nutrition.tabs.e1rm) },
-                  { value: 'tdee', label: t(($) => $.nutrition.tabs.tdee) },
-                ]}
-              />
+              <div className={styles.tabSwitch}>
+                <SegmentedControl
+                  label={t(($) => $.nutrition.progressSwitchLabel)}
+                  variant="option"
+                  value={progressTab}
+                  onChange={(v) => setProgressTab(v as ProgressTab)}
+                  options={[
+                    { value: 'e1rm', label: t(($) => $.nutrition.tabs.e1rm) },
+                    { value: 'tdee', label: t(($) => $.nutrition.tabs.tdee) },
+                  ]}
+                />
+              </div>
             </div>
 
-            {progressTab === 'e1rm' ? (
-              <>
-                <div className={styles.chartControls}>
-                  <span className={styles.readoutLabel}>{t(($) => $.nutrition.windowLabel)}</span>
-                  <div
-                    className={styles.pillGroup}
-                    role="group"
-                    aria-label={t(($) => $.nutrition.windowLabel)}
-                  >
-                    {(['30', '90', '180'] as const).map((range) => (
-                      <button
-                        key={range}
-                        type="button"
-                        className={styles.modePill}
-                        aria-pressed={windowRange === range}
-                        onClick={() => setWindowRange(range)}
-                      >
-                        {t(($) => $.nutrition.windows[range])}
-                      </button>
-                    ))}
+            <div className={styles.progressBody}>
+              {progressTab === 'e1rm' ? (
+                <>
+                  <div className={styles.chartControls}>
+                    <span className={styles.readoutLabel}>{t(($) => $.nutrition.windowLabel)}</span>
+                    <div
+                      className={styles.pillGroup}
+                      role="group"
+                      aria-label={t(($) => $.nutrition.windowLabel)}
+                    >
+                      {(['30', '90', '180'] as const).map((range) => (
+                        <button
+                          key={range}
+                          type="button"
+                          className={styles.modePill}
+                          aria-pressed={windowRange === range}
+                          onClick={() => setWindowRange(range)}
+                        >
+                          {t(($) => $.nutrition.windows[range])}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
 
-                <E1rmTrendChart
-                  className={styles.embeddedChart}
-                  points={activeSeries}
-                  title={t(($) => $.nutrition.squatTitle)}
-                  unitLabel={t(($) => $.nutrition.weightUnit)}
-                  emptyLabel={t(($) => $.nutrition.e1rmEmpty)}
-                  latestLabel={t(($) => $.nutrition.e1rmLatest)}
-                  peakLabel={t(($) => $.nutrition.e1rmPeak)}
-                  deltaLabel={t(($) => $.nutrition.e1rmDelta)}
-                  ariaLabel={t(($) => $.nutrition.e1rmChartAria)}
-                />
-              </>
-            ) : (
-              <>
-                <div className={styles.chartStack}>
-                  <WeightTrendChart
+                  <E1rmTrendChart
                     className={styles.embeddedChart}
-                    points={weightPoints}
-                    title={t(($) => $.nutrition.weightChartTitle)}
+                    points={activeSeries}
+                    title={t(($) => $.nutrition.squatTitle)}
                     unitLabel={t(($) => $.nutrition.weightUnit)}
-                    emptyLabel={t(($) => $.nutrition.weightEmpty)}
-                    trendLabel={t(($) => $.nutrition.weightTrendLabel)}
-                    rawLabel={t(($) => $.nutrition.weightRawLabel)}
-                    deltaLabel={t(($) => $.nutrition.weightDeltaLabel)}
-                    currentLabel={t(($) => $.nutrition.weightCurrentPoint)}
-                    selectedLabel={t(($) => $.nutrition.weightSelectedPoint)}
-                    selectedHint={t(($) => $.nutrition.weightSelectedHint)}
-                    ariaLabel={t(($) => $.nutrition.emaChartAria)}
+                    emptyLabel={t(($) => $.nutrition.e1rmEmpty)}
+                    latestLabel={t(($) => $.nutrition.e1rmLatest)}
+                    peakLabel={t(($) => $.nutrition.e1rmPeak)}
+                    deltaLabel={t(($) => $.nutrition.e1rmDelta)}
+                    ariaLabel={t(($) => $.nutrition.e1rmChartAria)}
                   />
-                  <p className={styles.oilNote}>{t(($) => $.nutrition.emaNote)}</p>
-                </div>
+                </>
+              ) : (
+                <>
+                  <div className={styles.chartStack}>
+                    <WeightTrendChart
+                      className={styles.embeddedChart}
+                      points={weightPoints}
+                      title={t(($) => $.nutrition.weightChartTitle)}
+                      unitLabel={t(($) => $.nutrition.weightUnit)}
+                      emptyLabel={t(($) => $.nutrition.weightEmpty)}
+                      trendLabel={t(($) => $.nutrition.weightTrendLabel)}
+                      rawLabel={t(($) => $.nutrition.weightRawLabel)}
+                      deltaLabel={t(($) => $.nutrition.weightDeltaLabel)}
+                      currentLabel={t(($) => $.nutrition.weightCurrentPoint)}
+                      selectedLabel={t(($) => $.nutrition.weightSelectedPoint)}
+                      selectedHint={t(($) => $.nutrition.weightSelectedHint)}
+                      ariaLabel={t(($) => $.nutrition.emaChartAria)}
+                    />
+                    <p className={styles.oilNote}>{t(($) => $.nutrition.emaNote)}</p>
+                  </div>
 
-                <div className={styles.tdeeBox}>
-                  <div className={styles.tdeeTop}>
-                    <div>
-                      <span className={styles.readoutLabel}>{t(($) => $.nutrition.tdeeLabel)}</span>
+                  <div className={styles.tdeeBox}>
+                    <div className={styles.tdeeTop}>
                       <div>
-                        <span className={`${styles.figure} ${styles.readoutMain}`}>2540</span>
-                        <span className={styles.unit}>kcal</span>
+                        <span className={styles.readoutLabel}>
+                          {t(($) => $.nutrition.tdeeLabel)}
+                        </span>
+                        <div>
+                          <span className={`${styles.figure} ${styles.readoutMain}`}>2540</span>
+                          <span className={styles.unit}>kcal</span>
+                        </div>
+                      </div>
+                      <span className={styles.confidenceTag}>
+                        {t(($) => $.nutrition.tdeeConfidence)}
+                      </span>
+                    </div>
+
+                    <svg className={styles.vernierSvg} viewBox="0 0 420 58" aria-hidden="true">
+                      <line className={styles.vernierTrack} x1="20" y1="28" x2="400" y2="28" />
+                      {[20, 96, 172, 248, 324, 400].map((x) => (
+                        <line key={x} className={styles.vernierTick} x1={x} y1="22" x2={x} y2="34" />
+                      ))}
+                      <circle className={styles.vernierPrior} cx="185" cy="28" r="5" />
+                      <text className={styles.vernierText} x="185" y="14" textAnchor="middle">
+                        {t(($) => $.nutrition.tdeePrior)}
+                      </text>
+                      <circle className={styles.vernierAdaptive} cx="285" cy="28" r="6" />
+                      <text className={styles.vernierAccentText} x="285" y="50" textAnchor="middle">
+                        {t(($) => $.nutrition.tdeeActual)}
+                      </text>
+                    </svg>
+
+                    <div className={styles.tdeeSpecs}>
+                      <div className={styles.tdeeSpecItem}>
+                        <span className={styles.readoutLabel}>
+                          {t(($) => $.nutrition.tdeeDaysLabel)}
+                        </span>
+                        <strong>{t(($) => $.nutrition.tdeeDaysVal)}</strong>
+                      </div>
+                      <div className={styles.tdeeSpecItem}>
+                        <span className={styles.readoutLabel}>
+                          {t(($) => $.nutrition.tdeeDiffLabel)}
+                        </span>
+                        <strong>+160 kcal</strong>
+                      </div>
+                      <div className={styles.tdeeSpecItem}>
+                        <span className={styles.readoutLabel}>
+                          {t(($) => $.nutrition.weeklyReportLabel)}
+                        </span>
+                        <strong>{t(($) => $.nutrition.weeklyReportVal)}</strong>
                       </div>
                     </div>
-                    <span className={styles.confidenceTag}>
-                      {t(($) => $.nutrition.tdeeConfidence)}
-                    </span>
                   </div>
-
-                  <svg className={styles.vernierSvg} viewBox="0 0 420 58" aria-hidden="true">
-                    <line className={styles.vernierTrack} x1="20" y1="28" x2="400" y2="28" />
-                    {[20, 96, 172, 248, 324, 400].map((x) => (
-                      <line key={x} className={styles.vernierTick} x1={x} y1="22" x2={x} y2="34" />
-                    ))}
-                    <circle className={styles.vernierPrior} cx="185" cy="28" r="5" />
-                    <text className={styles.vernierText} x="185" y="14" textAnchor="middle">
-                      {t(($) => $.nutrition.tdeePrior)}
-                    </text>
-                    <circle className={styles.vernierAdaptive} cx="285" cy="28" r="6" />
-                    <text className={styles.vernierAccentText} x="285" y="50" textAnchor="middle">
-                      {t(($) => $.nutrition.tdeeActual)}
-                    </text>
-                  </svg>
-
-                  <div className={styles.tdeeSpecs}>
-                    <div className={styles.tdeeSpecItem}>
-                      <span className={styles.readoutLabel}>
-                        {t(($) => $.nutrition.tdeeDaysLabel)}
-                      </span>
-                      <strong>{t(($) => $.nutrition.tdeeDaysVal)}</strong>
-                    </div>
-                    <div className={styles.tdeeSpecItem}>
-                      <span className={styles.readoutLabel}>
-                        {t(($) => $.nutrition.tdeeDiffLabel)}
-                      </span>
-                      <strong>+160 kcal</strong>
-                    </div>
-                    <div className={styles.tdeeSpecItem}>
-                      <span className={styles.readoutLabel}>
-                        {t(($) => $.nutrition.weeklyReportLabel)}
-                      </span>
-                      <strong>{t(($) => $.nutrition.weeklyReportVal)}</strong>
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
+                </>
+              )}
+            </div>
           </article>
         </div>
       </div>

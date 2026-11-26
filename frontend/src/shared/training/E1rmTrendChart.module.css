@@ -147,6 +147,10 @@
   border-inline-start: 0;
 }
 
+.stat:last-child {
+  padding-inline-end: 0;
+}
+
 .statLabel {
   color: var(--muted);
   font-size: var(--font-id);
