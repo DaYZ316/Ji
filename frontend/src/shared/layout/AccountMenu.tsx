@@ -70,12 +70,13 @@ export function AccountMenu() {
   const logoutTitleId = useId()
   const logoutDescriptionId = useId()
   const displayName = user?.nickname || user?.username || ''
-  const identityBadge =
-    user?.role === 'ADMIN'
-      ? t(($) => $.header.admin)
-      : plan
-        ? t(($) => $.membership.tiers[plan.tier])
-        : undefined
+  const isAdmin = user?.role === 'ADMIN'
+  const isPaidTier = !isAdmin && (plan?.tier === 'MEMBER' || plan?.tier === 'PREMIUM')
+  const identityBadge = isAdmin
+    ? t(($) => $.header.admin)
+    : plan
+      ? t(($) => $.membership.tiers[plan.tier])
+      : undefined
   const label = [t(($) => $.navigation.account), displayName].filter(Boolean).join(' · ')
   const closingState = { accountMenuClosing: true, accountMenuFrom: location.pathname }
   const previous = (to: string, end = false) =>
@@ -267,7 +268,11 @@ export function AccountMenu() {
             <div className={styles.accountIdentity}>
               <strong>{displayName}</strong>
               {identityBadge && (
-                <span className={styles.accountRole} data-admin={user.role === 'ADMIN' || undefined}>
+                <span
+                  className={styles.accountRole}
+                  data-admin={isAdmin || undefined}
+                  data-paid={isPaidTier || undefined}
+                >
                   {identityBadge}
                 </span>
               )}

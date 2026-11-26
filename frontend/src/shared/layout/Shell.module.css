@@ -1307,6 +1307,11 @@
   line-height: var(--leading-heading);
 }
 
+.accountRole[data-paid] {
+  background: var(--primary);
+  color: #fff;
+}
+
 .accountRole[data-admin] {
   background: var(--brand-soft);
   color: var(--brand-ink);
