@@ -25,33 +25,24 @@
 
 .heading h1 {
   font-size: clamp(38px, 5.4vw, 72px);
-  line-height: 1.12;
+  line-height: 1.26;
   letter-spacing: var(--tracking-display);
   text-wrap: balance;
 }
 
-.titleAccentWrap {
-  position: relative;
-  display: inline-block;
-}
-
 .titleKeyword {
   display: inline-block;
-  font-size: 1.22em;
-  line-height: 0.92;
+  font-size: 1.18em;
+  font-weight: var(--weight-bold);
+  line-height: 1;
   color: var(--primary);
+  letter-spacing: -0.02em;
 }
 
-.titleAccentBar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0.04em;
-  height: 0.1em;
-  border-radius: var(--radius-label);
-  background: var(--primary);
-  transform-origin: left;
-  animation: accentSweep 800ms var(--ease-out) 240ms backwards;
+.titleKeyword:lang(zh) {
+  font-size: 1.26em;
+  margin-inline: 0.06em;
+  vertical-align: -0.05em;
 }
 
 .heroDescription {
@@ -425,15 +416,6 @@
   font-size: var(--font-id);
 }
 
-@keyframes accentSweep {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
 @keyframes marqueeScroll {
   from {
     transform: translateX(0);
@@ -484,7 +466,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .titleAccentBar,
   .marqueeTrack {
     animation: none;
   }

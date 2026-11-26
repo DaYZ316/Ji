@@ -78,12 +78,9 @@ export function HomePage() {
             <h1 id="home-title">
               {t(($) => $.hero.titleFirst)}
               <br />
-              <span className={styles.titleAccentWrap}>
-                {t(($) => $.hero.titleSecondBefore)}
-                <span className={styles.titleKeyword}>{t(($) => $.hero.titleKeyword)}</span>
-                {t(($) => $.hero.titleSecondAfter)}
-                <span className={styles.titleAccentBar} aria-hidden="true" />
-              </span>
+              {t(($) => $.hero.titleSecondBefore)}
+              <span className={styles.titleKeyword}>{t(($) => $.hero.titleKeyword)}</span>
+              {t(($) => $.hero.titleSecondAfter)}
             </h1>
             <p className={styles.heroDescription}>{t(($) => $.hero.description)}</p>
             <div className={styles.heroActions}>
