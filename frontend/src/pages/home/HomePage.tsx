@@ -24,8 +24,12 @@ export function HomePage() {
   const heroStageRef = useRef<HTMLElement>(null)
   const finishStageRef = useRef<HTMLElement>(null)
   const [heroCtaBoosted, setHeroCtaBoosted] = useState(false)
+  const [hoveredMetric, setHoveredMetric] = useState<number | null>(null)
+  const [pinnedMetric, setPinnedMetric] = useState<number | null>(null)
   const [finishCtaBoosted, setFinishCtaBoosted] = useState(false)
   const [openFaqIds, setOpenFaqIds] = useState<string[]>(['q1'])
+  const metricAnchorRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const activeMetric = hoveredMetric ?? pinnedMetric ?? -1
 
   const marqueeItems = t(($) => $.marquee.items, { returnObjects: true }) as readonly string[]
 
@@ -72,7 +76,12 @@ export function HomePage() {
   return (
     <Shell contentLang={getLocale()} fullWidth footer={footer} sessionLoadingInContent>
       <section ref={heroStageRef} className={styles.hero} aria-labelledby="home-title">
-        <HeroKineticCanvas stageRef={heroStageRef} boosted={heroCtaBoosted} />
+        <HeroKineticCanvas
+          stageRef={heroStageRef}
+          boosted={heroCtaBoosted}
+          activeMetric={activeMetric}
+          metricAnchorRefs={metricAnchorRefs}
+        />
         <div className={styles.heroInner}>
           <div ref={headingReveal} className={styles.heading}>
             <h1 id="home-title">
@@ -101,32 +110,54 @@ export function HomePage() {
             </div>
           </div>
 
-          <div className={styles.kpiStrip}>
-            <div className={styles.kpiCell}>
-              <span className={styles.kpiValueRow}>
-                <span className={styles.kpiFigure}>
-                  <AnimatedNumber value={876} duration={640} />
+          <div className={styles.kpiStrip} data-has-active={activeMetric >= 0 || undefined}>
+            {[
+              {
+                value: <AnimatedNumber value={876} duration={640} />,
+                unit: t(($) => $.hero.unitExercises),
+                label: t(($) => $.hero.kpiExercises),
+              },
+              {
+                value: '4–8',
+                unit: t(($) => $.hero.unitMesocycle),
+                label: t(($) => $.hero.kpiMesocycle),
+              },
+              {
+                value: <AnimatedNumber value={28} duration={560} />,
+                unit: t(($) => $.hero.unitTdee),
+                label: t(($) => $.hero.kpiTdee),
+              },
+            ].map((metric, index) => (
+              <button
+                key={metric.label}
+                ref={(el) => {
+                  metricAnchorRefs.current[index] = el
+                }}
+                type="button"
+                className={styles.kpiAnchor}
+                aria-pressed={pinnedMetric === index}
+                data-active={activeMetric === index || undefined}
+                onPointerEnter={(e) => {
+                  if (e.pointerType !== 'touch') setHoveredMetric(index)
+                }}
+                onPointerLeave={(e) => {
+                  if (e.pointerType !== 'touch') {
+                    setHoveredMetric((prev) => (prev === index ? null : prev))
+                  }
+                }}
+                onFocus={() => setHoveredMetric(index)}
+                onBlur={() => setHoveredMetric((prev) => (prev === index ? null : prev))}
+                onClick={() => setPinnedMetric((prev) => (prev === index ? null : index))}
+              >
+                <span className={styles.kpiValueRow}>
+                  <span className={styles.kpiFigure}>{metric.value}</span>
+                  <span className={styles.kpiUnit}>{metric.unit}</span>
                 </span>
-                <span className={styles.kpiUnit}>{t(($) => $.hero.unitExercises)}</span>
-              </span>
-              <span className={styles.kpiLabel}>{t(($) => $.hero.kpiExercises)}</span>
-            </div>
-            <div className={styles.kpiCell}>
-              <span className={styles.kpiValueRow}>
-                <span className={styles.kpiFigure}>4–8</span>
-                <span className={styles.kpiUnit}>{t(($) => $.hero.unitMesocycle)}</span>
-              </span>
-              <span className={styles.kpiLabel}>{t(($) => $.hero.kpiMesocycle)}</span>
-            </div>
-            <div className={styles.kpiCell}>
-              <span className={styles.kpiValueRow}>
-                <span className={styles.kpiFigure}>
-                  <AnimatedNumber value={28} duration={560} />
-                </span>
-                <span className={styles.kpiUnit}>{t(($) => $.hero.unitTdee)}</span>
-              </span>
-              <span className={styles.kpiLabel}>{t(($) => $.hero.kpiTdee)}</span>
-            </div>
+                <span className={styles.kpiLabel}>{metric.label}</span>
+                <span className={styles.kpiTether} aria-hidden="true" />
+                <span className={styles.kpiPin} aria-hidden="true" />
+              </button>
+            ))}
           </div>
         </div>
       </section>

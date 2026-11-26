@@ -17,18 +17,27 @@ const vertexShader = `
   uniform vec3 u_ripple0;
   uniform vec3 u_ripple1;
   uniform vec3 u_ripple2;
+  uniform vec2 u_anchor0;
+  uniform vec2 u_anchor1;
+  uniform vec2 u_anchor2;
+  uniform vec3 u_anchorWeights;
 
   varying float v_energy;
   varying float v_depth;
   varying float v_lane;
 
-  float rippleField(vec2 pos, vec3 rip) {
+  float rippleField(vec2 screenPos, vec2 scale, vec3 rip) {
     if (rip.z < 0.0 || rip.z > 2.6) return 0.0;
-    float d = length(pos - rip.xy);
-    float radius = rip.z * 1.45;
-    float band = exp(-pow((d - radius) / 0.14, 2.0));
+    float d = length((screenPos - rip.xy) * scale);
+    float radius = rip.z * 1.35;
+    float band = exp(-pow((d - radius) / 0.12, 2.0));
     float fade = 1.0 - smoothstep(0.4, 2.6, rip.z);
     return band * fade;
+  }
+
+  float anchorField(vec2 screenPos, vec2 scale, vec2 anchor) {
+    float d = length((screenPos - anchor) * scale);
+    return exp(-d * d * 24.0);
   }
 
   float waveHeight(vec2 pos, float t, float boost) {
@@ -39,49 +48,108 @@ const vertexShader = `
     return slope + w1 + w2 + crest;
   }
 
+  // Metric 0: dual-frame alternating rhythm harmonics
+  float waveExercises(vec2 pos, float t) {
+    float p1 = exp(-pow((pos.x + 0.36) * 2.1, 2.0)) * (0.5 + 0.5 * sin(t * 2.2 + pos.y * 2.4));
+    float p2 = exp(-pow((pos.x - 0.36) * 2.1, 2.0)) * (0.5 + 0.5 * cos(t * 2.2 - pos.y * 2.4));
+    float ripple = sin(pos.x * 4.2 - t * 1.6) * cos(pos.y * 3.0 + t * 1.1) * 0.09;
+    return 0.16 + (p1 + p2) * 0.24 + ripple;
+  }
+
+  // Metric 1: progressive weekly overload with deload trough
+  float waveMesocycle(vec2 pos, float t) {
+    float u = clamp((pos.x + 1.0) * 0.5, 0.0, 1.0);
+    float ramp = smoothstep(0.05, 0.72, u) * 0.34;
+    float deload = smoothstep(0.70, 0.96, u) * 0.22;
+    float steps = sin(u * 18.85 - t * 1.1) * 0.045;
+    float crossWave = cos(pos.y * 3.2 + t * 0.85) * 0.06;
+    return 0.12 + ramp - deload + steps + crossWave;
+  }
+
+  // Metric 2: damped TDEE calibration converging onto a center baseline
+  float waveTdee(vec2 pos, float t) {
+    float u = clamp((pos.x + 1.0) * 0.5, 0.0, 1.0);
+    float damping = mix(1.0, 0.16, smoothstep(0.05, 0.9, u));
+    float osc = sin(pos.x * 5.2 - t * 1.7 + pos.y * 1.4) * 0.22 * damping;
+    float band = exp(-pos.y * pos.y * 5.5) * smoothstep(0.2, 0.9, u) * 0.20;
+    return 0.22 + osc + band;
+  }
+
   void main() {
     vec2 g = a_grid;
     float t = u_time;
 
-    float h = waveHeight(g, t, u_boost);
-
-    // Magnetic pointer force-field depression & wake
-    float pDist = length(g - u_pointer);
-    float pInfluence = u_pointerActive * exp(-pDist * pDist * 4.2);
-    float pRing = pInfluence * (0.15 + 0.18 * u_pointerVel) * cos(pDist * 14.0 - t * 5.0);
-    h += pRing;
-
-    // Three concurrent click/tap radial shockwave slots
-    float r0 = rippleField(g, u_ripple0);
-    float r1 = rippleField(g, u_ripple1);
-    float r2 = rippleField(g, u_ripple2);
-    float rSum = r0 + r1 + r2;
-    h += rSum * 0.24;
-
-    // World space position (tilted athletic stadium terrain)
     float aspect = u_resolution.x / max(1.0, u_resolution.y);
-    vec3 world = vec3(g.x * 2.05 * clamp(aspect, 0.85, 1.45), h - 0.34, g.y * 1.45);
-
-    // Subtle pointer parallax & scroll pitch
     float yaw = u_pointer.x * 0.08 * u_pointerActive;
     float pitch = 0.54 + u_scroll * 0.18 - u_pointer.y * 0.05 * u_pointerActive;
     float cy = cos(yaw);
     float sy = sin(yaw);
     float cp = cos(pitch);
     float sp = sin(pitch);
+    float fov = 1.68;
+    float xSpread = clamp(aspect, 0.85, 1.45);
+    float xNorm = max(0.75, aspect * 0.78);
 
+    // Base-plane screen NDC projection so anchors, pointer, and ripples align with DOM
+    vec3 baseWorld = vec3(g.x * 2.05 * xSpread, -0.34, g.y * 1.45);
+    vec3 baseRotY = vec3(baseWorld.x * cy - baseWorld.z * sy, baseWorld.y, baseWorld.x * sy + baseWorld.z * cy);
+    vec3 baseView = vec3(baseRotY.x, baseRotY.y * cp - baseRotY.z * sp, baseRotY.y * sp + baseRotY.z * cp + 2.65);
+    vec2 baseScreen = (baseView.xy * fov) / max(0.35, baseView.z);
+    baseScreen.x /= xNorm;
+    baseScreen.y -= 0.12;
+
+    vec2 metricScale = vec2(max(0.75, aspect * 0.62), 1.0);
+
+    float baseWeight = max(0.0, 1.0 - (u_anchorWeights.x + u_anchorWeights.y + u_anchorWeights.z));
+    float h =
+      waveHeight(g, t, u_boost) * baseWeight +
+      waveExercises(g, t) * u_anchorWeights.x +
+      waveMesocycle(g, t) * u_anchorWeights.y +
+      waveTdee(g, t) * u_anchorWeights.z;
+
+    // Magnetic pointer force-field depression & wake in screen space
+    float pDist = length((baseScreen - u_pointer) * metricScale);
+    float pInfluence = u_pointerActive * exp(-pDist * pDist * 6.5);
+    float pRing = pInfluence * (0.15 + 0.18 * u_pointerVel) * cos(pDist * 16.0 - t * 5.0);
+    h += pRing;
+
+    // Three concurrent click/tap radial shockwave slots
+    float r0 = rippleField(baseScreen, metricScale, u_ripple0);
+    float r1 = rippleField(baseScreen, metricScale, u_ripple1);
+    float r2 = rippleField(baseScreen, metricScale, u_ripple2);
+    float rSum = r0 + r1 + r2;
+    h += rSum * 0.24;
+
+    // Three spatial anchor mounds under the hero metrics
+    float a0 = anchorField(baseScreen, metricScale, u_anchor0);
+    float a1 = anchorField(baseScreen, metricScale, u_anchor1);
+    float a2 = anchorField(baseScreen, metricScale, u_anchor2);
+    float ambientMound = (a0 + a1 + a2) * (0.35 + 0.12 * sin(t * 1.6));
+    float activeMound = a0 * u_anchorWeights.x + a1 * u_anchorWeights.y + a2 * u_anchorWeights.z;
+    h += ambientMound * 0.08 + activeMound * 0.32;
+
+    // World space position (tilted athletic stadium terrain)
+    vec3 world = vec3(g.x * 2.05 * xSpread, h - 0.34, g.y * 1.45);
     vec3 rotY = vec3(world.x * cy - world.z * sy, world.y, world.x * sy + world.z * cy);
     vec3 viewPos = vec3(rotY.x, rotY.y * cp - rotY.z * sp, rotY.y * sp + rotY.z * cp + 2.65);
 
-    float fov = 1.68;
     vec2 proj = (viewPos.xy * fov) / max(0.35, viewPos.z);
-    proj.x /= max(0.75, aspect * 0.78);
+    proj.x /= xNorm;
 
     gl_Position = vec4(proj.x, proj.y - 0.12, clamp((viewPos.z - 1.0) / 5.0, -0.95, 0.95), 1.0);
 
     float depthScale = clamp(2.8 / max(0.8, viewPos.z), 0.55, 1.55);
     float crestEnergy = smoothstep(0.24, 0.56, h);
-    float energy = clamp(crestEnergy * 0.82 + pInfluence * 0.95 + rSum * 1.25 + u_boost * 0.22 * crestEnergy, 0.0, 1.0);
+    float energy = clamp(
+      crestEnergy * 0.72 +
+      pInfluence * 0.95 +
+      rSum * 1.25 +
+      ambientMound * 0.35 +
+      activeMound * 1.05 +
+      u_boost * 0.22 * crestEnergy,
+      0.0,
+      1.0
+    );
 
     v_energy = energy;
     v_depth = clamp(1.0 - (viewPos.z - 1.2) / 3.4, 0.15, 1.0);
@@ -133,19 +201,39 @@ const COLS = 74
 const ROWS = 38
 const COUNT = COLS * ROWS
 
+const DEFAULT_ANCHORS: [number, number][] = [
+  [-0.42, -0.58],
+  [0.0, -0.58],
+  [0.42, -0.58],
+]
+
 export function HeroKineticCanvas({
   stageRef,
   boosted,
+  activeMetric,
+  metricAnchorRefs,
 }: {
   stageRef: RefObject<HTMLElement | null>
   boosted: boolean
+  activeMetric: number
+  metricAnchorRefs: RefObject<(HTMLElement | null)[]>
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boostTargetRef = useRef(0)
+  const activeMetricRef = useRef(activeMetric)
+  const metricAnchorRefsRef = useRef(metricAnchorRefs)
+  const triggerAnchorChangeRef = useRef<((metric: number) => void) | null>(null)
+
+  metricAnchorRefsRef.current = metricAnchorRefs
 
   useEffect(() => {
     boostTargetRef.current = boosted ? 1 : 0
   }, [boosted])
+
+  useEffect(() => {
+    activeMetricRef.current = activeMetric
+    triggerAnchorChangeRef.current?.(activeMetric)
+  }, [activeMetric])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -207,6 +295,10 @@ export function HeroKineticCanvas({
     const uRipple0 = gl.getUniformLocation(program, 'u_ripple0')
     const uRipple1 = gl.getUniformLocation(program, 'u_ripple1')
     const uRipple2 = gl.getUniformLocation(program, 'u_ripple2')
+    const uAnchor0 = gl.getUniformLocation(program, 'u_anchor0')
+    const uAnchor1 = gl.getUniformLocation(program, 'u_anchor1')
+    const uAnchor2 = gl.getUniformLocation(program, 'u_anchor2')
+    const uAnchorWeights = gl.getUniformLocation(program, 'u_anchorWeights')
     const uLight = gl.getUniformLocation(program, 'u_light')
     const uGround = gl.getUniformLocation(program, 'u_ground')
     const uMuted = gl.getUniformLocation(program, 'u_muted')
@@ -235,6 +327,32 @@ export function HeroKineticCanvas({
       [0, 0, -1],
     ]
     let nextRipple = 0
+
+    const anchors: [number, number][] = [
+      [...DEFAULT_ANCHORS[0]],
+      [...DEFAULT_ANCHORS[1]],
+      [...DEFAULT_ANCHORS[2]],
+    ]
+    const anchorWeights: [number, number, number] = [0, 0, 0]
+
+    const syncMetricAnchors = () => {
+      const stageRect = stage.getBoundingClientRect()
+      if (stageRect.width === 0 || stageRect.height === 0) return
+      const elements = metricAnchorRefsRef.current.current
+      for (let i = 0; i < 3; i++) {
+        const el = elements?.[i]
+        if (!el) {
+          anchors[i] = [...DEFAULT_ANCHORS[i]]
+          continue
+        }
+        const rect = el.getBoundingClientRect()
+        const cx = rect.left + rect.width * 0.5
+        const cy = rect.bottom - 5
+        const nx = ((cx - stageRect.left) / stageRect.width) * 2 - 1
+        const ny = -(((cy - stageRect.top) / stageRect.height) * 2 - 1)
+        anchors[i] = [Math.max(-1.05, Math.min(1.05, nx)), Math.max(-1.05, Math.min(1.05, ny))]
+      }
+    }
 
     let palette: {
       light: number
@@ -285,11 +403,21 @@ export function HeroKineticCanvas({
             if (ripples[i][2] > 2.65) ripples[i][2] = -1
           }
         }
+
+        const activeIdx = activeMetricRef.current
+        for (let i = 0; i < 3; i++) {
+          const targetWeight = activeIdx === i ? 1 : 0
+          anchorWeights[i] += (targetWeight - anchorWeights[i]) * 0.09
+        }
       } else {
         currentBoost = 0
         pointerActive = 0
         pointerVel = 0
         for (let i = 0; i < ripples.length; i++) ripples[i][2] = -1
+        const activeIdx = activeMetricRef.current
+        anchorWeights[0] = activeIdx === 0 ? 1 : 0
+        anchorWeights[1] = activeIdx === 1 ? 1 : 0
+        anchorWeights[2] = activeIdx === 2 ? 1 : 0
       }
 
       gl.clearColor(0, 0, 0, 0)
@@ -305,6 +433,10 @@ export function HeroKineticCanvas({
       gl.uniform3f(uRipple0, ripples[0][0], ripples[0][1], ripples[0][2])
       gl.uniform3f(uRipple1, ripples[1][0], ripples[1][1], ripples[1][2])
       gl.uniform3f(uRipple2, ripples[2][0], ripples[2][1], ripples[2][2])
+      gl.uniform2f(uAnchor0, anchors[0][0], anchors[0][1])
+      gl.uniform2f(uAnchor1, anchors[1][0], anchors[1][1])
+      gl.uniform2f(uAnchor2, anchors[2][0], anchors[2][1])
+      gl.uniform3f(uAnchorWeights, anchorWeights[0], anchorWeights[1], anchorWeights[2])
       gl.uniform1f(uLight, palette.light)
       gl.uniform3f(uGround, palette.ground[0], palette.ground[1], palette.ground[2])
       gl.uniform3f(uMuted, palette.muted[0], palette.muted[1], palette.muted[2])
@@ -342,7 +474,7 @@ export function HeroKineticCanvas({
       draw(performance.now())
     }
 
-    const toGridCoords = (clientX: number, clientY: number): [number, number] => {
+    const toNdcCoords = (clientX: number, clientY: number): [number, number] => {
       const rect = stage.getBoundingClientRect()
       const nx = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1
       const ny = -(((clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1)
@@ -351,7 +483,7 @@ export function HeroKineticCanvas({
 
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType === 'touch') return
-      const [gx, gy] = toGridCoords(event.clientX, event.clientY)
+      const [gx, gy] = toNdcCoords(event.clientX, event.clientY)
       targetPointerX = gx
       targetPointerY = gy
       targetPointerActive = 1
@@ -363,9 +495,30 @@ export function HeroKineticCanvas({
 
     const onPointerDown = (event: PointerEvent) => {
       if (motionQuery.matches) return
-      const [gx, gy] = toGridCoords(event.clientX, event.clientY)
+      const [gx, gy] = toNdcCoords(event.clientX, event.clientY)
       ripples[nextRipple] = [gx, gy, 0]
       nextRipple = (nextRipple + 1) % ripples.length
+    }
+
+    const onResize = () => {
+      syncMetricAnchors()
+      schedule()
+    }
+
+    triggerAnchorChangeRef.current = (nextMetric: number) => {
+      syncMetricAnchors()
+      if (motionQuery.matches) {
+        anchorWeights[0] = nextMetric === 0 ? 1 : 0
+        anchorWeights[1] = nextMetric === 1 ? 1 : 0
+        anchorWeights[2] = nextMetric === 2 ? 1 : 0
+        draw(performance.now())
+        return
+      }
+      if (nextMetric >= 0 && nextMetric <= 2) {
+        const [ax, ay] = anchors[nextMetric]
+        ripples[nextRipple] = [ax, ay, 0]
+        nextRipple = (nextRipple + 1) % ripples.length
+      }
     }
 
     const onScroll = () => {
@@ -380,7 +533,7 @@ export function HeroKineticCanvas({
       attributeFilter: ['data-theme'],
     })
 
-    const resizeObserver = new ResizeObserver(schedule)
+    const resizeObserver = new ResizeObserver(onResize)
     resizeObserver.observe(canvas)
 
     const intersectionObserver = new IntersectionObserver(([entry]) => {
@@ -398,9 +551,11 @@ export function HeroKineticCanvas({
     motionQuery.addEventListener('change', schedule)
 
     onScroll()
+    syncMetricAnchors()
     syncTheme()
 
     return () => {
+      triggerAnchorChangeRef.current = null
       cancelAnimationFrame(frame)
       themeObserver.disconnect()
       resizeObserver.disconnect()

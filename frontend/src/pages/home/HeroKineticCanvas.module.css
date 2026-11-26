@@ -39,7 +39,7 @@
       to bottom,
       color-mix(in srgb, var(--ground) 72%, transparent) 0%,
       transparent 22%,
-      transparent 76%,
+      transparent 84%,
       var(--ground) 100%
     ),
     radial-gradient(
