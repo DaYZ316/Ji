@@ -413,83 +413,183 @@
 }
 
 /* Adaptive TDEE scale */
-.tdeeBox {
+.tdeeSection {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
   margin-top: auto;
-  padding: var(--space-4);
-  border-radius: var(--radius-control);
-  background: var(--ground);
+  padding-top: var(--space-4);
+  border-top: var(--stroke-width) solid var(--border);
 }
 
-.tdeeTop {
+.tdeeHead {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-3);
+  align-items: center;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
-.confidenceTag {
-  padding: 2px var(--space-2-5);
-  border-radius: var(--radius-label);
-  background: var(--primary);
-  color: var(--on-primary);
-  font-size: var(--font-id);
+.tdeeTitle {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-body);
   font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-heading);
 }
 
-.vernierSvg {
-  width: 100%;
-  height: auto;
+.confidenceSignal {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+}
+
+.signalBars {
   display: block;
+  width: 15px;
+  height: 14px;
+  flex: none;
 }
 
-.vernierTrack {
-  stroke: var(--border-strong);
-  stroke-width: 2;
-}
-
-.vernierTick {
-  stroke: var(--border-strong);
-  stroke-width: 1.5;
-}
-
-.vernierPrior {
-  fill: var(--muted);
-}
-
-.vernierAdaptive {
+.signalBarActive {
   fill: var(--primary);
 }
 
-.vernierText {
-  fill: var(--muted);
-  font-size: 11px;
+.confidenceText {
+  color: var(--ink);
+  font-size: var(--font-id);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
 }
 
-.vernierAccentText {
-  fill: var(--brand-ink);
-  font-size: 11px;
-  font-weight: 600;
+.tdeeHeroFigure {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.tdeeValue {
+  font-size: clamp(28px, 2.5vw, 34px);
+  line-height: 1;
+}
+
+.scaleBlock {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.scaleSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.scaleAxis {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.scaleTickMajor {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.scaleTickMinor {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.scaleCalibrationSpan {
+  fill: var(--primary);
+}
+
+.scaleFormulaMarker {
+  fill: var(--surface);
+  stroke: var(--muted);
+  stroke-width: 1.75;
+}
+
+.scaleTdeeNeedle {
+  fill: var(--primary);
+}
+
+.scaleSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--font-id);
+  font-variant-numeric: tabular-nums;
+}
+
+.scaleLegend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--muted);
+}
+
+.scaleLegendAccent {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--brand-ink);
+  font-weight: var(--weight-medium);
+}
+
+.markerDot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-circle);
+  background: var(--surface);
+  border: 1.5px solid var(--muted);
+}
+
+.markerNeedle {
+  flex: none;
+  width: 3px;
+  height: 10px;
+  border-radius: var(--radius-label);
+  background: var(--primary);
 }
 
 .tdeeSpecs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: var(--stroke-width) solid var(--border);
+  gap: var(--space-3);
+  margin: 0;
   padding-top: var(--space-3);
+  border-top: var(--stroke-width) solid var(--border);
 }
 
-.tdeeSpecItem {
-  display: grid;
-  gap: 2px;
-  padding-right: var(--space-3);
+.tdeeSpecs > div {
+  min-width: 0;
 }
 
-.tdeeSpecItem + .tdeeSpecItem {
-  padding-left: var(--space-3);
-  border-left: var(--stroke-width) solid var(--border);
+.tdeeSpecs > div:nth-child(n + 2) {
+  padding-inline-start: var(--space-4);
+  border-inline-start: var(--stroke-width) solid var(--border);
+}
+
+.tdeeSpecs dt {
+  color: var(--muted);
+  font-size: var(--font-id);
+}
+
+.tdeeSpecs dd {
+  margin: var(--space-1) 0 0;
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.tdeeSpecs dd.tdeeDiffVal {
+  color: var(--brand-ink);
 }
 
 @media (max-width: 1023px) {
@@ -513,23 +613,13 @@
     width: 100%;
   }
 
+  .trendHighlights,
   .tdeeSpecs {
-    grid-template-columns: 1fr;
-    gap: var(--space-3);
-  }
-
-  .tdeeSpecItem + .tdeeSpecItem {
-    padding-left: 0;
-    border-left: 0;
-    border-top: var(--stroke-width) solid var(--border);
-    padding-top: var(--space-3);
-  }
-
-  .trendHighlights {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .trendHighlights > div:nth-child(3) {
+  .trendHighlights > div:nth-child(3),
+  .tdeeSpecs > div:nth-child(3) {
     grid-column: 1 / -1;
     padding-inline-start: 0;
     padding-top: var(--space-3);

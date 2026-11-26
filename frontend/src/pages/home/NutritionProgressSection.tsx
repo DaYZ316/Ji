@@ -74,6 +74,7 @@ const weightPoints: readonly WeightTrendInputPoint[] = [
 const RING_RADIUS = 56
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
 const TICK_ANGLES = Array.from({ length: 36 }, (_, i) => i * 10)
+const CALIPER_TICKS = Array.from({ length: 25 }, (_, i) => i)
 
 export function NutritionProgressSection() {
   const { t } = useTranslation('home')
@@ -427,57 +428,89 @@ export function NutritionProgressSection() {
                     <p className={styles.oilNote}>{t(($) => $.nutrition.emaNote)}</p>
                   </div>
 
-                  <div className={styles.tdeeBox}>
-                    <div className={styles.tdeeTop}>
+                  <div className={styles.tdeeSection}>
+                    <div className={styles.tdeeHead}>
+                      <h4 className={styles.tdeeTitle}>{t(($) => $.nutrition.tdeeLabel)}</h4>
+                      <div className={styles.confidenceSignal}>
+                        <svg className={styles.signalBars} viewBox="0 0 15 14" aria-hidden="true">
+                          <rect x={0} y={8} width={3} height={6} rx={1.5} className={styles.signalBarActive} />
+                          <rect x={6} y={4} width={3} height={10} rx={1.5} className={styles.signalBarActive} />
+                          <rect x={12} y={0} width={3} height={14} rx={1.5} className={styles.signalBarActive} />
+                        </svg>
+                        <span className={styles.confidenceText}>
+                          {t(($) => $.nutrition.tdeeConfidence)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <p className={styles.tdeeHeroFigure}>
+                      <strong className={`${styles.figure} ${styles.tdeeValue}`}>
+                        <AnimatedNumber value={2540} duration={480} />
+                      </strong>
+                      <span className={styles.unit}>kcal</span>
+                    </p>
+
+                    <div className={styles.scaleBlock}>
+                      <svg className={styles.scaleSvg} viewBox="0 0 420 28" aria-hidden="true">
+                        <line className={styles.scaleAxis} x1={12} y1={14} x2={408} y2={14} />
+                        {CALIPER_TICKS.map((tick) => {
+                          const x = 12 + (tick / 24) * 396
+                          const major = tick % 6 === 0
+                          return (
+                            <line
+                              key={tick}
+                              className={major ? styles.scaleTickMajor : styles.scaleTickMinor}
+                              x1={x}
+                              y1={major ? 9 : 11.5}
+                              x2={x}
+                              y2={major ? 19 : 16.5}
+                            />
+                          )
+                        })}
+                        <rect
+                          className={styles.scaleCalibrationSpan}
+                          x={154.56}
+                          y={12.5}
+                          width={126.72}
+                          height={3}
+                          rx={1.5}
+                        />
+                        <circle className={styles.scaleFormulaMarker} cx={154.56} cy={14} r={4} />
+                        <rect
+                          className={styles.scaleTdeeNeedle}
+                          x={279.53}
+                          y={4}
+                          width={3.5}
+                          height={20}
+                          rx={1.75}
+                        />
+                      </svg>
+                      <div className={styles.scaleSummary}>
+                        <span className={styles.scaleLegend}>
+                          <span className={styles.markerDot} aria-hidden="true" />
+                          {t(($) => $.nutrition.tdeePrior)}
+                        </span>
+                        <span className={styles.scaleLegendAccent}>
+                          <span className={styles.markerNeedle} aria-hidden="true" />
+                          {t(($) => $.nutrition.tdeeActual)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <dl className={styles.tdeeSpecs}>
                       <div>
-                        <span className={styles.readoutLabel}>
-                          {t(($) => $.nutrition.tdeeLabel)}
-                        </span>
-                        <div>
-                          <span className={`${styles.figure} ${styles.readoutMain}`}>2540</span>
-                          <span className={styles.unit}>kcal</span>
-                        </div>
+                        <dt>{t(($) => $.nutrition.tdeeDaysLabel)}</dt>
+                        <dd>{t(($) => $.nutrition.tdeeDaysVal)}</dd>
                       </div>
-                      <span className={styles.confidenceTag}>
-                        {t(($) => $.nutrition.tdeeConfidence)}
-                      </span>
-                    </div>
-
-                    <svg className={styles.vernierSvg} viewBox="0 0 420 58" aria-hidden="true">
-                      <line className={styles.vernierTrack} x1="20" y1="28" x2="400" y2="28" />
-                      {[20, 96, 172, 248, 324, 400].map((x) => (
-                        <line key={x} className={styles.vernierTick} x1={x} y1="22" x2={x} y2="34" />
-                      ))}
-                      <circle className={styles.vernierPrior} cx="185" cy="28" r="5" />
-                      <text className={styles.vernierText} x="185" y="14" textAnchor="middle">
-                        {t(($) => $.nutrition.tdeePrior)}
-                      </text>
-                      <circle className={styles.vernierAdaptive} cx="285" cy="28" r="6" />
-                      <text className={styles.vernierAccentText} x="285" y="50" textAnchor="middle">
-                        {t(($) => $.nutrition.tdeeActual)}
-                      </text>
-                    </svg>
-
-                    <div className={styles.tdeeSpecs}>
-                      <div className={styles.tdeeSpecItem}>
-                        <span className={styles.readoutLabel}>
-                          {t(($) => $.nutrition.tdeeDaysLabel)}
-                        </span>
-                        <strong>{t(($) => $.nutrition.tdeeDaysVal)}</strong>
+                      <div>
+                        <dt>{t(($) => $.nutrition.tdeeDiffLabel)}</dt>
+                        <dd className={styles.tdeeDiffVal}>+160 kcal</dd>
                       </div>
-                      <div className={styles.tdeeSpecItem}>
-                        <span className={styles.readoutLabel}>
-                          {t(($) => $.nutrition.tdeeDiffLabel)}
-                        </span>
-                        <strong>+160 kcal</strong>
+                      <div>
+                        <dt>{t(($) => $.nutrition.weeklyReportLabel)}</dt>
+                        <dd>{t(($) => $.nutrition.weeklyReportVal)}</dd>
                       </div>
-                      <div className={styles.tdeeSpecItem}>
-                        <span className={styles.readoutLabel}>
-                          {t(($) => $.nutrition.weeklyReportLabel)}
-                        </span>
-                        <strong>{t(($) => $.nutrition.weeklyReportVal)}</strong>
-                      </div>
-                    </div>
+                    </dl>
                   </div>
                 </>
               )}
