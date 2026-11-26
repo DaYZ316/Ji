@@ -11,7 +11,6 @@ export default {
   getStarted: '开始使用',
   createAccount: '创建账号',
   hero: {
-    eyebrow: '训练 × 饮食 × 小迹',
     titleFirst: '让每一次进步，',
     titleSecond: '都有迹可循',
     description:

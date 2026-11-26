@@ -11,7 +11,6 @@ export default {
   getStarted: 'Enter workspace',
   createAccount: 'Create account',
   hero: {
-    eyebrow: 'TRAINING × NUTRITION × JIO',
     titleFirst: 'Every step forward,',
     titleSecond: 'leaves a trace.',
     description:

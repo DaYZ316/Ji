@@ -75,10 +75,6 @@ export function HomePage() {
         <HeroKineticCanvas stageRef={heroStageRef} boosted={heroCtaBoosted} />
         <div className={styles.heroInner}>
           <div ref={headingReveal} className={styles.heading}>
-            <span className={styles.heroPill}>
-              <span className={styles.heroPillDot} aria-hidden="true" />
-              {t(($) => $.hero.eyebrow)}
-            </span>
             <h1 id="home-title">
               {t(($) => $.hero.titleFirst)}
               <br />
