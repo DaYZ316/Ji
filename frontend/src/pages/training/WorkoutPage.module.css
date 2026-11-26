@@ -1587,10 +1587,13 @@
   margin-top: var(--space-3);
 }
 
-.disclosure > a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
+.disclosure > .teachingLink {
+  justify-content: flex-start;
+  max-width: 100%;
+  padding-inline: 0;
+  text-align: start;
+  text-decoration: none;
+  white-space: normal;
 }
 
 .records {

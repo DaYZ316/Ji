@@ -1,7 +1,7 @@
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import { describeError, requestJson, ApiError } from '@/shared/api/client'
@@ -3296,7 +3296,10 @@ function Teaching({
           ))}
         </ol>
       )}
-      <Link to={'/exercises/' + exercise.exerciseId}>{exerciseName(exercise, getLocale())}</Link>
+      <TextButtonLink to={'/exercises/' + exercise.exerciseId} className={styles.teachingLink}>
+        {exerciseName(exercise, getLocale())}
+        <ArrowIcon direction="up-right" />
+      </TextButtonLink>
     </details>
   )
 }
