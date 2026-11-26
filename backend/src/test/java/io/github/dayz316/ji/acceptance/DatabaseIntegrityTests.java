@@ -31,7 +31,7 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
         try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
             try (var rows = sql.executeQuery("SELECT version FROM public.flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1")) {
                 assertTrue(rows.next());
-                assertEquals("43", rows.getString(1));
+                assertEquals("44", rows.getString(1));
             }
             try (var rows = sql.executeQuery("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND ((table_name='training_plan_set' AND column_name IN ('set_type','rpe')) OR (table_name='workout_set' AND column_name IN ('set_type','rpe')))")) {
                 assertTrue(rows.next());
