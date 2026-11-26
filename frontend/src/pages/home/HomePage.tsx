@@ -154,8 +154,9 @@ export function HomePage() {
                   <span className={styles.kpiUnit}>{metric.unit}</span>
                 </span>
                 <span className={styles.kpiLabel}>{metric.label}</span>
-                <span className={styles.kpiTether} aria-hidden="true" />
-                <span className={styles.kpiPin} aria-hidden="true" />
+                <span className={styles.kpiMarker} aria-hidden="true">
+                  <span className={styles.kpiMarkerCore} />
+                </span>
               </button>
             ))}
           </div>

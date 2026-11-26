@@ -162,49 +162,49 @@
   color: var(--ink);
 }
 
-.kpiTether {
-  width: 1px;
-  height: 22px;
-  margin-top: var(--space-2);
-  background: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--border-strong) 70%, transparent),
-    color-mix(in srgb, var(--primary) 65%, transparent)
-  );
-  transform-origin: top;
-  opacity: 0.65;
-  transition:
-    transform var(--motion-move) var(--ease-out),
-    opacity var(--motion-feedback) var(--ease-out),
-    background var(--motion-feedback) var(--ease-out);
+.kpiMarker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
-.kpiStrip .kpiAnchor[data-active='true'] .kpiTether {
-  opacity: 1;
-  transform: scaleY(1.28);
-  background: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--primary) 30%, transparent),
-    var(--primary)
-  );
+.kpiMarker::before,
+.kpiMarker::after {
+  content: '';
+  width: 22px;
+  height: 1.5px;
+  border-radius: var(--radius-label);
+  background: linear-gradient(to left, var(--primary), transparent);
+  transform-origin: right center;
+  transition: transform var(--motion-move) var(--ease-out);
 }
 
-.kpiPin {
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-circle);
+.kpiMarker::after {
+  background: linear-gradient(to right, var(--primary), transparent);
+  transform-origin: left center;
+}
+
+.kpiMarkerCore {
+  width: 7px;
+  height: 7px;
+  border-radius: 1.5px;
   background: var(--primary);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 16%, transparent);
+  transform: rotate(45deg);
   transition:
     transform var(--motion-move) var(--ease-out),
-    box-shadow var(--motion-feedback) var(--ease-out);
+    background-color var(--motion-feedback) var(--ease-out);
 }
 
-.kpiStrip .kpiAnchor[data-active='true'] .kpiPin {
-  transform: translateY(6px) scale(1.25);
-  box-shadow:
-    0 0 0 6px color-mix(in srgb, var(--primary) 24%, transparent),
-    0 0 18px color-mix(in srgb, var(--primary) 58%, transparent);
+.kpiStrip .kpiAnchor[data-active='true'] .kpiMarker::before,
+.kpiStrip .kpiAnchor[data-active='true'] .kpiMarker::after {
+  transform: scaleX(2);
+}
+
+.kpiStrip .kpiAnchor[data-active='true'] .kpiMarkerCore {
+  background: var(--primary-hover);
+  transform: rotate(135deg) scale(1.25);
 }
 
 /* Chapter 2: Rhythm Marquee */
@@ -552,8 +552,18 @@
     font-size: var(--font-id);
   }
 
-  .kpiTether {
-    height: 16px;
+  .kpiMarker {
+    margin-top: var(--space-2);
+  }
+
+  .kpiMarker::before,
+  .kpiMarker::after {
+    width: 12px;
+  }
+
+  .kpiMarkerCore {
+    width: 6px;
+    height: 6px;
   }
 
   .faqTrigger {
@@ -579,17 +589,25 @@
   .faqBodyInner p,
   .faqTrigger .toggle svg,
   .kpiAnchor,
-  .kpiTether,
-  .kpiPin,
   .kpiLabel {
     transition: none;
     transform: none;
   }
 
+  .kpiMarker::before,
+  .kpiMarker::after,
+  .kpiMarkerCore {
+    transition: none;
+  }
+
   .kpiStrip .kpiAnchor[data-active='true'],
-  .kpiStrip .kpiAnchor[data-active='true'] .kpiTether,
-  .kpiStrip .kpiAnchor[data-active='true'] .kpiPin {
+  .kpiStrip .kpiAnchor[data-active='true'] .kpiMarker::before,
+  .kpiStrip .kpiAnchor[data-active='true'] .kpiMarker::after {
     transform: none;
+  }
+
+  .kpiStrip .kpiAnchor[data-active='true'] .kpiMarkerCore {
+    transform: rotate(45deg);
   }
 
   .marqueeTrack {
