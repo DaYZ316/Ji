@@ -35,6 +35,13 @@
   display: inline-block;
 }
 
+.titleKeyword {
+  display: inline-block;
+  font-size: 1.22em;
+  line-height: 0.92;
+  color: var(--primary);
+}
+
 .titleAccentBar {
   position: absolute;
   left: 0;

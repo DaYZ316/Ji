@@ -12,7 +12,9 @@ export default {
   createAccount: 'Create account',
   hero: {
     titleFirst: 'Every step forward,',
-    titleSecond: 'leaves a trace.',
+    titleSecondBefore: 'leaves a ',
+    titleKeyword: 'trace',
+    titleSecondAfter: '.',
     description:
       'Build weekly schedules and 4–8 week training cycles, log every set smoothly, and track real strength gains alongside adaptive TDEE.',
     primaryCta: 'Open workspace',

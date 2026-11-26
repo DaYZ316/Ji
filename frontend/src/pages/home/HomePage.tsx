@@ -79,7 +79,9 @@ export function HomePage() {
               {t(($) => $.hero.titleFirst)}
               <br />
               <span className={styles.titleAccentWrap}>
-                {t(($) => $.hero.titleSecond)}
+                {t(($) => $.hero.titleSecondBefore)}
+                <span className={styles.titleKeyword}>{t(($) => $.hero.titleKeyword)}</span>
+                {t(($) => $.hero.titleSecondAfter)}
                 <span className={styles.titleAccentBar} aria-hidden="true" />
               </span>
             </h1>
