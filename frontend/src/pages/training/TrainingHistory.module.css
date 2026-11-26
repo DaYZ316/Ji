@@ -1,5 +1,11 @@
 .history {
+  --history-accent-text: var(--brand-ink);
+
   min-width: 0;
+}
+
+:global(:root[data-theme='dark']) .history {
+  --history-accent-text: var(--primary);
 }
 
 .heading {
@@ -154,16 +160,16 @@
   flex: var(--segment-grow, 1) 1 0;
   min-width: 6px;
   border-radius: 2px;
-  background: var(--brand-ink);
+  background: var(--primary);
   transition: flex-grow var(--motion-move) var(--ease-out);
 }
 
 .distributionBar > [data-status='ENDED_EARLY'] {
-  background: color-mix(in srgb, var(--brand-ink) 45%, var(--surface));
+  background: var(--warning);
 }
 
 .distributionBar > [data-status='ABANDONED'] {
-  background: color-mix(in srgb, var(--muted) 35%, var(--surface));
+  background: var(--tertiary);
 }
 
 @keyframes barIn {
@@ -238,6 +244,7 @@
   padding-top: 1px;
   border: 1px solid transparent;
   border-radius: var(--radius-circle);
+  color: var(--muted);
   font-size: var(--font-body);
   font-variant-numeric: proportional-nums;
   font-weight: var(--weight-semibold);
@@ -258,19 +265,23 @@
 
 .day[aria-current='date'] .dayNumber {
   border-color: var(--ink);
+  color: var(--ink);
 }
 
-/* 训练量底色按当月最多完成组数分三档，仅作辅助，状态仍由标记表达。 */
+/* 中性灰阶训练量底色按当月最多完成组数分三档，仅作辅助，状态由品牌与语义标记表达。 */
 .day[data-heat='1'] .dayNumber {
-  background-color: color-mix(in srgb, var(--brand-ink) 9%, transparent);
+  background-color: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink);
 }
 
 .day[data-heat='2'] .dayNumber {
-  background-color: color-mix(in srgb, var(--brand-ink) 16%, transparent);
+  background-color: color-mix(in srgb, var(--ink) 14%, transparent);
+  color: var(--ink);
 }
 
 .day[data-heat='3'] .dayNumber {
-  background-color: color-mix(in srgb, var(--brand-ink) 26%, transparent);
+  background-color: color-mix(in srgb, var(--ink) 22%, transparent);
+  color: var(--ink);
 }
 
 .day[aria-pressed='true'] .dayNumber {
@@ -288,17 +299,19 @@
 
 @media (hover: hover) {
   .day[aria-pressed='false']:hover .dayNumber {
-    color: var(--brand-ink);
+    border-color: var(--primary);
+    color: var(--ink);
   }
 }
 
 .day:focus-visible .dayNumber {
-  outline: var(--focus-width) solid var(--brand-ink);
-  outline-offset: 0;
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: 2px;
 }
 
 .dayCount {
   flex: none;
+  color: var(--muted);
   font-size: var(--font-id);
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -323,11 +336,15 @@
   overflow: hidden;
   border: 1px solid currentcolor;
   border-radius: var(--radius-circle);
-  color: var(--brand-ink);
+  color: var(--primary);
 }
 
 .mark[data-status='COMPLETED'] {
   background: currentcolor;
+}
+
+.mark[data-status='ENDED_EARLY'] {
+  color: var(--warning);
 }
 
 .mark[data-status='ENDED_EARLY']::before {
@@ -335,6 +352,10 @@
   inset: 0 50% 0 0;
   background: currentcolor;
   content: '';
+}
+
+.mark[data-status='ABANDONED'] {
+  color: var(--tertiary);
 }
 
 .calendarFooter {
@@ -420,7 +441,7 @@
   inset-inline: 0;
   bottom: calc(-1 * var(--space-1));
   height: 2px;
-  background: linear-gradient(90deg, transparent, var(--brand-ink), transparent) no-repeat;
+  background: linear-gradient(90deg, transparent, var(--primary), transparent) no-repeat;
   background-size: 40% 100%;
   content: '';
   opacity: 0;
@@ -591,8 +612,14 @@
   outline-offset: var(--space-1);
 }
 
-.recordSummary:is(:hover, :focus-visible) {
-  color: var(--brand-ink);
+.recordSummary:focus-visible {
+  color: var(--history-accent-text);
+}
+
+@media (hover: hover) {
+  .recordSummary:hover {
+    color: var(--history-accent-text);
+  }
 }
 
 .recordMain {
@@ -629,11 +656,19 @@
 
 .score strong {
   display: inline-block;
-  color: var(--brand-ink);
+  color: var(--primary);
   font-size: var(--font-lead);
   font-weight: var(--weight-bold);
   line-height: var(--leading-heading);
   transform: skewX(var(--figure-slant));
+}
+
+.record[data-status='ENDED_EARLY'] .score strong {
+  color: var(--warning);
+}
+
+.record[data-status='ABANDONED'] .score strong {
+  color: var(--muted);
 }
 
 .chevron {
@@ -646,9 +681,15 @@
     color var(--motion-feedback) var(--ease-out);
 }
 
-.recordSummary:is(:hover, :focus-visible) .chevron,
+.recordSummary:focus-visible .chevron,
 .recordDisclosure[open] .chevron {
-  color: var(--brand-ink);
+  color: var(--history-accent-text);
+}
+
+@media (hover: hover) {
+  .recordSummary:hover .chevron {
+    color: var(--history-accent-text);
+  }
 }
 
 .recordDisclosure[open] .chevron {

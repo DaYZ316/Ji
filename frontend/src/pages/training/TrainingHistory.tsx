@@ -816,6 +816,7 @@ function DayRecords({
                   key={item.id}
                   className={styles.record}
                   data-record-id={item.id}
+                  data-status={item.status}
                   data-removing={removingId === item.id || undefined}
                 >
                   <details className={styles.recordDisclosure} open={open}>
