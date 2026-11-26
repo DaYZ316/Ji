@@ -33,6 +33,16 @@
   background: var(--border-strong);
 }
 
+.metaSkeleton {
+  display: inline-block;
+  width: 6.5rem;
+}
+
+.metaSkeleton > span {
+  width: 100%;
+  height: 1em;
+}
+
 .identity {
   display: inline-flex;
   align-items: center;
@@ -711,6 +721,182 @@
   border-radius: var(--radius-button);
 }
 
+.eyebrowSkeleton {
+  display: block;
+  width: 7.5rem;
+}
+
+.eyebrowSkeleton > span {
+  width: 100%;
+  height: 1.15rem;
+}
+
+.mastheadTagSkeleton {
+  display: block;
+  width: 5.5rem;
+}
+
+.mastheadTagSkeleton > span {
+  width: 100%;
+  height: 1.15rem;
+}
+
+.heroTitleSkeleton {
+  display: block;
+  width: min(78%, 22rem);
+}
+
+.heroTitleSkeleton > span {
+  width: 100%;
+  height: clamp(26px, 2.35vw, 34px);
+}
+
+.focusNoteSkeleton {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 34rem;
+  margin-top: var(--space-4);
+  padding-inline-start: var(--space-3);
+  border-left: 2px solid var(--border);
+}
+
+.focusNoteSkeleton > span {
+  width: 100%;
+  height: 1rem;
+}
+
+.focusNoteSkeleton > span:last-child {
+  width: 68%;
+}
+
+.plaqueLabelSkeleton {
+  display: block;
+  width: 4.5rem;
+}
+
+.plaqueLabelSkeleton > span {
+  width: 100%;
+  height: 0.85rem;
+}
+
+.plaqueFigureSkeleton {
+  display: block;
+  width: 6.5rem;
+}
+
+.plaqueFigureSkeleton > span {
+  width: 100%;
+  height: clamp(30px, 2.8vw, 38px);
+}
+
+.plaqueTicksSkeleton {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-1);
+}
+
+.plaqueTicksSkeleton > span {
+  width: 100%;
+  height: 5px;
+  border-radius: 2px;
+}
+
+.plaqueCompactSkeleton {
+  display: block;
+  width: 4.5rem;
+}
+
+.plaqueCompactSkeleton > span {
+  width: 100%;
+  height: clamp(22px, 2vw, 26px);
+}
+
+.recoveryHeadingSkeleton {
+  display: block;
+  width: 4.5rem;
+}
+
+.recoveryHeadingSkeleton > span {
+  width: 100%;
+  height: 0.85rem;
+}
+
+.recoverySummarySkeleton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.recoverySummarySkeleton > span {
+  width: 3.5rem;
+  height: 0.85rem;
+}
+
+.recoveryRailSkeleton:nth-child(2) {
+  --skeleton-delay: 90ms;
+}
+
+.recoveryRailSkeleton:nth-child(3) {
+  --skeleton-delay: 180ms;
+}
+
+.recoveryRailSkeleton:nth-child(4) {
+  --skeleton-delay: 270ms;
+}
+
+.railMuscleSkeleton {
+  display: block;
+  width: 4rem;
+}
+
+.railMuscleSkeleton > span {
+  width: 100%;
+  height: 0.95rem;
+}
+
+.railMetaSkeleton {
+  display: block;
+  width: 4.5rem;
+}
+
+.railMetaSkeleton > span {
+  width: 100%;
+  height: 0.8rem;
+}
+
+.railGaugeSkeleton {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+
+.railGaugeSkeleton > span {
+  width: 100%;
+  height: 5px;
+  border-radius: 2px;
+}
+
+.railSetsSkeleton {
+  display: block;
+  flex: none;
+  width: 3.5rem;
+}
+
+.railSetsSkeleton > span {
+  width: 100%;
+  height: 0.8rem;
+}
+
+.focusContextSkeleton {
+  display: block;
+  width: 9rem;
+}
+
+.focusContextSkeleton > span {
+  width: 100%;
+  height: 1rem;
+}
+
 /* Right telemetry stack directly on ground canvas */
 .sideTelemetry {
   display: grid;
@@ -740,18 +926,73 @@
 
 .nutritionSkeleton {
   display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
+  grid-template-columns: minmax(124px, 144px) minmax(0, 1fr);
   align-items: center;
   gap: var(--space-4);
 }
 
-.nutritionSkeleton > :first-child {
-  height: 120px;
+.nutritionRingSkeleton {
+  aspect-ratio: 1;
+  width: 100%;
+}
+
+.nutritionRingSkeleton > span {
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
 }
 
-.nutritionSkeleton > :last-child {
-  height: 82px;
+.nutritionMacrosSkeleton {
+  display: grid;
+  gap: var(--space-2-5);
+  min-width: 0;
+}
+
+.nutritionMacroRow {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.nutritionMacroRow:nth-child(2) {
+  --skeleton-delay: 80ms;
+}
+
+.nutritionMacroRow:nth-child(3) {
+  --skeleton-delay: 160ms;
+}
+
+.nutritionMacroHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.nutritionMacroHead > span:first-child {
+  width: 3.25rem;
+  height: 0.85rem;
+}
+
+.nutritionMacroHead > span:last-child {
+  width: 4rem;
+  height: 0.85rem;
+}
+
+.nutritionMacroTrack {
+  display: block;
+  width: 100%;
+}
+
+.nutritionMacroTrack > span {
+  width: 100%;
+  height: 6px;
+  border-radius: var(--radius-label);
+}
+
+.nutritionWeightSkeleton > span {
+  width: 8.5rem;
+  height: 0.95rem;
 }
 
 .nutritionEmpty {
@@ -922,15 +1163,52 @@
   outline-offset: 2px;
 }
 
-.trailLoading {
+.horizonReadoutSkeleton {
   display: block;
-  height: 62px;
+  width: 9rem;
 }
 
-.trailLoading > span {
+.horizonReadoutSkeleton > span {
+  width: 100%;
+  height: 0.95rem;
+}
+
+.trailSkeletonBar {
+  display: flex;
+  align-items: flex-end;
   width: 100%;
   height: 100%;
-  border-radius: var(--radius-control);
+  min-width: 0;
+}
+
+.trailSkeletonBar > span {
+  width: 100%;
+  height: 22%;
+  border-radius: var(--radius-label);
+}
+
+.trailSkeletonBar:nth-child(3n + 1) > span {
+  height: 58%;
+}
+
+.trailSkeletonBar:nth-child(5n + 2) > span {
+  height: 84%;
+}
+
+.trailSkeletonBar:nth-child(4n) > span {
+  height: 40%;
+}
+
+.trailSkeletonBar:nth-child(7n) > span {
+  height: 100%;
+}
+
+.trailSkeletonBar:nth-child(3n) {
+  --skeleton-delay: 80ms;
+}
+
+.trailSkeletonBar:nth-child(3n + 2) {
+  --skeleton-delay: 160ms;
 }
 
 .stats {
@@ -1113,24 +1391,52 @@
   translate: 2px -2px;
 }
 
-.planSkeletonGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-5);
-}
-
 .planSkeleton {
   display: grid;
   gap: var(--space-2);
-  padding-block: var(--space-3);
+  padding: var(--space-4) var(--space-5);
 }
 
-.planSkeleton > span {
-  height: 1.1em;
+.planCell:first-child .planSkeleton {
+  padding-inline-start: 0;
 }
 
-.planSkeleton > span:last-child {
-  width: 5rem;
+.planCell:nth-child(2) .planSkeleton {
+  --skeleton-delay: 90ms;
+}
+
+.planCell:nth-child(3) .planSkeleton {
+  --skeleton-delay: 180ms;
+}
+
+.planIndexSkeleton {
+  display: block;
+  width: 1.75rem;
+}
+
+.planIndexSkeleton > span {
+  width: 100%;
+  height: 0.9rem;
+}
+
+.planNameSkeleton {
+  display: block;
+  width: min(82%, 10.5rem);
+}
+
+.planNameSkeleton > span {
+  width: 100%;
+  height: 1.2rem;
+}
+
+.planMetaSkeleton {
+  display: block;
+  width: 4.75rem;
+}
+
+.planMetaSkeleton > span {
+  width: 100%;
+  height: 0.9rem;
 }
 
 .empty {
@@ -1193,6 +1499,10 @@
     font-size: clamp(22px, 3vw, 28px);
   }
 
+  .heroTitleSkeleton > span {
+    height: clamp(22px, 3vw, 28px);
+  }
+
   .telemetryPlaque {
     min-width: 9.5rem;
     padding-inline-start: var(--space-5);
@@ -1246,8 +1556,7 @@
     padding-inline-start: var(--space-3);
   }
 
-  .planGrid,
-  .planSkeletonGrid {
+  .planGrid {
     grid-template-columns: 1fr;
   }
 
@@ -1261,7 +1570,9 @@
   }
 
   .planLink,
-  .planCell:first-child .planLink {
+  .planCell:first-child .planLink,
+  .planSkeleton,
+  .planCell:first-child .planSkeleton {
     padding: var(--space-4) 0;
   }
 
@@ -1321,6 +1632,22 @@
 @media (max-width: 479px) {
   .trail {
     gap: 2px;
+  }
+}
+
+@media (max-width: 420px) {
+  .nutritionSkeleton {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: var(--space-4);
+  }
+
+  .nutritionRingSkeleton {
+    max-width: 168px;
+  }
+
+  .nutritionMacrosSkeleton {
+    width: 100%;
   }
 }
 

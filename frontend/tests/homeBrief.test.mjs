@@ -20,6 +20,8 @@ let currentWorkoutState = { loaded: true, data: undefined, refresh() {}, update(
 let jioState = { open: false, aiEnabled: true, setTitleHost() {} }
 let currentBriefState = { loaded: true, data: undefined }
 let currentPlansState = { loaded: true, data: [] }
+let currentNutritionState = { loaded: true, data: undefined }
+let currentCalendarState = { loaded: true, data: undefined }
 let currentLocale = 'zh-CN'
 const calendarData = {
   month: '2026-11',
@@ -349,13 +351,16 @@ test('AccountHomePage renders Daily Brief card, recovery badges, direct-start CT
       monthLength: () => 30,
       monthStart: () => '2026-11-01T04:00:00.000Z',
       useHomePlans: () => currentPlansState,
-      useHomeCalendar: () => ({ loaded: true, data: calendarData }),
+      useHomeCalendar: () => currentCalendarState,
       useHomeBrief: () => currentBriefState,
+      useHomeNutrition: () => currentNutritionState,
     },
   })
   const { AccountHomePage } = await import('../src/pages/account/AccountHomePage.tsx')
 
   currentLocale = 'zh-CN'
+  currentCalendarState = { loaded: true, data: calendarData }
+  currentNutritionState = { loaded: true, data: undefined }
   currentWorkoutState = { loaded: true, data: undefined, refresh() {}, update() {} }
   currentPlansState = {
     loaded: true,
@@ -459,4 +464,27 @@ test('AccountHomePage renders Daily Brief card, recovery badges, direct-start CT
   assert.match(restScheduleHtml, /本周 1 \/ 4 练/)
   assert.match(restScheduleHtml, /今日按周计划休息恢复/)
   assert.match(restScheduleHtml, /href="\/training#schedule"/)
+
+  currentWorkoutState = { loaded: true, data: undefined, refresh() {}, update() {} }
+  currentBriefState = { loaded: false, data: undefined }
+  currentNutritionState = { loaded: false, data: undefined }
+  currentCalendarState = { loaded: false, data: undefined }
+  currentPlansState = { loaded: false, data: undefined }
+  const loadingHtml = renderToStaticMarkup(
+    createElement(
+      reactRouter.MemoryRouter,
+      { initialEntries: ['/home'] },
+      createElement(AccountHomePage),
+    ),
+  )
+  assert.match(loadingHtml, /data-state="loading"/)
+  assert.match(loadingHtml, /正在确认训练状态/)
+  assert.match(loadingHtml, /正在读取今日饮食/)
+  assert.match(loadingHtml, /正在读取本月训练/)
+  assert.match(loadingHtml, /正在读取训练计划/)
+  assert.match(loadingHtml, /heroTitleSkeleton/)
+  assert.match(loadingHtml, /nutritionRingSkeleton/)
+  assert.match(loadingHtml, /trailSkeletonBar/)
+  assert.match(loadingHtml, /planIndexSkeleton/)
+  assert.doesNotMatch(loadingHtml, /准备好，开始今天的训练/)
 })

@@ -434,7 +434,7 @@ export function AccountHomePage() {
   }, [calendar.data, dayMap, maxSets, month])
 
   const totals = calendar.data ? homeData.calendarTotals(calendar.data.days) : undefined
-  const pendingFocus = !workout.loaded && !brief.loaded
+  const pendingFocus = !current && (!workout.loaded || !brief.loaded)
 
   async function handleStartRecommended(plan: RecommendedPlan) {
     if (starting) return
@@ -532,6 +532,14 @@ export function AccountHomePage() {
           <h1>{t(($) => $.home.title)}</h1>
           <div className={styles.headingMeta}>
             <span>{todayLabel}</span>
+            {!brief.loaded && !todaySchedule && !daysLabel && (
+              <>
+                <span className={styles.metaDivider} aria-hidden="true" />
+                <span className={styles.metaSkeleton} aria-hidden="true">
+                  <Skeleton />
+                </span>
+              </>
+            )}
             {todaySchedule && (
               <>
                 <span className={styles.metaDivider} aria-hidden="true" />
@@ -585,7 +593,7 @@ export function AccountHomePage() {
         <section
           ref={setStageRef}
           className={styles.startingBlock}
-          data-state={current ? 'active' : briefData ? 'brief' : 'ready'}
+          data-state={pendingFocus ? 'loading' : current ? 'active' : briefData ? 'brief' : 'ready'}
           data-intent={recommended || current ? 'action' : 'rest'}
           data-revealed={stageRevealed ? 'true' : undefined}
           data-armed={ctaArmed ? 'true' : undefined}
@@ -595,11 +603,21 @@ export function AccountHomePage() {
           <div className={styles.focusCopy}>
             {pendingFocus ? (
               <>
-                <div className={styles.stageMeta}>
-                  <p className={styles.eyebrow}>{t(($) => $.home.brief.eyebrow)}</p>
+                <h2 id="home-focus-title" className={styles.srOnly}>
+                  {t(($) => $.home.current.checking)}
+                </h2>
+                <span className={styles.srOnly} role="status">
+                  {t(($) => $.home.current.checking)}
+                </span>
+                <div className={styles.stageMeta} aria-hidden="true">
+                  <span className={styles.eyebrowSkeleton}>
+                    <Skeleton />
+                  </span>
+                  <span className={styles.mastheadTagSkeleton}>
+                    <Skeleton />
+                  </span>
                 </div>
                 <div className={styles.gateTrack} aria-hidden="true">
-                  <span className={styles.gateFill} />
                   <span className={styles.gateNotches}>
                     <span className={styles.gateNotch} />
                     <span className={styles.gateNotch} />
@@ -608,9 +626,72 @@ export function AccountHomePage() {
                     <span className={styles.gateNotch} />
                   </span>
                 </div>
-                <div className={styles.heroBand}>
+                <div className={styles.heroBand} data-split="true" aria-hidden="true">
                   <div className={styles.heroStatement}>
-                    <h2 id="home-focus-title">{t(($) => $.home.current.checking)}</h2>
+                    <span className={styles.heroTitleSkeleton}>
+                      <Skeleton />
+                    </span>
+                    <div className={styles.focusNoteSkeleton}>
+                      <Skeleton />
+                      <Skeleton />
+                    </div>
+                  </div>
+                  <div className={styles.telemetryPlaque}>
+                    <div className={styles.plaqueBlock}>
+                      <span className={styles.plaqueLabelSkeleton}>
+                        <Skeleton />
+                      </span>
+                      <span className={styles.plaqueFigureSkeleton}>
+                        <Skeleton />
+                      </span>
+                      <span className={styles.plaqueTicksSkeleton}>
+                        <Skeleton />
+                      </span>
+                    </div>
+                    <div className={styles.plaqueBlock}>
+                      <span className={styles.plaqueLabelSkeleton}>
+                        <Skeleton />
+                      </span>
+                      <span className={styles.plaqueCompactSkeleton}>
+                        <Skeleton />
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className={styles.recoverySection} aria-hidden="true">
+                  <div className={styles.recoveryHeader}>
+                    <span className={styles.recoveryHeadingSkeleton}>
+                      <Skeleton />
+                    </span>
+                    <div className={styles.recoverySummarySkeleton}>
+                      <Skeleton />
+                      <Skeleton />
+                    </div>
+                  </div>
+                  <div className={styles.recoveryList}>
+                    {[0, 1, 2, 3].map((item) => (
+                      <div
+                        key={item}
+                        className={`${styles.recoveryRail} ${styles.recoveryRailSkeleton}`}
+                      >
+                        <div className={styles.railHead}>
+                          <span className={styles.railMuscleSkeleton}>
+                            <Skeleton />
+                          </span>
+                          <span className={styles.railMetaSkeleton}>
+                            <Skeleton />
+                          </span>
+                        </div>
+                        <div className={styles.railGaugeRow}>
+                          <span className={styles.railGaugeSkeleton}>
+                            <Skeleton />
+                          </span>
+                          <span className={styles.railSetsSkeleton}>
+                            <Skeleton />
+                          </span>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </>
@@ -979,20 +1060,27 @@ export function AccountHomePage() {
           </div>
 
           <div className={styles.focusFooter}>
-            {!current && (recommended || (todaySchedule && todaySchedule.nextTrainingPlanName)) && (
-              <p className={styles.focusContext}>
-                <span className={styles.contextBlade} aria-hidden="true" />
-                <span>
-                  {recommended
-                    ? t(($) => $.home.brief.planExercises, { count: recommended.exerciseCount })
-                    : todaySchedule?.nextTrainingDayOfWeek && todaySchedule.nextTrainingPlanName
-                      ? t(($) => $.home.brief.nextSchedule, {
-                          day: nextScheduleDayLabel,
-                          name: todaySchedule.nextTrainingPlanName,
-                        })
-                      : null}
-                </span>
-              </p>
+            {pendingFocus ? (
+              <span className={styles.focusContextSkeleton} aria-hidden="true">
+                <Skeleton />
+              </span>
+            ) : (
+              !current &&
+              (recommended || (todaySchedule && todaySchedule.nextTrainingPlanName)) && (
+                <p className={styles.focusContext}>
+                  <span className={styles.contextBlade} aria-hidden="true" />
+                  <span>
+                    {recommended
+                      ? t(($) => $.home.brief.planExercises, { count: recommended.exerciseCount })
+                      : todaySchedule?.nextTrainingDayOfWeek && todaySchedule.nextTrainingPlanName
+                        ? t(($) => $.home.brief.nextSchedule, {
+                            day: nextScheduleDayLabel,
+                            name: todaySchedule.nextTrainingPlanName,
+                          })
+                        : null}
+                  </span>
+                </p>
+              )
             )}
             <div
               className={styles.focusAction}
@@ -1117,10 +1205,35 @@ export function AccountHomePage() {
                 <p className={styles.nutritionEmpty}>{t(($) => $.home.nutrition.empty)}</p>
               )
             ) : (
-              <div className={styles.nutritionSkeleton} aria-hidden="true">
-                <Skeleton />
-                <Skeleton />
-              </div>
+              <>
+                <div className={styles.nutritionSkeleton} aria-hidden="true">
+                  <div className={styles.nutritionRingSkeleton}>
+                    <Skeleton shape="circle" />
+                  </div>
+                  <div className={styles.nutritionMacrosSkeleton}>
+                    {[0, 1, 2].map((row) => (
+                      <div key={row} className={styles.nutritionMacroRow}>
+                        <div className={styles.nutritionMacroHead}>
+                          <Skeleton />
+                          <Skeleton />
+                        </div>
+                        <span className={styles.nutritionMacroTrack}>
+                          <Skeleton />
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div
+                  className={`${styles.nutritionWeight} ${styles.nutritionWeightSkeleton}`}
+                  aria-hidden="true"
+                >
+                  <Skeleton />
+                </div>
+                <span className={styles.srOnly} role="status">
+                  {t(($) => $.home.nutrition.loading)}
+                </span>
+              </>
             )}
           </section>
 
@@ -1223,9 +1336,23 @@ export function AccountHomePage() {
                 </div>
               </>
             ) : calendar.loaded ? null : (
-              <span className={styles.trailLoading} aria-hidden="true">
-                <Skeleton shape="rectangle" />
-              </span>
+              <>
+                <div className={styles.horizonReadout} aria-hidden="true">
+                  <span className={styles.horizonReadoutSkeleton}>
+                    <Skeleton />
+                  </span>
+                </div>
+                <div className={styles.horizonStage} aria-hidden="true">
+                  <div className={styles.vernierTrack} />
+                  <div className={styles.trail}>
+                    {Array.from({ length: 18 }, (_, index) => (
+                      <span key={index} className={styles.trailSkeletonBar}>
+                        <Skeleton shape="rectangle" />
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </>
             )}
 
             <dl className={styles.stats}>
@@ -1316,11 +1443,20 @@ export function AccountHomePage() {
           </div>
         )}
         {!plans.loaded && (
-          <div className={styles.planSkeletonGrid} aria-hidden="true">
+          <div className={styles.planGrid} aria-hidden="true">
             {[0, 1, 2].map((cell) => (
-              <div key={cell} className={styles.planSkeleton}>
-                <Skeleton />
-                <Skeleton />
+              <div key={cell} className={styles.planCell}>
+                <div className={styles.planSkeleton}>
+                  <span className={styles.planIndexSkeleton}>
+                    <Skeleton />
+                  </span>
+                  <span className={styles.planNameSkeleton}>
+                    <Skeleton />
+                  </span>
+                  <span className={styles.planMetaSkeleton}>
+                    <Skeleton />
+                  </span>
+                </div>
               </div>
             ))}
           </div>
