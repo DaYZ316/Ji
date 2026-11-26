@@ -12,12 +12,91 @@ import { useAnimatedNumber } from '@/shared/ui/useAnimatedNumber'
 import { buildMonthlyCadence, formatMonthLabel, formatShortMonthDay, shiftMonth } from './cadence'
 import styles from './ProgressPage.module.css'
 
-const SVG_WIDTH = 640
-const SVG_HEIGHT = 142
-const PAD_LEFT = 12
-const PAD_RIGHT = 48
-const AXIS_Y = 70
-const MAX_BAR = 38
+const DESKTOP_SVG_WIDTH = 640
+const COMPACT_BREAKPOINT = 560
+const MIN_COMPACT_WIDTH = 280
+
+type CadenceChartLayout = {
+  svgWidth: number
+  svgHeight: number
+  padLeft: number
+  padRight: number
+  axisY: number
+  axisGap: number
+  maxBar: number
+  minBarHeight: number
+  barWidthRatio: number
+  refLineExtend: number
+  refLabelOffset: number
+  refLabelBaselineOffset: number
+  inlineUpOffset: number
+  inlineDownOffset: number
+  labelY: number
+  weekDividerY1: number
+  weekDividerY2: number
+  highlightY: number
+  highlightHeight: number
+  hitY: number
+  hitHeight: number
+  nodeRadius: number
+  todayNodeRadius: number
+}
+
+function getCadenceChartLayout(isCompact: boolean, canvasWidth: number): CadenceChartLayout {
+  if (isCompact) {
+    return {
+      svgWidth: Math.max(MIN_COMPACT_WIDTH, canvasWidth),
+      svgHeight: 198,
+      padLeft: 4,
+      padRight: 54,
+      axisY: 92,
+      axisGap: 6,
+      maxBar: 64,
+      minBarHeight: 4,
+      barWidthRatio: 0.62,
+      refLineExtend: 2,
+      refLabelOffset: 6,
+      refLabelBaselineOffset: 3.5,
+      inlineUpOffset: 7,
+      inlineDownOffset: 13,
+      labelY: 193,
+      weekDividerY1: 18,
+      weekDividerY2: 168,
+      highlightY: 16,
+      highlightHeight: 154,
+      hitY: 6,
+      hitHeight: 186,
+      nodeRadius: 2.8,
+      todayNodeRadius: 3.6,
+    }
+  }
+
+  return {
+    svgWidth: DESKTOP_SVG_WIDTH,
+    svgHeight: 142,
+    padLeft: 12,
+    padRight: 48,
+    axisY: 70,
+    axisGap: 4,
+    maxBar: 38,
+    minBarHeight: 3,
+    barWidthRatio: 0.52,
+    refLineExtend: 4,
+    refLabelOffset: 8,
+    refLabelBaselineOffset: 3,
+    inlineUpOffset: 5,
+    inlineDownOffset: 10,
+    labelY: 138,
+    weekDividerY1: 16,
+    weekDividerY2: 122,
+    highlightY: 14,
+    highlightHeight: 110,
+    hitY: 8,
+    hitHeight: 128,
+    nodeRadius: 2.1,
+    todayNodeRadius: 2.8,
+  }
+}
 
 export function MonthlyCadencePanel({
   month,
@@ -49,6 +128,27 @@ export function MonthlyCadencePanel({
   const suppressedHoverDayRef = useRef<string | null>(null)
   const [hoveredDay, setHoveredDay] = useState<string | null>(null)
   const [pinnedDay, setPinnedDay] = useState<string | null>(null)
+  const [canvasWrapEl, setCanvasWrapEl] = useState<HTMLDivElement | null>(null)
+  const [canvasWidth, setCanvasWidth] = useState(() =>
+    typeof window !== 'undefined' && window.innerWidth < 640
+      ? Math.max(MIN_COMPACT_WIDTH, window.innerWidth - 32)
+      : DESKTOP_SVG_WIDTH,
+  )
+
+  useEffect(() => {
+    if (!canvasWrapEl || typeof ResizeObserver === 'undefined') return
+
+    const observer = new ResizeObserver((entries) => {
+      const nextWidth = Math.round(entries[0]?.contentRect.width ?? canvasWrapEl.clientWidth)
+      if (nextWidth > 0) {
+        setCanvasWidth((current) => (current === nextWidth ? current : nextWidth))
+      }
+    })
+    observer.observe(canvasWrapEl)
+    return () => {
+      observer.disconnect()
+    }
+  }, [canvasWrapEl])
 
   useEffect(() => {
     if (pinnedDay === null) return
@@ -124,32 +224,71 @@ export function MonthlyCadencePanel({
   const activeDay = hoveredDayItem ?? pinnedDayItem
   const hasHighlightedDay = pinnedDayItem !== null || hoveredDayItem !== null
 
-  const plotWidth = SVG_WIDTH - PAD_LEFT - PAD_RIGHT
+  const isCompact = canvasWidth < COMPACT_BREAKPOINT
+  const {
+    svgWidth,
+    svgHeight,
+    padLeft,
+    padRight,
+    axisY,
+    axisGap,
+    maxBar,
+    minBarHeight,
+    barWidthRatio,
+    refLineExtend,
+    refLabelOffset,
+    refLabelBaselineOffset,
+    inlineUpOffset,
+    inlineDownOffset,
+    labelY,
+    weekDividerY1,
+    weekDividerY2,
+    highlightY,
+    highlightHeight,
+    hitY,
+    hitHeight,
+    nodeRadius,
+    todayNodeRadius,
+  } = getCadenceChartLayout(isCompact, canvasWidth)
+
+  const plotWidth = svgWidth - padLeft - padRight
   const step = plotWidth / Math.max(1, cadence.days.length)
-  const barWidth = Math.min(10, Math.max(4, Math.round(step * 0.52 * 10) / 10))
+  const barWidth = Math.min(10, Math.max(4, Math.round(step * barWidthRatio * 10) / 10))
   const barRadius = Math.min(4, barWidth / 2)
 
+  const todayIndex = cadence.days.findIndex((day) => day.isToday)
   const labeledIndices = new Set<number>()
+  if (todayIndex >= 0) {
+    labeledIndices.add(todayIndex)
+  }
   for (let i = 0; i < cadence.days.length; i++) {
-    if (cadence.days[i].isToday || cadence.days[i].isMonday) {
+    if (!cadence.days[i].isMonday) continue
+    if (!isCompact || todayIndex < 0 || Math.abs(i - todayIndex) >= 2) {
       labeledIndices.add(i)
     }
   }
-  if (cadence.days.length > 0 && !labeledIndices.has(0) && !labeledIndices.has(1)) {
+  const edgeGap = isCompact ? 2 : 1
+  if (
+    cadence.days.length > 0 &&
+    !Array.from(labeledIndices).some((index) => index <= edgeGap)
+  ) {
     labeledIndices.add(0)
   }
   const lastIndex = cadence.days.length - 1
-  if (lastIndex > 1 && !labeledIndices.has(lastIndex) && !labeledIndices.has(lastIndex - 1)) {
+  if (
+    lastIndex > edgeGap &&
+    !Array.from(labeledIndices).some((index) => index >= lastIndex - edgeGap)
+  ) {
     labeledIndices.add(lastIndex)
   }
 
   const refUpY =
     cadence.avgTrainingRatio > 0 && cadence.trainingDays >= 2
-      ? Math.round((AXIS_Y - 4 - cadence.avgTrainingRatio * MAX_BAR) * 10) / 10
+      ? Math.round((axisY - axisGap - cadence.avgTrainingRatio * maxBar) * 10) / 10
       : null
   const refDownY =
     cadence.avgNutritionRatio > 0 && cadence.mealDays >= 2
-      ? Math.round((AXIS_Y + 4 + cadence.avgNutritionRatio * MAX_BAR) * 10) / 10
+      ? Math.round((axisY + axisGap + cadence.avgNutritionRatio * maxBar) * 10) / 10
       : null
 
   function formatDaySummary(day: (typeof cadence.days)[number]) {
@@ -196,8 +335,8 @@ export function MonthlyCadencePanel({
     if (!svg || cadence.days.length === 0) return
     const rect = svg.getBoundingClientRect()
     if (rect.width <= 0) return
-    const svgX = ((event.clientX - rect.left) / rect.width) * SVG_WIDTH
-    const rawIndex = Math.floor((svgX - PAD_LEFT) / step)
+    const svgX = ((event.clientX - rect.left) / rect.width) * svgWidth
+    const rawIndex = Math.floor((svgX - padLeft) / step)
     if (rawIndex < 0 || rawIndex >= cadence.days.length) {
       updateHoveredDay(null)
       return
@@ -408,13 +547,14 @@ export function MonthlyCadencePanel({
               </div>
             </div>
 
-            <div className={styles.cadenceCanvasWrap}>
+            <div ref={setCanvasWrapEl} className={styles.cadenceCanvasWrap}>
               <svg
                 ref={svgRef}
                 key={cadence.month}
                 className={styles.cadenceSvg}
+                data-compact={isCompact || undefined}
                 data-has-active={hasHighlightedDay || undefined}
-                viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
+                viewBox={`0 0 ${svgWidth} ${svgHeight}`}
                 role="group"
                 aria-label={t(($) => $.month.cadenceLabel)}
                 onPointerMove={scrubPointer}
@@ -424,15 +564,15 @@ export function MonthlyCadencePanel({
                 <g aria-hidden="true">
                   {cadence.days.map((day, index) => {
                     if (!day.isMonday || index === 0) return null
-                    const dividerX = Math.round((PAD_LEFT + index * step) * 100) / 100
+                    const dividerX = Math.round((padLeft + index * step) * 100) / 100
                     return (
                       <line
                         key={`wk-${day.date}`}
                         className={styles.cadenceWeekDivider}
                         x1={dividerX}
-                        y1={16}
+                        y1={weekDividerY1}
                         x2={dividerX}
-                        y2={122}
+                        y2={weekDividerY2}
                       />
                     )
                   })}
@@ -441,15 +581,15 @@ export function MonthlyCadencePanel({
                     <>
                       <line
                         className={`${styles.cadenceRefLine} ${styles.cadenceRefLineUp}`}
-                        x1={PAD_LEFT}
+                        x1={padLeft}
                         y1={refUpY}
-                        x2={SVG_WIDTH - PAD_RIGHT + 4}
+                        x2={svgWidth - padRight + refLineExtend}
                         y2={refUpY}
                       />
                       <text
                         className={`${styles.cadenceRefLabel} ${styles.cadenceRefLabelUp}`}
-                        x={SVG_WIDTH - PAD_RIGHT + 8}
-                        y={refUpY + 3}
+                        x={svgWidth - padRight + refLabelOffset}
+                        y={refUpY + refLabelBaselineOffset}
                         textAnchor="start"
                       >
                         {t(($) => $.month.avgShort, { value: cadence.avgTrainingSetsPerDay })}
@@ -461,15 +601,15 @@ export function MonthlyCadencePanel({
                     <>
                       <line
                         className={`${styles.cadenceRefLine} ${styles.cadenceRefLineDown}`}
-                        x1={PAD_LEFT}
+                        x1={padLeft}
                         y1={refDownY}
-                        x2={SVG_WIDTH - PAD_RIGHT + 4}
+                        x2={svgWidth - padRight + refLineExtend}
                         y2={refDownY}
                       />
                       <text
                         className={styles.cadenceRefLabel}
-                        x={SVG_WIDTH - PAD_RIGHT + 8}
-                        y={refDownY + 3}
+                        x={svgWidth - padRight + refLabelOffset}
+                        y={refDownY + refLabelBaselineOffset}
                         textAnchor="start"
                       >
                         {t(($) => $.month.avgShort, {
@@ -482,26 +622,29 @@ export function MonthlyCadencePanel({
 
                 <line
                   className={styles.cadenceAxis}
-                  x1={PAD_LEFT}
-                  y1={AXIS_Y}
-                  x2={SVG_WIDTH - PAD_RIGHT + 4}
-                  y2={AXIS_Y}
+                  x1={padLeft}
+                  y1={axisY}
+                  x2={svgWidth - padRight + refLineExtend}
+                  y2={axisY}
                 />
 
                 <g>
                   {cadence.days.map((day, index) => {
-                    const cx = Math.round((PAD_LEFT + (index + 0.5) * step) * 100) / 100
+                    const cx = Math.round((padLeft + (index + 0.5) * step) * 100) / 100
                     const barX = Math.round((cx - barWidth / 2) * 100) / 100
                     const isPinned = pinnedDayItem?.date === day.date
                     const isHovered = hoveredDayItem?.date === day.date
                     const isHighlighted = isPinned || isHovered
                     const upHeight =
-                      day.trainingRatio > 0 ? Math.round(day.trainingRatio * MAX_BAR * 10) / 10 : 3
+                      day.trainingRatio > 0
+                        ? Math.round(day.trainingRatio * maxBar * 10) / 10
+                        : minBarHeight
                     const downHeight =
                       day.nutritionRatio > 0
-                        ? Math.round(day.nutritionRatio * MAX_BAR * 10) / 10
-                        : 3
+                        ? Math.round(day.nutritionRatio * maxBar * 10) / 10
+                        : minBarHeight
                     const showLabel = labeledIndices.has(index)
+                    const alignInlineStart = isCompact && cx < 20
                     const daySummary = formatDaySummary(day)
 
                     return (
@@ -526,16 +669,16 @@ export function MonthlyCadencePanel({
                         <rect
                           className={styles.cadenceHighlight}
                           x={cx - step / 2 + 1}
-                          y={14}
+                          y={highlightY}
                           width={Math.max(4, step - 2)}
-                          height={110}
+                          height={highlightHeight}
                           rx={4}
                         />
                         <rect
                           className={styles.cadenceBarUp}
                           data-status={day.workoutStatus}
                           x={barX}
-                          y={AXIS_Y - 4 - upHeight}
+                          y={axisY - axisGap - upHeight}
                           width={barWidth}
                           height={upHeight}
                           rx={day.trainingRatio > 0 ? barRadius : 1.5}
@@ -544,7 +687,7 @@ export function MonthlyCadencePanel({
                           className={styles.cadenceBarDown}
                           data-active-bar={day.nutritionRatio > 0 || undefined}
                           x={barX}
-                          y={AXIS_Y + 4}
+                          y={axisY + axisGap}
                           width={barWidth}
                           height={downHeight}
                           rx={day.nutritionRatio > 0 ? barRadius : 1.5}
@@ -555,16 +698,16 @@ export function MonthlyCadencePanel({
                             data-today={day.isToday || undefined}
                             data-dual={day.bothActive || undefined}
                             cx={cx}
-                            cy={AXIS_Y}
-                            r={day.isToday ? 2.8 : 2.1}
+                            cy={axisY}
+                            r={day.isToday ? todayNodeRadius : nodeRadius}
                           />
                         )}
                         {isHighlighted && day.workoutRecords > 0 && (
                           <text
                             className={`${styles.cadenceInlineValue} ${styles.cadenceInlineValueUp}`}
-                            x={cx}
-                            y={AXIS_Y - 4 - upHeight - 5}
-                            textAnchor="middle"
+                            x={alignInlineStart ? padLeft : cx}
+                            y={axisY - axisGap - upHeight - inlineUpOffset}
+                            textAnchor={alignInlineStart ? 'start' : 'middle'}
                             aria-hidden="true"
                           >
                             {t(($) => $.month.inlineSets, { count: day.completedSets })}
@@ -573,9 +716,9 @@ export function MonthlyCadencePanel({
                         {isHighlighted && day.mealCount > 0 && (
                           <text
                             className={styles.cadenceInlineValue}
-                            x={cx}
-                            y={AXIS_Y + 4 + downHeight + 10}
-                            textAnchor="middle"
+                            x={alignInlineStart ? padLeft : cx}
+                            y={axisY + axisGap + downHeight + inlineDownOffset}
+                            textAnchor={alignInlineStart ? 'start' : 'middle'}
                             aria-hidden="true"
                           >
                             {formatCount(Math.round(day.caloriesKcal))}
@@ -586,7 +729,7 @@ export function MonthlyCadencePanel({
                             className={styles.cadenceAxisLabel}
                             data-today={day.isToday || undefined}
                             x={cx}
-                            y={SVG_HEIGHT - 4}
+                            y={labelY}
                             textAnchor="middle"
                           >
                             {day.dayNum}
@@ -595,9 +738,9 @@ export function MonthlyCadencePanel({
                         <rect
                           className={styles.cadenceHit}
                           x={cx - step / 2}
-                          y={8}
+                          y={hitY}
                           width={step}
-                          height={128}
+                          height={hitHeight}
                         />
                       </g>
                     )

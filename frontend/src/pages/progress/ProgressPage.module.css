@@ -1014,6 +1014,18 @@
   font-weight: var(--weight-bold);
 }
 
+.cadenceSvg[data-compact='true'] .cadenceRefLabel {
+  font-size: 10px;
+}
+
+.cadenceSvg[data-compact='true'] .cadenceInlineValue {
+  font-size: 10.5px;
+}
+
+.cadenceSvg[data-compact='true'] .cadenceAxisLabel {
+  font-size: 11px;
+}
+
 .cadenceHit {
   fill: transparent;
 }
@@ -1252,6 +1264,10 @@
 
   .cadenceBar {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cadenceSkeleton > span {
+    height: 198px;
   }
 
   .rangeSwitch {
