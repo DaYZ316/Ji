@@ -352,16 +352,16 @@
   padding: var(--space-3) var(--space-2) var(--space-3) var(--space-3);
   margin-block: var(--space-1);
   border-top-color: transparent;
-  border-radius: var(--radius-control);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
   background: var(--raised);
 }
 
 .setRow[data-status='active']::before {
   position: absolute;
-  inset-block: var(--space-2);
+  inset-block: 0;
   left: 0;
   width: 3px;
-  border-radius: var(--radius-label);
+  border-radius: 0;
   background: var(--primary);
   content: '';
 }
