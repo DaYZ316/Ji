@@ -192,8 +192,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
-  padding: var(--space-5);
+  gap: 3px;
+  padding: var(--space-4);
   text-align: center;
 }
 
@@ -203,18 +203,18 @@
 }
 
 .goalTag {
-  padding: 1px var(--space-2);
-  border-radius: var(--radius-label);
-  background: var(--raised);
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--muted);
   font-size: 11px;
   font-weight: var(--weight-semibold);
-  line-height: 1.3;
+  line-height: 1.2;
 }
 
 .value {
   display: inline-block;
-  font-size: clamp(1.85rem, 4vw, 2.35rem);
+  font-size: clamp(1.55rem, 3vw, 1.95rem);
   font-weight: var(--weight-bold);
   line-height: 1;
   letter-spacing: var(--tracking-display);
@@ -223,7 +223,7 @@
 }
 
 .ring[data-variant='hero'] .value {
-  font-size: clamp(2.1rem, 4.4vw, 2.7rem);
+  font-size: clamp(1.85rem, 3.4vw, 2.3rem);
 }
 
 .ring[data-variant='compact'] .value {
@@ -234,6 +234,7 @@
   color: var(--primary);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
+  line-height: 1.15;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -246,50 +247,37 @@
 
 .delta,
 .previewDelta {
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-label);
-  background: var(--raised);
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--muted);
   font-size: var(--font-id);
+  line-height: 1.25;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
+  transition: color var(--motion-feedback) var(--ease-out);
 }
 
 .delta[data-over='true'] {
-  background: var(--negative-bg);
   color: var(--negative);
   font-weight: var(--weight-semibold);
 }
 
 .previewDelta {
-  background: var(--brand-soft);
   color: var(--brand-ink);
   font-weight: var(--weight-semibold);
 }
 
 .previewDelta[data-tone='over'] {
-  background: var(--negative-bg);
   color: var(--negative);
 }
 
 .previewDelta[data-tone='sub'] {
-  background: var(--raised);
   color: var(--ink);
 }
 
 .ring[data-variant='compact'] :is(.delta, .previewDelta) {
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
   font-size: 11px;
-  line-height: 1.25;
-}
-
-.ring[data-variant='compact'] .delta[data-over='true'] {
-  background: transparent;
 }
 
 .nutrients {

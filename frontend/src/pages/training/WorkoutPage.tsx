@@ -3207,6 +3207,7 @@ function RestCountdown({
         <circle className={styles.restRingTrack} cx="22" cy="22" r="19.5" />
         <circle
           className={styles.restRingValue}
+          data-empty={progress <= 0 ? 'true' : undefined}
           cx="22"
           cy="22"
           r="19.5"

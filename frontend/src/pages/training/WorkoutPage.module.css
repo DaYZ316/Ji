@@ -1512,7 +1512,9 @@
 .restRingValue {
   stroke: currentcolor;
   stroke-linecap: round;
-  transition: stroke-dashoffset 250ms linear;
+  transition:
+    stroke-dashoffset 250ms linear,
+    opacity var(--motion-feedback) var(--ease-out);
 }
 
 .restButton:disabled .restRingTrack {
@@ -1521,6 +1523,11 @@
 
 .restButton:disabled .restRingValue {
   opacity: 0.45;
+}
+
+.restRingValue[data-empty='true'],
+.restButton:disabled .restRingValue[data-empty='true'] {
+  opacity: 0;
 }
 
 .spinner {
