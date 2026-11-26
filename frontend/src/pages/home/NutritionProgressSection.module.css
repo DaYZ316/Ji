@@ -78,6 +78,8 @@
 
 .progressPanel {
   gap: var(--space-5);
+  grid-template-rows: auto minmax(0, 1fr);
+  align-content: stretch;
 }
 
 .tabSwitch {
@@ -90,7 +92,8 @@
 }
 
 .progressBody {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-4);
   padding-top: var(--space-5);
   border-top: var(--stroke-width) solid var(--border);
@@ -379,10 +382,41 @@
   font-size: var(--font-lead);
 }
 
+.trendHighlights {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: auto 0 0;
+  padding-top: var(--space-4);
+  border-top: var(--stroke-width) solid var(--border);
+}
+
+.trendHighlights > div {
+  min-width: 0;
+}
+
+.trendHighlights > div:nth-child(n + 2) {
+  padding-inline-start: var(--space-4);
+  border-inline-start: var(--stroke-width) solid var(--border);
+}
+
+.trendHighlights dt {
+  color: var(--muted);
+  font-size: var(--font-id);
+}
+
+.trendHighlights dd {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+}
+
 /* Adaptive TDEE scale */
 .tdeeBox {
   display: grid;
   gap: var(--space-4);
+  margin-top: auto;
   padding: var(--space-4);
   border-radius: var(--radius-control);
   background: var(--ground);
@@ -489,6 +523,18 @@
     border-left: 0;
     border-top: var(--stroke-width) solid var(--border);
     padding-top: var(--space-3);
+  }
+
+  .trendHighlights {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .trendHighlights > div:nth-child(3) {
+    grid-column: 1 / -1;
+    padding-inline-start: 0;
+    padding-top: var(--space-3);
+    border-inline-start: 0;
+    border-top: var(--stroke-width) solid var(--border);
   }
 }
 

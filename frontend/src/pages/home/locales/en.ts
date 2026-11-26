@@ -199,6 +199,10 @@ export default {
     e1rmPeak: 'Peak',
     e1rmDelta: 'Change',
     e1rmEmpty: 'No sample strength trend data',
+    e1rmBestWeight: 'Best weight',
+    e1rmBestVolume: 'Best set volume',
+    e1rmEffectiveSets: 'Effective sets',
+    setsUnit: 'sets',
     windowLabel: 'Select time window',
     windows: {
       '30': '30D',

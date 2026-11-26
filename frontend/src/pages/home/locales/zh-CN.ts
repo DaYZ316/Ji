@@ -180,6 +180,10 @@ export default {
     e1rmPeak: '峰值',
     e1rmDelta: '区间变化',
     e1rmEmpty: '暂无力量趋势示例数据',
+    e1rmBestWeight: '最佳负重',
+    e1rmBestVolume: '最佳单组训练量',
+    e1rmEffectiveSets: '统计期有效组',
+    setsUnit: '组',
     windowLabel: '选择统计周期',
     windows: {
       '30': '30 天',

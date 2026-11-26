@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { WeightTrendChart } from '@/shared/nutrition/WeightTrendChart'
 import type { WeightTrendInputPoint } from '@/shared/nutrition/weightTrend'
 import { E1rmTrendChart } from '@/shared/training/E1rmTrendChart'
-import type { E1rmTrendPoint } from '@/shared/training/e1rm'
+import { formatMetricValue, type E1rmTrendPoint } from '@/shared/training/e1rm'
 import { AnimatedNumber } from '@/shared/ui/AnimatedNumber'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
@@ -55,6 +55,12 @@ const e1rmSeries: Record<WindowRange, readonly E1rmTrendPoint[]> = {
     { date: '2026-10-15', weight: 105, reps: 6, e1rm: 126.0 },
     { date: '2026-11-25', weight: 115, reps: 6, e1rm: 138.0 },
   ],
+}
+
+const e1rmEffectiveSets: Record<WindowRange, number> = {
+  '30': 24,
+  '90': 72,
+  '180': 144,
 }
 
 const weightPoints: readonly WeightTrendInputPoint[] = [
@@ -117,6 +123,9 @@ export function NutritionProgressSection() {
   }, [proteinPct, carbsPct, fatPct])
 
   const activeSeries = e1rmSeries[windowRange]
+  const bestWeight = Math.max(...activeSeries.map((p) => p.weight ?? 0))
+  const bestSetVolume = Math.max(...activeSeries.map((p) => (p.weight ?? 0) * (p.reps ?? 0)))
+  const effectiveSets = e1rmEffectiveSets[windowRange]
 
   return (
     <section id="nutrition" className={styles.section} aria-labelledby="nutrition-title">
@@ -355,6 +364,48 @@ export function NutritionProgressSection() {
                     deltaLabel={t(($) => $.nutrition.e1rmDelta)}
                     ariaLabel={t(($) => $.nutrition.e1rmChartAria)}
                   />
+
+                  <dl className={styles.trendHighlights}>
+                    <div>
+                      <dt>{t(($) => $.nutrition.e1rmBestWeight)}</dt>
+                      <dd>
+                        <strong className={`${styles.figure} ${styles.readoutMain}`}>
+                          <AnimatedNumber
+                            value={bestWeight}
+                            decimals={1}
+                            duration={320}
+                            fromZero={false}
+                            format={formatMetricValue}
+                          />
+                        </strong>
+                        <span className={styles.unit}>{t(($) => $.nutrition.weightUnit)}</span>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t(($) => $.nutrition.e1rmBestVolume)}</dt>
+                      <dd>
+                        <strong className={`${styles.figure} ${styles.readoutMain}`}>
+                          <AnimatedNumber
+                            value={bestSetVolume}
+                            decimals={1}
+                            duration={320}
+                            fromZero={false}
+                            format={formatMetricValue}
+                          />
+                        </strong>
+                        <span className={styles.unit}>{t(($) => $.nutrition.weightUnit)}</span>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t(($) => $.nutrition.e1rmEffectiveSets)}</dt>
+                      <dd>
+                        <strong className={`${styles.figure} ${styles.readoutMain}`}>
+                          <AnimatedNumber value={effectiveSets} duration={320} fromZero={false} />
+                        </strong>
+                        <span className={styles.unit}>{t(($) => $.nutrition.setsUnit)}</span>
+                      </dd>
+                    </div>
+                  </dl>
                 </>
               ) : (
                 <>
