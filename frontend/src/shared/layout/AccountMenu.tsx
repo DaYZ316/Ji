@@ -31,6 +31,7 @@ export function AccountMenu() {
     aiEnabled: aiPlanEnabled,
     displayMode: jioDisplayMode,
     setToolbarHost,
+    plan,
   } = useJio()
   const { user, error } = useCurrentUser()
   const { t } = useTranslation('common')
@@ -69,6 +70,12 @@ export function AccountMenu() {
   const logoutTitleId = useId()
   const logoutDescriptionId = useId()
   const displayName = user?.nickname || user?.username || ''
+  const identityBadge =
+    user?.role === 'ADMIN'
+      ? t(($) => $.header.admin)
+      : plan
+        ? t(($) => $.membership.tiers[plan.tier])
+        : undefined
   const label = [t(($) => $.navigation.account), displayName].filter(Boolean).join(' · ')
   const closingState = { accountMenuClosing: true, accountMenuFrom: location.pathname }
   const previous = (to: string, end = false) =>
@@ -259,9 +266,11 @@ export function AccountMenu() {
           {user ? (
             <div className={styles.accountIdentity}>
               <strong>{displayName}</strong>
-              <span className={styles.accountRole} data-admin={user.role === 'ADMIN' || undefined}>
-                {user.role === 'ADMIN' ? t(($) => $.header.admin) : t(($) => $.header.user)}
-              </span>
+              {identityBadge && (
+                <span className={styles.accountRole} data-admin={user.role === 'ADMIN' || undefined}>
+                  {identityBadge}
+                </span>
+              )}
             </div>
           ) : !error ? (
             <p className={styles.accountIdentity}>{t(($) => $.header.userLoading)}</p>
