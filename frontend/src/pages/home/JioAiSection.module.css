@@ -84,9 +84,9 @@
 }
 
 .scenarioTab[aria-pressed='true'] {
-  background: var(--brand-soft);
+  background: var(--primary);
   border-color: var(--primary);
-  color: var(--brand-ink);
+  color: var(--button-hover-foreground);
 }
 
 .tabBadge {
@@ -95,7 +95,7 @@
 }
 
 .scenarioTab[aria-pressed='true'] .tabBadge {
-  color: var(--brand-ink);
+  color: var(--button-hover-foreground);
 }
 
 .previewStage {

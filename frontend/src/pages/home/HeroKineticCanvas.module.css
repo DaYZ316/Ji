@@ -9,16 +9,11 @@
 .fallbackGrid {
   position: absolute;
   inset: 0;
-  background-image:
-    radial-gradient(
-      circle at 72% 36%,
-      color-mix(in srgb, var(--primary) 11%, transparent) 0%,
-      transparent 48%
-    ),
-    radial-gradient(color-mix(in srgb, var(--border-strong) 55%, transparent) 1px, transparent 1px);
-  background-size:
-    100% 100%,
-    28px 28px;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--border-strong) 55%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 28px 28px;
   mask-image: radial-gradient(ellipse 84% 72% at 50% 48%, var(--ink) 18%, transparent 88%);
   opacity: 0.55;
 }

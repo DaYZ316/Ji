@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AnimatedNumber } from '@/shared/ui/AnimatedNumber'
 import { Button } from '@/shared/ui/Button'
+import { NumberField } from '@/shared/ui/NumberField'
 import { TextButton } from '@/shared/ui/TextButton'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import styles from './TrainingLiveStage.module.css'
@@ -360,76 +361,52 @@ export function TrainingLiveStage() {
                           </div>
 
                           <div className={styles.fieldColumn}>
-                            <span className={styles.valueReadout}>
-                              <span className={`${styles.figure} ${styles.valueFigure}`}>
-                                {set.weight}
+                            {set.completed ? (
+                              <span className={styles.valueReadout}>
+                                <span className={`${styles.figure} ${styles.valueFigure}`}>
+                                  {set.weight}
+                                </span>
+                                <span className={styles.valueUnit}>kg</span>
                               </span>
-                              <span className={styles.valueUnit}>kg</span>
-                            </span>
-                            {isActive && (
-                              <div className={styles.stepperRail}>
-                                <button
-                                  type="button"
-                                  className={styles.stepHalf}
-                                  aria-label={t(($) => $.training.minusWeight)}
-                                  onClick={() =>
-                                    updateSet(set.id, (p) => ({
-                                      ...p,
-                                      weight: Math.max(0, p.weight - 2.5),
-                                    }))
-                                  }
-                                >
-                                  -2.5
-                                </button>
-                                <button
-                                  type="button"
-                                  className={styles.stepHalf}
-                                  aria-label={t(($) => $.training.plusWeight)}
-                                  onClick={() =>
-                                    updateSet(set.id, (p) => ({ ...p, weight: p.weight + 2.5 }))
-                                  }
-                                >
-                                  +2.5
-                                </button>
-                              </div>
+                            ) : (
+                              <StageValueField
+                                label={t(($) => $.training.colWeight)}
+                                ariaLabel={`${t(($) => $.training.colWeight)} ${set.weight} kg`}
+                                unit="kg"
+                                value={set.weight}
+                                min={0}
+                                max={500}
+                                step={0.5}
+                                onChange={(next) =>
+                                  updateSet(set.id, (p) => ({ ...p, weight: next }))
+                                }
+                              />
                             )}
                           </div>
 
                           <div className={styles.fieldColumn}>
-                            <span className={styles.valueReadout}>
-                              <span className={`${styles.figure} ${styles.valueFigure}`}>
-                                {set.reps}
+                            {set.completed ? (
+                              <span className={styles.valueReadout}>
+                                <span className={`${styles.figure} ${styles.valueFigure}`}>
+                                  {set.reps}
+                                </span>
+                                <span className={styles.valueUnit}>
+                                  {t(($) => $.training.repUnit)}
+                                </span>
                               </span>
-                              <span className={styles.valueUnit}>
-                                {t(($) => $.training.repUnit)}
-                              </span>
-                            </span>
-                            {isActive && (
-                              <div className={styles.stepperRail}>
-                                <button
-                                  type="button"
-                                  className={styles.stepHalf}
-                                  aria-label={t(($) => $.training.minusRep)}
-                                  onClick={() =>
-                                    updateSet(set.id, (p) => ({
-                                      ...p,
-                                      reps: Math.max(1, p.reps - 1),
-                                    }))
-                                  }
-                                >
-                                  -1
-                                </button>
-                                <button
-                                  type="button"
-                                  className={styles.stepHalf}
-                                  aria-label={t(($) => $.training.plusRep)}
-                                  onClick={() =>
-                                    updateSet(set.id, (p) => ({ ...p, reps: p.reps + 1 }))
-                                  }
-                                >
-                                  +1
-                                </button>
-                              </div>
+                            ) : (
+                              <StageValueField
+                                label={t(($) => $.training.colReps)}
+                                ariaLabel={`${t(($) => $.training.colReps)} ${set.reps} ${t(($) => $.training.repUnit)}`}
+                                unit={t(($) => $.training.repUnit)}
+                                value={set.reps}
+                                min={1}
+                                max={100}
+                                step={1}
+                                onChange={(next) =>
+                                  updateSet(set.id, (p) => ({ ...p, reps: next }))
+                                }
+                              />
                             )}
                           </div>
 
@@ -710,5 +687,82 @@ export function TrainingLiveStage() {
         </div>
       </div>
     </section>
+  )
+}
+
+function StageValueField({
+  label,
+  ariaLabel,
+  unit,
+  value,
+  min,
+  max,
+  step,
+  onChange,
+}: {
+  label: string
+  ariaLabel: string
+  unit: string
+  value: number
+  min: number
+  max: number
+  step: number
+  onChange: (value: number) => void
+}) {
+  const [editing, setEditing] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const editor = useRef<HTMLDivElement>(null)
+  const restoreFocus = useRef(false)
+
+  useLayoutEffect(() => {
+    if (editing || !restoreFocus.current) return
+    restoreFocus.current = false
+    trigger.current?.focus({ preventScroll: true })
+  }, [editing])
+
+  if (!editing) {
+    return (
+      <button
+        ref={trigger}
+        type="button"
+        className={styles.valueTrigger}
+        aria-label={ariaLabel}
+        aria-haspopup="dialog"
+        onClick={() => setEditing(true)}
+      >
+        <span className={styles.valueReadout}>
+          <span className={`${styles.figure} ${styles.valueFigure}`}>{value}</span>
+          <span className={styles.valueUnit}>{unit}</span>
+        </span>
+      </button>
+    )
+  }
+
+  return (
+    <div ref={editor} className={styles.valueEditor}>
+      <NumberField
+        autoOpen
+        compact
+        label={label}
+        aria-label={ariaLabel}
+        unit={unit}
+        value={value}
+        min={min}
+        max={max}
+        step={step}
+        onValueChange={(next) => {
+          if (next === '') return
+          const parsed = Number(next)
+          if (Number.isFinite(parsed)) onChange(parsed)
+        }}
+        onOpenChange={(open) => {
+          if (open) return
+          const active = document.activeElement
+          restoreFocus.current =
+            !active || active === document.body || !!editor.current?.contains(active)
+          setEditing(false)
+        }}
+      />
+    </div>
   )
 }

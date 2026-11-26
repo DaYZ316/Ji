@@ -222,8 +222,8 @@
   flex: none;
   padding: 2px var(--space-2);
   border-radius: var(--radius-label);
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--raised);
+  color: var(--muted);
   font-size: var(--font-id);
   font-weight: var(--weight-medium);
 }

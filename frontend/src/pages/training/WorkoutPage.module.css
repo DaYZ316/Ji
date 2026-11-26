@@ -326,14 +326,12 @@
   background: var(--border-strong);
 }
 
-.cadenceSegment[data-status='RUNNING'],
 .cadenceSegment[data-current] {
-  background: color-mix(in srgb, var(--primary) 55%, var(--border));
+  background: var(--ink);
 }
 
 .cadenceSegment[data-status='RUNNING'] {
   background: var(--primary);
-  opacity: 0.72;
 }
 
 .cadenceSvg {
@@ -979,7 +977,7 @@
 
 .substituteList .substituteOption:focus-visible {
   border-color: var(--primary);
-  background: var(--brand-soft);
+  background: var(--raised);
   color: var(--ink);
   outline: var(--focus-width) solid var(--primary);
   outline-offset: 1px;
@@ -987,7 +985,7 @@
 
 .substituteList .substituteOption:active {
   border-color: var(--primary);
-  background: var(--selected);
+  background: var(--raised);
   color: var(--ink);
   transform: none;
 }
@@ -1056,15 +1054,14 @@
 }
 
 .setRow[data-set-type='WARMUP'] {
-  background: color-mix(in srgb, var(--raised) 55%, transparent);
+  background: transparent;
 }
 
 .setRow[data-current] {
   padding-inline-start: var(--space-3);
   border-top-color: transparent;
   border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--brand-soft) 68%, var(--surface));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 24%, var(--border));
+  background: var(--raised);
 }
 
 .setRow[data-current]::before {
@@ -1171,49 +1168,6 @@
   min-width: 0;
 }
 
-.stepperRail {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  overflow: hidden;
-}
-
-.stepperRail .stepHalf {
-  min-height: 30px;
-  padding: 0 var(--space-1);
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--muted);
-  font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
-  text-transform: none;
-  transform: none;
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
-}
-
-.stepperRail .stepHalf + .stepHalf {
-  border-inline-start: 1px solid var(--border);
-}
-
-.stepperRail .stepHalf:focus-visible {
-  background: var(--brand-soft);
-  color: var(--brand-ink);
-  outline: var(--focus-width) solid var(--primary);
-  outline-offset: -2px;
-}
-
-.stepperRail .stepHalf:active {
-  background: var(--primary);
-  color: var(--button-hover-foreground);
-  transform: none;
-}
-
 .logFields[data-single] {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -1241,7 +1195,7 @@
 
 .setRow[data-current] .valueTrigger {
   background: var(--surface);
-  border-color: color-mix(in srgb, var(--primary) 28%, var(--border));
+  border-color: var(--border-strong);
 }
 
 .setRow[data-current] .valueTrigger > strong {
@@ -1257,8 +1211,9 @@
 }
 
 .setRow .valueTrigger:active {
-  background: var(--selected);
-  color: var(--brand-ink);
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--button-hover-foreground);
   transform: scale(var(--press-scale));
 }
 
@@ -1330,10 +1285,10 @@
 .previousBar .applyPrevButton {
   min-height: 26px;
   padding: 0 var(--space-2);
-  border: 1px solid color-mix(in srgb, var(--primary) 40%, var(--border));
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-label);
   background: var(--surface);
-  color: var(--brand-ink);
+  color: var(--ink);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
   text-transform: none;
@@ -1345,16 +1300,17 @@
 }
 
 .previousBar .applyPrevButton:focus-visible {
-  background: var(--selected);
+  background: var(--primary);
   border-color: var(--primary);
+  color: var(--button-hover-foreground);
   outline: var(--focus-width) solid var(--primary);
   outline-offset: 1px;
 }
 
 .previousBar .applyPrevButton:active {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--button-hover-foreground);
+  background: var(--primary-pressed);
+  border-color: var(--primary-pressed);
+  color: var(--button-active-foreground);
   transform: scale(var(--press-scale));
 }
 
@@ -1365,55 +1321,6 @@
   gap: var(--space-1);
   padding-top: var(--space-1-5, var(--space-1));
   border-top: 1px dashed color-mix(in srgb, var(--border-strong) 65%, transparent);
-}
-
-.fieldQuickBar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-1-5, var(--space-1));
-  min-width: 0;
-  margin-top: var(--space-2);
-}
-
-.fieldQuickBar .quickCapsule {
-  min-height: 36px;
-  padding: var(--space-1) var(--space-2-5);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-label);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
-  text-transform: none;
-  white-space: nowrap;
-  transform: none;
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    border-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
-}
-
-.fieldQuickBar .quickCapsule[data-accent='true'] {
-  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
-  background: var(--brand-soft);
-  color: var(--brand-ink);
-}
-
-.fieldQuickBar .quickCapsule:not(:disabled):focus-visible {
-  border-color: var(--primary);
-  background: var(--selected);
-  color: var(--brand-ink);
-  outline: var(--focus-width) solid var(--primary);
-  outline-offset: 1px;
-}
-
-.fieldQuickBar .quickCapsule:not(:disabled):active {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--button-hover-foreground);
-  transform: scale(var(--press-scale));
 }
 
 .rpeSection {
@@ -1447,23 +1354,22 @@
     color var(--motion-feedback) var(--ease-out);
 }
 
-.rpeMetaRow .rpeToggle[data-has-value='true'] {
-  background: var(--brand-soft);
-  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
-  color: var(--brand-ink);
+.rpeMetaRow .rpeToggle[data-has-value='true'],
+.rpeMetaRow .rpeToggle:focus-visible {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--button-hover-foreground);
 }
 
 .rpeMetaRow .rpeToggle:focus-visible {
-  border-color: var(--primary);
-  color: var(--ink);
   outline: var(--focus-width) solid var(--primary);
   outline-offset: 1px;
 }
 
 .rpeMetaRow .rpeToggle:active {
-  border-color: var(--primary);
-  background: var(--selected);
-  color: var(--brand-ink);
+  background: var(--primary-pressed);
+  border-color: var(--primary-pressed);
+  color: var(--button-active-foreground);
   transform: scale(var(--press-scale));
 }
 
@@ -1520,26 +1426,21 @@
     color var(--motion-feedback) var(--ease-out);
 }
 
-.rpeTrack .rpeOption[aria-pressed='true'] {
+.rpeTrack .rpeOption[aria-pressed='true'],
+.rpeTrack .rpeOption:focus-visible {
   background: var(--primary);
   color: var(--button-hover-foreground);
 }
 
 .rpeTrack .rpeOption:focus-visible {
-  color: var(--ink);
   outline: var(--focus-width) solid var(--primary);
   outline-offset: -1px;
 }
 
 .rpeTrack .rpeOption:active {
-  background: var(--selected);
-  color: var(--brand-ink);
-  transform: scale(var(--press-scale));
-}
-
-.rpeTrack .rpeOption[aria-pressed='true']:active {
   background: var(--primary-pressed);
-  color: var(--button-hover-foreground);
+  color: var(--button-active-foreground);
+  transform: scale(var(--press-scale));
 }
 
 .rpeReadOnly {
@@ -1584,10 +1485,6 @@
 .restButton {
   --button-background: transparent;
   --button-foreground: var(--brand-ink);
-  --button-hover-background: var(--selected);
-  --button-hover-foreground: var(--brand-ink);
-  --button-active-background: var(--selected);
-  --button-active-foreground: var(--brand-ink);
   --motion-button-background: transparent;
 
   position: relative;
@@ -1634,11 +1531,11 @@
 }
 
 .restRingTrack {
-  stroke: color-mix(in srgb, var(--brand-ink) 22%, transparent);
+  stroke: var(--border-strong);
 }
 
 .overtime .restRingTrack {
-  stroke: color-mix(in srgb, var(--brand-ink) 45%, transparent);
+  stroke: var(--border-strong);
 }
 
 .restRingValue {
@@ -2018,8 +1915,8 @@
   min-height: 36px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-button);
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
   font-size: var(--font-small);
   font-weight: var(--weight-semibold);
 }
@@ -2064,14 +1961,14 @@
   gap: var(--space-2) var(--space-3);
   padding: var(--space-2-5) var(--space-3);
   border-radius: var(--radius-control);
-  background: var(--brand-soft);
+  background: var(--raised);
 }
 
 .prKind {
   padding: 2px var(--space-2);
   border-radius: var(--radius-label);
   background: var(--primary);
-  color: var(--on-primary);
+  color: var(--button-hover-foreground);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
 }
@@ -2308,32 +2205,22 @@
     color: var(--brand-ink);
   }
 
-  .stepperRail .stepHalf:hover {
-    background: var(--brand-soft);
-    color: var(--brand-ink);
-  }
-
   .previousBar .applyPrevButton:hover {
     border-color: var(--primary);
-    background: var(--selected);
-  }
-
-  .fieldQuickBar .quickCapsule:not(:disabled):hover {
-    border-color: var(--primary);
-    background: var(--selected);
-    color: var(--brand-ink);
+    background: var(--primary);
+    color: var(--button-hover-foreground);
   }
 
   .rpeTrack .rpeOption:not([aria-pressed='true']):hover,
   .rpeMetaRow .rpeToggle:hover {
-    background: var(--brand-soft);
+    background: var(--primary);
     border-color: var(--primary);
-    color: var(--brand-ink);
+    color: var(--button-hover-foreground);
   }
 
   .substituteList .substituteOption:hover {
     border-color: var(--primary);
-    background: var(--brand-soft);
+    background: var(--raised);
     color: var(--ink);
   }
 
@@ -2684,9 +2571,7 @@
   .setRow,
   .setRow .setTypeButton,
   .setRow .valueTrigger,
-  .stepperRail .stepHalf,
   .previousBar .applyPrevButton,
-  .fieldQuickBar .quickCapsule,
   .rpeCollapse,
   .rpeTrack .rpeOption,
   .rpeMetaRow .rpeToggle,

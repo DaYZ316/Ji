@@ -261,7 +261,7 @@
 
 .faqTrigger:is(:hover, :focus-visible) .toggle {
   background: var(--primary);
-  color: var(--on-primary);
+  color: var(--button-hover-foreground);
 }
 
 .faqTrigger:active .toggle {

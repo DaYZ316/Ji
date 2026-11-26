@@ -118,7 +118,7 @@
 .modePill[aria-pressed='true'] {
   background: var(--primary);
   border-color: var(--primary);
-  color: var(--on-primary);
+  color: var(--button-hover-foreground);
 }
 
 /* Energy ring + macro bars */
@@ -264,8 +264,8 @@
 .privacyTag {
   padding: 2px var(--space-2-5);
   border-radius: var(--radius-label);
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--raised);
+  color: var(--muted);
   font-size: var(--font-id);
   font-weight: var(--weight-medium);
 }
@@ -371,10 +371,6 @@
   stroke-width: 1;
 }
 
-.trendArea {
-  fill: color-mix(in srgb, var(--primary) 16%, transparent);
-}
-
 .trendLine {
   fill: none;
   stroke: var(--primary);
@@ -438,8 +434,8 @@
 }
 
 .pointDateBtn[aria-pressed='true'] {
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
   font-weight: var(--weight-semibold);
 }
 

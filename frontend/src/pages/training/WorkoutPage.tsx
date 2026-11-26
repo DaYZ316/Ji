@@ -101,15 +101,6 @@ function nextSetType(current: SetType | undefined): SetType {
   return SET_TYPE_CYCLE[(index + 1) % SET_TYPE_CYCLE.length]
 }
 
-function roundDecimal(value: number): number {
-  return Math.round(value * 1000) / 1000
-}
-
-function clampFieldValue(field: 'weight' | 'reps', next: number): number {
-  const limits = valueFieldLimits(field)
-  return Math.max(limits.min, Math.min(limits.max, roundDecimal(next)))
-}
-
 function formatPreviousHint(
   recordType: RecordType,
   previous: PreviousSet | null | undefined,
@@ -1242,20 +1233,6 @@ function Workout({ initial }: { initial: Session }) {
     setDrafts((old) => ({ ...old, [setId]: values }))
   }
 
-  function adjustDraftDelta(set: WorkoutSet, field: 'weight' | 'reps', delta: number) {
-    const base = drafts[set.id] ?? set.target
-    const currentVal = base[field]
-    const nextVal = clampFieldValue(
-      field,
-      currentVal === null
-        ? field === 'reps'
-          ? Math.max(1, delta)
-          : Math.max(0, delta)
-        : currentVal + delta,
-    )
-    setValue(set.id, { ...base, [field]: nextVal })
-  }
-
   function toggleSubstitutePopover(exercise: WorkoutItem) {
     if (substituteTargetId === exercise.id) {
       substituteAbortRef.current?.abort()
@@ -2095,7 +2072,6 @@ function Workout({ initial }: { initial: Session }) {
                                   set.previous,
                                   valueUnits,
                                 )
-                                const showColumnSteppers = isCurrent && !paused && editable
                                 const canApplyPrev =
                                   isCurrent &&
                                   !paused &&
@@ -2177,13 +2153,10 @@ function Workout({ initial }: { initial: Session }) {
                                         >
                                           {fields.map((field) => {
                                             const limits = valueFieldLimits(field)
-                                            const prevFieldValue =
-                                              set.previous?.values[field] ?? null
                                             return (
                                               <div key={field} className={styles.fieldColumn}>
                                                 {editable ? (
                                                   <WorkoutValueField
-                                                    field={field}
                                                     label={valueLabels[field]}
                                                     contextLabel={t(($) => $.setValueLabel, {
                                                       number: set.position + 1,
@@ -2191,8 +2164,6 @@ function Workout({ initial }: { initial: Session }) {
                                                     })}
                                                     unit={valueUnits[field]}
                                                     value={value[field]}
-                                                    previousValue={prevFieldValue}
-                                                    showInlineQuickBar={!isCurrent}
                                                     min={limits.min}
                                                     max={limits.max}
                                                     step={limits.step}
@@ -2212,50 +2183,6 @@ function Workout({ initial }: { initial: Session }) {
                                                       {t(($) => $.target)}{' '}
                                                       {set.target[field] ?? '—'}
                                                     </span>
-                                                  </div>
-                                                )}
-                                                {showColumnSteppers && field === 'weight' && (
-                                                  <div className={styles.stepperRail}>
-                                                    <button
-                                                      type="button"
-                                                      className={styles.stepHalf}
-                                                      onClick={() =>
-                                                        adjustDraftDelta(set, 'weight', -2.5)
-                                                      }
-                                                    >
-                                                      {t(($) => $.quickWeightMinus)}
-                                                    </button>
-                                                    <button
-                                                      type="button"
-                                                      className={styles.stepHalf}
-                                                      onClick={() =>
-                                                        adjustDraftDelta(set, 'weight', 2.5)
-                                                      }
-                                                    >
-                                                      {t(($) => $.quickWeightPlus)}
-                                                    </button>
-                                                  </div>
-                                                )}
-                                                {showColumnSteppers && field === 'reps' && (
-                                                  <div className={styles.stepperRail}>
-                                                    <button
-                                                      type="button"
-                                                      className={styles.stepHalf}
-                                                      onClick={() =>
-                                                        adjustDraftDelta(set, 'reps', -1)
-                                                      }
-                                                    >
-                                                      {t(($) => $.quickRepsMinus)}
-                                                    </button>
-                                                    <button
-                                                      type="button"
-                                                      className={styles.stepHalf}
-                                                      onClick={() =>
-                                                        adjustDraftDelta(set, 'reps', 1)
-                                                      }
-                                                    >
-                                                      {t(($) => $.quickRepsPlus)}
-                                                    </button>
                                                   </div>
                                                 )}
                                               </div>
@@ -3022,33 +2949,26 @@ function WorkoutBattleReport({
 }
 
 function WorkoutValueField({
-  field,
   label,
   contextLabel,
   unit,
   value,
-  previousValue,
-  showInlineQuickBar = true,
   min,
   max,
   step,
   disabled,
   onChange,
 }: {
-  field: 'weight' | 'reps' | 'durationSeconds' | 'distanceMeters'
   label: string
   contextLabel: string
   unit: string
   value: number | null
-  previousValue: number | null
-  showInlineQuickBar?: boolean
   min: number
   max: number
   step: number
   disabled: boolean
   onChange: (value: number | null) => void
 }) {
-  const { t } = useTranslation('training')
   const [editing, setEditing] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const editor = useRef<HTMLDivElement>(null)
@@ -3074,13 +2994,6 @@ function WorkoutValueField({
       </button>
     )
 
-  const adjust = (delta: number) => {
-    const next = roundDecimal(
-      value === null ? (field === 'reps' ? Math.max(1, delta) : Math.max(0, delta)) : value + delta,
-    )
-    onChange(Math.max(min, Math.min(max, next)))
-  }
-
   return (
     <div ref={editor} className={styles.valueEditor}>
       <NumberField
@@ -3103,66 +3016,6 @@ function WorkoutValueField({
           setEditing(false)
         }}
       />
-      {showInlineQuickBar && (field === 'weight' || field === 'reps' || previousValue !== null) && (
-        <div className={styles.fieldQuickBar}>
-          {field === 'weight' && (
-            <>
-              <button
-                type="button"
-                className={styles.quickCapsule}
-                disabled={disabled}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => adjust(-2.5)}
-              >
-                {t(($) => $.quickWeightMinus)}
-              </button>
-              <button
-                type="button"
-                className={styles.quickCapsule}
-                disabled={disabled}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => adjust(2.5)}
-              >
-                {t(($) => $.quickWeightPlus)}
-              </button>
-            </>
-          )}
-          {field === 'reps' && (
-            <>
-              <button
-                type="button"
-                className={styles.quickCapsule}
-                disabled={disabled}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => adjust(-1)}
-              >
-                {t(($) => $.quickRepsMinus)}
-              </button>
-              <button
-                type="button"
-                className={styles.quickCapsule}
-                disabled={disabled}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => adjust(1)}
-              >
-                {t(($) => $.quickRepsPlus)}
-              </button>
-            </>
-          )}
-          {previousValue !== null && (
-            <button
-              type="button"
-              className={styles.quickCapsule}
-              data-accent="true"
-              disabled={disabled}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => onChange(previousValue)}
-            >
-              {t(($) => $.usePrevious)}
-            </button>
-          )}
-        </div>
-      )}
     </div>
   )
 }

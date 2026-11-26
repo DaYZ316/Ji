@@ -336,7 +336,7 @@
 }
 
 .setRow[data-kind='WARMUP'] {
-  background: color-mix(in srgb, var(--raised) 50%, transparent);
+  background: transparent;
 }
 
 .setRow[data-status='active'] {
@@ -344,8 +344,7 @@
   margin-block: var(--space-1);
   border-top-color: transparent;
   border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--brand-soft) 70%, var(--surface));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 26%, var(--border));
+  background: var(--raised);
 }
 
 .setRow[data-status='active']::before {
@@ -465,47 +464,52 @@
   color: var(--primary);
 }
 
-.stepperRail {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+.setRow .valueTrigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
-  max-width: 120px;
-  border: var(--stroke-width) solid var(--border-strong);
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  border: var(--stroke-width) solid transparent;
   border-radius: var(--radius-control);
-  background: var(--surface);
-  overflow: hidden;
-}
-
-.stepperRail .stepHalf {
-  min-height: 28px;
-  padding: 0 var(--space-1);
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--muted);
-  font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
+  background: var(--raised);
+  color: var(--ink);
   text-transform: none;
   transform: none;
+  cursor: pointer;
   transition:
     background-color var(--motion-feedback) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out),
     color var(--motion-feedback) var(--ease-out);
 }
 
-.stepperRail .stepHalf + .stepHalf {
-  border-left: var(--stroke-width) solid var(--border);
+.setRow[data-status='active'] .valueTrigger {
+  background: var(--surface);
+  border-color: var(--border-strong);
 }
 
-.stepperRail .stepHalf:is(:hover, :focus-visible) {
-  background: var(--brand-soft);
+.setRow .valueTrigger:is(:hover, :focus-visible) {
+  border-color: var(--primary);
+  background: var(--surface);
   color: var(--brand-ink);
 }
 
-.stepperRail .stepHalf:active {
+.setRow .valueTrigger:active {
   background: var(--primary);
+  border-color: var(--primary);
   color: var(--button-hover-foreground);
-  transform: none;
+  transform: scale(var(--press-scale));
+}
+
+.setRow .valueTrigger:active .valueUnit {
+  color: inherit;
+}
+
+.valueEditor {
+  width: 100%;
+  min-width: 0;
 }
 
 .actionCell {
@@ -566,8 +570,8 @@
 }
 
 .restRingButton:is(:hover, :focus-visible) {
-  background: var(--selected);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
 }
 
 .restRingButton:active {
@@ -600,11 +604,11 @@
 }
 
 .restRingTrack {
-  stroke: color-mix(in srgb, var(--brand-ink) 22%, transparent);
+  stroke: var(--border-strong);
 }
 
 .restRingValue {
-  stroke: var(--primary);
+  stroke: currentcolor;
   stroke-linecap: round;
   transition: stroke-dashoffset 250ms linear;
 }
@@ -638,10 +642,10 @@
 .prevGroup .applyPrevBtn {
   min-height: 26px;
   padding: 0 var(--space-2);
-  border: var(--stroke-width) solid color-mix(in srgb, var(--primary) 42%, var(--border));
+  border: var(--stroke-width) solid var(--border-strong);
   border-radius: var(--radius-label);
   background: var(--surface);
-  color: var(--brand-ink);
+  color: var(--ink);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
   text-transform: none;
@@ -653,14 +657,15 @@
 }
 
 .prevGroup .applyPrevBtn:is(:hover, :focus-visible) {
-  background: var(--selected);
-  border-color: var(--primary);
-}
-
-.prevGroup .applyPrevBtn:active {
   background: var(--primary);
   border-color: var(--primary);
   color: var(--button-hover-foreground);
+}
+
+.prevGroup .applyPrevBtn:active {
+  background: var(--primary-pressed);
+  border-color: var(--primary-pressed);
+  color: var(--button-active-foreground);
 }
 
 .activeMetaLine .rpeToggle {
@@ -681,15 +686,17 @@
     color var(--motion-feedback) var(--ease-out);
 }
 
-.activeMetaLine .rpeToggle[data-has-value='true'] {
-  background: var(--brand-soft);
-  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
-  color: var(--brand-ink);
+.activeMetaLine .rpeToggle[data-has-value='true'],
+.activeMetaLine .rpeToggle:is(:hover, :focus-visible) {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--button-hover-foreground);
 }
 
-.activeMetaLine .rpeToggle:is(:hover, :focus-visible) {
-  border-color: var(--primary);
-  color: var(--brand-ink);
+.activeMetaLine .rpeToggle:active {
+  background: var(--primary-pressed);
+  border-color: var(--primary-pressed);
+  color: var(--button-active-foreground);
 }
 
 .rpeCollapse {
@@ -740,14 +747,15 @@
     color var(--motion-feedback) var(--ease-out);
 }
 
-.rpeTrack .rpeOption:is(:hover, :focus-visible) {
-  background: var(--brand-soft);
-  color: var(--brand-ink);
-}
-
+.rpeTrack .rpeOption:is(:hover, :focus-visible),
 .rpeTrack .rpeOption[aria-pressed='true'] {
   background: var(--primary);
   color: var(--button-hover-foreground);
+}
+
+.rpeTrack .rpeOption:active {
+  background: var(--primary-pressed);
+  color: var(--button-active-foreground);
 }
 
 /* Smooth collapsible Jio dynamic adjustment & done banners */
@@ -883,7 +891,7 @@
 .weekHeader .deloadToggle[aria-pressed='true'] {
   background: var(--primary);
   border-color: var(--primary);
-  color: var(--on-primary);
+  color: var(--button-hover-foreground);
 }
 
 .weekBars {

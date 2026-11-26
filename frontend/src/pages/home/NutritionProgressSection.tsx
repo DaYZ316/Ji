@@ -138,7 +138,6 @@ export function NutritionProgressSection() {
   const linePath = e1rmCoords
     .map((pt, i) => `${i === 0 ? 'M' : 'L'}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`)
     .join(' ')
-  const areaPath = `${linePath} L${e1rmCoords[e1rmCoords.length - 1].x.toFixed(1)},${chartH - padY} L${e1rmCoords[0].x.toFixed(1)},${chartH - padY} Z`
   const activeCoord = e1rmCoords[clampedIndex]
 
   // Weight EMA Chart geometry
@@ -425,7 +424,6 @@ export function NutritionProgressSection() {
                         y2={padY + ratio * (chartH - padY * 2)}
                       />
                     ))}
-                    <path className={styles.trendArea} d={areaPath} />
                     <path className={styles.trendLine} d={linePath} />
                     <line
                       className={styles.crosshair}
