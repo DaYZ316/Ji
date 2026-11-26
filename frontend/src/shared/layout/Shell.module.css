@@ -1310,7 +1310,7 @@
 
 .accountRole[data-paid] {
   background: var(--primary);
-  color: #fff;
+  color: var(--button-hover-foreground);
 }
 
 .accountRole[data-admin] {

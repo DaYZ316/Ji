@@ -608,12 +608,9 @@
 }
 
 .recordSummary:focus-visible {
+  color: var(--history-accent-text);
   outline: var(--focus-width) solid var(--primary);
   outline-offset: var(--space-1);
-}
-
-.recordSummary:focus-visible {
-  color: var(--history-accent-text);
 }
 
 @media (hover: hover) {
