@@ -268,10 +268,7 @@ export function MonthlyCadencePanel({
     }
   }
   const edgeGap = isCompact ? 2 : 1
-  if (
-    cadence.days.length > 0 &&
-    !Array.from(labeledIndices).some((index) => index <= edgeGap)
-  ) {
+  if (cadence.days.length > 0 && !Array.from(labeledIndices).some((index) => index <= edgeGap)) {
     labeledIndices.add(0)
   }
   const lastIndex = cadence.days.length - 1

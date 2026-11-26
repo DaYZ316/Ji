@@ -221,10 +221,7 @@ export function HeroKineticCanvas({
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boostTargetRef = useRef(0)
   const activeMetricRef = useRef(activeMetric)
-  const metricAnchorRefsRef = useRef(metricAnchorRefs)
   const triggerAnchorChangeRef = useRef<((metric: number) => void) | null>(null)
-
-  metricAnchorRefsRef.current = metricAnchorRefs
 
   useEffect(() => {
     boostTargetRef.current = boosted ? 1 : 0
@@ -338,7 +335,7 @@ export function HeroKineticCanvas({
     const syncMetricAnchors = () => {
       const stageRect = stage.getBoundingClientRect()
       if (stageRect.width === 0 || stageRect.height === 0) return
-      const elements = metricAnchorRefsRef.current.current
+      const elements = metricAnchorRefs.current
       for (let i = 0; i < 3; i++) {
         const el = elements?.[i]
         if (!el) {
@@ -569,7 +566,7 @@ export function HeroKineticCanvas({
       gl.deleteBuffer(buffer)
       release()
     }
-  }, [stageRef])
+  }, [stageRef, metricAnchorRefs])
 
   return (
     <div className={styles.backdrop} aria-hidden="true">

@@ -433,9 +433,30 @@ export function NutritionProgressSection() {
                       <h4 className={styles.tdeeTitle}>{t(($) => $.nutrition.tdeeLabel)}</h4>
                       <div className={styles.confidenceSignal}>
                         <svg className={styles.signalBars} viewBox="0 0 15 14" aria-hidden="true">
-                          <rect x={0} y={8} width={3} height={6} rx={1.5} className={styles.signalBarActive} />
-                          <rect x={6} y={4} width={3} height={10} rx={1.5} className={styles.signalBarActive} />
-                          <rect x={12} y={0} width={3} height={14} rx={1.5} className={styles.signalBarActive} />
+                          <rect
+                            x={0}
+                            y={8}
+                            width={3}
+                            height={6}
+                            rx={1.5}
+                            className={styles.signalBarActive}
+                          />
+                          <rect
+                            x={6}
+                            y={4}
+                            width={3}
+                            height={10}
+                            rx={1.5}
+                            className={styles.signalBarActive}
+                          />
+                          <rect
+                            x={12}
+                            y={0}
+                            width={3}
+                            height={14}
+                            rx={1.5}
+                            className={styles.signalBarActive}
+                          />
                         </svg>
                         <span className={styles.confidenceText}>
                           {t(($) => $.nutrition.tdeeConfidence)}

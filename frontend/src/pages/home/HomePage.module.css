@@ -582,6 +582,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .marqueeTrack {
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-3);
+    padding-inline: var(--page-gutter);
     animation: none;
   }
 
@@ -608,14 +613,6 @@
 
   .kpiStrip .kpiAnchor[data-active='true'] .kpiMarkerCore {
     transform: rotate(45deg);
-  }
-
-  .marqueeTrack {
-    width: auto;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-3);
-    padding-inline: var(--page-gutter);
   }
 
   .marqueeGroup[aria-hidden='true'] {
