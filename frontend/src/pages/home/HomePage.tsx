@@ -1,22 +1,28 @@
+import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+import { ApiError, describeError } from '@/shared/api/client'
+import type { ErrorDescription } from '@/shared/api/errors'
+import { getHealth } from '@/shared/api/health'
+import { useAuth } from '@/shared/auth/useAuth'
+import { getLocale } from '@/shared/i18n/i18n'
+import { Shell } from '@/shared/layout/Shell'
+import { AnimatedNumber } from '@/shared/ui/AnimatedNumber'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
+import { Brand } from '@/shared/ui/Brand'
 import { ButtonLink } from '@/shared/ui/Button'
 import { TextButtonAnchor } from '@/shared/ui/TextButton'
-import { useTranslation } from 'react-i18next'
-import { getLocale } from '@/shared/i18n/i18n'
-import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
-import type { ErrorDescription } from '@/shared/api/errors'
-import { Link } from 'react-router'
-import { useAuth } from '@/shared/auth/useAuth'
-import { Shell } from '@/shared/layout/Shell'
-import { useEffect, useState } from 'react'
-import { ApiError, describeError } from '@/shared/api/client'
-import { getHealth } from '@/shared/api/health'
-import { Brand } from '@/shared/ui/Brand'
-import { HistoryConcept, NutritionConcept, OverviewConcept, TrainingConcept } from './HomeConcepts'
-import styles from './HomePage.module.css'
-import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
+import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { ExerciseShowcase } from './ExerciseShowcase'
+import { FinishPulseCanvas } from './FinishPulseCanvas'
+import { HeroKineticCanvas } from './HeroKineticCanvas'
+import styles from './HomePage.module.css'
+import { JioAiSection } from './JioAiSection'
+import { NutritionProgressSection } from './NutritionProgressSection'
+import { TrainingLiveStage } from './TrainingLiveStage'
 
 type ConnectionState =
   { kind: 'loading' } | { kind: 'ready' } | { kind: 'unavailable'; error: ErrorDescription }
@@ -26,6 +32,10 @@ export function HomePage() {
   const { t: common } = useTranslation('common')
   const { t } = useTranslation('home')
   const headingReveal = useReveal<HTMLDivElement>()
+  const heroStageRef = useRef<HTMLElement>(null)
+  const finishStageRef = useRef<HTMLElement>(null)
+  const [heroCtaBoosted, setHeroCtaBoosted] = useState(false)
+  const [finishCtaBoosted, setFinishCtaBoosted] = useState(false)
   const [connection, setConnection] = useState<ConnectionState>({ kind: 'loading' })
 
   useEffect(() => {
@@ -63,6 +73,9 @@ export function HomePage() {
       ? connectionError
       : undefined,
   )
+
+  const marqueeItems = t(($) => $.marquee.items, { returnObjects: true }) as readonly string[]
+
   const footer = (
     <div className={styles.footer}>
       <div className={styles.footerTop}>
@@ -70,13 +83,15 @@ export function HomePage() {
           <Brand />
           <p>{t(($) => $.tagline)}</p>
         </div>
-        <nav aria-label={t(($) => $.pageNavigation)}>
+        <nav aria-label={t(($) => $.footer.groupSections)}>
           <h2>{t(($) => $.pageNavigation)}</h2>
           <a href="#training">{t(($) => $.trainingLink)}</a>
-          <a href="#possibilities">{t(($) => $.recordsLink)}</a>
+          <a href="#exercises">{t(($) => $.exercisesLink)}</a>
+          <a href="#nutrition">{t(($) => $.nutritionLink)}</a>
+          <a href="#jio">{t(($) => $.jioLink)}</a>
           <a href="#faq">{t(($) => $.faqLink)}</a>
         </nav>
-        <nav aria-label={t(($) => $.accountLinks)}>
+        <nav aria-label={t(($) => $.footer.groupAccount)}>
           <h2>{t(($) => $.accountLinks)}</h2>
           <Link to="/home">{t(($) => $.getStarted)}</Link>
           <Link to="/register">{t(($) => $.createAccount)}</Link>
@@ -103,194 +118,181 @@ export function HomePage() {
       </div>
     </div>
   )
+
   return (
     <Shell contentLang={getLocale()} fullWidth footer={footer} sessionLoadingInContent>
-      <section className={styles.hero} aria-labelledby="home-title">
-        <div ref={headingReveal} className={styles.heading}>
-          <h1 id="home-title">
-            {t(($) => $.heroFirst)}
-            <br />
-            {t(($) => $.heroSecond)}
-          </h1>
-          <p className={styles.heroDescription}>{t(($) => $.heroDescription)}</p>
-          <div className={styles.heroActions}>
-            <ButtonLink to="/home">
-              <ArrowButtonContent direction="right" label={t(($) => $.getStarted)} />
-            </ButtonLink>
-            <TextButtonAnchor className={styles.explore} href="#training">
-              {t(($) => $.explore)}
-              <ArrowIcon direction="down" />
-            </TextButtonAnchor>
-          </div>
-          <p className={styles.availability}>{t(($) => $.availability)}</p>
-        </div>
-        <TrainingBeat />
-        <div className={styles.heroVisual}>
-          <OverviewConcept />
-        </div>
-      </section>
-      <section id="training" className={styles.trainingSection} aria-labelledby="training-title">
-        <div className={styles.trainingLayout}>
-          <div className={styles.sectionCopy + ' ' + styles.reveal}>
-            <h2 id="training-title">
-              {t(($) => $.trainingFirst)}
+      <section ref={heroStageRef} className={styles.hero} aria-labelledby="home-title">
+        <HeroKineticCanvas stageRef={heroStageRef} boosted={heroCtaBoosted} />
+        <div className={styles.heroInner}>
+          <div ref={headingReveal} className={styles.heading}>
+            <span className={styles.heroPill}>
+              <span className={styles.heroPillDot} aria-hidden="true" />
+              {t(($) => $.hero.eyebrow)}
+            </span>
+            <h1 id="home-title">
+              {t(($) => $.hero.titleFirst)}
               <br />
-              {t(($) => $.trainingSecond)}
-            </h2>
-            <p>{t(($) => $.trainingDescription)}</p>
-            <p className={styles.planningNote}>{t(($) => $.trainingPlanned)}</p>
+              <span className={styles.titleAccentWrap}>
+                {t(($) => $.hero.titleSecond)}
+                <span className={styles.titleAccentBar} aria-hidden="true" />
+              </span>
+            </h1>
+            <p className={styles.heroDescription}>{t(($) => $.hero.description)}</p>
+            <div className={styles.heroActions}>
+              <ButtonLink
+                to="/home"
+                size="lg"
+                onPointerEnter={() => setHeroCtaBoosted(true)}
+                onPointerLeave={() => setHeroCtaBoosted(false)}
+                onFocus={() => setHeroCtaBoosted(true)}
+                onBlur={() => setHeroCtaBoosted(false)}
+              >
+                <ArrowButtonContent direction="right" label={t(($) => $.hero.primaryCta)} />
+              </ButtonLink>
+              <TextButtonAnchor className={styles.explore} href="#training">
+                {t(($) => $.hero.secondaryCta)}
+                <ArrowIcon direction="down" />
+              </TextButtonAnchor>
+            </div>
+            <p className={styles.canvasHint}>{t(($) => $.hero.canvasHint)}</p>
           </div>
-          <div className={styles.reveal}>
-            <TrainingConcept />
+
+          <div className={styles.kpiStrip}>
+            <div className={styles.kpiCell}>
+              <span className={styles.kpiValueRow}>
+                <span className={styles.kpiFigure}>
+                  <AnimatedNumber value={876} duration={640} />
+                </span>
+                <span className={styles.kpiUnit}>{t(($) => $.hero.unitExercises)}</span>
+              </span>
+              <span className={styles.kpiLabel}>{t(($) => $.hero.kpiExercises)}</span>
+            </div>
+            <div className={styles.kpiCell}>
+              <span className={styles.kpiValueRow}>
+                <span className={styles.kpiFigure}>
+                  <AnimatedNumber value={0} duration={480} />
+                </span>
+                <span className={styles.kpiUnit}>{t(($) => $.hero.unitQueue)}</span>
+              </span>
+              <span className={styles.kpiLabel}>{t(($) => $.hero.kpiQueue)}</span>
+            </div>
+            <div className={styles.kpiCell}>
+              <span className={styles.kpiValueRow}>
+                <span className={styles.kpiFigure}>4–8</span>
+                <span className={styles.kpiUnit}>{t(($) => $.hero.unitMesocycle)}</span>
+              </span>
+              <span className={styles.kpiLabel}>{t(($) => $.hero.kpiMesocycle)}</span>
+            </div>
+            <div className={styles.kpiCell}>
+              <span className={styles.kpiValueRow}>
+                <span className={styles.kpiFigure}>
+                  <AnimatedNumber value={28} duration={560} />
+                </span>
+                <span className={styles.kpiUnit}>{t(($) => $.hero.unitTdee)}</span>
+              </span>
+              <span className={styles.kpiLabel}>{t(($) => $.hero.kpiTdee)}</span>
+            </div>
           </div>
         </div>
-        <ol className={styles.steps}>
-          <li className={styles.reveal}>
-            <span className={styles.stepNumber} aria-hidden="true">
-              01
-            </span>
-            <h3>{t(($) => $.planTitle)}</h3>
-            <p>{t(($) => $.planDescription)}</p>
-          </li>
-          <li className={styles.reveal}>
-            <span className={styles.stepNumber} aria-hidden="true">
-              02
-            </span>
-            <h3>{t(($) => $.logTitle)}</h3>
-            <p>{t(($) => $.logDescription)}</p>
-          </li>
-          <li className={styles.reveal}>
-            <span className={styles.stepNumber} aria-hidden="true">
-              03
-            </span>
-            <h3>{t(($) => $.historyTitle)}</h3>
-            <p>{t(($) => $.historyDescription)}</p>
-          </li>
-        </ol>
       </section>
-      <section
-        id="possibilities"
-        className={styles.showcase}
-        aria-label={t(($) => $.showcaseLabel)}
-      >
-        <article className={styles.historyFeature}>
-          <div className={styles.reveal}>
-            <h2>{t(($) => $.progressTitle)}</h2>
-            <p className={styles.featureDescription}>{t(($) => $.progressDescription)}</p>
+
+      <div className={styles.marqueeBand}>
+        <div className={styles.marqueeTrack}>
+          <div className={styles.marqueeGroup}>
+            {marqueeItems.map((item) => (
+              <span key={item} className={styles.marqueeItem}>
+                <span className={styles.marqueeSlash} aria-hidden="true">
+                  /
+                </span>
+                <span>{item}</span>
+              </span>
+            ))}
           </div>
-          <div className={styles.reveal}>
-            <HistoryConcept />
+          <div className={styles.marqueeGroup} aria-hidden="true">
+            {marqueeItems.map((item) => (
+              <span key={`dup-${item}`} className={styles.marqueeItem}>
+                <span className={styles.marqueeSlash}>/</span>
+                <span>{item}</span>
+              </span>
+            ))}
           </div>
-        </article>
-        <article className={styles.nutritionFeature}>
-          <div className={styles.reveal}>
-            <h2>{t(($) => $.nutritionTitle)}</h2>
-            <p className={styles.featureDescription}>{t(($) => $.nutritionDescription)}</p>
-          </div>
-          <div className={styles.reveal}>
-            <NutritionConcept />
-          </div>
-        </article>
-      </section>
-      <section
-        id="account-services"
-        className={styles.accountSection}
-        aria-labelledby="services-title"
-      >
-        <div className={styles.sectionCopy + ' ' + styles.reveal}>
-          <h2 id="services-title">{t(($) => $.accountTitle)}</h2>
-          <p>{t(($) => $.accountDescription)}</p>
-          <ul className={styles.serviceList}>
-            <li>
-              {t(($) => $.profile)}
-              <span>{t(($) => $.profileDetail)}</span>
-            </li>
-            <li>
-              {t(($) => $.security)}
-              <span>{t(($) => $.securityDetail)}</span>
-            </li>
-            <li>
-              {t(($) => $.membershipInfo)}
-              <span>{t(($) => $.membershipDetail)}</span>
-            </li>
-          </ul>
         </div>
-        <div className={styles.accountPanels}>
-          <section className={styles.account} aria-labelledby="account-title">
-            <div className={styles.panelHeading}>
-              <h3 id="account-title">{t(($) => $.yourAccount)}</h3>
-              <span className={styles.marker} aria-hidden="true" />
-            </div>
-            <p className={styles.lead}>{t(($) => $.startAccount)}</p>
-            <p className={styles.description}>{t(($) => $.accountIntro)}</p>
-            <div className={styles.accountRows}>
-              <p>
-                <span>{t(($) => $.profile)}</span>
-                <span>{t(($) => $.afterSignIn)}</span>
-              </p>
-              <p>
-                <span>{t(($) => $.security)}</span>
-                <span>{t(($) => $.passwordManagement)}</span>
-              </p>
-            </div>
-            <ButtonLink to="/home">
-              <ArrowButtonContent direction="right" label={t(($) => $.goSignIn)} />
-            </ButtonLink>
-          </section>
-          <section className={styles.membership} aria-labelledby="membership-title">
-            <div className={styles.panelHeading}>
-              <h3 id="membership-title">{t(($) => $.membership)}</h3>
-              <span className="tag">{t(($) => $.accountService)}</span>
-            </div>
-            <p className={styles.lead}>{t(($) => $.membershipIntro)}</p>
-            <p className={styles.description}>{t(($) => $.membershipDescription)}</p>
-            <ButtonLink to="/membership">
-              <ArrowButtonContent direction="right" label={t(($) => $.signInMembership)} />
-            </ButtonLink>
-            <p className={styles.note}>{t(($) => $.benefitsNote)}</p>
-          </section>
-        </div>
-      </section>
+      </div>
+
+      <TrainingLiveStage />
+      <ExerciseShowcase />
+      <NutritionProgressSection />
+      <JioAiSection />
+
       <section id="faq" className={styles.faq} aria-labelledby="faq-title">
-        <div className={styles.reveal}>
-          <h2 id="faq-title">{t(($) => $.faqTitle)}</h2>
+        <div className={styles.faqHeader}>
+          <h2 id="faq-title">{t(($) => $.faq.title)}</h2>
         </div>
         <div className={styles.questions}>
           <details open>
             <summary>
-              {t(($) => $.faqAvailable)}
+              {t(($) => $.faq.q1)}
               <FaqToggle />
             </summary>
-            <p>{t(($) => $.faqAvailableAnswer)}</p>
+            <p>{t(($) => $.faq.a1)}</p>
           </details>
           <details>
             <summary>
-              {t(($) => $.faqPlanned)}
+              {t(($) => $.faq.q2)}
               <FaqToggle />
             </summary>
-            <p>{t(($) => $.faqPlannedAnswer)}</p>
+            <p>{t(($) => $.faq.a2)}</p>
           </details>
           <details>
             <summary>
-              {t(($) => $.faqPaid)}
+              {t(($) => $.faq.q3)}
               <FaqToggle />
             </summary>
-            <p>{t(($) => $.faqPaidAnswer)}</p>
+            <p>{t(($) => $.faq.a3)}</p>
+          </details>
+          <details>
+            <summary>
+              {t(($) => $.faq.q4)}
+              <FaqToggle />
+            </summary>
+            <p>{t(($) => $.faq.a4)}</p>
           </details>
         </div>
       </section>
-      <section className={styles.cta} aria-labelledby="cta-title">
-        <div className={styles.reveal}>
+
+      <section ref={finishStageRef} className={styles.cta} aria-labelledby="cta-title">
+        <FinishPulseCanvas stageRef={finishStageRef} boosted={finishCtaBoosted} />
+        <div className={styles.ctaInner}>
+          <span className={styles.ctaEyebrow}>{t(($) => $.cta.eyebrow)}</span>
           <h2 id="cta-title">
-            {t(($) => $.ctaFirst)}
+            {t(($) => $.cta.titleFirst)}
             <br />
-            {t(($) => $.ctaSecond)}
+            {t(($) => $.cta.titleSecond)}
           </h2>
-          <p>{t(($) => $.ctaDescription)}</p>
-          <ButtonLink to="/register">
-            <ArrowButtonContent direction="right" label={t(($) => $.createAccount)} />
-          </ButtonLink>
-          <p className={styles.ctaNote}>{t(($) => $.ctaNote)}</p>
+          <p className={styles.ctaLead}>{t(($) => $.cta.description)}</p>
+          <div className={styles.ctaActions}>
+            <ButtonLink
+              to="/home"
+              size="lg"
+              onPointerEnter={() => setFinishCtaBoosted(true)}
+              onPointerLeave={() => setFinishCtaBoosted(false)}
+              onFocus={() => setFinishCtaBoosted(true)}
+              onBlur={() => setFinishCtaBoosted(false)}
+            >
+              <ArrowButtonContent direction="right" label={t(($) => $.cta.primaryCta)} />
+            </ButtonLink>
+            <Link
+              to="/register"
+              className={styles.ctaSecondary}
+              onPointerEnter={() => setFinishCtaBoosted(true)}
+              onPointerLeave={() => setFinishCtaBoosted(false)}
+              onFocus={() => setFinishCtaBoosted(true)}
+              onBlur={() => setFinishCtaBoosted(false)}
+            >
+              {t(($) => $.cta.secondaryCta)}
+            </Link>
+          </div>
+          <p className={styles.ctaNote}>{t(($) => $.cta.note)}</p>
         </div>
       </section>
     </Shell>
@@ -310,29 +312,5 @@ function FaqToggle() {
         <path d="M8 3.5v9M3.5 8h9" />
       </svg>
     </span>
-  )
-}
-
-// Decorative session bars: a rising volume trend with deterministic swings, quantized to ten height levels.
-const beatLevels = Array.from({ length: 64 }, (_, index) =>
-  Math.min(
-    10,
-    Math.max(
-      1,
-      Math.round(2 + (index / 63) * 6 + 1.6 * Math.sin(index * 1.7) + Math.sin(index * 0.45)),
-    ),
-  ),
-)
-
-function TrainingBeat() {
-  return (
-    <div className={styles.beat} aria-hidden="true">
-      {beatLevels.map((level, index) => (
-        <span
-          key={index}
-          className={`${styles['level' + level]}${level >= 8 ? ' ' + styles.peak : ''}`}
-        />
-      ))}
-    </div>
   )
 }
