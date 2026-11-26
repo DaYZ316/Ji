@@ -1,6 +1,7 @@
-import { type KeyboardEvent, useLayoutEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { JioIcon } from '@/shared/jio/JioIcon'
+import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import styles from './JioAiSection.module.css'
 
@@ -50,93 +51,20 @@ const cycleDayLevels: Record<
 }
 
 export function JioAiSection() {
-  const { t, i18n } = useTranslation('home')
+  const { t } = useTranslation('home')
   const headerReveal = useReveal<HTMLDivElement>()
   const [scenario, setScenario] = useState<ScenarioKey>('cycle')
   const [hovering, setHovering] = useState(false)
-  const tabListRef = useRef<HTMLDivElement>(null)
-  const indicatorRef = useRef<HTMLSpanElement>(null)
-  const tabRefs = useRef<Record<ScenarioKey, HTMLButtonElement | null>>({
-    cycle: null,
-    meal: null,
-    workout: null,
-    recap: null,
-  })
-  const hasMountedRef = useRef(false)
-
-  useLayoutEffect(() => {
-    const tabList = tabListRef.current
-    const indicator = indicatorRef.current
-    if (!tabList || !indicator) return
-
-    let rafId = 0
-    const measure = () => {
-      const activeButton = tabRefs.current[scenario]
-      if (!activeButton) return
-      indicator.style.setProperty('--tab-indicator-x', `${activeButton.offsetLeft}px`)
-      indicator.style.setProperty('--tab-indicator-width', `${activeButton.offsetWidth}px`)
-      indicator.dataset.ready = 'true'
-    }
-
-    measure()
-
-    if (!hasMountedRef.current) {
-      hasMountedRef.current = true
-      rafId = window.requestAnimationFrame(() => {
-        if (indicatorRef.current) {
-          indicatorRef.current.dataset.animated = 'true'
-        }
-      })
-    }
-
-    const observer = new ResizeObserver(measure)
-    observer.observe(tabList)
-    for (const key of scenarioOrder) {
-      const btn = tabRefs.current[key]
-      if (btn) observer.observe(btn)
-    }
-
-    return () => {
-      if (rafId) window.cancelAnimationFrame(rafId)
-      observer.disconnect()
-    }
-  }, [scenario, i18n.language])
-
-  const selectScenario = (next: ScenarioKey, options?: { focus?: boolean }) => {
-    setScenario(next)
-    const target = tabRefs.current[next]
-    if (!target) return
-    if (options?.focus) {
-      target.focus()
-    }
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    target.scrollIntoView({
-      block: 'nearest',
-      inline: 'nearest',
-      behavior: reducedMotion ? 'auto' : 'smooth',
-    })
-  }
-
-  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
-    let nextIndex: number | null = null
-    if (event.key === 'ArrowRight') {
-      nextIndex = (currentIndex + 1) % scenarioOrder.length
-    } else if (event.key === 'ArrowLeft') {
-      nextIndex = (currentIndex - 1 + scenarioOrder.length) % scenarioOrder.length
-    } else if (event.key === 'Home') {
-      nextIndex = 0
-    } else if (event.key === 'End') {
-      nextIndex = scenarioOrder.length - 1
-    }
-
-    if (nextIndex === null) return
-    event.preventDefault()
-    selectScenario(scenarioOrder[nextIndex], { focus: true })
-  }
 
   const scenarioIndex = scenarioOrder.indexOf(scenario) + 1
   const counterText = String(scenarioIndex).padStart(2, '0')
   const totalText = String(scenarioOrder.length).padStart(2, '0')
+
+  const scenarioOptions = scenarioOrder.map((key) => ({
+    value: key,
+    label: t(($) => $.jio.scenarios[key].shortTab),
+    icon: <ScenarioIcon kind={key} />,
+  }))
 
   return (
     <section id="jio" className={styles.section} aria-labelledby="jio-title">
@@ -157,44 +85,16 @@ export function JioAiSection() {
           onPointerEnter={() => setHovering(true)}
           onPointerLeave={() => setHovering(false)}
         >
-          <div className={styles.tabScroll}>
-            <div
-              ref={tabListRef}
-              className={styles.tabList}
-              role="tablist"
-              aria-label={t(($) => $.jio.scenariosLabel)}
-            >
-              {scenarioOrder.map((key, index) => {
-                const isActive = scenario === key
-                return (
-                  <button
-                    key={key}
-                    ref={(node) => {
-                      tabRefs.current[key] = node
-                    }}
-                    id={`jio-tab-${key}`}
-                    type="button"
-                    role="tab"
-                    className={styles.tabButton}
-                    aria-selected={isActive}
-                    aria-controls={`jio-panel-${key}`}
-                    tabIndex={isActive ? 0 : -1}
-                    onClick={() => selectScenario(key)}
-                    onKeyDown={(event) => handleTabKeyDown(event, index)}
-                  >
-                    {t(($) => $.jio.scenarios[key].shortTab)}
-                  </button>
-                )
-              })}
-              <span ref={indicatorRef} className={styles.tabIndicator} aria-hidden="true" />
-            </div>
-          </div>
+          <SegmentedControl
+            label={t(($) => $.jio.scenariosLabel)}
+            variant="option"
+            value={scenario}
+            onChange={(value) => setScenario(value as ScenarioKey)}
+            options={scenarioOptions}
+          />
         </div>
 
         <div
-          id={`jio-panel-${scenario}`}
-          role="tabpanel"
-          aria-labelledby={`jio-tab-${scenario}`}
           className={styles.monolith}
           onPointerEnter={() => setHovering(true)}
           onPointerLeave={() => setHovering(false)}
@@ -262,22 +162,27 @@ function CycleVisual() {
 
   return (
     <div className={styles.visualBody}>
-      <div
-        className={styles.pillBar}
-        role="group"
-        aria-label={t(($) => $.jio.visual.cycle.phaseLabel)}
-      >
-        {phases.map((item) => (
-          <button
-            key={item}
-            type="button"
-            className={styles.pillBtn}
-            aria-pressed={phase === item}
-            onClick={() => setPhase(item)}
-          >
-            {t(($) => $.jio.visual.cycle.phases[item].label)}
-          </button>
-        ))}
+      <div className={styles.controlRow}>
+        <div
+          className={styles.pillBar}
+          role="group"
+          aria-label={t(($) => $.jio.visual.cycle.phaseLabel)}
+        >
+          {phases.map((item) => (
+            <button
+              key={item}
+              type="button"
+              className={styles.pillBtn}
+              aria-pressed={phase === item}
+              onClick={() => setPhase(item)}
+            >
+              {t(($) => $.jio.visual.cycle.phases[item].label)}
+            </button>
+          ))}
+        </div>
+        <span className={styles.statusChip}>
+          {t(($) => $.jio.visual.cycle.phases[phase].status)}
+        </span>
       </div>
 
       <div className={styles.weekColumns}>
@@ -301,38 +206,33 @@ function CycleVisual() {
       </div>
 
       <div className={styles.volumeStrip}>
-        <div className={styles.volumeMetrics}>
-          <div className={styles.volumeItem}>
-            <span className={styles.volumeLabel}>{t(($) => $.jio.visual.cycle.muscles.chest)}</span>
-            <span className={styles.volumeReadout}>
-              <span className={styles.sportFigure}>
-                {t(($) => $.jio.visual.cycle.phases[phase].chest)}
-              </span>
-              <span className={styles.sportUnit}>{t(($) => $.jio.visual.cycle.muscles.unit)}</span>
+        <div className={styles.volumeItem}>
+          <span className={styles.volumeLabel}>{t(($) => $.jio.visual.cycle.muscles.chest)}</span>
+          <span className={styles.volumeReadout}>
+            <span className={styles.sportFigure}>
+              {t(($) => $.jio.visual.cycle.phases[phase].chest)}
             </span>
-          </div>
-          <div className={styles.volumeItem}>
-            <span className={styles.volumeLabel}>{t(($) => $.jio.visual.cycle.muscles.back)}</span>
-            <span className={styles.volumeReadout}>
-              <span className={styles.sportFigure}>
-                {t(($) => $.jio.visual.cycle.phases[phase].back)}
-              </span>
-              <span className={styles.sportUnit}>{t(($) => $.jio.visual.cycle.muscles.unit)}</span>
-            </span>
-          </div>
-          <div className={styles.volumeItem}>
-            <span className={styles.volumeLabel}>{t(($) => $.jio.visual.cycle.muscles.legs)}</span>
-            <span className={styles.volumeReadout}>
-              <span className={styles.sportFigure}>
-                {t(($) => $.jio.visual.cycle.phases[phase].legs)}
-              </span>
-              <span className={styles.sportUnit}>{t(($) => $.jio.visual.cycle.muscles.unit)}</span>
-            </span>
-          </div>
+            <span className={styles.sportUnit}>{t(($) => $.jio.visual.cycle.muscles.unit)}</span>
+          </span>
         </div>
-        <span className={styles.statusChip}>
-          {t(($) => $.jio.visual.cycle.phases[phase].status)}
-        </span>
+        <div className={styles.volumeItem}>
+          <span className={styles.volumeLabel}>{t(($) => $.jio.visual.cycle.muscles.back)}</span>
+          <span className={styles.volumeReadout}>
+            <span className={styles.sportFigure}>
+              {t(($) => $.jio.visual.cycle.phases[phase].back)}
+            </span>
+            <span className={styles.sportUnit}>{t(($) => $.jio.visual.cycle.muscles.unit)}</span>
+          </span>
+        </div>
+        <div className={styles.volumeItem}>
+          <span className={styles.volumeLabel}>{t(($) => $.jio.visual.cycle.muscles.legs)}</span>
+          <span className={styles.volumeReadout}>
+            <span className={styles.sportFigure}>
+              {t(($) => $.jio.visual.cycle.phases[phase].legs)}
+            </span>
+            <span className={styles.sportUnit}>{t(($) => $.jio.visual.cycle.muscles.unit)}</span>
+          </span>
+        </div>
       </div>
     </div>
   )
@@ -480,30 +380,37 @@ function WorkoutVisual() {
 
       {mode === 'nudge' ? (
         <div className={styles.workoutStack}>
-          <div className={styles.setPreviewRow}>
-            <span className={styles.setPreviewMeta}>
-              {t(($) => $.jio.visual.workout.set3Label)}
-            </span>
-            <span className={styles.setPreviewValue}>
-              {t(($) => $.jio.visual.workout.set3Value)}
-            </span>
-            <span className={styles.rpeBadge}>{t(($) => $.jio.visual.workout.set3Rpe)}</span>
-          </div>
+          <div className={styles.setListCard}>
+            <div className={styles.setPreviewRow}>
+              <span className={styles.setPreviewMeta}>
+                {t(($) => $.jio.visual.workout.set3Label)}
+              </span>
+              <div className={styles.setPreviewRight}>
+                <span className={styles.setPreviewValue}>
+                  {t(($) => $.jio.visual.workout.set3Value)}
+                </span>
+                <span className={styles.rpeBadge}>{t(($) => $.jio.visual.workout.set3Rpe)}</span>
+              </div>
+            </div>
 
-          <div className={styles.setPreviewRow} data-upcoming="true">
-            <span className={styles.setPreviewMeta}>
-              {t(($) => $.jio.visual.workout.set4Label)}
-            </span>
-            <span className={styles.setPreviewValue} data-applied={applied}>
-              {applied
-                ? t(($) => $.jio.visual.workout.set4Applied)
-                : t(($) => $.jio.visual.workout.set4Default)}
-            </span>
+            <div className={styles.setPreviewRow} data-upcoming="true">
+              <span className={styles.setPreviewMeta}>
+                {t(($) => $.jio.visual.workout.set4Label)}
+              </span>
+              <span className={styles.setPreviewValue} data-applied={applied}>
+                {applied
+                  ? t(($) => $.jio.visual.workout.set4Applied)
+                  : t(($) => $.jio.visual.workout.set4Default)}
+              </span>
+            </div>
           </div>
 
           <div className={styles.nudgeBanner}>
             <div className={styles.nudgeCopy}>
-              <span className={styles.nudgeTag}>{t(($) => $.jio.visual.workout.nudgeLabel)}</span>
+              <div className={styles.nudgeHeader}>
+                <JioIcon state="idle" active={false} className={styles.nudgeJioIcon} />
+                <span className={styles.nudgeTag}>{t(($) => $.jio.visual.workout.nudgeLabel)}</span>
+              </div>
               <p className={styles.nudgeText}>{t(($) => $.jio.visual.workout.nudgeText)}</p>
             </div>
             <button
@@ -628,6 +535,69 @@ function RecapVisual() {
         </div>
       </div>
     </div>
+  )
+}
+
+function ScenarioIcon({ kind }: { kind: ScenarioKey }) {
+  if (kind === 'cycle') {
+    return (
+      <svg
+        viewBox="0 0 18 18"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <rect x="2.5" y="3.5" width="13" height="12" rx="2.5" />
+        <path d="M6 2v3M12 2v3M2.5 7.5h13" />
+      </svg>
+    )
+  }
+  if (kind === 'meal') {
+    return (
+      <svg
+        viewBox="0 0 18 18"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M2.5 6.5a2 2 0 0 1 2-2h1.7l1-1.5h3.6l1 1.5h1.7a2 2 0 0 1 2 2v6.5a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V6.5Z" />
+        <circle cx="9" cy="9.75" r="2.5" />
+      </svg>
+    )
+  }
+  if (kind === 'workout') {
+    return (
+      <svg
+        viewBox="0 0 18 18"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M3.5 6.5h11M11.5 3.5l3 3-3 3M14.5 11.5h-11M6.5 8.5l-3 3 3 3" />
+      </svg>
+    )
+  }
+  return (
+    <svg
+      viewBox="0 0 18 18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M9 2.5 11.2 7l4.3 2-4.3 2L9 15.5 6.8 11 2.5 9l4.3-2L9 2.5Z" />
+    </svg>
   )
 }
 

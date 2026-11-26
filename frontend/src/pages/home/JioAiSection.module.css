@@ -58,96 +58,6 @@
   justify-content: center;
   width: 100%;
   min-width: 0;
-  margin-bottom: clamp(28px, 3.5vw, 40px);
-}
-
-.tabScroll {
-  max-width: 100%;
-  overflow-x: auto;
-  padding: var(--space-1) var(--space-1) 0;
-}
-
-.tabList {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: clamp(24px, 4vw, 52px);
-  width: max-content;
-  padding-inline: var(--space-2);
-  border-bottom: var(--stroke-width) solid var(--border);
-}
-
-.tabList .tabButton {
-  position: relative;
-  min-height: 48px;
-  padding: var(--space-3) var(--space-1) var(--space-4);
-  border: 0;
-  border-radius: var(--radius-tight);
-  background: transparent;
-  color: var(--muted);
-  font-size: var(--font-heading-small);
-  font-weight: var(--weight-semibold);
-  line-height: var(--leading-control);
-  white-space: nowrap;
-  text-transform: none;
-  transform: none;
-  cursor: pointer;
-  transition: color var(--motion-feedback) var(--ease-out);
-}
-
-.tabList .tabButton:lang(en) {
-  font-weight: var(--weight-semibold);
-}
-
-.tabList .tabButton:is(:hover, :focus-visible) {
-  background: transparent;
-  border-color: transparent;
-  color: var(--ink);
-}
-
-.tabList .tabButton:focus-visible {
-  outline: var(--focus-width) solid var(--primary);
-  outline-offset: 2px;
-}
-
-.tabList .tabButton:active {
-  background: transparent;
-  border-color: transparent;
-  color: var(--ink);
-  transform: none;
-}
-
-.tabList .tabButton[aria-selected='true'],
-.tabList .tabButton[aria-selected='true']:is(:hover, :focus-visible),
-.tabList .tabButton[aria-selected='true']:active {
-  background: transparent;
-  border-color: transparent;
-  color: var(--ink);
-  transform: none;
-}
-
-.tabIndicator {
-  position: absolute;
-  left: 0;
-  bottom: calc(-1 * var(--stroke-width));
-  height: 2px;
-  width: var(--tab-indicator-width, 0);
-  border-radius: var(--radius-label);
-  background: var(--ink);
-  transform: translateX(var(--tab-indicator-x, 0));
-  opacity: 0;
-  pointer-events: none;
-  transition: none;
-}
-
-.tabIndicator[data-ready='true'] {
-  opacity: 1;
-}
-
-.tabIndicator[data-animated='true'] {
-  transition:
-    transform var(--motion-move) var(--ease-out),
-    width var(--motion-move) var(--ease-out);
 }
 
 /* Monumental borderless showcase stage */
@@ -227,10 +137,11 @@
 /* Interactive right-hand Apple product canvas */
 .visualCanvas {
   background: var(--ground);
-  border-radius: var(--radius-panel);
-  padding: clamp(20px, 2.4vw, 28px);
+  border: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-large);
+  padding: clamp(22px, 2.6vw, 30px);
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
   min-width: 0;
 }
 
@@ -240,13 +151,14 @@
   align-items: center;
   gap: var(--space-3);
   flex-wrap: wrap;
-  padding-bottom: var(--space-3);
+  padding-bottom: var(--space-4);
   border-bottom: var(--stroke-width) solid var(--border);
 }
 
 .canvasTitle {
-  font-size: var(--font-small);
+  font-size: var(--font-body);
   font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-heading);
   color: var(--ink);
 }
 
@@ -261,19 +173,39 @@
   min-width: 0;
 }
 
-.pillBar {
+.controlRow {
   display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
   flex-wrap: wrap;
-  gap: var(--space-2);
+}
+
+.pillBar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px;
+  border: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-label);
+  background: var(--surface);
+}
+
+.mealCard .pillBar {
+  border-color: transparent;
+  background: var(--raised);
 }
 
 .visualCanvas .pillBtn {
-  min-height: 34px;
+  min-height: 32px;
   padding: 0 var(--space-3);
-  border: var(--stroke-width) solid var(--border-strong);
+  border: 0;
   border-radius: var(--radius-label);
-  background: var(--surface);
-  color: var(--ink);
+  background: transparent;
+  color: var(--muted);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
   text-transform: none;
@@ -281,33 +213,43 @@
   cursor: pointer;
   transition:
     background-color var(--motion-feedback) var(--ease-out),
-    border-color var(--motion-feedback) var(--ease-out),
     color var(--motion-feedback) var(--ease-out);
 }
 
-.visualCanvas .pillBtn:is(:hover, :focus-visible) {
+.visualCanvas .pillBtn:not([aria-pressed='true']):is(:hover, :focus-visible) {
+  background: var(--raised);
+  border-color: transparent;
+  color: var(--ink);
+}
+
+.mealCard .pillBtn:not([aria-pressed='true']):is(:hover, :focus-visible) {
   background: var(--surface);
-  border-color: var(--primary);
-  color: var(--brand-ink);
+  border-color: transparent;
+  color: var(--ink);
+}
+
+.visualCanvas .pillBtn:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: 2px;
 }
 
 .visualCanvas .pillBtn:active {
   background: var(--raised);
-  border-color: var(--primary);
-  color: var(--brand-ink);
+  border-color: transparent;
+  color: var(--ink);
   transform: scale(var(--press-scale));
 }
 
 .visualCanvas .pillBtn[aria-pressed='true'],
 .visualCanvas .pillBtn[aria-pressed='true']:is(:hover, :focus-visible) {
   background: var(--primary);
-  border-color: var(--primary);
+  border-color: transparent;
   color: var(--button-hover-foreground);
 }
 
 .visualCanvas .pillBtn[aria-pressed='true']:active {
   background: var(--primary-pressed);
-  border-color: var(--primary-pressed);
+  border-color: transparent;
   color: var(--button-active-foreground);
   transform: scale(var(--press-scale));
 }
@@ -317,21 +259,28 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--space-2);
+  padding: var(--space-5) var(--space-3);
+  border-radius: var(--radius-medium);
+  background: var(--surface);
 }
 
 .dayColumn {
   display: grid;
   justify-items: center;
   gap: var(--space-1);
-  padding: var(--space-3) var(--space-1);
+  padding: var(--space-2) var(--space-1);
   border-radius: var(--radius-control);
-  background: var(--surface);
+  background: transparent;
+}
+
+.dayColumn[data-rest='true'] {
+  opacity: 0.55;
 }
 
 .barTrack {
   position: relative;
-  width: 10px;
-  height: 76px;
+  width: 12px;
+  height: 84px;
   border-radius: var(--radius-label);
   background: var(--raised);
   display: flex;
@@ -393,25 +342,22 @@
 }
 
 .volumeStrip {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-  padding-top: var(--space-3);
-  border-top: var(--stroke-width) solid var(--border);
-}
-
-.volumeMetrics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-5);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-medium);
+  background: var(--surface);
 }
 
 .volumeItem {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-1-5, var(--space-2));
+  display: grid;
+  gap: 2px;
+  padding-right: var(--space-3);
+}
+
+.volumeItem + .volumeItem {
+  padding-left: var(--space-4);
+  border-left: var(--stroke-width) solid var(--border);
 }
 
 .volumeLabel {
@@ -457,7 +403,7 @@
   align-items: center;
   gap: var(--space-3);
   flex-wrap: wrap;
-  padding: var(--space-3-5, var(--space-4));
+  padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-medium);
   background: var(--surface);
 }
@@ -472,6 +418,9 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  padding: var(--space-1) var(--space-2-5);
+  border-radius: var(--radius-label);
+  background: var(--positive-bg);
   color: var(--positive);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
@@ -485,10 +434,10 @@
 
 .mealCard {
   background: var(--surface);
-  border-radius: var(--radius-control);
-  padding: var(--space-4);
+  border-radius: var(--radius-medium);
+  padding: var(--space-5);
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
 .mealCardTop {
@@ -513,7 +462,7 @@
   justify-content: space-between;
   align-items: baseline;
   gap: var(--space-3);
-  padding-block: var(--space-2-5);
+  padding-block: var(--space-3);
   border-top: var(--stroke-width) solid var(--border);
 }
 
@@ -560,8 +509,8 @@
   align-items: baseline;
   gap: var(--space-3);
   flex-wrap: wrap;
-  padding-top: var(--space-3);
-  border-top: var(--stroke-width) solid var(--border-strong);
+  padding-top: var(--space-4);
+  border-top: var(--stroke-width) solid var(--border);
 }
 
 .mealTotalFigure {
@@ -579,7 +528,14 @@
 /* Scenario 3: Mid-workout nudge & swap */
 .workoutStack {
   display: grid;
-  gap: var(--space-2-5);
+  gap: var(--space-3);
+}
+
+.setListCard {
+  display: grid;
+  border-radius: var(--radius-medium);
+  background: var(--surface);
+  overflow: hidden;
 }
 
 .setPreviewRow {
@@ -588,9 +544,13 @@
   align-items: center;
   gap: var(--space-3);
   flex-wrap: wrap;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-control);
-  background: var(--surface);
+  padding: var(--space-4) var(--space-5);
+  border-radius: 0;
+  background: transparent;
+}
+
+.setPreviewRow + .setPreviewRow {
+  border-top: var(--stroke-width) solid var(--border);
 }
 
 .setPreviewRow[data-upcoming='true'] {
@@ -598,25 +558,19 @@
 }
 
 .setPreviewRow[data-upcoming='true'] .setPreviewMeta {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
   color: var(--ink);
   font-weight: var(--weight-semibold);
-}
-
-.setPreviewRow[data-upcoming='true'] .setPreviewMeta::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-circle);
-  background: var(--primary);
-  flex: none;
 }
 
 .setPreviewMeta {
   color: var(--muted);
   font-size: var(--font-id);
+}
+
+.setPreviewRight {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .setPreviewValue {
@@ -641,34 +595,35 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-4);
   flex-wrap: wrap;
-  padding: var(--space-3-5, var(--space-4));
-  border-radius: var(--radius-control);
-  background: var(--ai-bg);
+  padding: var(--space-4) var(--space-5);
+  border: var(--stroke-width) solid var(--border-strong);
+  border-radius: var(--radius-medium);
+  background: var(--surface);
 }
 
 .nudgeCopy {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
-.nudgeTag {
+.nudgeHeader {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  color: var(--ai);
-  font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
 }
 
-.nudgeTag::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-circle);
-  background: var(--ai);
+.nudgeJioIcon {
+  width: 18px;
+  height: 18px;
   flex: none;
+}
+
+.nudgeTag {
+  color: var(--brand-ink);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
 }
 
 .nudgeText {
@@ -712,7 +667,10 @@
 
 .swapList {
   display: grid;
-  gap: var(--space-2);
+  gap: 0;
+  border-radius: var(--radius-medium);
+  background: var(--surface);
+  overflow: hidden;
 }
 
 .visualCanvas .swapOptionBtn {
@@ -722,11 +680,11 @@
   gap: var(--space-3);
   flex-wrap: wrap;
   width: 100%;
-  min-height: 44px;
-  padding: var(--space-2-5) var(--space-4);
-  border: var(--stroke-width) solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface);
+  min-height: 54px;
+  padding: var(--space-3) var(--space-5);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--ink);
   text-align: left;
   text-transform: none;
@@ -738,29 +696,42 @@
     color var(--motion-feedback) var(--ease-out);
 }
 
+.visualCanvas .swapOptionBtn + .swapOptionBtn {
+  border-top: var(--stroke-width) solid var(--border);
+}
+
 .visualCanvas .swapOptionBtn:is(:hover, :focus-visible) {
-  background: var(--surface);
-  border-color: var(--primary);
+  background: var(--raised);
+  border-color: var(--border);
   color: var(--ink);
+}
+
+.visualCanvas .swapOptionBtn:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: -2px;
 }
 
 .visualCanvas .swapOptionBtn:active {
   background: var(--raised);
-  border-color: var(--primary);
+  border-color: var(--border);
   color: var(--ink);
-  transform: scale(var(--press-scale));
+  transform: none;
 }
 
 .visualCanvas .swapOptionBtn[aria-pressed='true'],
 .visualCanvas .swapOptionBtn[aria-pressed='true']:is(:hover, :focus-visible) {
   background: var(--primary);
-  border-color: var(--primary);
+  border-color: transparent;
   color: var(--button-hover-foreground);
+}
+
+.visualCanvas .swapOptionBtn[aria-pressed='true'] + .swapOptionBtn {
+  border-top-color: transparent;
 }
 
 .visualCanvas .swapOptionBtn[aria-pressed='true']:active {
   background: var(--primary-pressed);
-  border-color: var(--primary-pressed);
+  border-color: transparent;
   color: var(--button-active-foreground);
 }
 
@@ -786,10 +757,10 @@
 /* Scenario 4: Post-workout recap & memory */
 .recapCard {
   background: var(--surface);
-  border-radius: var(--radius-control);
-  padding: var(--space-4);
+  border-radius: var(--radius-medium);
+  padding: var(--space-5);
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
 .recapTop {
@@ -810,9 +781,10 @@
 }
 
 .recapQuote {
-  font-size: var(--font-body);
+  font-size: var(--font-heading-small);
   font-weight: var(--weight-semibold);
-  line-height: var(--leading-body);
+  line-height: var(--leading-lead);
+  letter-spacing: var(--tracking-heading);
 }
 
 .recapMetrics {
@@ -850,7 +822,10 @@
 
 .memoryList {
   display: grid;
-  gap: var(--space-2);
+  gap: 0;
+  border-radius: var(--radius-medium);
+  background: var(--surface);
+  overflow: hidden;
 }
 
 .visualCanvas .memoryRowBtn {
@@ -859,11 +834,11 @@
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  min-height: 44px;
-  padding: var(--space-2-5) var(--space-3-5, var(--space-4));
-  border: var(--stroke-width) solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface);
+  min-height: 58px;
+  padding: var(--space-4) var(--space-5);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--ink);
   text-align: left;
   text-transform: none;
@@ -871,31 +846,40 @@
   cursor: pointer;
   transition:
     background-color var(--motion-feedback) var(--ease-out),
-    border-color var(--motion-feedback) var(--ease-out),
-    opacity var(--motion-feedback) var(--ease-out);
+    border-color var(--motion-feedback) var(--ease-out);
+}
+
+.visualCanvas .memoryRowBtn + .memoryRowBtn {
+  border-top: var(--stroke-width) solid var(--border);
 }
 
 .visualCanvas .memoryRowBtn:is(:hover, :focus-visible) {
-  background: var(--surface);
-  border-color: var(--primary);
+  background: var(--raised);
+  border-color: var(--border);
   color: var(--ink);
+}
+
+.visualCanvas .memoryRowBtn:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: -2px;
 }
 
 .visualCanvas .memoryRowBtn:active {
   background: var(--raised);
-  border-color: var(--primary);
+  border-color: var(--border);
   color: var(--ink);
-  transform: scale(var(--press-scale));
-}
-
-.visualCanvas .memoryRowBtn[aria-pressed='false'] {
-  opacity: 0.62;
+  transform: none;
 }
 
 .memoryText {
   display: grid;
   gap: 2px;
   min-width: 0;
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+
+.visualCanvas .memoryRowBtn[aria-pressed='false'] .memoryText {
+  opacity: 0.52;
 }
 
 .memoryKey {
@@ -993,36 +977,39 @@
 }
 
 @media (max-width: 639px) {
-  .tabList {
-    gap: var(--space-6);
-    padding-inline: var(--space-1);
-  }
-
-  .tabList .tabButton {
-    min-height: 44px;
-    padding: var(--space-2-5) var(--space-0-5) var(--space-3);
-    font-size: var(--font-control);
-  }
-
   .monolith {
     padding: var(--space-5);
   }
 
+  .visualCanvas {
+    padding: var(--space-4);
+  }
+
   .weekColumns {
     gap: var(--space-1);
+    padding: var(--space-3) var(--space-2);
   }
 
   .dayColumn {
     padding: var(--space-2) 2px;
   }
+
+  .volumeStrip {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .promptBubble,
+  .mealCard,
+  .setPreviewRow,
+  .nudgeBanner,
+  .recapCard,
+  .visualCanvas .swapOptionBtn,
+  .visualCanvas .memoryRowBtn {
+    padding-inline: var(--space-4);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tabList .tabButton,
-  .tabIndicator[data-animated='true'] {
-    transition: none;
-  }
-
   .stageMain,
   .specRunway {
     animation: none;
