@@ -2443,7 +2443,7 @@ function WorkoutBattleReport({
             {aiEnabled && (recapLoading || recap) && (
               <div className={styles.recapCard}>
                 <span className={styles.recapLabel}>{t(($) => $.inlineAi.recapTitle)}</span>
-                <p className={styles.recapText}>
+                <p className={styles.recapText} data-loading={recapLoading ? '' : undefined}>
                   {recapLoading ? t(($) => $.inlineAi.recapLoading) : recap}
                 </p>
               </div>
