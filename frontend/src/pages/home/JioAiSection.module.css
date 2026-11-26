@@ -58,6 +58,96 @@
   justify-content: center;
   width: 100%;
   min-width: 0;
+  margin-bottom: clamp(28px, 3.5vw, 40px);
+}
+
+.tabScroll {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: var(--space-1) var(--space-1) 0;
+}
+
+.tabList {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(24px, 4vw, 52px);
+  width: max-content;
+  padding-inline: var(--space-2);
+  border-bottom: var(--stroke-width) solid var(--border);
+}
+
+.tabList .tabButton {
+  position: relative;
+  min-height: 48px;
+  padding: var(--space-3) var(--space-1) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-tight);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--font-heading-small);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-control);
+  white-space: nowrap;
+  text-transform: none;
+  transform: none;
+  cursor: pointer;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.tabList .tabButton:lang(en) {
+  font-weight: var(--weight-semibold);
+}
+
+.tabList .tabButton:is(:hover, :focus-visible) {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+}
+
+.tabList .tabButton:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: 2px;
+}
+
+.tabList .tabButton:active {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+  transform: none;
+}
+
+.tabList .tabButton[aria-selected='true'],
+.tabList .tabButton[aria-selected='true']:is(:hover, :focus-visible),
+.tabList .tabButton[aria-selected='true']:active {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+  transform: none;
+}
+
+.tabIndicator {
+  position: absolute;
+  left: 0;
+  bottom: calc(-1 * var(--stroke-width));
+  height: 2px;
+  width: var(--tab-indicator-width, 0);
+  border-radius: var(--radius-label);
+  background: var(--ink);
+  transform: translateX(var(--tab-indicator-x, 0));
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+}
+
+.tabIndicator[data-ready='true'] {
+  opacity: 1;
+}
+
+.tabIndicator[data-animated='true'] {
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    width var(--motion-move) var(--ease-out);
 }
 
 /* Monumental borderless showcase stage */
@@ -875,6 +965,17 @@
 }
 
 @media (max-width: 639px) {
+  .tabList {
+    gap: var(--space-6);
+    padding-inline: var(--space-1);
+  }
+
+  .tabList .tabButton {
+    min-height: 44px;
+    padding: var(--space-2-5) var(--space-0-5) var(--space-3);
+    font-size: var(--font-control);
+  }
+
   .monolith {
     padding: var(--space-5);
   }
@@ -889,6 +990,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tabList .tabButton,
+  .tabIndicator[data-animated='true'] {
+    transition: none;
+  }
+
   .stageMain,
   .specRunway {
     animation: none;
