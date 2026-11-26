@@ -36,6 +36,7 @@ export function HomePage() {
   const finishStageRef = useRef<HTMLElement>(null)
   const [heroCtaBoosted, setHeroCtaBoosted] = useState(false)
   const [finishCtaBoosted, setFinishCtaBoosted] = useState(false)
+  const [openFaqIds, setOpenFaqIds] = useState<string[]>(['q1'])
   const [connection, setConnection] = useState<ConnectionState>({ kind: 'loading' })
 
   useEffect(() => {
@@ -75,6 +76,19 @@ export function HomePage() {
   )
 
   const marqueeItems = t(($) => $.marquee.items, { returnObjects: true }) as readonly string[]
+
+  const faqItems = [
+    { id: 'q1', question: t(($) => $.faq.q1), answer: t(($) => $.faq.a1) },
+    { id: 'q2', question: t(($) => $.faq.q2), answer: t(($) => $.faq.a2) },
+    { id: 'q3', question: t(($) => $.faq.q3), answer: t(($) => $.faq.a3) },
+    { id: 'q4', question: t(($) => $.faq.q4), answer: t(($) => $.faq.a4) },
+  ] as const
+
+  const toggleFaq = (id: string) => {
+    setOpenFaqIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    )
+  }
 
   const footer = (
     <div className={styles.footer}>
@@ -229,34 +243,38 @@ export function HomePage() {
           <h2 id="faq-title">{t(($) => $.faq.title)}</h2>
         </div>
         <div className={styles.questions}>
-          <details open>
-            <summary>
-              {t(($) => $.faq.q1)}
-              <FaqToggle />
-            </summary>
-            <p>{t(($) => $.faq.a1)}</p>
-          </details>
-          <details>
-            <summary>
-              {t(($) => $.faq.q2)}
-              <FaqToggle />
-            </summary>
-            <p>{t(($) => $.faq.a2)}</p>
-          </details>
-          <details>
-            <summary>
-              {t(($) => $.faq.q3)}
-              <FaqToggle />
-            </summary>
-            <p>{t(($) => $.faq.a3)}</p>
-          </details>
-          <details>
-            <summary>
-              {t(($) => $.faq.q4)}
-              <FaqToggle />
-            </summary>
-            <p>{t(($) => $.faq.a4)}</p>
-          </details>
+          {faqItems.map(({ id, question, answer }) => {
+            const open = openFaqIds.includes(id)
+            return (
+              <div key={id} className={styles.faqItem} data-open={open}>
+                <h3 className={styles.faqQuestion}>
+                  <button
+                    id={`faq-trigger-${id}`}
+                    type="button"
+                    className={styles.faqTrigger}
+                    aria-expanded={open}
+                    aria-controls={`faq-panel-${id}`}
+                    onClick={() => toggleFaq(id)}
+                  >
+                    <span>{question}</span>
+                    <FaqToggle />
+                  </button>
+                </h3>
+                <div
+                  id={`faq-panel-${id}`}
+                  role="region"
+                  aria-labelledby={`faq-trigger-${id}`}
+                  className={styles.faqBody}
+                  data-open={open}
+                  inert={!open || undefined}
+                >
+                  <div className={styles.faqBodyInner}>
+                    <p>{answer}</p>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
         </div>
       </section>
 
