@@ -44,7 +44,6 @@ export function JioAiSection() {
                   onClick={() => setScenario(key)}
                 >
                   <span>{t(($) => $.jio.scenarios[key].tab)}</span>
-                  <span className={styles.tabBadge}>{t(($) => $.jio.scenarios[key].route)}</span>
                 </button>
               ))}
             </div>
@@ -57,7 +56,6 @@ export function JioAiSection() {
           >
             <div className={styles.previewHead}>
               <h3 className={styles.previewTitle}>{t(($) => $.jio.scenarios[scenario].title)}</h3>
-              <span className={styles.routeTag}>{t(($) => $.jio.scenarios[scenario].route)}</span>
             </div>
             <p className={styles.previewLead}>{t(($) => $.jio.scenarios[scenario].lead)}</p>
             <div className={styles.previewRows}>
@@ -87,51 +85,6 @@ export function JioAiSection() {
               </div>
             </div>
             <p className={styles.previewNote}>{t(($) => $.jio.scenarios[scenario].note)}</p>
-          </div>
-        </div>
-
-        <div className={styles.tiersSection}>
-          <div className={styles.tiersHeader}>
-            <h3 className={styles.tiersTitle}>{t(($) => $.jio.tiersTitle)}</h3>
-            <p className={styles.tiersDisclaimer}>{t(($) => $.jio.tiersDisclaimer)}</p>
-          </div>
-          <div className={styles.tiersGrid}>
-            <article className={styles.tierCol}>
-              <div className={styles.tierHead}>
-                <h4 className={styles.tierName}>Free</h4>
-                <span className={styles.tierHighlight}>{t(($) => $.jio.tiers.free.badge)}</span>
-              </div>
-              <p className={styles.tierSummary}>{t(($) => $.jio.tiers.free.summary)}</p>
-              <ul className={styles.tierList}>
-                <li>{t(($) => $.jio.tiers.free.point1)}</li>
-                <li>{t(($) => $.jio.tiers.free.point2)}</li>
-                <li>{t(($) => $.jio.tiers.free.point3)}</li>
-              </ul>
-            </article>
-            <article className={styles.tierCol}>
-              <div className={styles.tierHead}>
-                <h4 className={styles.tierName}>Go</h4>
-                <span className={styles.tierHighlight}>{t(($) => $.jio.tiers.go.badge)}</span>
-              </div>
-              <p className={styles.tierSummary}>{t(($) => $.jio.tiers.go.summary)}</p>
-              <ul className={styles.tierList}>
-                <li>{t(($) => $.jio.tiers.go.point1)}</li>
-                <li>{t(($) => $.jio.tiers.go.point2)}</li>
-                <li>{t(($) => $.jio.tiers.go.point3)}</li>
-              </ul>
-            </article>
-            <article className={styles.tierCol}>
-              <div className={styles.tierHead}>
-                <h4 className={styles.tierName}>Plus</h4>
-                <span className={styles.tierHighlight}>{t(($) => $.jio.tiers.plus.badge)}</span>
-              </div>
-              <p className={styles.tierSummary}>{t(($) => $.jio.tiers.plus.summary)}</p>
-              <ul className={styles.tierList}>
-                <li>{t(($) => $.jio.tiers.plus.point1)}</li>
-                <li>{t(($) => $.jio.tiers.plus.point2)}</li>
-                <li>{t(($) => $.jio.tiers.plus.point3)}</li>
-              </ul>
-            </article>
           </div>
         </div>
       </div>

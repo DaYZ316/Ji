@@ -89,15 +89,6 @@
   color: var(--button-hover-foreground);
 }
 
-.tabBadge {
-  font-size: var(--font-id);
-  color: var(--muted);
-}
-
-.scenarioTab[aria-pressed='true'] .tabBadge {
-  color: var(--button-hover-foreground);
-}
-
 .previewStage {
   background: var(--surface);
   border-radius: var(--radius-panel);
@@ -118,15 +109,6 @@
 
 .previewTitle {
   font-size: var(--font-lead);
-}
-
-.routeTag {
-  padding: 2px var(--space-3);
-  border-radius: var(--radius-label);
-  background: var(--ai-bg);
-  color: var(--ai);
-  font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
 }
 
 .previewLead {
@@ -164,84 +146,6 @@
   font-size: var(--font-small);
 }
 
-/* Transparent Free / Go / Plus runway matrix */
-.tiersSection {
-  display: grid;
-  gap: var(--space-6);
-  padding-top: var(--space-8);
-  border-top: var(--stroke-width) solid var(--border-strong);
-}
-
-.tiersHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
-
-.tiersTitle {
-  font-size: var(--font-section);
-}
-
-.tiersDisclaimer {
-  color: var(--muted);
-  font-size: var(--font-small);
-}
-
-.tiersGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: var(--stroke-width) solid var(--border-strong);
-}
-
-.tierCol {
-  display: grid;
-  align-content: start;
-  gap: var(--space-3);
-  padding: var(--space-6) var(--space-6) 0 0;
-}
-
-.tierCol + .tierCol {
-  padding-left: var(--space-6);
-  border-left: var(--stroke-width) solid var(--border-strong);
-}
-
-.tierHead {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-3);
-}
-
-.tierName {
-  font-size: var(--font-lead);
-  font-weight: var(--weight-bold);
-}
-
-.tierHighlight {
-  color: var(--primary);
-  font-size: var(--font-section);
-  font-weight: var(--weight-bold);
-  font-variant-numeric: tabular-nums;
-  transform: skewX(var(--figure-slant));
-}
-
-.tierSummary {
-  color: var(--muted);
-  font-size: var(--font-small);
-  line-height: var(--leading-body);
-}
-
-.tierList {
-  list-style: none;
-  padding: 0;
-  margin: var(--space-2) 0 0;
-  display: grid;
-  gap: var(--space-2);
-  font-size: var(--font-small);
-}
-
 @media (max-width: 1023px) {
   .topLayout {
     grid-template-columns: 1fr;
@@ -251,19 +155,5 @@
 @media (max-width: 767px) {
   .previewStage {
     padding: var(--space-5);
-  }
-
-  .tiersGrid {
-    grid-template-columns: 1fr;
-  }
-
-  .tierCol {
-    padding: var(--space-5) 0;
-  }
-
-  .tierCol + .tierCol {
-    padding-left: 0;
-    border-left: 0;
-    border-top: var(--stroke-width) solid var(--border-strong);
   }
 }

@@ -261,15 +261,6 @@
   font-weight: var(--weight-semibold);
 }
 
-.privacyTag {
-  padding: 2px var(--space-2-5);
-  border-radius: var(--radius-label);
-  background: var(--raised);
-  color: var(--muted);
-  font-size: var(--font-id);
-  font-weight: var(--weight-medium);
-}
-
 .mealCard {
   display: flex;
   justify-content: space-between;

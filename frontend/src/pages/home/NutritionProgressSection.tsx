@@ -278,7 +278,6 @@ export function NutritionProgressSection() {
             <div className={styles.oilLab}>
               <div className={styles.oilHead}>
                 <h4 className={styles.oilTitle}>{t(($) => $.nutrition.oilTitle)}</h4>
-                <span className={styles.privacyTag}>{t(($) => $.nutrition.noImageTag)}</span>
               </div>
               <div
                 className={styles.pillGroup}
@@ -333,7 +332,6 @@ export function NutritionProgressSection() {
                   </div>
                 </div>
               </div>
-              <p className={styles.oilNote}>{t(($) => $.nutrition.oilNote)}</p>
             </div>
           </article>
 

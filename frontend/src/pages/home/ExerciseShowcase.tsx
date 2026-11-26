@@ -86,13 +86,6 @@ export function ExerciseShowcase() {
               </span>
               <span className={styles.statLabel}>{t(($) => $.exercises.totalLabel)}</span>
             </div>
-            <div className={styles.statItem}>
-              <span>
-                <span className={styles.statFigure}>873</span>
-                <span className={styles.statUnit}>{t(($) => $.exercises.countUnit)}</span>
-              </span>
-              <span className={styles.statLabel}>{t(($) => $.exercises.dualLabel)}</span>
-            </div>
           </div>
         </div>
 
@@ -110,7 +103,6 @@ export function ExerciseShowcase() {
             ]}
           />
           <div className={styles.recordPills}>
-            <span className={styles.recordPill}>{t(($) => $.exercises.lineageTag)}</span>
             <span className={styles.recordPill}>{t(($) => $.exercises.recordTag)}</span>
           </div>
         </div>
@@ -158,7 +150,6 @@ export function ExerciseShowcase() {
                 <div className={styles.cardBody}>
                   <div className={styles.cardHead}>
                     <h3 className={styles.cardTitle}>{name}</h3>
-                    <span className={styles.sourceTag}>{t(($) => $.exercises.officialBadge)}</span>
                   </div>
                   <div className={styles.specRow}>
                     <span>{muscle}</span>
