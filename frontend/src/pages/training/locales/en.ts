@@ -537,7 +537,8 @@ export default {
   restFinishNotificationTitle: 'Rest complete · {{exercise}}',
   restFinishNotificationBody: 'Ready for your next set',
   inlineAi: {
-    substituteTrigger: 'Swap',
+    substitutePrompt: 'Equipment taken?',
+    substituteTrigger: 'Swap exercise',
     substituteTitle: 'Exercise substitutes',
     substituteLoading: 'Jio is finding substitutes',
     substituteEmpty: 'No suitable substitutes found',

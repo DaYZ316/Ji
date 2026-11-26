@@ -254,17 +254,22 @@ export function TrainingLiveStage() {
                       </span>
                     </div>
                   </div>
-                  <Button
-                    className={styles.substituteChip}
-                    size="sm"
-                    width="compact"
-                    aria-pressed={swappedExercise}
-                    onClick={handleSwapExercise}
-                  >
-                    {swappedExercise
-                      ? t(($) => $.training.swappedBadge)
-                      : t(($) => $.training.swapAction)}
-                  </Button>
+                  <span className={styles.substituteInline}>
+                    <span className={styles.substitutePrompt}>
+                      {swappedExercise
+                        ? t(($) => $.training.swappedPrompt)
+                        : t(($) => $.training.swapPrompt)}
+                    </span>
+                    <TextButton
+                      className={styles.substituteAction}
+                      aria-pressed={swappedExercise}
+                      onClick={handleSwapExercise}
+                    >
+                      {swappedExercise
+                        ? t(($) => $.training.swappedBadge)
+                        : t(($) => $.training.swapAction)}
+                    </TextButton>
+                  </span>
                 </div>
 
                 <div className={styles.telemetryStrip}>

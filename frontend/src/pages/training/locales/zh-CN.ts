@@ -523,7 +523,8 @@ export default {
   restFinishNotificationTitle: '休息结束 · {{exercise}}',
   restFinishNotificationBody: '可以开始下一组',
   inlineAi: {
-    substituteTrigger: '替换',
+    substitutePrompt: '器械被占用？',
+    substituteTrigger: '平替动作',
     substituteTitle: '动作替代建议',
     substituteLoading: '小迹正在匹配替代动作',
     substituteEmpty: '暂无合适替代动作',

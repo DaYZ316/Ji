@@ -74,7 +74,7 @@ import { valueFieldLimits, valueFields } from './values'
 import { NumberField } from '@/shared/ui/NumberField'
 import { BackLink } from '@/shared/ui/BackLink'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
-import { TextButtonLink } from '@/shared/ui/TextButton'
+import { TextButton, TextButtonLink } from '@/shared/ui/TextButton'
 import styles from './WorkoutPage.module.css'
 import { Button, ButtonLink } from '@/shared/ui/Button'
 import { useJio } from '@/shared/jio/context'
@@ -1925,15 +1925,18 @@ function Workout({ initial }: { initial: Session }) {
                         {hasHeaderActions && (
                           <div className={styles.exerciseHeaderActions}>
                             {showSubstitute && (
-                              <Button
-                                className={styles.substituteChip}
-                                size="sm"
-                                width="compact"
-                                aria-expanded={substituteOpen}
-                                onClick={() => toggleSubstitutePopover(exercise)}
-                              >
-                                {t(($) => $.inlineAi.substituteTrigger)}
-                              </Button>
+                              <span className={styles.substituteInline}>
+                                <span className={styles.substitutePrompt}>
+                                  {t(($) => $.inlineAi.substitutePrompt)}
+                                </span>
+                                <TextButton
+                                  className={styles.substituteAction}
+                                  aria-expanded={substituteOpen}
+                                  onClick={() => toggleSubstitutePopover(exercise)}
+                                >
+                                  {t(($) => $.inlineAi.substituteTrigger)}
+                                </TextButton>
+                              </span>
                             )}
                             {exerciseActions.length > 0 && (
                               <WorkoutActions

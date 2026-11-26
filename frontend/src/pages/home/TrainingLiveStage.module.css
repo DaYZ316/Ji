@@ -231,13 +231,22 @@
   background: var(--positive);
 }
 
-.substituteChip {
-  --button-background: var(--ai-bg);
-  --button-foreground: var(--ai);
-  --button-hover-background: var(--primary);
-
-  padding-inline: var(--space-3);
+.substituteInline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  color: var(--muted);
   font-size: var(--font-small);
+}
+
+.substituteInline .substituteAction[data-text-button] {
+  --text-btn-color: var(--primary);
+  --text-btn-hover-color: var(--primary-hover);
+  --text-btn-active-color: var(--primary-pressed);
+  --text-btn-focus-color: var(--primary);
+
+  padding-inline: var(--space-1);
+  font-weight: var(--weight-semibold);
 }
 
 .telemetryStrip {
