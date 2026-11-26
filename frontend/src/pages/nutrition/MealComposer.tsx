@@ -311,7 +311,10 @@ export function MealComposer({
             freeTrialLimit !== undefined &&
             freeTrialLimit > 0 &&
             freeTrialRemaining !== undefined && (
-              <span className={styles.freeTrialBadge}>
+              <span
+                className={styles.freeTrialBadge}
+                data-depleted={freeTrialRemaining === 0 || undefined}
+              >
                 {t(($) => $.composer.freeTrialBadge, {
                   remaining: freeTrialRemaining,
                   limit: freeTrialLimit,
@@ -321,6 +324,7 @@ export function MealComposer({
         </div>
         {aiEnabled && (
           <TextButton
+            className={styles.composerManualAction}
             size="sm"
             tone="muted"
             disabled={actionDisabled}

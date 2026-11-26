@@ -450,6 +450,10 @@
 }
 
 .headingWithAccent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2-5);
   min-width: 0;
 }
 
@@ -459,6 +463,7 @@
   gap: var(--space-2-5);
   margin: 0;
   font-size: var(--font-section);
+  line-height: var(--leading-heading);
   letter-spacing: var(--tracking-heading);
 }
 
@@ -2965,14 +2970,26 @@
   }
 }
 
+.composerManualAction {
+  flex: none;
+}
+
 .freeTrialBadge {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  padding: 0.15rem 0.55rem;
-  border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-2-5);
+  border-radius: var(--radius-label);
   background: var(--brand-soft);
-  color: var(--primary);
-  font-size: var(--font-xs);
+  color: var(--brand-ink);
+  font-size: var(--font-id);
   font-weight: var(--weight-medium);
+  line-height: 1.25;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.freeTrialBadge[data-depleted='true'] {
+  background: var(--raised);
+  color: var(--muted);
 }
