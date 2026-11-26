@@ -105,9 +105,10 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: var(--space-6);
+  justify-content: flex-start;
+  gap: var(--space-5);
   min-width: 0;
+  overflow: hidden;
   padding: var(--panel-padding);
   border-radius: var(--radius-panel);
   background: var(--surface);
@@ -122,7 +123,7 @@
   min-width: 0;
 }
 
-/* Editorial dispatch masthead */
+/* Broadsheet Editorial Masthead */
 .stageMeta {
   display: flex;
   flex-wrap: wrap;
@@ -133,6 +134,7 @@
 
 .eyebrow {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   color: var(--ink);
@@ -166,6 +168,33 @@
   background: var(--primary);
 }
 
+.eyebrowDivider {
+  width: 1px;
+  height: 0.8em;
+  background: var(--border-strong);
+}
+
+.dispatchIssue {
+  color: var(--tertiary);
+  font-family: var(--font-mono);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dispatchLiveBadge {
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-label);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-family: var(--font-mono);
+  font-size: var(--font-id);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+}
+
 .mastheadTags {
   display: inline-flex;
   flex-wrap: wrap;
@@ -187,6 +216,9 @@
 }
 
 .mastheadMode {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   padding: var(--space-0-5) var(--space-2-5);
   border-radius: var(--radius-label);
   background: var(--raised);
@@ -195,18 +227,34 @@
   line-height: var(--leading-control);
 }
 
-/* Signature Motion 1: Calibrated Inset Starting Gate Rail */
+.mastheadModeDot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-circle);
+  background: var(--primary);
+}
+
+.mastheadMode[data-rest='true'] .mastheadModeDot {
+  background: var(--positive);
+}
+
+/* Signature Motion 1: Broadsheet Double-Rule Starting Gate */
+.dispatchRule {
+  display: grid;
+  gap: 3px;
+  margin-top: var(--space-3);
+}
+
 .gateTrack {
   position: relative;
   width: 100%;
   height: 2px;
-  margin-top: var(--space-4);
   background: var(--border);
 }
 
 .gateFill {
   position: relative;
-  z-index: 1;
   display: block;
   width: 100%;
   height: 100%;
@@ -214,21 +262,6 @@
   transform-origin: left center;
   scale: 0 1;
   transition: scale var(--motion-resize) var(--home-sprint);
-}
-
-.gateNotches {
-  position: absolute;
-  inset: -2px 0;
-  display: flex;
-  justify-content: space-between;
-  pointer-events: none;
-}
-
-.gateNotch {
-  width: 1px;
-  height: 6px;
-  background: var(--border-strong);
-  opacity: 0.75;
 }
 
 .startingBlock[data-revealed='true'] .gateFill {
@@ -239,21 +272,17 @@
   scale: 1 1;
 }
 
-/* Asymmetric Hero Band: Editorial Statement + Athletic Telemetry Plaque */
-.heroBand {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-6);
-  padding-top: var(--space-6);
+.dispatchHairline {
+  width: 100%;
+  height: 1px;
+  background: var(--border-strong);
+  opacity: 0.65;
 }
 
-.heroBand[data-split='true'] {
-  grid-template-columns: minmax(0, 1fr) minmax(10.5rem, auto);
-}
-
-.heroStatement {
+/* Full-Width Editorial Headline & Note */
+.dispatchLead {
   min-width: 0;
+  padding-top: var(--space-5);
 }
 
 .startingBlock h2 {
@@ -265,8 +294,8 @@
 }
 
 .focusNote {
-  max-width: 34rem;
-  margin-top: var(--space-4);
+  max-width: 42rem;
+  margin-top: var(--space-3);
   padding-inline-start: var(--space-3);
   border-left: 2px solid var(--border-strong);
   color: var(--muted);
@@ -280,103 +309,100 @@
   border-left-color: var(--primary);
 }
 
-/* Right Athletic Scoreboard Plaque */
-.telemetryPlaque {
+/* Flighty-Style Horizontal Telemetry Spec Strip */
+.telemetryStrip {
   display: grid;
-  gap: var(--space-4);
-  min-width: 10.5rem;
-  padding-inline-start: var(--space-6);
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  margin-top: var(--space-5);
+  border-top: var(--stroke-width) solid var(--border);
+  border-bottom: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--raised);
+}
+
+.specCell {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+}
+
+.specCell + .specCell {
   border-left: var(--stroke-width) solid var(--border);
 }
 
-.plaqueBlock {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.plaqueBlock + .plaqueBlock {
-  padding-top: var(--space-3);
-  border-top: var(--stroke-width) solid var(--border);
-}
-
-.plaqueLabel {
+.specLabel {
   color: var(--muted);
   font-size: var(--font-id);
   font-weight: var(--weight-medium);
   letter-spacing: 0.02em;
 }
 
-.plaqueValueRow,
-.plaqueCompactRow {
+.specValueRow {
   display: flex;
   align-items: baseline;
   gap: var(--space-1);
   font-variant-numeric: tabular-nums;
 }
 
-.plaqueFigure {
+.specFigure {
   display: inline-block;
   color: var(--ink);
-  font-size: clamp(30px, 2.8vw, 38px);
+  font-size: clamp(24px, 2.2vw, 30px);
   font-weight: var(--weight-bold);
   line-height: 1.05;
   letter-spacing: var(--tracking-display);
   transform: skewX(var(--figure-slant));
 }
 
-.plaqueFigure[data-active='true'] {
+.specFigure[data-active='true'] {
   color: var(--primary);
 }
 
-.plaqueSlash {
+.specSlash {
   color: var(--border-strong);
-  font-size: var(--font-section);
+  font-size: var(--font-body);
   font-weight: var(--weight-medium);
   transform: skewX(var(--figure-slant));
 }
 
-.plaqueDenom {
+.specDenom {
   display: inline-block;
   color: var(--muted);
-  font-size: var(--font-lead);
+  font-size: var(--font-heading-small);
   font-weight: var(--weight-bold);
   line-height: 1.05;
   transform: skewX(var(--figure-slant));
 }
 
-.plaqueCompactFigure {
+.specCompactFigure {
   display: inline-block;
   color: var(--ink);
   font-size: clamp(22px, 2vw, 26px);
   font-weight: var(--weight-bold);
-  line-height: 1.1;
+  line-height: 1.08;
   letter-spacing: var(--tracking-display);
   transform: skewX(var(--figure-slant));
 }
 
-.plaqueCompactSlash {
-  color: var(--border-strong);
-  font-size: var(--font-body);
-  transform: skewX(var(--figure-slant));
-}
-
-.plaqueCompactDenom {
-  display: inline-block;
-  color: var(--muted);
-  font-size: var(--font-heading-small);
-  font-weight: var(--weight-bold);
-  line-height: 1.1;
-  transform: skewX(var(--figure-slant));
-}
-
-.plaqueUnit {
+.specUnit {
   margin-inline-start: var(--space-0-5);
   color: var(--primary);
   font-size: var(--font-id);
   font-weight: var(--weight-bold);
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+.specSummary {
+  overflow: hidden;
+  margin: var(--space-0-5) 0 0;
+  color: var(--ink);
+  font-size: var(--font-id);
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cadenceTicks {
@@ -389,9 +415,9 @@
 
 .cadenceTick {
   display: block;
-  height: 5px;
+  height: 4px;
   border-radius: 2px;
-  background: color-mix(in srgb, var(--border-strong) 65%, transparent);
+  background: color-mix(in srgb, var(--border-strong) 75%, transparent);
 }
 
 .cadenceTick[data-done='true'] {
@@ -407,7 +433,7 @@
 
 .activeTick {
   display: block;
-  height: 6px;
+  height: 5px;
   border-radius: 2px;
   background: var(--surface);
 }
@@ -416,16 +442,17 @@
   background: var(--primary);
 }
 
-.plaqueStatusBadge {
+.specStatusBadge {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  margin-top: var(--space-1);
   color: var(--ink);
   font-size: var(--font-small);
   font-weight: var(--weight-semibold);
 }
 
-.plaqueStatusBlade {
+.specStatusBlade {
   flex: none;
   width: 3px;
   height: 14px;
@@ -433,17 +460,15 @@
   background: var(--primary);
 }
 
-.plaqueStatusBadge[data-tone='positive'] .plaqueStatusBlade {
+.specStatusBadge[data-tone='positive'] .specStatusBlade {
   background: var(--positive);
 }
 
-/* Signature Motion 2: Swiss Ruled Muscle Recovery Telemetry Matrix */
+/* Signature Motion 2: Micro-Dial Muscle Recovery Matrix + Live Inspection Bar */
 .recoverySection {
   display: grid;
   gap: var(--space-3);
-  margin-top: var(--space-6);
-  padding-top: var(--space-5);
-  border-top: var(--stroke-width) solid var(--border);
+  margin-top: var(--space-5);
 }
 
 .recoveryHeader {
@@ -469,6 +494,22 @@
   gap: var(--space-3);
   font-size: var(--font-id);
   font-variant-numeric: tabular-nums;
+}
+
+.targetLegend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--brand-ink);
+  font-weight: var(--weight-semibold);
+}
+
+.targetLegendDot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-circle);
+  background: var(--primary);
 }
 
 .summaryPill {
@@ -501,172 +542,304 @@
   background: var(--summary-color);
 }
 
-.recoveryList {
+.recoveryMatrix {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 0;
   padding: 0;
   border-top: var(--stroke-width) solid var(--border);
+  border-left: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-control);
+  overflow: hidden;
   list-style: none;
 }
 
-.recoveryRail {
-  --rail-color: var(--muted);
+.recoveryMatrix[data-cols='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 
-  display: grid;
-  gap: var(--space-2);
+.recoveryMatrix[data-cols='3'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dialCell {
+  --dial-color: var(--muted);
+
   min-width: 0;
-  padding: var(--space-3) 0;
+  border-right: var(--stroke-width) solid var(--border);
+  border-bottom: var(--stroke-width) solid var(--border);
+}
+
+.dialCell[data-status='FRESH'] {
+  --dial-color: var(--positive);
+}
+
+.dialCell[data-status='RECOVERING'] {
+  --dial-color: var(--warning);
+}
+
+.dialCell[data-status='FATIGUED'] {
+  --dial-color: var(--negative);
+}
+
+.dialButton {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding: var(--space-2-5) var(--space-3);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transform: none;
   transition: background-color var(--motion-feedback) var(--ease-out);
 }
 
-.recoveryRail:nth-child(odd) {
-  padding-inline-end: var(--space-5);
+.dialButton:hover,
+.dialCell[data-active='true'] .dialButton {
+  background: var(--hover);
+  color: inherit;
+  transform: none;
 }
 
-.recoveryRail:nth-child(even) {
-  padding-inline-start: var(--space-5);
-  border-left: var(--stroke-width) solid var(--border);
+.dialButton:active {
+  background: var(--hover);
+  color: inherit;
+  transform: none;
 }
 
-.recoveryRail:nth-child(n + 3) {
-  border-top: var(--stroke-width) solid var(--border);
+.dialButton:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: -2px;
 }
 
-.recoveryRail[data-status='FRESH'] {
-  --rail-color: var(--positive);
-}
-
-.recoveryRail[data-status='RECOVERING'] {
-  --rail-color: var(--warning);
-}
-
-.recoveryRail[data-status='FATIGUED'] {
-  --rail-color: var(--negative);
-}
-
-.railHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.railTitle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.recoveryBlade {
+.dialGauge {
   flex: none;
-  width: 3px;
-  height: 14px;
-  border-radius: var(--radius-label);
-  background: var(--rail-color);
+  width: 28px;
+  height: 28px;
+  overflow: visible;
+  transform: rotate(-90deg);
 }
 
-.railMuscle {
+.dialTrack {
+  fill: none;
+  stroke: color-mix(in srgb, var(--border-strong) 55%, transparent);
+  stroke-width: 2.5;
+}
+
+.dialArc {
+  fill: none;
+  stroke: var(--dial-color);
+  stroke-linecap: round;
+  stroke-width: 2.5;
+  transition: stroke-width var(--motion-feedback) var(--ease-out);
+}
+
+.startingBlock[data-revealed='true'] .dialArc {
+  animation: dialSweep 520ms var(--home-sprint) var(--dial-delay, 0ms) backwards;
+}
+
+@keyframes dialSweep {
+  from {
+    stroke-dashoffset: 66;
+  }
+}
+
+.dialButton:hover .dialArc,
+.dialCell[data-active='true'] .dialArc {
+  stroke-width: 3.1;
+}
+
+.dialTargetPip {
+  fill: var(--primary);
+  transition: transform var(--motion-move) var(--home-spring);
+  transform-origin: center;
+}
+
+.startingBlock[data-armed='true'] .dialCell[data-target='true'] .dialTargetPip {
+  transform: scale(1.25);
+}
+
+.dialBody {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.dialMuscle {
   overflow: hidden;
   color: var(--ink);
   font-size: var(--font-small);
   font-weight: var(--weight-semibold);
+  line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.railMeta {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  flex: none;
+.dialSub {
+  overflow: hidden;
+  color: var(--muted);
   font-size: var(--font-id);
   font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.recoveryStatus {
-  color: var(--rail-color);
-  font-weight: var(--weight-semibold);
-}
-
-.railHours {
-  color: var(--muted);
+.dialCell[data-status='FATIGUED'] .dialSub,
+.dialCell[data-status='RECOVERING'] .dialSub {
+  color: var(--dial-color);
   font-weight: var(--weight-medium);
 }
 
-.railGaugeRow {
+/* Single-Line Recovery Inspection Bar */
+.recoveryReadout {
+  --readout-color: var(--muted);
+
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
+  min-height: 1.5rem;
   min-width: 0;
-}
-
-.recoverySegments {
-  display: grid;
-  flex: 1;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  gap: 3px;
-  min-width: 0;
-}
-
-.recoveryTick {
-  display: block;
-  height: 5px;
-  border-radius: 1.5px;
-  background: color-mix(in srgb, var(--border-strong) 55%, transparent);
-  transform-origin: center bottom;
-  transition: scale var(--motion-move) var(--ease-out);
-}
-
-.recoveryTick[data-lit='true'] {
-  background: var(--rail-color);
-}
-
-.startingBlock[data-revealed='true'] .recoveryTick[data-lit='true'] {
-  animation: tickLock 420ms var(--home-spring) var(--rail-delay, 0ms) backwards;
-}
-
-@keyframes tickLock {
-  from {
-    opacity: 0.2;
-    scale: 1 0.25;
-  }
-}
-
-.recoveryRail:hover .recoveryTick[data-lit='true'] {
-  scale: 1 1.35;
-}
-
-.railSets {
-  flex: none;
-  color: var(--tertiary);
   font-size: var(--font-id);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  transition: color var(--motion-feedback) var(--ease-out);
 }
 
-.recoveryRail:hover .railSets {
+.recoveryReadout[data-status='FRESH'] {
+  --readout-color: var(--positive);
+}
+
+.recoveryReadout[data-status='RECOVERING'] {
+  --readout-color: var(--warning);
+}
+
+.recoveryReadout[data-status='FATIGUED'] {
+  --readout-color: var(--negative);
+}
+
+.readoutBlade {
+  flex: none;
+  width: 3px;
+  height: 12px;
+  border-radius: var(--radius-label);
+  background: var(--readout-color);
+}
+
+.readoutMuscle {
   color: var(--ink);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
 }
 
-/* Launchpad Footer */
+.readoutTargetPill {
+  flex: none;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-label);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+}
+
+.readoutStatus {
+  color: var(--readout-color);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.readoutSep {
+  color: var(--border-strong);
+}
+
+.readoutMeta {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.readoutHint {
+  overflow: hidden;
+  color: var(--tertiary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Boarding-Pass Perforated Tear Seam */
+.tearSeam {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-top: auto;
+  margin-inline: calc(var(--panel-padding) * -1);
+  height: 18px;
+}
+
+.tearNotch {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-circle);
+  background: var(--ground);
+}
+
+.tearNotch:first-child {
+  margin-inline-start: -9px;
+}
+
+.tearNotch:last-child {
+  margin-inline-end: -9px;
+}
+
+.tearLine {
+  flex: 1;
+  height: 0;
+  margin-inline: var(--space-2);
+  border-top: 1px dashed var(--border-strong);
+}
+
+/* Dispatch Stub Footer */
 .focusFooter {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4) var(--space-5);
-  padding-top: var(--space-5);
-  border-top: var(--stroke-width) solid var(--border);
+}
+
+.stubMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.stubBarcode {
+  flex: none;
+  width: 32px;
+  height: 18px;
+}
+
+.stubBar {
+  fill: var(--border-strong);
+  transition: fill var(--motion-feedback) var(--ease-out);
+}
+
+.startingBlock[data-intent='action'] .stubBarAccent,
+.startingBlock[data-armed='true'] .stubBarAccent {
+  fill: var(--primary);
 }
 
 .focusContext {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2-5);
+  gap: var(--space-2);
   margin: 0;
   color: var(--muted);
   font-size: var(--font-small);
@@ -723,7 +896,7 @@
 
 .eyebrowSkeleton {
   display: block;
-  width: 7.5rem;
+  width: 8.5rem;
 }
 
 .eyebrowSkeleton > span {
@@ -733,7 +906,7 @@
 
 .mastheadTagSkeleton {
   display: block;
-  width: 5.5rem;
+  width: 6rem;
 }
 
 .mastheadTagSkeleton > span {
@@ -743,7 +916,7 @@
 
 .heroTitleSkeleton {
   display: block;
-  width: min(78%, 22rem);
+  width: min(74%, 24rem);
 }
 
 .heroTitleSkeleton > span {
@@ -754,8 +927,8 @@
 .focusNoteSkeleton {
   display: grid;
   gap: var(--space-2);
-  max-width: 34rem;
-  margin-top: var(--space-4);
+  max-width: 40rem;
+  margin-top: var(--space-3);
   padding-inline-start: var(--space-3);
   border-left: 2px solid var(--border);
 }
@@ -769,44 +942,44 @@
   width: 68%;
 }
 
-.plaqueLabelSkeleton {
+.specLabelSkeleton {
   display: block;
   width: 4.5rem;
 }
 
-.plaqueLabelSkeleton > span {
+.specLabelSkeleton > span {
   width: 100%;
   height: 0.85rem;
 }
 
-.plaqueFigureSkeleton {
+.specFigureSkeleton {
   display: block;
-  width: 6.5rem;
+  width: 5.5rem;
 }
 
-.plaqueFigureSkeleton > span {
+.specFigureSkeleton > span {
   width: 100%;
-  height: clamp(30px, 2.8vw, 38px);
+  height: clamp(24px, 2.2vw, 30px);
 }
 
-.plaqueTicksSkeleton {
+.specTicksSkeleton {
   display: block;
   width: 100%;
   margin-top: var(--space-1);
 }
 
-.plaqueTicksSkeleton > span {
+.specTicksSkeleton > span {
   width: 100%;
-  height: 5px;
+  height: 4px;
   border-radius: 2px;
 }
 
-.plaqueCompactSkeleton {
+.specCompactSkeleton {
   display: block;
-  width: 4.5rem;
+  width: 5rem;
 }
 
-.plaqueCompactSkeleton > span {
+.specCompactSkeleton > span {
   width: 100%;
   height: clamp(22px, 2vw, 26px);
 }
@@ -832,59 +1005,63 @@
   height: 0.85rem;
 }
 
-.recoveryRailSkeleton:nth-child(2) {
-  --skeleton-delay: 90ms;
+.dialCellSkeleton {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  min-height: 48px;
+  padding: var(--space-2-5) var(--space-3);
 }
 
-.recoveryRailSkeleton:nth-child(3) {
-  --skeleton-delay: 180ms;
+.dialCellSkeleton:nth-child(2) {
+  --skeleton-delay: 80ms;
 }
 
-.recoveryRailSkeleton:nth-child(4) {
-  --skeleton-delay: 270ms;
+.dialCellSkeleton:nth-child(3) {
+  --skeleton-delay: 160ms;
 }
 
-.railMuscleSkeleton {
-  display: block;
-  width: 4rem;
+.dialCellSkeleton:nth-child(4) {
+  --skeleton-delay: 240ms;
 }
 
-.railMuscleSkeleton > span {
+.dialCircleSkeleton {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
+.dialCircleSkeleton > span {
   width: 100%;
-  height: 0.95rem;
+  height: 100%;
+  border-radius: var(--radius-circle);
 }
 
-.railMetaSkeleton {
-  display: block;
-  width: 4.5rem;
-}
-
-.railMetaSkeleton > span {
-  width: 100%;
-  height: 0.8rem;
-}
-
-.railGaugeSkeleton {
-  display: block;
+.dialLinesSkeleton {
+  display: grid;
   flex: 1;
+  gap: var(--space-1);
   min-width: 0;
 }
 
-.railGaugeSkeleton > span {
-  width: 100%;
-  height: 5px;
-  border-radius: 2px;
+.dialLinesSkeleton > span:first-child {
+  width: 72%;
+  height: 0.9rem;
 }
 
-.railSetsSkeleton {
+.dialLinesSkeleton > span:last-child {
+  width: 54%;
+  height: 0.75rem;
+}
+
+.readoutSkeleton {
   display: block;
-  flex: none;
-  width: 3.5rem;
+  width: 12rem;
 }
 
-.railSetsSkeleton > span {
+.readoutSkeleton > span {
   width: 100%;
-  height: 0.8rem;
+  height: 0.85rem;
 }
 
 .focusContextSkeleton {
@@ -1475,12 +1652,12 @@
 }
 
 @media (hover: none) {
-  .recoveryRail:hover .railSets {
-    color: var(--tertiary);
+  .dialButton:hover {
+    background: transparent;
   }
 
-  .recoveryRail:hover .recoveryTick[data-lit='true'] {
-    scale: 1 1;
+  .dialButton:hover .dialArc {
+    stroke-width: 2.5;
   }
 
   .planLink:hover::after {
@@ -1503,9 +1680,13 @@
     height: clamp(22px, 3vw, 28px);
   }
 
-  .telemetryPlaque {
-    min-width: 9.5rem;
-    padding-inline-start: var(--space-5);
+  .specCell {
+    padding: var(--space-3);
+  }
+
+  .dialButton,
+  .dialCellSkeleton {
+    padding: var(--space-2) var(--space-2-5);
   }
 }
 
@@ -1531,7 +1712,7 @@
   }
 
   .startingBlock {
-    gap: var(--space-5);
+    gap: var(--space-4);
   }
 
   .focusFooter {
@@ -1591,41 +1772,42 @@
 }
 
 @media (max-width: 639px) {
-  .heroBand[data-split='true'] {
-    grid-template-columns: 1fr;
-    gap: var(--space-5);
+  .telemetryStrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .telemetryPlaque {
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    gap: var(--space-4);
-    min-width: 0;
-    padding-inline-start: 0;
-    padding-top: var(--space-4);
+  .telemetryStrip[data-count='1'] {
+    grid-template-columns: 1fr;
+  }
+
+  .telemetryStrip[data-count='3'] .specCellWide {
+    grid-column: 1 / -1;
     border-top: var(--stroke-width) solid var(--border);
     border-left: 0;
   }
 
-  .plaqueBlock + .plaqueBlock {
-    padding-top: 0;
-    padding-inline-start: var(--space-4);
-    border-top: 0;
-    border-left: var(--stroke-width) solid var(--border);
+  .recoveryMatrix,
+  .recoveryMatrix[data-cols='2'],
+  .recoveryMatrix[data-cols='3'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
 
-  .recoveryList {
+@media (max-width: 359px) {
+  .telemetryStrip,
+  .telemetryStrip[data-count='3'] {
     grid-template-columns: 1fr;
   }
 
-  .recoveryRail:nth-child(odd),
-  .recoveryRail:nth-child(even) {
-    padding-inline: 0;
+  .specCell + .specCell {
+    border-top: var(--stroke-width) solid var(--border);
     border-left: 0;
   }
 
-  .recoveryRail:nth-child(n + 2) {
-    border-top: var(--stroke-width) solid var(--border);
+  .recoveryMatrix,
+  .recoveryMatrix[data-cols='2'],
+  .recoveryMatrix[data-cols='3'] {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -1653,7 +1835,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .gateFill,
-  .recoveryTick,
+  .dialArc,
+  .dialTargetPip,
+  .stubBar,
   .focusNote,
   .focusContext,
   .contextBlade,

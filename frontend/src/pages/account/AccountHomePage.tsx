@@ -105,6 +105,9 @@ const useNutritionResource =
     ? homeData.useHomeNutrition
     : fallbackNutritionHook
 
+const DIAL_RADIUS = 10.5
+const DIAL_CIRCUMFERENCE = Number((2 * Math.PI * DIAL_RADIUS).toFixed(2))
+
 function isKnownMuscle(code: string): code is MuscleCode {
   return KNOWN_MUSCLES.has(code)
 }
@@ -192,6 +195,8 @@ export function AccountHomePage() {
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<ErrorDescription>()
   const [ctaArmed, setCtaArmed] = useState(false)
+  const [hoveredMuscle, setHoveredMuscle] = useState<string | null>(null)
+  const [lockedMuscle, setLockedMuscle] = useState<string | null>(null)
   const [weeklyReport, setWeeklyReport] = useState<WeeklyMetabolismReport | null>(null)
   const [reportApplying, setReportApplying] = useState(false)
   const [reportDismissing, setReportDismissing] = useState(false)
@@ -322,6 +327,16 @@ export function AccountHomePage() {
         : [],
     [briefData],
   )
+  const targetMuscleSet = useMemo(() => new Set(recommended?.targetMuscles ?? []), [recommended])
+  const activeMuscleCode = hoveredMuscle ?? lockedMuscle
+  const inspectedMuscle = recoveryItems.find((item) => item.muscle === activeMuscleCode) ?? null
+  const visibleTargetCount = recoveryItems.filter((item) => targetMuscleSet.has(item.muscle)).length
+  const recoveryCols =
+    recoveryItems.length <= 2
+      ? 2
+      : recoveryItems.length === 3 || recoveryItems.length === 5 || recoveryItems.length === 6
+        ? 3
+        : 4
 
   const activeTotalSets =
     current && briefData?.activeWorkout && briefData.activeWorkout.id === current.id
@@ -374,7 +389,7 @@ export function AccountHomePage() {
     items.forEach((child, index) => {
       const data = recoveryItems[index]
       if (!data || !(child instanceof HTMLElement)) return
-      child.style.setProperty('--rail-delay', `${index * 45}ms`)
+      child.style.setProperty('--dial-delay', `${index * 45}ms`)
     })
   }, [recoveryItems])
 
@@ -525,6 +540,25 @@ export function AccountHomePage() {
       ? t(($) => $.home.brief.weekdays[dayOfWeekKey(nextTrainingDayOfWeek)])
       : ''
 
+  const issueNumber = `NO.${todayInfo.isoDate.slice(5).replace('-', '')}`
+  const formatMuscleName = (code: string) =>
+    isKnownMuscle(code) ? t(($) => $.home.brief.muscles[code]) : code
+  const targetMusclesList = recommended?.targetMuscles ?? []
+  const targetMusclesSummary =
+    targetMusclesList.length > 0 ? targetMusclesList.map(formatMuscleName).join(' · ') : ''
+  const hasNextScheduleSpec =
+    !recommended &&
+    Boolean(todaySchedule?.nextTrainingDayOfWeek && todaySchedule.nextTrainingPlanName)
+  const hasThirdBriefSpec = targetMusclesList.length > 0 || hasNextScheduleSpec
+  const briefSpecCount = (todaySchedule ? 1 : 0) + (daysLabel ? 1 : 0) + (hasThirdBriefSpec ? 1 : 0)
+  const activeSpecCount = (activeTotalSets > 0 ? 1 : 0) + (todaySchedule ? 1 : 0)
+  const hasFooterContext =
+    !pendingFocus &&
+    !current &&
+    Boolean(
+      recommended || (todaySchedule?.nextTrainingDayOfWeek && todaySchedule.nextTrainingPlanName),
+    )
+
   return (
     <Shell wide>
       <header ref={headingReveal} className={styles.heading}>
@@ -617,45 +651,46 @@ export function AccountHomePage() {
                     <Skeleton />
                   </span>
                 </div>
-                <div className={styles.gateTrack} aria-hidden="true">
-                  <span className={styles.gateNotches}>
-                    <span className={styles.gateNotch} />
-                    <span className={styles.gateNotch} />
-                    <span className={styles.gateNotch} />
-                    <span className={styles.gateNotch} />
-                    <span className={styles.gateNotch} />
-                  </span>
+                <div className={styles.dispatchRule} aria-hidden="true">
+                  <div className={styles.gateTrack} />
+                  <div className={styles.dispatchHairline} />
                 </div>
-                <div className={styles.heroBand} data-split="true" aria-hidden="true">
-                  <div className={styles.heroStatement}>
-                    <span className={styles.heroTitleSkeleton}>
+                <div className={styles.dispatchLead} aria-hidden="true">
+                  <span className={styles.heroTitleSkeleton}>
+                    <Skeleton />
+                  </span>
+                  <div className={styles.focusNoteSkeleton}>
+                    <Skeleton />
+                    <Skeleton />
+                  </div>
+                </div>
+                <div className={styles.telemetryStrip} data-count="3" aria-hidden="true">
+                  <div className={styles.specCell}>
+                    <span className={styles.specLabelSkeleton}>
                       <Skeleton />
                     </span>
-                    <div className={styles.focusNoteSkeleton}>
+                    <span className={styles.specFigureSkeleton}>
                       <Skeleton />
+                    </span>
+                    <span className={styles.specTicksSkeleton}>
                       <Skeleton />
-                    </div>
+                    </span>
                   </div>
-                  <div className={styles.telemetryPlaque}>
-                    <div className={styles.plaqueBlock}>
-                      <span className={styles.plaqueLabelSkeleton}>
-                        <Skeleton />
-                      </span>
-                      <span className={styles.plaqueFigureSkeleton}>
-                        <Skeleton />
-                      </span>
-                      <span className={styles.plaqueTicksSkeleton}>
-                        <Skeleton />
-                      </span>
-                    </div>
-                    <div className={styles.plaqueBlock}>
-                      <span className={styles.plaqueLabelSkeleton}>
-                        <Skeleton />
-                      </span>
-                      <span className={styles.plaqueCompactSkeleton}>
-                        <Skeleton />
-                      </span>
-                    </div>
+                  <div className={styles.specCell}>
+                    <span className={styles.specLabelSkeleton}>
+                      <Skeleton />
+                    </span>
+                    <span className={styles.specCompactSkeleton}>
+                      <Skeleton />
+                    </span>
+                  </div>
+                  <div className={`${styles.specCell} ${styles.specCellWide}`}>
+                    <span className={styles.specLabelSkeleton}>
+                      <Skeleton />
+                    </span>
+                    <span className={styles.specCompactSkeleton}>
+                      <Skeleton />
+                    </span>
                   </div>
                 </div>
                 <div className={styles.recoverySection} aria-hidden="true">
@@ -668,30 +703,23 @@ export function AccountHomePage() {
                       <Skeleton />
                     </div>
                   </div>
-                  <div className={styles.recoveryList}>
+                  <div className={styles.recoveryMatrix} data-cols="4">
                     {[0, 1, 2, 3].map((item) => (
-                      <div
-                        key={item}
-                        className={`${styles.recoveryRail} ${styles.recoveryRailSkeleton}`}
-                      >
-                        <div className={styles.railHead}>
-                          <span className={styles.railMuscleSkeleton}>
-                            <Skeleton />
-                          </span>
-                          <span className={styles.railMetaSkeleton}>
-                            <Skeleton />
-                          </span>
-                        </div>
-                        <div className={styles.railGaugeRow}>
-                          <span className={styles.railGaugeSkeleton}>
-                            <Skeleton />
-                          </span>
-                          <span className={styles.railSetsSkeleton}>
-                            <Skeleton />
-                          </span>
+                      <div key={item} className={`${styles.dialCell} ${styles.dialCellSkeleton}`}>
+                        <span className={styles.dialCircleSkeleton}>
+                          <Skeleton shape="circle" />
+                        </span>
+                        <div className={styles.dialLinesSkeleton}>
+                          <Skeleton />
+                          <Skeleton />
                         </div>
                       </div>
                     ))}
+                  </div>
+                  <div className={styles.recoveryReadout}>
+                    <span className={styles.readoutSkeleton}>
+                      <Skeleton />
+                    </span>
                   </div>
                 </div>
               </>
@@ -705,98 +733,109 @@ export function AccountHomePage() {
                         ? t(($) => $.home.current.paused)
                         : t(($) => $.home.current.inProgress)}
                     </span>
+                    <span className={styles.eyebrowDivider} aria-hidden="true" />
+                    <span className={styles.dispatchLiveBadge}>
+                      {t(($) => $.home.brief.liveTag)}
+                    </span>
+                    <span className={styles.dispatchIssue}>{issueNumber}</span>
                   </p>
                   {todaySchedule?.scheduleName && (
                     <span className={styles.mastheadContext}>{todaySchedule.scheduleName}</span>
                   )}
                 </div>
-                <div className={styles.gateTrack} aria-hidden="true">
-                  <span className={styles.gateFill} />
-                  <span className={styles.gateNotches}>
-                    <span className={styles.gateNotch} />
-                    <span className={styles.gateNotch} />
-                    <span className={styles.gateNotch} />
-                    <span className={styles.gateNotch} />
-                    <span className={styles.gateNotch} />
-                  </span>
-                </div>
-                <div
-                  className={styles.heroBand}
-                  data-split={activeTotalSets > 0 || todaySchedule ? 'true' : undefined}
-                >
-                  <div className={styles.heroStatement}>
-                    <h2 id="home-focus-title">{current.name}</h2>
-                    <p
-                      className={styles.focusNote}
-                      lang={briefData?.briefText ? 'zh-CN' : undefined}
-                    >
-                      {briefData?.briefText || t(($) => $.home.current.resumeNote)}
-                    </p>
+                <div className={styles.dispatchRule} aria-hidden="true">
+                  <div className={styles.gateTrack}>
+                    <span className={styles.gateFill} />
                   </div>
-                  {(activeTotalSets > 0 || todaySchedule) && (
-                    <div className={styles.telemetryPlaque}>
-                      {activeTotalSets > 0 && (
-                        <div
-                          className={styles.plaqueBlock}
-                          aria-label={t(($) => $.home.brief.activeSetsProgress, {
-                            completed: activeCompletedSets,
-                            total: activeTotalSets,
-                          })}
-                        >
-                          <span className={styles.plaqueLabel}>
-                            {t(($) => $.home.brief.activeSetsLabel)}
-                          </span>
-                          <div className={styles.plaqueValueRow}>
-                            <span className={styles.plaqueFigure}>{activeCompletedSets}</span>
-                            <span className={styles.plaqueSlash} aria-hidden="true">
-                              /
-                            </span>
-                            <span className={styles.plaqueDenom}>{activeTotalSets}</span>
-                            <span className={styles.plaqueUnit}>
-                              {t(($) => $.home.brief.setsUnit)}
-                            </span>
-                          </div>
-                          <div className={styles.activeSegments} aria-hidden="true">
-                            {Array.from({ length: 10 }, (_, tick) => (
-                              <span
-                                key={tick}
-                                className={styles.activeTick}
-                                data-lit={tick < activeLitTicks ? 'true' : undefined}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                      {todaySchedule && (
-                        <div
-                          className={styles.plaqueBlock}
-                          aria-label={t(($) => $.home.brief.scheduleProgress, {
-                            completed: todaySchedule.completedTrainingDays,
-                            planned: todaySchedule.plannedTrainingDays,
-                          })}
-                        >
-                          <span className={styles.plaqueLabel}>
-                            {t(($) => $.home.brief.weekCadence)}
-                          </span>
-                          <div className={styles.plaqueCompactRow}>
-                            <span className={styles.plaqueCompactFigure}>
-                              {todaySchedule.completedTrainingDays}
-                            </span>
-                            <span className={styles.plaqueCompactSlash} aria-hidden="true">
-                              /
-                            </span>
-                            <span className={styles.plaqueCompactDenom}>
-                              {todaySchedule.plannedTrainingDays}
-                            </span>
-                            <span className={styles.plaqueUnit}>
-                              {t(($) => $.home.brief.sessionsUnit)}
-                            </span>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  <div className={styles.dispatchHairline} />
                 </div>
+                <div className={styles.dispatchLead}>
+                  <h2 id="home-focus-title">{current.name}</h2>
+                  <p className={styles.focusNote} lang={briefData?.briefText ? 'zh-CN' : undefined}>
+                    {briefData?.briefText || t(($) => $.home.current.resumeNote)}
+                  </p>
+                </div>
+                {activeSpecCount > 0 && (
+                  <div className={styles.telemetryStrip} data-count={activeSpecCount}>
+                    {activeTotalSets > 0 && (
+                      <div
+                        className={styles.specCell}
+                        aria-label={t(($) => $.home.brief.activeSetsProgress, {
+                          completed: activeCompletedSets,
+                          total: activeTotalSets,
+                        })}
+                      >
+                        <span className={styles.specLabel}>
+                          {t(($) => $.home.brief.activeSetsLabel)}
+                        </span>
+                        <div className={styles.specValueRow}>
+                          <span className={styles.specFigure} data-active="true">
+                            {activeCompletedSets}
+                          </span>
+                          <span className={styles.specSlash} aria-hidden="true">
+                            /
+                          </span>
+                          <span className={styles.specDenom}>{activeTotalSets}</span>
+                          <span className={styles.specUnit}>{t(($) => $.home.brief.setsUnit)}</span>
+                        </div>
+                        <div className={styles.activeSegments} aria-hidden="true">
+                          {Array.from({ length: 10 }, (_, tick) => (
+                            <span
+                              key={tick}
+                              className={styles.activeTick}
+                              data-lit={tick < activeLitTicks ? 'true' : undefined}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {todaySchedule && (
+                      <div
+                        className={styles.specCell}
+                        aria-label={t(($) => $.home.brief.scheduleProgress, {
+                          completed: todaySchedule.completedTrainingDays,
+                          planned: todaySchedule.plannedTrainingDays,
+                        })}
+                      >
+                        <span className={styles.specLabel}>
+                          {t(($) => $.home.brief.weekCadence)}
+                        </span>
+                        <div className={styles.specValueRow}>
+                          <span className={styles.specCompactFigure}>
+                            {todaySchedule.completedTrainingDays}
+                          </span>
+                          <span className={styles.specSlash} aria-hidden="true">
+                            /
+                          </span>
+                          <span className={styles.specDenom}>
+                            {todaySchedule.plannedTrainingDays}
+                          </span>
+                          <span className={styles.specUnit}>
+                            {t(($) => $.home.brief.sessionsUnit)}
+                          </span>
+                        </div>
+                        {todaySchedule.plannedTrainingDays > 0 && (
+                          <div className={styles.cadenceTicks} aria-hidden="true">
+                            {Array.from(
+                              {
+                                length: Math.min(7, Math.max(1, todaySchedule.plannedTrainingDays)),
+                              },
+                              (_, idx) => (
+                                <span
+                                  key={idx}
+                                  className={styles.cadenceTick}
+                                  data-done={
+                                    idx < todaySchedule.completedTrainingDays ? 'true' : undefined
+                                  }
+                                />
+                              ),
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
               </>
             ) : briefData ? (
               <>
@@ -804,6 +843,8 @@ export function AccountHomePage() {
                   <p className={styles.eyebrow} data-brief="true">
                     <JioIcon active={false} className={styles.eyebrowJio} />
                     <span>{t(($) => $.home.brief.eyebrow)}</span>
+                    <span className={styles.eyebrowDivider} aria-hidden="true" />
+                    <span className={styles.dispatchIssue}>{issueNumber}</span>
                   </p>
                   {todaySchedule && (todaySchedule.scheduleName || todaySchedule.dayLabel) && (
                     <div className={styles.mastheadTags}>
@@ -814,124 +855,159 @@ export function AccountHomePage() {
                         <span className={styles.mastheadDivider} aria-hidden="true" />
                       )}
                       {todaySchedule.dayLabel && (
-                        <span className={styles.mastheadMode}>{todaySchedule.dayLabel}</span>
+                        <span
+                          className={styles.mastheadMode}
+                          data-rest={todaySchedule.dayType === 'REST' ? 'true' : undefined}
+                        >
+                          <span className={styles.mastheadModeDot} aria-hidden="true" />
+                          <span>{todaySchedule.dayLabel}</span>
+                        </span>
                       )}
                     </div>
                   )}
                 </div>
-                <div className={styles.gateTrack} aria-hidden="true">
-                  <span className={styles.gateFill} />
-                  <span className={styles.gateNotches}>
-                    <span className={styles.gateNotch} />
-                    <span className={styles.gateNotch} />
-                    <span className={styles.gateNotch} />
-                    <span className={styles.gateNotch} />
-                    <span className={styles.gateNotch} />
-                  </span>
-                </div>
-                <div
-                  className={styles.heroBand}
-                  data-split={todaySchedule || daysLabel ? 'true' : undefined}
-                >
-                  <div className={styles.heroStatement}>
-                    <h2 id="home-focus-title">
-                      {recommended
-                        ? t(($) => $.home.brief.recommendedTitle, { name: recommended.name })
-                        : todaySchedule?.dayType === 'REST'
-                          ? t(($) => $.home.brief.restTitle)
-                          : todaySchedule?.completedToday
-                            ? t(($) => $.home.brief.scheduledDoneTitle)
-                            : t(($) => $.home.ready.title)}
-                    </h2>
-                    <p className={styles.focusNote} lang="zh-CN">
-                      {briefData.briefText}
-                    </p>
+                <div className={styles.dispatchRule} aria-hidden="true">
+                  <div className={styles.gateTrack}>
+                    <span className={styles.gateFill} />
                   </div>
-                  {(todaySchedule || daysLabel) && (
-                    <div className={styles.telemetryPlaque}>
-                      {todaySchedule && (
-                        <div
-                          className={styles.plaqueBlock}
-                          aria-label={t(($) => $.home.brief.scheduleProgress, {
-                            completed: todaySchedule.completedTrainingDays,
-                            planned: todaySchedule.plannedTrainingDays,
-                          })}
-                        >
-                          <span className={styles.plaqueLabel}>
-                            {t(($) => $.home.brief.weekCadence)}
+                  <div className={styles.dispatchHairline} />
+                </div>
+                <div className={styles.dispatchLead}>
+                  <h2 id="home-focus-title">
+                    {recommended
+                      ? t(($) => $.home.brief.recommendedTitle, { name: recommended.name })
+                      : todaySchedule?.dayType === 'REST'
+                        ? t(($) => $.home.brief.restTitle)
+                        : todaySchedule?.completedToday
+                          ? t(($) => $.home.brief.scheduledDoneTitle)
+                          : t(($) => $.home.ready.title)}
+                  </h2>
+                  <p className={styles.focusNote} lang="zh-CN">
+                    {briefData.briefText}
+                  </p>
+                </div>
+                {briefSpecCount > 0 && (
+                  <div className={styles.telemetryStrip} data-count={briefSpecCount}>
+                    {todaySchedule && (
+                      <div
+                        className={styles.specCell}
+                        aria-label={t(($) => $.home.brief.scheduleProgress, {
+                          completed: todaySchedule.completedTrainingDays,
+                          planned: todaySchedule.plannedTrainingDays,
+                        })}
+                      >
+                        <span className={styles.specLabel}>
+                          {t(($) => $.home.brief.weekCadence)}
+                        </span>
+                        <div className={styles.specValueRow}>
+                          <span
+                            className={styles.specFigure}
+                            data-active={
+                              todaySchedule.completedTrainingDays > 0 ? 'true' : undefined
+                            }
+                          >
+                            {todaySchedule.completedTrainingDays}
                           </span>
-                          <div className={styles.plaqueValueRow}>
-                            <span
-                              className={styles.plaqueFigure}
-                              data-active={
-                                todaySchedule.completedTrainingDays > 0 ? 'true' : undefined
-                              }
-                            >
-                              {todaySchedule.completedTrainingDays}
-                            </span>
-                            <span className={styles.plaqueSlash} aria-hidden="true">
-                              /
-                            </span>
-                            <span className={styles.plaqueDenom}>
-                              {todaySchedule.plannedTrainingDays}
-                            </span>
-                            <span className={styles.plaqueUnit}>
-                              {t(($) => $.home.brief.sessionsUnit)}
-                            </span>
-                          </div>
-                          {todaySchedule.plannedTrainingDays > 0 && (
-                            <div className={styles.cadenceTicks} aria-hidden="true">
-                              {Array.from(
-                                {
-                                  length: Math.min(7, Math.max(1, todaySchedule.plannedTrainingDays)),
-                                },
-                                (_, idx) => (
-                                  <span
-                                    key={idx}
-                                    className={styles.cadenceTick}
-                                    data-done={
-                                      idx < todaySchedule.completedTrainingDays ? 'true' : undefined
-                                    }
-                                  />
-                                ),
-                              )}
-                            </div>
-                          )}
+                          <span className={styles.specSlash} aria-hidden="true">
+                            /
+                          </span>
+                          <span className={styles.specDenom}>
+                            {todaySchedule.plannedTrainingDays}
+                          </span>
+                          <span className={styles.specUnit}>
+                            {t(($) => $.home.brief.sessionsUnit)}
+                          </span>
                         </div>
-                      )}
-                      {daysLabel && (
-                        <div className={styles.plaqueBlock} aria-label={daysLabel}>
-                          {briefData.daysSinceLastWorkout !== null &&
-                          briefData.daysSinceLastWorkout > 0 ? (
-                            <>
-                              <span className={styles.plaqueLabel}>
-                                {t(($) => $.home.brief.daysSinceLabel)}
+                        {todaySchedule.plannedTrainingDays > 0 && (
+                          <div className={styles.cadenceTicks} aria-hidden="true">
+                            {Array.from(
+                              {
+                                length: Math.min(7, Math.max(1, todaySchedule.plannedTrainingDays)),
+                              },
+                              (_, idx) => (
+                                <span
+                                  key={idx}
+                                  className={styles.cadenceTick}
+                                  data-done={
+                                    idx < todaySchedule.completedTrainingDays ? 'true' : undefined
+                                  }
+                                />
+                              ),
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    {daysLabel && (
+                      <div className={styles.specCell} aria-label={daysLabel}>
+                        {briefData.daysSinceLastWorkout !== null &&
+                        briefData.daysSinceLastWorkout > 0 ? (
+                          <>
+                            <span className={styles.specLabel}>
+                              {t(($) => $.home.brief.daysSinceLabel)}
+                            </span>
+                            <div className={styles.specValueRow}>
+                              <span className={styles.specFigure}>
+                                {briefData.daysSinceLastWorkout}
                               </span>
-                              <div className={styles.plaqueCompactRow}>
-                                <span className={styles.plaqueCompactFigure}>
-                                  {briefData.daysSinceLastWorkout}
-                                </span>
-                                <span className={styles.plaqueUnit}>
-                                  {t(($) => $.home.brief.daysUnit)}
-                                </span>
-                              </div>
-                            </>
-                          ) : (
+                              <span className={styles.specUnit}>
+                                {t(($) => $.home.brief.daysUnit)}
+                              </span>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <span className={styles.specLabel}>
+                              {t(($) => $.home.brief.statusLabel)}
+                            </span>
                             <span
-                              className={styles.plaqueStatusBadge}
+                              className={styles.specStatusBadge}
                               data-tone={
                                 briefData.daysSinceLastWorkout === 0 ? 'positive' : 'primary'
                               }
                             >
-                              <span className={styles.plaqueStatusBlade} aria-hidden="true" />
+                              <span className={styles.specStatusBlade} aria-hidden="true" />
                               <span>{daysLabel}</span>
                             </span>
-                          )}
+                          </>
+                        )}
+                      </div>
+                    )}
+                    {targetMusclesList.length > 0 ? (
+                      <div className={`${styles.specCell} ${styles.specCellWide}`}>
+                        <span className={styles.specLabel}>
+                          {t(($) => $.home.brief.targetMusclesLabel)}
+                        </span>
+                        <div className={styles.specValueRow}>
+                          <span className={styles.specCompactFigure}>
+                            {targetMusclesList.length}
+                          </span>
+                          <span className={styles.specUnit}>
+                            {t(($) => $.home.brief.musclesUnit)}
+                          </span>
                         </div>
-                      )}
-                    </div>
-                  )}
-                </div>
+                        <p className={styles.specSummary} title={targetMusclesSummary}>
+                          {targetMusclesSummary}
+                        </p>
+                      </div>
+                    ) : (
+                      hasNextScheduleSpec &&
+                      todaySchedule?.nextTrainingPlanName && (
+                        <div className={`${styles.specCell} ${styles.specCellWide}`}>
+                          <span className={styles.specLabel}>
+                            {t(($) => $.home.brief.nextScheduleLabel)}
+                          </span>
+                          <p className={styles.specSummary}>
+                            {t(($) => $.home.brief.nextSchedule, {
+                              day: nextScheduleDayLabel,
+                              name: todaySchedule.nextTrainingPlanName,
+                            })}
+                          </p>
+                        </div>
+                      )
+                    )}
+                  </div>
+                )}
                 {recoveryItems.length > 0 && (
                   <div className={styles.recoverySection}>
                     <div className={styles.recoveryHeader}>
@@ -939,6 +1015,12 @@ export function AccountHomePage() {
                         {t(($) => $.home.brief.recoveryLabel)}
                       </span>
                       <div className={styles.recoverySummary}>
+                        {visibleTargetCount > 0 && (
+                          <span className={styles.targetLegend}>
+                            <span className={styles.targetLegendDot} aria-hidden="true" />
+                            <span>{t(($) => $.home.brief.targetBadge)}</span>
+                          </span>
+                        )}
                         {recoveryCounts.fatigued > 0 && (
                           <span className={styles.summaryPill} data-status="FATIGUED">
                             <span className={styles.summaryBlade} aria-hidden="true" />
@@ -968,14 +1050,15 @@ export function AccountHomePage() {
                     </div>
                     <ul
                       ref={recoveryListRef}
-                      className={styles.recoveryList}
+                      className={styles.recoveryMatrix}
+                      data-cols={recoveryCols}
                       aria-label={t(($) => $.home.brief.recoveryLabel)}
                     >
                       {recoveryItems.map((item) => {
-                        const litTicks = Math.max(
-                          1,
-                          Math.min(10, Math.round(computeRecoveryPercent(item) / 10)),
-                        )
+                        const percent = computeRecoveryPercent(item)
+                        const offset = Number((DIAL_CIRCUMFERENCE * (1 - percent / 100)).toFixed(2))
+                        const isTarget = targetMuscleSet.has(item.muscle)
+                        const isInspected = inspectedMuscle?.muscle === item.muscle
                         const hoursText =
                           item.hoursSinceLastTrained == null
                             ? null
@@ -984,50 +1067,137 @@ export function AccountHomePage() {
                               : t(($) => $.home.brief.hoursAgo, {
                                   hours: Math.round(item.hoursSinceLastTrained),
                                 })
+                        const subText =
+                          item.status !== 'FRESH'
+                            ? [t(($) => $.home.brief.statuses[item.status]), hoursText]
+                                .filter(Boolean)
+                                .join(' · ')
+                            : hoursText && item.setsLast7Days > 0
+                              ? `${hoursText} · ${t(($) => $.home.brief.setsShort, { count: item.setsLast7Days })}`
+                              : hoursText || t(($) => $.home.brief.statuses[item.status])
                         return (
                           <li
                             key={item.muscle}
-                            className={styles.recoveryRail}
+                            className={styles.dialCell}
                             data-status={item.status}
+                            data-target={isTarget ? 'true' : undefined}
+                            data-active={isInspected ? 'true' : undefined}
                           >
-                            <div className={styles.railHead}>
-                              <span className={styles.railTitle}>
-                                <span className={styles.recoveryBlade} aria-hidden="true" />
-                                <span className={styles.railMuscle}>
-                                  {isKnownMuscle(item.muscle)
-                                    ? t(($) => $.home.brief.muscles[item.muscle as MuscleCode])
-                                    : item.muscle}
-                                </span>
-                              </span>
-                              <span className={styles.railMeta}>
-                                <span className={styles.recoveryStatus}>
-                                  {t(($) => $.home.brief.statuses[item.status])}
-                                </span>
-                                {hoursText && <span className={styles.railHours}>{hoursText}</span>}
-                              </span>
-                            </div>
-                            <div className={styles.railGaugeRow}>
-                              <div className={styles.recoverySegments} aria-hidden="true">
-                                {Array.from({ length: 10 }, (_, tick) => (
-                                  <span
-                                    key={tick}
-                                    className={styles.recoveryTick}
-                                    data-lit={tick < litTicks ? 'true' : undefined}
+                            <button
+                              type="button"
+                              className={styles.dialButton}
+                              aria-pressed={lockedMuscle === item.muscle}
+                              onPointerEnter={() => setHoveredMuscle(item.muscle)}
+                              onPointerLeave={() =>
+                                setHoveredMuscle((prev) => (prev === item.muscle ? null : prev))
+                              }
+                              onFocus={() => setHoveredMuscle(item.muscle)}
+                              onBlur={() =>
+                                setHoveredMuscle((prev) => (prev === item.muscle ? null : prev))
+                              }
+                              onClick={() =>
+                                setLockedMuscle((prev) =>
+                                  prev === item.muscle ? null : item.muscle,
+                                )
+                              }
+                              onKeyDown={(event) => {
+                                if (event.key === 'Escape') {
+                                  setLockedMuscle(null)
+                                  setHoveredMuscle(null)
+                                }
+                              }}
+                            >
+                              <svg
+                                className={styles.dialGauge}
+                                viewBox="0 0 28 28"
+                                aria-hidden="true"
+                              >
+                                <circle
+                                  className={styles.dialTrack}
+                                  cx="14"
+                                  cy="14"
+                                  r={DIAL_RADIUS}
+                                />
+                                <circle
+                                  className={styles.dialArc}
+                                  cx="14"
+                                  cy="14"
+                                  r={DIAL_RADIUS}
+                                  strokeDasharray={DIAL_CIRCUMFERENCE}
+                                  strokeDashoffset={offset}
+                                />
+                                {isTarget && (
+                                  <circle
+                                    className={styles.dialTargetPip}
+                                    cx="14"
+                                    cy="14"
+                                    r="2.4"
                                   />
-                                ))}
-                              </div>
-                              {item.setsLast7Days > 0 && (
-                                <span className={styles.railSets}>
-                                  {t(($) => $.home.brief.setsLast7Days, {
-                                    count: item.setsLast7Days,
-                                  })}
+                                )}
+                              </svg>
+                              <span className={styles.dialBody}>
+                                <span className={styles.dialMuscle}>
+                                  {formatMuscleName(item.muscle)}
                                 </span>
-                              )}
-                            </div>
+                                <span className={styles.dialSub}>{subText}</span>
+                              </span>
+                            </button>
                           </li>
                         )
                       })}
                     </ul>
+                    <div
+                      className={styles.recoveryReadout}
+                      data-status={inspectedMuscle?.status}
+                      aria-live="polite"
+                    >
+                      {inspectedMuscle ? (
+                        <>
+                          <span className={styles.readoutBlade} aria-hidden="true" />
+                          <span className={styles.readoutMuscle}>
+                            {formatMuscleName(inspectedMuscle.muscle)}
+                          </span>
+                          {targetMuscleSet.has(inspectedMuscle.muscle) && (
+                            <span className={styles.readoutTargetPill}>
+                              {t(($) => $.home.brief.targetBadge)}
+                            </span>
+                          )}
+                          <span className={styles.readoutStatus}>
+                            {t(($) => $.home.brief.statuses[inspectedMuscle.status])}
+                          </span>
+                          {inspectedMuscle.hoursSinceLastTrained != null && (
+                            <>
+                              <span className={styles.readoutSep} aria-hidden="true">
+                                ·
+                              </span>
+                              <span className={styles.readoutMeta}>
+                                {inspectedMuscle.hoursSinceLastTrained < 1
+                                  ? t(($) => $.home.brief.lessThanHour)
+                                  : t(($) => $.home.brief.hoursAgo, {
+                                      hours: Math.round(inspectedMuscle.hoursSinceLastTrained),
+                                    })}
+                              </span>
+                            </>
+                          )}
+                          {inspectedMuscle.setsLast7Days > 0 && (
+                            <>
+                              <span className={styles.readoutSep} aria-hidden="true">
+                                ·
+                              </span>
+                              <span className={styles.readoutMeta}>
+                                {t(($) => $.home.brief.setsLast7Days, {
+                                  count: inspectedMuscle.setsLast7Days,
+                                })}
+                              </span>
+                            </>
+                          )}
+                        </>
+                      ) : (
+                        <span className={styles.readoutHint}>
+                          {t(($) => $.home.brief.recoveryHint)}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 )}
               </>
@@ -1037,26 +1207,28 @@ export function AccountHomePage() {
                   <p className={styles.eyebrow}>
                     <span className={styles.eyebrowBeacon} aria-hidden="true" />
                     <span>{t(($) => $.home.ready.eyebrow)}</span>
+                    <span className={styles.eyebrowDivider} aria-hidden="true" />
+                    <span className={styles.dispatchIssue}>{issueNumber}</span>
                   </p>
                 </div>
-                <div className={styles.gateTrack} aria-hidden="true">
-                  <span className={styles.gateFill} />
-                  <span className={styles.gateNotches}>
-                    <span className={styles.gateNotch} />
-                    <span className={styles.gateNotch} />
-                    <span className={styles.gateNotch} />
-                    <span className={styles.gateNotch} />
-                    <span className={styles.gateNotch} />
-                  </span>
-                </div>
-                <div className={styles.heroBand}>
-                  <div className={styles.heroStatement}>
-                    <h2 id="home-focus-title">{t(($) => $.home.ready.title)}</h2>
-                    <p className={styles.focusNote}>{t(($) => $.home.ready.note)}</p>
+                <div className={styles.dispatchRule} aria-hidden="true">
+                  <div className={styles.gateTrack}>
+                    <span className={styles.gateFill} />
                   </div>
+                  <div className={styles.dispatchHairline} />
+                </div>
+                <div className={styles.dispatchLead}>
+                  <h2 id="home-focus-title">{t(($) => $.home.ready.title)}</h2>
+                  <p className={styles.focusNote}>{t(($) => $.home.ready.note)}</p>
                 </div>
               </>
             )}
+          </div>
+
+          <div className={styles.tearSeam} aria-hidden="true">
+            <span className={styles.tearNotch} />
+            <span className={styles.tearLine} />
+            <span className={styles.tearNotch} />
           </div>
 
           <div className={styles.focusFooter}>
@@ -1065,21 +1237,74 @@ export function AccountHomePage() {
                 <Skeleton />
               </span>
             ) : (
-              !current &&
-              (recommended || (todaySchedule && todaySchedule.nextTrainingPlanName)) && (
-                <p className={styles.focusContext}>
-                  <span className={styles.contextBlade} aria-hidden="true" />
-                  <span>
-                    {recommended
-                      ? t(($) => $.home.brief.planExercises, { count: recommended.exerciseCount })
-                      : todaySchedule?.nextTrainingDayOfWeek && todaySchedule.nextTrainingPlanName
-                        ? t(($) => $.home.brief.nextSchedule, {
-                            day: nextScheduleDayLabel,
-                            name: todaySchedule.nextTrainingPlanName,
-                          })
-                        : null}
-                  </span>
-                </p>
+              hasFooterContext && (
+                <div className={styles.stubMeta}>
+                  <svg className={styles.stubBarcode} viewBox="0 0 32 18" aria-hidden="true">
+                    <rect className={styles.stubBar} x="0" y="2" width="2" height="14" rx="0.5" />
+                    <rect className={styles.stubBar} x="4" y="4" width="1.5" height="12" rx="0.5" />
+                    <rect
+                      className={`${styles.stubBar} ${styles.stubBarAccent}`}
+                      x="7.5"
+                      y="1"
+                      width="3"
+                      height="15"
+                      rx="0.5"
+                    />
+                    <rect
+                      className={styles.stubBar}
+                      x="12.5"
+                      y="3"
+                      width="1.5"
+                      height="13"
+                      rx="0.5"
+                    />
+                    <rect
+                      className={styles.stubBar}
+                      x="16"
+                      y="2"
+                      width="2.5"
+                      height="14"
+                      rx="0.5"
+                    />
+                    <rect
+                      className={styles.stubBar}
+                      x="20.5"
+                      y="4"
+                      width="1.5"
+                      height="12"
+                      rx="0.5"
+                    />
+                    <rect
+                      className={`${styles.stubBar} ${styles.stubBarAccent}`}
+                      x="24"
+                      y="1"
+                      width="2.5"
+                      height="15"
+                      rx="0.5"
+                    />
+                    <rect
+                      className={styles.stubBar}
+                      x="28.5"
+                      y="3"
+                      width="2"
+                      height="13"
+                      rx="0.5"
+                    />
+                  </svg>
+                  <p className={styles.focusContext}>
+                    <span className={styles.contextBlade} aria-hidden="true" />
+                    <span>
+                      {recommended
+                        ? t(($) => $.home.brief.planExercises, { count: recommended.exerciseCount })
+                        : todaySchedule?.nextTrainingDayOfWeek && todaySchedule.nextTrainingPlanName
+                          ? t(($) => $.home.brief.nextSchedule, {
+                              day: nextScheduleDayLabel,
+                              name: todaySchedule.nextTrainingPlanName,
+                            })
+                          : null}
+                    </span>
+                  </p>
+                </div>
               )
             )}
             <div
