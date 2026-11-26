@@ -47,7 +47,7 @@ export default {
     passwordRequired: '请输入密码',
     confirmPasswordRequired: '请再次输入密码',
     loginUsernameFormat: '用户名需为 3～32 位字母、数字或下划线',
-    loginPasswordFormat: '请检查密码是否符合输入要求',
+    loginPasswordFormat: '密码最多 128 个字符',
     registerUsernameFormat: '用户名需为 6～32 位字母、数字或下划线',
     registerPasswordFormat: '密码需为 8～64 个字符',
   },
