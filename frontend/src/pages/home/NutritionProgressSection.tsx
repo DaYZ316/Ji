@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { WeightTrendChart } from '@/shared/nutrition/WeightTrendChart'
+import type { WeightTrendInputPoint } from '@/shared/nutrition/weightTrend'
+import { E1rmTrendChart } from '@/shared/training/E1rmTrendChart'
+import type { E1rmTrendPoint } from '@/shared/training/e1rm'
 import { AnimatedNumber } from '@/shared/ui/AnimatedNumber'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
@@ -29,44 +33,41 @@ const BASE_MEAL = {
   carbs: 76,
 }
 
-const e1rmSeries: Record<
-  WindowRange,
-  readonly { date: string; weight: number; reps: number; e1rm: number }[]
-> = {
+const e1rmSeries: Record<WindowRange, readonly E1rmTrendPoint[]> = {
   '30': [
-    { date: '11-01', weight: 105, reps: 5, e1rm: 122.5 },
-    { date: '11-06', weight: 107.5, reps: 5, e1rm: 125.4 },
-    { date: '11-11', weight: 110, reps: 5, e1rm: 128.3 },
-    { date: '11-16', weight: 110, reps: 6, e1rm: 132.0 },
-    { date: '11-21', weight: 112.5, reps: 6, e1rm: 135.0 },
-    { date: '11-25', weight: 115, reps: 6, e1rm: 138.0 },
+    { date: '2026-11-01', weight: 105, reps: 5, e1rm: 122.5 },
+    { date: '2026-11-06', weight: 107.5, reps: 5, e1rm: 125.4 },
+    { date: '2026-11-11', weight: 110, reps: 5, e1rm: 128.3 },
+    { date: '2026-11-16', weight: 110, reps: 6, e1rm: 132.0 },
+    { date: '2026-11-21', weight: 112.5, reps: 6, e1rm: 135.0 },
+    { date: '2026-11-25', weight: 115, reps: 6, e1rm: 138.0 },
   ],
   '90': [
-    { date: '09-05', weight: 92.5, reps: 5, e1rm: 107.9 },
-    { date: '09-22', weight: 97.5, reps: 5, e1rm: 113.8 },
-    { date: '10-10', weight: 102.5, reps: 5, e1rm: 119.6 },
-    { date: '10-28', weight: 105, reps: 6, e1rm: 126.0 },
-    { date: '11-12', weight: 110, reps: 6, e1rm: 132.0 },
-    { date: '11-25', weight: 115, reps: 6, e1rm: 138.0 },
+    { date: '2026-09-05', weight: 92.5, reps: 5, e1rm: 107.9 },
+    { date: '2026-09-22', weight: 97.5, reps: 5, e1rm: 113.8 },
+    { date: '2026-10-10', weight: 102.5, reps: 5, e1rm: 119.6 },
+    { date: '2026-10-28', weight: 105, reps: 6, e1rm: 126.0 },
+    { date: '2026-11-12', weight: 110, reps: 6, e1rm: 132.0 },
+    { date: '2026-11-25', weight: 115, reps: 6, e1rm: 138.0 },
   ],
   '180': [
-    { date: '06-15', weight: 80, reps: 5, e1rm: 93.3 },
-    { date: '07-20', weight: 87.5, reps: 5, e1rm: 102.1 },
-    { date: '08-25', weight: 92.5, reps: 5, e1rm: 107.9 },
-    { date: '09-30', weight: 100, reps: 5, e1rm: 116.7 },
-    { date: '10-30', weight: 107.5, reps: 6, e1rm: 129.0 },
-    { date: '11-25', weight: 115, reps: 6, e1rm: 138.0 },
+    { date: '2026-06-15', weight: 80, reps: 5, e1rm: 93.3 },
+    { date: '2026-07-20', weight: 87.5, reps: 5, e1rm: 102.1 },
+    { date: '2026-08-25', weight: 92.5, reps: 5, e1rm: 107.9 },
+    { date: '2026-09-30', weight: 100, reps: 5, e1rm: 116.7 },
+    { date: '2026-10-30', weight: 107.5, reps: 6, e1rm: 129.0 },
+    { date: '2026-11-25', weight: 115, reps: 6, e1rm: 138.0 },
   ],
 }
 
-const weightPoints = [
-  { date: '11-01', actual: 74.2, ema: 74.2 },
-  { date: '11-05', actual: 73.6, ema: 74.08 },
-  { date: '11-10', actual: 73.9, ema: 74.04 },
-  { date: '11-15', actual: 73.3, ema: 73.89 },
-  { date: '11-20', actual: 73.0, ema: 73.71 },
-  { date: '11-25', actual: 72.7, ema: 73.51 },
-] as const
+const weightPoints: readonly WeightTrendInputPoint[] = [
+  { date: '2026-11-01', weightKg: 74.2, trendWeightKg: 74.2 },
+  { date: '2026-11-05', weightKg: 73.6, trendWeightKg: 74.1 },
+  { date: '2026-11-10', weightKg: 73.9, trendWeightKg: 74.0 },
+  { date: '2026-11-15', weightKg: 73.3, trendWeightKg: 73.9 },
+  { date: '2026-11-20', weightKg: 73.0, trendWeightKg: 73.7 },
+  { date: '2026-11-25', weightKg: 72.7, trendWeightKg: 73.5 },
+]
 
 const RING_RADIUS = 56
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
@@ -80,7 +81,6 @@ export function NutritionProgressSection() {
   const [oilTier, setOilTier] = useState<OilTier>('normal')
   const [progressTab, setProgressTab] = useState<ProgressTab>('e1rm')
   const [windowRange, setWindowRange] = useState<WindowRange>('90')
-  const [selectedPointIndex, setSelectedPointIndex] = useState<number>(5)
 
   const proteinFillRef = useRef<HTMLSpanElement>(null)
   const carbsFillRef = useRef<HTMLSpanElement>(null)
@@ -120,38 +120,7 @@ export function NutritionProgressSection() {
     fatFillRef.current?.style.setProperty('--macro-pct', `${fatPct}%`)
   }, [proteinPct, carbsPct, fatPct])
 
-  // E1RM Chart geometry
   const activeSeries = e1rmSeries[windowRange]
-  const clampedIndex = Math.min(selectedPointIndex, activeSeries.length - 1)
-  const activePoint = activeSeries[clampedIndex]
-  const minVal = Math.min(...activeSeries.map((p) => p.e1rm)) - 4
-  const maxVal = Math.max(...activeSeries.map((p) => p.e1rm)) + 4
-  const chartW = 460
-  const chartH = 180
-  const padX = 20
-  const padY = 20
-  const e1rmCoords = activeSeries.map((p, idx) => {
-    const x = padX + (idx / (activeSeries.length - 1)) * (chartW - padX * 2)
-    const y = padY + ((maxVal - p.e1rm) / (maxVal - minVal)) * (chartH - padY * 2)
-    return { x, y, ...p }
-  })
-  const linePath = e1rmCoords
-    .map((pt, i) => `${i === 0 ? 'M' : 'L'}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`)
-    .join(' ')
-  const activeCoord = e1rmCoords[clampedIndex]
-
-  // Weight EMA Chart geometry
-  const wMin = 72.2
-  const wMax = 74.6
-  const wCoords = weightPoints.map((p, idx) => {
-    const x = padX + (idx / (weightPoints.length - 1)) * (chartW - padX * 2)
-    const yActual = padY + ((wMax - p.actual) / (wMax - wMin)) * (chartH - padY * 2)
-    const yEma = padY + ((wMax - p.ema) / (wMax - wMin)) * (chartH - padY * 2)
-    return { x, yActual, yEma, ...p }
-  })
-  const emaPath = wCoords
-    .map((pt, i) => `${i === 0 ? 'M' : 'L'}${pt.x.toFixed(1)},${pt.yEma.toFixed(1)}`)
-    .join(' ')
 
   return (
     <section id="nutrition" className={styles.section} aria-labelledby="nutrition-title">
@@ -355,35 +324,8 @@ export function NutritionProgressSection() {
 
             {progressTab === 'e1rm' ? (
               <>
-                <div className={styles.chartHeader}>
-                  <div className={styles.chartReadout}>
-                    <div className={styles.readoutBlock}>
-                      <span className={styles.readoutLabel}>
-                        {t(($) => $.nutrition.squatTitle)} · {activePoint.date}
-                      </span>
-                      <span>
-                        <span className={`${styles.figure} ${styles.readoutMain}`}>
-                          <AnimatedNumber
-                            value={activePoint.e1rm}
-                            decimals={1}
-                            duration={280}
-                            fromZero={false}
-                          />
-                        </span>
-                        <span className={styles.unit}>kg e1rm</span>
-                      </span>
-                    </div>
-                    <div className={styles.readoutBlock}>
-                      <span className={styles.readoutLabel}>
-                        {t(($) => $.nutrition.actualSetLabel)}
-                      </span>
-                      <span>
-                        <span className={`${styles.figure} ${styles.readoutMain}`}>
-                          {activePoint.weight} × {activePoint.reps}
-                        </span>
-                      </span>
-                    </div>
-                  </div>
+                <div className={styles.chartControls}>
+                  <span className={styles.readoutLabel}>{t(($) => $.nutrition.windowLabel)}</span>
                   <div
                     className={styles.pillGroup}
                     role="group"
@@ -395,10 +337,7 @@ export function NutritionProgressSection() {
                         type="button"
                         className={styles.modePill}
                         aria-pressed={windowRange === range}
-                        onClick={() => {
-                          setWindowRange(range)
-                          setSelectedPointIndex(5)
-                        }}
+                        onClick={() => setWindowRange(range)}
                       >
                         {t(($) => $.nutrition.windows[range])}
                       </button>
@@ -406,91 +345,35 @@ export function NutritionProgressSection() {
                   </div>
                 </div>
 
-                <div className={styles.chartBox}>
-                  <svg
-                    className={styles.chartSvg}
-                    viewBox={`0 0 ${chartW} ${chartH}`}
-                    aria-label={t(($) => $.nutrition.e1rmChartAria)}
-                  >
-                    {[0.25, 0.5, 0.75].map((ratio) => (
-                      <line
-                        key={ratio}
-                        className={styles.gridLine}
-                        x1={padX}
-                        y1={padY + ratio * (chartH - padY * 2)}
-                        x2={chartW - padX}
-                        y2={padY + ratio * (chartH - padY * 2)}
-                      />
-                    ))}
-                    <path className={styles.trendLine} d={linePath} />
-                    <line
-                      className={styles.crosshair}
-                      x1={activeCoord.x}
-                      y1={padY}
-                      x2={activeCoord.x}
-                      y2={chartH - padY}
-                    />
-                    {e1rmCoords.map((pt, idx) => (
-                      <g key={pt.date}>
-                        <circle
-                          className={styles.pointDot}
-                          cx={pt.x}
-                          cy={pt.y}
-                          r={idx === clampedIndex ? 6 : 4}
-                          data-selected={idx === clampedIndex}
-                        />
-                        <circle
-                          className={styles.pointHit}
-                          cx={pt.x}
-                          cy={pt.y}
-                          r={18}
-                          onPointerEnter={() => setSelectedPointIndex(idx)}
-                          onClick={() => setSelectedPointIndex(idx)}
-                        />
-                      </g>
-                    ))}
-                  </svg>
-                  <div className={styles.pointSelectorRow}>
-                    {activeSeries.map((pt, idx) => (
-                      <button
-                        key={pt.date}
-                        type="button"
-                        className={styles.pointDateBtn}
-                        aria-pressed={idx === clampedIndex}
-                        onClick={() => setSelectedPointIndex(idx)}
-                      >
-                        {pt.date}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                <E1rmTrendChart
+                  className={styles.embeddedChart}
+                  points={activeSeries}
+                  title={t(($) => $.nutrition.squatTitle)}
+                  unitLabel={t(($) => $.nutrition.weightUnit)}
+                  emptyLabel={t(($) => $.nutrition.e1rmEmpty)}
+                  latestLabel={t(($) => $.nutrition.e1rmLatest)}
+                  peakLabel={t(($) => $.nutrition.e1rmPeak)}
+                  deltaLabel={t(($) => $.nutrition.e1rmDelta)}
+                  ariaLabel={t(($) => $.nutrition.e1rmChartAria)}
+                />
               </>
             ) : (
               <>
-                <div className={styles.chartBox}>
-                  <svg
-                    className={styles.chartSvg}
-                    viewBox={`0 0 ${chartW} ${chartH}`}
-                    aria-label={t(($) => $.nutrition.emaChartAria)}
-                  >
-                    {[0.25, 0.5, 0.75].map((ratio) => (
-                      <line
-                        key={ratio}
-                        className={styles.gridLine}
-                        x1={padX}
-                        y1={padY + ratio * (chartH - padY * 2)}
-                        x2={chartW - padX}
-                        y2={padY + ratio * (chartH - padY * 2)}
-                      />
-                    ))}
-                    <path className={styles.trendLine} d={emaPath} />
-                    {wCoords.map((pt) => (
-                      <g key={pt.date}>
-                        <circle className={styles.scatterDot} cx={pt.x} cy={pt.yActual} r="3.5" />
-                        <circle className={styles.pointDot} cx={pt.x} cy={pt.yEma} r="4.5" />
-                      </g>
-                    ))}
-                  </svg>
+                <div className={styles.chartStack}>
+                  <WeightTrendChart
+                    className={styles.embeddedChart}
+                    points={weightPoints}
+                    title={t(($) => $.nutrition.weightChartTitle)}
+                    unitLabel={t(($) => $.nutrition.weightUnit)}
+                    emptyLabel={t(($) => $.nutrition.weightEmpty)}
+                    trendLabel={t(($) => $.nutrition.weightTrendLabel)}
+                    rawLabel={t(($) => $.nutrition.weightRawLabel)}
+                    deltaLabel={t(($) => $.nutrition.weightDeltaLabel)}
+                    currentLabel={t(($) => $.nutrition.weightCurrentPoint)}
+                    selectedLabel={t(($) => $.nutrition.weightSelectedPoint)}
+                    selectedHint={t(($) => $.nutrition.weightSelectedHint)}
+                    ariaLabel={t(($) => $.nutrition.emaChartAria)}
+                  />
                   <p className={styles.oilNote}>{t(($) => $.nutrition.emaNote)}</p>
                 </div>
 

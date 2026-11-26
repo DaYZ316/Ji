@@ -40,16 +40,17 @@
 
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-3) var(--space-4);
   min-width: 0;
   transition: none;
 }
 
 .titleBlock {
   display: grid;
-  flex: 1 1 0;
+  flex: 1 1 200px;
   justify-items: start;
   gap: var(--space-1);
   min-width: 0;
@@ -124,8 +125,8 @@
 
 .summary {
   display: flex;
-  flex: none;
-  flex-wrap: nowrap;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
   align-items: stretch;
   gap: var(--space-3) 0;
   margin: 0;
