@@ -815,12 +815,6 @@
   font-size: var(--font-small);
 }
 
-.substituteChipIcon {
-  flex: none;
-  width: 15px;
-  height: 15px;
-}
-
 .exerciseIdentity {
   display: flex;
   align-items: center;
@@ -1069,7 +1063,8 @@
   padding-inline-start: var(--space-3);
   border-top-color: transparent;
   border-radius: var(--radius-control);
-  background: var(--brand-soft);
+  background: color-mix(in srgb, var(--brand-soft) 68%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 24%, var(--border));
 }
 
 .setRow[data-current]::before {
@@ -1165,9 +1160,58 @@
 .logFields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: center;
+  align-items: start;
   gap: var(--space-2);
   min-width: 0;
+}
+
+.fieldColumn {
+  display: grid;
+  gap: var(--space-1-5, var(--space-1));
+  min-width: 0;
+}
+
+.stepperRail {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.stepperRail .stepHalf {
+  min-height: 30px;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-transform: none;
+  transform: none;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.stepperRail .stepHalf + .stepHalf {
+  border-inline-start: 1px solid var(--border);
+}
+
+.stepperRail .stepHalf:focus-visible {
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: -2px;
+}
+
+.stepperRail .stepHalf:active {
+  background: var(--primary);
+  color: var(--button-hover-foreground);
+  transform: none;
 }
 
 .logFields[data-single] {
@@ -1197,7 +1241,11 @@
 
 .setRow[data-current] .valueTrigger {
   background: var(--surface);
-  border-color: color-mix(in srgb, var(--primary) 24%, var(--border));
+  border-color: color-mix(in srgb, var(--primary) 28%, var(--border));
+}
+
+.setRow[data-current] .valueTrigger > strong {
+  font-size: clamp(1.45rem, 2.2vw, 1.75rem);
 }
 
 .setRow .valueTrigger:focus-visible {
@@ -1262,6 +1310,15 @@
   overflow-wrap: anywhere;
 }
 
+.previousBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-0-5);
+}
+
 .previousHint {
   margin: 0;
   color: var(--muted);
@@ -1270,31 +1327,57 @@
   text-align: center;
 }
 
-/* 第二行：跨整行宽度的快捷调参与 RPE 刻度带 */
+.previousBar .applyPrevButton {
+  min-height: 26px;
+  padding: 0 var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--primary) 40%, var(--border));
+  border-radius: var(--radius-label);
+  background: var(--surface);
+  color: var(--brand-ink);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  text-transform: none;
+  transform: none;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.previousBar .applyPrevButton:focus-visible {
+  background: var(--selected);
+  border-color: var(--primary);
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: 1px;
+}
+
+.previousBar .applyPrevButton:active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--button-hover-foreground);
+  transform: scale(var(--press-scale));
+}
+
+/* 第二行：收拢型 RPE 折叠刻度带 */
 .setExtras {
   grid-column: 1 / -1;
   display: grid;
-  gap: var(--space-2);
-  padding-top: var(--space-2);
-  border-top: 1px dashed color-mix(in srgb, var(--border-strong) 75%, transparent);
+  gap: var(--space-1);
+  padding-top: var(--space-1-5, var(--space-1));
+  border-top: 1px dashed color-mix(in srgb, var(--border-strong) 65%, transparent);
 }
 
-.quickCapsules,
 .fieldQuickBar {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-1-5, var(--space-1));
   min-width: 0;
-}
-
-.fieldQuickBar {
   margin-top: var(--space-2);
 }
 
-.setExtras .quickCapsule,
 .fieldQuickBar .quickCapsule {
-  min-height: 38px;
+  min-height: 36px;
   padding: var(--space-1) var(--space-2-5);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-label);
@@ -1312,14 +1395,12 @@
     color var(--motion-feedback) var(--ease-out);
 }
 
-.setExtras .quickCapsule[data-accent='true'],
 .fieldQuickBar .quickCapsule[data-accent='true'] {
   border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
   background: var(--brand-soft);
   color: var(--brand-ink);
 }
 
-.setExtras .quickCapsule:not(:disabled):focus-visible,
 .fieldQuickBar .quickCapsule:not(:disabled):focus-visible {
   border-color: var(--primary);
   background: var(--selected);
@@ -1328,7 +1409,6 @@
   outline-offset: 1px;
 }
 
-.setExtras .quickCapsule:not(:disabled):active,
 .fieldQuickBar .quickCapsule:not(:disabled):active {
   border-color: var(--primary);
   background: var(--primary);
@@ -1336,33 +1416,21 @@
   transform: scale(var(--press-scale));
 }
 
-.rpeRow {
+.rpeSection {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.rpeMetaRow {
   display: flex;
   justify-content: center;
   min-width: 0;
 }
 
-.rpeStrip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
-  max-width: 100%;
-}
-
-.rpePrefix {
-  flex: none;
-  margin-inline-end: var(--space-1);
-  color: var(--muted);
-  font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
-}
-
-.rpeStrip .rpePill,
-.rpeRow .rpeToggle {
-  min-height: 38px;
-  padding: var(--space-1) var(--space-2-5);
+.rpeMetaRow .rpeToggle {
+  min-height: 28px;
+  padding: 0 var(--space-2-5);
   border: 1px solid var(--border);
   border-radius: var(--radius-label);
   background: var(--surface);
@@ -1379,33 +1447,97 @@
     color var(--motion-feedback) var(--ease-out);
 }
 
-.rpeStrip .rpePill {
-  min-width: 38px;
+.rpeMetaRow .rpeToggle[data-has-value='true'] {
+  background: var(--brand-soft);
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  color: var(--brand-ink);
 }
 
-.rpeStrip .rpePill[aria-pressed='true'] {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--button-hover-foreground);
-}
-
-.rpeStrip .rpePill:focus-visible,
-.rpeRow .rpeToggle:focus-visible {
+.rpeMetaRow .rpeToggle:focus-visible {
   border-color: var(--primary);
   color: var(--ink);
   outline: var(--focus-width) solid var(--primary);
   outline-offset: 1px;
 }
 
-.rpeStrip .rpePill:active,
-.rpeRow .rpeToggle:active {
+.rpeMetaRow .rpeToggle:active {
   border-color: var(--primary);
   background: var(--selected);
   color: var(--brand-ink);
   transform: scale(var(--press-scale));
 }
 
-.rpeStrip .rpePill[aria-pressed='true']:active {
+.rpeCollapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--motion-resize) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out);
+}
+
+.rpeCollapse[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.rpeCollapseInner {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+}
+
+.rpeTrack {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.rpeTrack .rpeOption {
+  min-width: 34px;
+  min-height: 30px;
+  padding: 0 var(--space-1-5, var(--space-1));
+  border: 0;
+  border-radius: calc(var(--radius-control) - 2px);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-transform: none;
+  white-space: nowrap;
+  transform: none;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.rpeTrack .rpeOption[aria-pressed='true'] {
+  background: var(--primary);
+  color: var(--button-hover-foreground);
+}
+
+.rpeTrack .rpeOption:focus-visible {
+  color: var(--ink);
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: -1px;
+}
+
+.rpeTrack .rpeOption:active {
+  background: var(--selected);
+  color: var(--brand-ink);
+  transform: scale(var(--press-scale));
+}
+
+.rpeTrack .rpeOption[aria-pressed='true']:active {
   background: var(--primary-pressed);
   color: var(--button-hover-foreground);
 }
@@ -2176,15 +2308,25 @@
     color: var(--brand-ink);
   }
 
-  .setExtras .quickCapsule:not(:disabled):hover,
+  .stepperRail .stepHalf:hover {
+    background: var(--brand-soft);
+    color: var(--brand-ink);
+  }
+
+  .previousBar .applyPrevButton:hover {
+    border-color: var(--primary);
+    background: var(--selected);
+  }
+
   .fieldQuickBar .quickCapsule:not(:disabled):hover {
     border-color: var(--primary);
     background: var(--selected);
     color: var(--brand-ink);
   }
 
-  .rpeStrip .rpePill:not([aria-pressed='true']):hover,
-  .rpeRow .rpeToggle:hover {
+  .rpeTrack .rpeOption:not([aria-pressed='true']):hover,
+  .rpeMetaRow .rpeToggle:hover {
+    background: var(--brand-soft);
     border-color: var(--primary);
     color: var(--brand-ink);
   }
@@ -2359,11 +2501,11 @@
   }
 
   /* 手机端 RPE 横向流畅单行刻度带 */
-  .rpeRow {
+  .rpeCollapseInner {
     justify-content: flex-start;
   }
 
-  .rpeStrip {
+  .rpeTrack {
     flex-wrap: nowrap;
     justify-content: flex-start;
     width: 100%;
@@ -2371,14 +2513,13 @@
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
     scrollbar-width: none;
-    padding-block: 2px;
   }
 
-  .rpeStrip::-webkit-scrollbar {
+  .rpeTrack::-webkit-scrollbar {
     display: none;
   }
 
-  .rpeStrip .rpePill {
+  .rpeTrack .rpeOption {
     flex: none;
     scroll-snap-align: center;
   }
@@ -2543,10 +2684,12 @@
   .setRow,
   .setRow .setTypeButton,
   .setRow .valueTrigger,
-  .setExtras .quickCapsule,
+  .stepperRail .stepHalf,
+  .previousBar .applyPrevButton,
   .fieldQuickBar .quickCapsule,
-  .rpeStrip .rpePill,
-  .rpeRow .rpeToggle,
+  .rpeCollapse,
+  .rpeTrack .rpeOption,
+  .rpeMetaRow .rpeToggle,
   .doneButton .icon,
   .restRingValue,
   .media img,

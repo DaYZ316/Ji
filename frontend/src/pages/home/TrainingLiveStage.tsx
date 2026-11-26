@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AnimatedNumber } from '@/shared/ui/AnimatedNumber'
+import { Button } from '@/shared/ui/Button'
 import { TextButton } from '@/shared/ui/TextButton'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import styles from './TrainingLiveStage.module.css'
@@ -14,16 +15,56 @@ type SimSet = {
   reps: number
   prevWeight: number
   prevReps: number
+  rpe: number | null
   completed: boolean
 }
 
-const initialSets = (): SimSet[] => [
-  { id: 1, kind: 'WARMUP', weight: 50, reps: 10, prevWeight: 50, prevReps: 10, completed: true },
-  { id: 2, kind: 'NORMAL', weight: 80, reps: 8, prevWeight: 80, prevReps: 8, completed: false },
-  { id: 3, kind: 'NORMAL', weight: 80, reps: 8, prevWeight: 77.5, prevReps: 8, completed: false },
-]
+const REST_TARGET_SECONDS = 90
+const RPE_OPTIONS = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10] as const
+const KIND_ORDER: SetKind[] = ['NORMAL', 'WARMUP', 'DROP', 'FAILURE']
 
-const kindOrder: SetKind[] = ['NORMAL', 'WARMUP', 'DROP', 'FAILURE']
+const initialSets = (): SimSet[] => [
+  {
+    id: 1,
+    kind: 'WARMUP',
+    weight: 50,
+    reps: 10,
+    prevWeight: 50,
+    prevReps: 10,
+    rpe: null,
+    completed: true,
+  },
+  {
+    id: 2,
+    kind: 'NORMAL',
+    weight: 75,
+    reps: 8,
+    prevWeight: 75,
+    prevReps: 8,
+    rpe: 7.5,
+    completed: true,
+  },
+  {
+    id: 3,
+    kind: 'NORMAL',
+    weight: 80,
+    reps: 8,
+    prevWeight: 77.5,
+    prevReps: 8,
+    rpe: null,
+    completed: false,
+  },
+  {
+    id: 4,
+    kind: 'NORMAL',
+    weight: 80,
+    reps: 8,
+    prevWeight: 77.5,
+    prevReps: 8,
+    rpe: null,
+    completed: false,
+  },
+]
 
 const weekPlan = [
   { key: 'mon', focusKey: 'push', load: 'high', normalSets: 16, deloadSets: 10 },
@@ -44,6 +85,7 @@ export function TrainingLiveStage() {
   const [swappedExercise, setSwappedExercise] = useState(false)
   const [sets, setSets] = useState<SimSet[]>(initialSets)
   const [restSeconds, setRestSeconds] = useState(0)
+  const [rpeOpen, setRpeOpen] = useState(false)
   const [jioApplied, setJioApplied] = useState(false)
   const [deloadMode, setDeloadMode] = useState(false)
 
@@ -72,7 +114,7 @@ export function TrainingLiveStage() {
     return Math.max(best, est)
   }, 0)
 
-  const showJioNudge = sets[1].completed && !sets[2].completed && !jioApplied
+  const showJioNudge = sets[2].completed && !sets[3].completed && !jioApplied
 
   const updateSet = (id: number, updater: (prev: SimSet) => SimSet) => {
     setSets((current) => current.map((item) => (item.id === id ? updater(item) : item)))
@@ -83,8 +125,9 @@ export function TrainingLiveStage() {
     setSets((current) =>
       current.map((item, idx) => (idx === index ? { ...item, completed: true } : item)),
     )
+    setRpeOpen(false)
     if (index < sets.length - 1) {
-      setRestSeconds(90)
+      setRestSeconds(REST_TARGET_SECONDS)
     } else {
       setRestSeconds(0)
     }
@@ -93,7 +136,7 @@ export function TrainingLiveStage() {
   const handleApplyJio = () => {
     setSets((current) =>
       current.map((item, idx) =>
-        idx === 2 ? { ...item, weight: swappedExercise ? 32.5 : 82.5, reps: 8 } : item,
+        idx === 3 ? { ...item, weight: swappedExercise ? 32.5 : 82.5, reps: 8 } : item,
       ),
     )
     setJioApplied(true)
@@ -109,7 +152,7 @@ export function TrainingLiveStage() {
             : {
                 ...item,
                 weight: next ? 30 : 80,
-                prevWeight: next ? 27.5 : 80,
+                prevWeight: next ? 27.5 : 77.5,
               },
         ),
       )
@@ -122,6 +165,7 @@ export function TrainingLiveStage() {
     setSwappedExercise(false)
     setSets(initialSets())
     setRestSeconds(0)
+    setRpeOpen(false)
     setJioApplied(false)
   }
 
@@ -139,6 +183,10 @@ export function TrainingLiveStage() {
   }
 
   const statusState = allCompleted ? 'done' : restSeconds > 0 ? 'rest' : 'active'
+  const restProgress = Math.max(0, Math.min(1, restSeconds / REST_TARGET_SECONDS))
+  const exerciseThumbSrc = swappedExercise
+    ? '/exercise-media/free-exercise-db/Incline_Dumbbell_Press-0.webp'
+    : '/exercise-media/free-exercise-db/Barbell_Bench_Press_-_Medium_Grip-0.webp'
 
   return (
     <section id="training" className={styles.section} aria-labelledby="training-title">
@@ -169,49 +217,61 @@ export function TrainingLiveStage() {
                 {t(($) => $.training.reset)}
               </TextButton>
             </div>
+
             <div className={styles.console}>
-              <div className={styles.consoleHead}>
-                <span className={styles.statusBadge} data-state={statusState}>
-                  <span className={styles.statusDot} aria-hidden="true" />
-                  {allCompleted
-                    ? t(($) => $.training.statusDone)
-                    : restSeconds > 0
-                      ? t(($) => $.training.statusRest, { time: formatTimer(restSeconds) })
-                      : t(($) => $.training.statusActive)}
-                </span>
-                <div className={styles.headActions}>
-                  <button
-                    type="button"
-                    className={styles.subButton}
-                    data-active={swappedExercise}
+              <div className={styles.progressTrack} aria-hidden="true">
+                <span ref={progressFillRef} className={styles.progressFill} />
+              </div>
+
+              <div className={styles.consoleBody}>
+                <div className={styles.exerciseHead}>
+                  <div className={styles.exerciseIdentity}>
+                    <img
+                      className={styles.exerciseThumb}
+                      src={exerciseThumbSrc}
+                      alt=""
+                      width={52}
+                      height={52}
+                      loading="lazy"
+                    />
+                    <div className={styles.exerciseTitleBlock}>
+                      <h3 className={styles.exerciseName}>
+                        {swappedExercise
+                          ? t(($) => $.training.altExercise)
+                          : t(($) => $.training.mainExercise)}
+                      </h3>
+                      <span className={styles.phaseMeta} data-state={statusState}>
+                        <span className={styles.phaseDot} aria-hidden="true" />
+                        {allCompleted
+                          ? t(($) => $.training.statusDone)
+                          : restSeconds > 0
+                            ? t(($) => $.training.statusRest, { time: formatTimer(restSeconds) })
+                            : t(($) => $.training.setProgress, {
+                                current: activeIndex + 1,
+                                total: sets.length,
+                              })}
+                      </span>
+                    </div>
+                  </div>
+                  <Button
+                    className={styles.substituteChip}
+                    size="sm"
+                    width="compact"
+                    aria-pressed={swappedExercise}
                     onClick={handleSwapExercise}
                   >
                     {swappedExercise
                       ? t(($) => $.training.swappedBadge)
                       : t(($) => $.training.swapAction)}
-                  </button>
+                  </Button>
                 </div>
-              </div>
 
-              <div className={styles.progressTrack} aria-hidden="true">
-                <span ref={progressFillRef} className={styles.progressFill} />
-              </div>
-
-              <div className={styles.exerciseRow}>
-                <div>
-                  <h3 className={styles.exerciseName}>
-                    {swappedExercise
-                      ? t(($) => $.training.altExercise)
-                      : t(($) => $.training.mainExercise)}
-                  </h3>
-                  <p className={styles.exerciseMeta}>{t(($) => $.training.exerciseMeta)}</p>
-                </div>
-                <div className={styles.telemetryPair}>
+                <div className={styles.telemetryStrip}>
                   <div className={styles.metricItem}>
                     <span className={styles.metricLabel}>{t(($) => $.training.volumeLabel)}</span>
                     <span className={styles.metricValue}>
-                      <span className={styles.figure}>
-                        <AnimatedNumber value={effectiveVolume} duration={360} fromZero={false} />
+                      <span className={`${styles.figure} ${styles.metricFigure}`}>
+                        <AnimatedNumber value={effectiveVolume} duration={320} fromZero={false} />
                       </span>
                       <span className={styles.unit}>kg</span>
                     </span>
@@ -219,11 +279,11 @@ export function TrainingLiveStage() {
                   <div className={styles.metricItem}>
                     <span className={styles.metricLabel}>{t(($) => $.training.e1rmLabel)}</span>
                     <span className={styles.metricValue}>
-                      <span className={styles.figure}>
+                      <span className={`${styles.figure} ${styles.metricFigure}`}>
                         <AnimatedNumber
                           value={bestE1rm}
                           decimals={1}
-                          duration={360}
+                          duration={320}
                           fromZero={false}
                         />
                       </span>
@@ -231,123 +291,314 @@ export function TrainingLiveStage() {
                     </span>
                   </div>
                 </div>
-              </div>
 
-              <div className={styles.setList}>
-                {sets.map((set, index) => {
-                  const status = set.completed
-                    ? 'completed'
-                    : index === activeIndex
-                      ? 'active'
-                      : 'pending'
-                  const editable = !set.completed
-                  return (
-                    <div key={set.id} className={styles.setRow} data-status={status}>
-                      <button
-                        type="button"
-                        className={styles.typeBadge}
-                        data-kind={set.kind}
-                        disabled={set.completed}
-                        aria-label={t(($) => $.training.cycleSetType)}
-                        onClick={() =>
-                          updateSet(set.id, (prev) => ({
-                            ...prev,
-                            kind: kindOrder[(kindOrder.indexOf(prev.kind) + 1) % kindOrder.length],
-                          }))
-                        }
-                      >
-                        {kindLabel(set.kind)}
-                      </button>
+                <div className={styles.setTable}>
+                  <div className={styles.setHeader} aria-hidden="true">
+                    <span>{t(($) => $.training.colSet)}</span>
+                    <span>
+                      {t(($) => $.training.colWeight)} <span className={styles.colUnit}>kg</span>
+                    </span>
+                    <span>
+                      {t(($) => $.training.colReps)}{' '}
+                      <span className={styles.colUnit}>{t(($) => $.training.repUnit)}</span>
+                    </span>
+                    <span>{t(($) => $.training.colAction)}</span>
+                  </div>
 
-                      <div className={styles.setInfo}>
-                        <div className={styles.setValues}>
-                          <span className={styles.valueGroup}>
-                            {editable && (
+                  <ol className={styles.setRows}>
+                    {sets.map((set, index) => {
+                      const status = set.completed
+                        ? 'completed'
+                        : index === activeIndex
+                          ? 'active'
+                          : 'pending'
+                      const isActive = status === 'active'
+                      const isResting = isActive && restSeconds > 0
+                      return (
+                        <li
+                          key={set.id}
+                          className={styles.setRow}
+                          data-status={status}
+                          data-kind={set.kind}
+                        >
+                          <div className={styles.typeCell}>
+                            {set.completed ? (
+                              <span className={styles.typeStatic}>
+                                <span className={styles.setIndex}>
+                                  {String(index + 1).padStart(2, '0')}
+                                </span>
+                                {set.kind !== 'NORMAL' && (
+                                  <span className={styles.typeBadge} data-kind={set.kind}>
+                                    {kindLabel(set.kind)}
+                                  </span>
+                                )}
+                              </span>
+                            ) : (
                               <button
                                 type="button"
-                                className={styles.stepBtn}
-                                aria-label={t(($) => $.training.minusWeight)}
+                                className={styles.typeButton}
+                                aria-label={t(($) => $.training.cycleSetType)}
                                 onClick={() =>
-                                  updateSet(set.id, (p) => ({
-                                    ...p,
-                                    weight: Math.max(0, p.weight - 2.5),
+                                  updateSet(set.id, (prev) => ({
+                                    ...prev,
+                                    kind: KIND_ORDER[
+                                      (KIND_ORDER.indexOf(prev.kind) + 1) % KIND_ORDER.length
+                                    ],
                                   }))
                                 }
                               >
-                                -2.5
+                                <span className={styles.setIndex}>
+                                  {String(index + 1).padStart(2, '0')}
+                                </span>
+                                {set.kind !== 'NORMAL' && (
+                                  <span className={styles.typeBadge} data-kind={set.kind}>
+                                    {kindLabel(set.kind)}
+                                  </span>
+                                )}
                               </button>
                             )}
-                            <span className={styles.valueText}>
-                              <span className={styles.figure}>{set.weight}</span>
-                              <span className={styles.unit}>kg</span>
-                            </span>
-                            {editable && (
-                              <button
-                                type="button"
-                                className={styles.stepBtn}
-                                aria-label={t(($) => $.training.plusWeight)}
-                                onClick={() =>
-                                  updateSet(set.id, (p) => ({ ...p, weight: p.weight + 2.5 }))
-                                }
-                              >
-                                +2.5
-                              </button>
-                            )}
-                          </span>
+                          </div>
 
-                          <span className={styles.valueGroup}>
-                            {editable && (
-                              <button
-                                type="button"
-                                className={styles.stepBtn}
-                                aria-label={t(($) => $.training.minusRep)}
-                                onClick={() =>
-                                  updateSet(set.id, (p) => ({
-                                    ...p,
-                                    reps: Math.max(1, p.reps - 1),
-                                  }))
-                                }
-                              >
-                                -1
-                              </button>
-                            )}
-                            <span className={styles.valueText}>
-                              <span className={styles.figure}>{set.reps}</span>
-                              <span className={styles.unit}>{t(($) => $.training.repUnit)}</span>
+                          <div className={styles.fieldColumn}>
+                            <span className={styles.valueReadout}>
+                              <span className={`${styles.figure} ${styles.valueFigure}`}>
+                                {set.weight}
+                              </span>
+                              <span className={styles.valueUnit}>kg</span>
                             </span>
-                            {editable && (
+                            {isActive && (
+                              <div className={styles.stepperRail}>
+                                <button
+                                  type="button"
+                                  className={styles.stepHalf}
+                                  aria-label={t(($) => $.training.minusWeight)}
+                                  onClick={() =>
+                                    updateSet(set.id, (p) => ({
+                                      ...p,
+                                      weight: Math.max(0, p.weight - 2.5),
+                                    }))
+                                  }
+                                >
+                                  -2.5
+                                </button>
+                                <button
+                                  type="button"
+                                  className={styles.stepHalf}
+                                  aria-label={t(($) => $.training.plusWeight)}
+                                  onClick={() =>
+                                    updateSet(set.id, (p) => ({ ...p, weight: p.weight + 2.5 }))
+                                  }
+                                >
+                                  +2.5
+                                </button>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className={styles.fieldColumn}>
+                            <span className={styles.valueReadout}>
+                              <span className={`${styles.figure} ${styles.valueFigure}`}>
+                                {set.reps}
+                              </span>
+                              <span className={styles.valueUnit}>
+                                {t(($) => $.training.repUnit)}
+                              </span>
+                            </span>
+                            {isActive && (
+                              <div className={styles.stepperRail}>
+                                <button
+                                  type="button"
+                                  className={styles.stepHalf}
+                                  aria-label={t(($) => $.training.minusRep)}
+                                  onClick={() =>
+                                    updateSet(set.id, (p) => ({
+                                      ...p,
+                                      reps: Math.max(1, p.reps - 1),
+                                    }))
+                                  }
+                                >
+                                  -1
+                                </button>
+                                <button
+                                  type="button"
+                                  className={styles.stepHalf}
+                                  aria-label={t(($) => $.training.plusRep)}
+                                  onClick={() =>
+                                    updateSet(set.id, (p) => ({ ...p, reps: p.reps + 1 }))
+                                  }
+                                >
+                                  +1
+                                </button>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className={styles.actionCell}>
+                            {set.completed ? (
+                              <span className={styles.doneMark} aria-hidden="true">
+                                <svg
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                >
+                                  <path d="m5 12.5 4.5 4.5L19 7.5" />
+                                </svg>
+                              </span>
+                            ) : isResting ? (
                               <button
                                 type="button"
-                                className={styles.stepBtn}
-                                aria-label={t(($) => $.training.plusRep)}
-                                onClick={() =>
-                                  updateSet(set.id, (p) => ({ ...p, reps: p.reps + 1 }))
-                                }
+                                className={styles.restRingButton}
+                                aria-label={t(($) => $.training.skipRestAria)}
+                                onClick={() => setRestSeconds(0)}
                               >
-                                +1
+                                <svg
+                                  className={styles.restRingSvg}
+                                  viewBox="0 0 44 44"
+                                  aria-hidden="true"
+                                >
+                                  <circle
+                                    className={styles.restRingTrack}
+                                    cx="22"
+                                    cy="22"
+                                    r="19.5"
+                                  />
+                                  <circle
+                                    className={styles.restRingValue}
+                                    cx="22"
+                                    cy="22"
+                                    r="19.5"
+                                    pathLength={1}
+                                    strokeDasharray={1}
+                                    strokeDashoffset={1 - restProgress}
+                                  />
+                                </svg>
+                                <strong aria-hidden="true">{formatTimer(restSeconds)}</strong>
                               </button>
+                            ) : isActive ? (
+                              <Button
+                                shape="circle"
+                                className={styles.completeButton}
+                                aria-label={t(($) => $.training.completeSet)}
+                                onClick={() => handleComplete(index)}
+                              >
+                                <svg
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  aria-hidden="true"
+                                >
+                                  <path d="m5 12.5 4.5 4.5L19 7.5" />
+                                </svg>
+                              </Button>
+                            ) : (
+                              <span className={styles.pendingLabel}>
+                                {t(($) => $.training.pendingLabel)}
+                              </span>
                             )}
-                          </span>
-                        </div>
-                        <span className={styles.prevHint}>
-                          {t(($) => $.training.previousSet, {
-                            weight: set.prevWeight,
-                            reps: set.prevReps,
-                          })}
-                        </span>
-                      </div>
+                          </div>
 
-                      <button
-                        type="button"
-                        className={styles.completeBtn}
-                        data-active={index === activeIndex}
-                        data-done={set.completed}
-                        disabled={index !== activeIndex}
-                        aria-label={t(($) => $.training.completeSet)}
-                        onClick={() => handleComplete(index)}
-                      >
+                          {isActive && (
+                            <div className={styles.activeFooter}>
+                              <div className={styles.activeMetaLine}>
+                                <span className={styles.prevGroup}>
+                                  <span>
+                                    {t(($) => $.training.previousSet, {
+                                      weight: set.prevWeight,
+                                      reps: set.prevReps,
+                                    })}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    className={styles.applyPrevBtn}
+                                    onClick={() =>
+                                      updateSet(set.id, (p) => ({
+                                        ...p,
+                                        weight: p.prevWeight,
+                                        reps: p.prevReps,
+                                      }))
+                                    }
+                                  >
+                                    {t(($) => $.training.usePrev)}
+                                  </button>
+                                </span>
+
+                                {set.kind !== 'WARMUP' && (
+                                  <button
+                                    type="button"
+                                    className={styles.rpeToggle}
+                                    aria-expanded={rpeOpen}
+                                    data-has-value={set.rpe != null || undefined}
+                                    onClick={() => setRpeOpen((v) => !v)}
+                                  >
+                                    {set.rpe != null
+                                      ? t(($) => $.training.rpeValue, { value: set.rpe })
+                                      : `+ ${t(($) => $.training.rpeLabel)}`}
+                                  </button>
+                                )}
+                              </div>
+
+                              {set.kind !== 'WARMUP' && (
+                                <div
+                                  className={styles.rpeCollapse}
+                                  data-open={rpeOpen}
+                                  aria-hidden={!rpeOpen || undefined}
+                                  inert={!rpeOpen || undefined}
+                                >
+                                  <div className={styles.rpeCollapseInner}>
+                                    <div
+                                      className={styles.rpeTrack}
+                                      role="group"
+                                      aria-label={t(($) => $.training.rpeLabel)}
+                                    >
+                                      {RPE_OPTIONS.map((option) => (
+                                        <button
+                                          key={option}
+                                          type="button"
+                                          className={styles.rpeOption}
+                                          aria-pressed={set.rpe === option}
+                                          onClick={() => {
+                                            updateSet(set.id, (p) => ({
+                                              ...p,
+                                              rpe: p.rpe === option ? null : option,
+                                            }))
+                                            setRpeOpen(false)
+                                          }}
+                                        >
+                                          {Number.isInteger(option)
+                                            ? String(option)
+                                            : option.toFixed(1)}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ol>
+                </div>
+
+                <div
+                  className={styles.bannerCollapse}
+                  data-open={showJioNudge}
+                  aria-hidden={!showJioNudge || undefined}
+                  inert={!showJioNudge || undefined}
+                >
+                  <div className={styles.bannerCollapseInner}>
+                    <div className={styles.jioNudge}>
+                      <span className={styles.jioNudgeText}>
                         <svg
-                          viewBox="0 0 16 16"
+                          className={styles.sparkIcon}
+                          viewBox="0 0 24 24"
                           fill="none"
                           stroke="currentColor"
                           strokeWidth="1.8"
@@ -355,44 +606,32 @@ export function TrainingLiveStage() {
                           strokeLinejoin="round"
                           aria-hidden="true"
                         >
-                          <path d="m3.5 8.5 3 3 6-6" />
+                          <path d="M12 3v4M12 17v4M4.93 7.93l2.83 2.83M16.24 13.24l2.83 2.83M3 12h4M17 12h4M7.76 13.24l-2.83 2.83M19.07 7.93l-2.83 2.83" />
                         </svg>
+                        {t(($) => $.training.jioSuggestion, {
+                          weight: swappedExercise ? 32.5 : 82.5,
+                        })}
+                      </span>
+                      <button type="button" className={styles.jioApplyBtn} onClick={handleApplyJio}>
+                        {t(($) => $.training.applySuggestion)}
                       </button>
                     </div>
-                  )
-                })}
+                  </div>
+                </div>
+
+                <div
+                  className={styles.bannerCollapse}
+                  data-open={allCompleted}
+                  aria-hidden={!allCompleted || undefined}
+                  inert={!allCompleted || undefined}
+                >
+                  <div className={styles.bannerCollapseInner}>
+                    <div className={styles.doneBanner}>
+                      {t(($) => $.training.doneBanner, { volume: effectiveVolume })}
+                    </div>
+                  </div>
+                </div>
               </div>
-
-              {restSeconds > 0 && !allCompleted && (
-                <div className={styles.restBar}>
-                  <span className={styles.restTimer}>
-                    <strong>{t(($) => $.training.restingLabel)}</strong>
-                    <span className={styles.figure}>{formatTimer(restSeconds)}</span>
-                  </span>
-                  <TextButton tone="brand" size="sm" onClick={() => setRestSeconds(0)}>
-                    {t(($) => $.training.skipRest)}
-                  </TextButton>
-                </div>
-              )}
-
-              {showJioNudge && (
-                <div className={styles.jioNudge}>
-                  <span className={styles.jioNudgeText}>
-                    {t(($) => $.training.jioSuggestion, {
-                      weight: swappedExercise ? 32.5 : 82.5,
-                    })}
-                  </span>
-                  <button type="button" className={styles.jioApplyBtn} onClick={handleApplyJio}>
-                    {t(($) => $.training.applySuggestion)}
-                  </button>
-                </div>
-              )}
-
-              {allCompleted && (
-                <div className={styles.doneBanner}>
-                  {t(($) => $.training.doneBanner, { volume: effectiveVolume })}
-                </div>
-              )}
             </div>
           </div>
         </div>

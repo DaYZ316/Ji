@@ -762,20 +762,6 @@ function Workout({ initial }: { initial: Session }) {
     t(($) => $.notSavedWarning),
   )
 
-  const latestCompletedSetId = (() => {
-    let latestId: string | undefined
-    let latestAt = -Infinity
-    for (const { set } of all) {
-      if (set.status !== 'COMPLETED') continue
-      const ts = set.completedAt ? Date.parse(set.completedAt) : 0
-      if (ts >= latestAt) {
-        latestAt = ts
-        latestId = set.id
-      }
-    }
-    return latestId
-  })()
-
   useEffect(() => {
     if (!open) return
     const interval = window.setInterval(() => setNow(nowMs()), 250)
@@ -1969,7 +1955,6 @@ function Workout({ initial }: { initial: Session }) {
                                 aria-expanded={substituteOpen}
                                 onClick={() => toggleSubstitutePopover(exercise)}
                               >
-                                <WorkoutIcon kind="spark" className={styles.substituteChipIcon} />
                                 {t(($) => $.inlineAi.substituteTrigger)}
                               </Button>
                             )}
@@ -2110,26 +2095,20 @@ function Workout({ initial }: { initial: Session }) {
                                   set.previous,
                                   valueUnits,
                                 )
-                                const showQuickCapsules =
+                                const showColumnSteppers = isCurrent && !paused && editable
+                                const canApplyPrev =
                                   isCurrent &&
                                   !paused &&
-                                  (fields.includes('weight') ||
-                                    fields.includes('reps') ||
-                                    hasUsablePrevious(exercise.recordType, set.previous))
+                                  editable &&
+                                  !!set.previous &&
+                                  hasUsablePrevious(exercise.recordType, set.previous)
                                 const canEditRpe =
                                   open &&
                                   !paused &&
                                   setType !== 'WARMUP' &&
                                   (set.status === 'RUNNING' || set.status === 'COMPLETED')
-                                const showFullRpeStrip =
-                                  canEditRpe &&
-                                  (set.status === 'RUNNING' ||
-                                    set.id === latestCompletedSetId ||
-                                    expandedRpeSetId === set.id)
-                                const hasExtras =
-                                  showQuickCapsules ||
-                                  canEditRpe ||
-                                  (!canEditRpe && set.rpe != null)
+                                const rpeExpanded = canEditRpe && expandedRpeSetId === set.id
+                                const hasExtras = canEditRpe || (!canEditRpe && set.rpe != null)
                                 return (
                                   <li key={set.id}>
                                     <form
@@ -2200,46 +2179,115 @@ function Workout({ initial }: { initial: Session }) {
                                             const limits = valueFieldLimits(field)
                                             const prevFieldValue =
                                               set.previous?.values[field] ?? null
-                                            return editable ? (
-                                              <WorkoutValueField
-                                                key={field}
-                                                field={field}
-                                                label={valueLabels[field]}
-                                                contextLabel={t(($) => $.setValueLabel, {
-                                                  number: set.position + 1,
-                                                  field: valueLabels[field],
-                                                })}
-                                                unit={valueUnits[field]}
-                                                value={value[field]}
-                                                previousValue={prevFieldValue}
-                                                showInlineQuickBar={!isCurrent}
-                                                min={limits.min}
-                                                max={limits.max}
-                                                step={limits.step}
-                                                disabled={frozen}
-                                                onChange={(next) =>
-                                                  setValue(set.id, { ...value, [field]: next })
-                                                }
-                                              />
-                                            ) : (
-                                              <div
-                                                className={styles.readValue}
-                                                key={field}
-                                                role="group"
-                                                aria-label={`${valueLabels[field]} ${valueUnits[field]}`}
-                                              >
-                                                <strong>{value[field] ?? '—'}</strong>
-                                                <span>
-                                                  {t(($) => $.target)} {set.target[field] ?? '—'}
-                                                </span>
+                                            return (
+                                              <div key={field} className={styles.fieldColumn}>
+                                                {editable ? (
+                                                  <WorkoutValueField
+                                                    field={field}
+                                                    label={valueLabels[field]}
+                                                    contextLabel={t(($) => $.setValueLabel, {
+                                                      number: set.position + 1,
+                                                      field: valueLabels[field],
+                                                    })}
+                                                    unit={valueUnits[field]}
+                                                    value={value[field]}
+                                                    previousValue={prevFieldValue}
+                                                    showInlineQuickBar={!isCurrent}
+                                                    min={limits.min}
+                                                    max={limits.max}
+                                                    step={limits.step}
+                                                    disabled={frozen}
+                                                    onChange={(next) =>
+                                                      setValue(set.id, { ...value, [field]: next })
+                                                    }
+                                                  />
+                                                ) : (
+                                                  <div
+                                                    className={styles.readValue}
+                                                    role="group"
+                                                    aria-label={`${valueLabels[field]} ${valueUnits[field]}`}
+                                                  >
+                                                    <strong>{value[field] ?? '—'}</strong>
+                                                    <span>
+                                                      {t(($) => $.target)}{' '}
+                                                      {set.target[field] ?? '—'}
+                                                    </span>
+                                                  </div>
+                                                )}
+                                                {showColumnSteppers && field === 'weight' && (
+                                                  <div className={styles.stepperRail}>
+                                                    <button
+                                                      type="button"
+                                                      className={styles.stepHalf}
+                                                      onClick={() =>
+                                                        adjustDraftDelta(set, 'weight', -2.5)
+                                                      }
+                                                    >
+                                                      {t(($) => $.quickWeightMinus)}
+                                                    </button>
+                                                    <button
+                                                      type="button"
+                                                      className={styles.stepHalf}
+                                                      onClick={() =>
+                                                        adjustDraftDelta(set, 'weight', 2.5)
+                                                      }
+                                                    >
+                                                      {t(($) => $.quickWeightPlus)}
+                                                    </button>
+                                                  </div>
+                                                )}
+                                                {showColumnSteppers && field === 'reps' && (
+                                                  <div className={styles.stepperRail}>
+                                                    <button
+                                                      type="button"
+                                                      className={styles.stepHalf}
+                                                      onClick={() =>
+                                                        adjustDraftDelta(set, 'reps', -1)
+                                                      }
+                                                    >
+                                                      {t(($) => $.quickRepsMinus)}
+                                                    </button>
+                                                    <button
+                                                      type="button"
+                                                      className={styles.stepHalf}
+                                                      onClick={() =>
+                                                        adjustDraftDelta(set, 'reps', 1)
+                                                      }
+                                                    >
+                                                      {t(($) => $.quickRepsPlus)}
+                                                    </button>
+                                                  </div>
+                                                )}
                                               </div>
                                             )
                                           })}
                                         </div>
-                                        {prevHint && (
-                                          <p className={styles.previousHint}>
-                                            {t(($) => $.previousHint, { value: prevHint })}
-                                          </p>
+                                        {(prevHint || canApplyPrev) && (
+                                          <div className={styles.previousBar}>
+                                            {prevHint && (
+                                              <p className={styles.previousHint}>
+                                                {t(($) => $.previousHint, { value: prevHint })}
+                                              </p>
+                                            )}
+                                            {canApplyPrev && set.previous && (
+                                              <button
+                                                type="button"
+                                                className={styles.applyPrevButton}
+                                                onClick={() =>
+                                                  setValue(
+                                                    set.id,
+                                                    applyPreviousValues(
+                                                      exercise.recordType,
+                                                      value,
+                                                      set.previous!,
+                                                    ),
+                                                  )
+                                                }
+                                              >
+                                                {t(($) => $.usePrevious)}
+                                              </button>
+                                            )}
+                                          </div>
                                         )}
                                       </div>
                                       <div className={styles.rowActions}>
@@ -2325,117 +2373,58 @@ function Workout({ initial }: { initial: Session }) {
                                       </div>
                                       {hasExtras && (
                                         <div className={styles.setExtras}>
-                                          {showQuickCapsules && (
-                                            <div className={styles.quickCapsules}>
-                                              {fields.includes('weight') && (
-                                                <>
-                                                  <button
-                                                    type="button"
-                                                    className={styles.quickCapsule}
-                                                    onClick={() =>
-                                                      adjustDraftDelta(set, 'weight', -2.5)
-                                                    }
-                                                  >
-                                                    {t(($) => $.quickWeightMinus)}
-                                                  </button>
-                                                  <button
-                                                    type="button"
-                                                    className={styles.quickCapsule}
-                                                    onClick={() =>
-                                                      adjustDraftDelta(set, 'weight', 2.5)
-                                                    }
-                                                  >
-                                                    {t(($) => $.quickWeightPlus)}
-                                                  </button>
-                                                </>
-                                              )}
-                                              {fields.includes('reps') && (
-                                                <>
-                                                  <button
-                                                    type="button"
-                                                    className={styles.quickCapsule}
-                                                    onClick={() =>
-                                                      adjustDraftDelta(set, 'reps', -1)
-                                                    }
-                                                  >
-                                                    {t(($) => $.quickRepsMinus)}
-                                                  </button>
-                                                  <button
-                                                    type="button"
-                                                    className={styles.quickCapsule}
-                                                    onClick={() => adjustDraftDelta(set, 'reps', 1)}
-                                                  >
-                                                    {t(($) => $.quickRepsPlus)}
-                                                  </button>
-                                                </>
-                                              )}
-                                              {set.previous &&
-                                                hasUsablePrevious(
-                                                  exercise.recordType,
-                                                  set.previous,
-                                                ) && (
-                                                  <button
-                                                    type="button"
-                                                    className={styles.quickCapsule}
-                                                    data-accent="true"
-                                                    onClick={() =>
-                                                      setValue(
-                                                        set.id,
-                                                        applyPreviousValues(
-                                                          exercise.recordType,
-                                                          value,
-                                                          set.previous!,
-                                                        ),
-                                                      )
-                                                    }
-                                                  >
-                                                    {t(($) => $.usePrevious)}
-                                                  </button>
-                                                )}
-                                            </div>
-                                          )}
                                           {canEditRpe && (
-                                            <div className={styles.rpeRow}>
-                                              {showFullRpeStrip ? (
-                                                <div
-                                                  className={styles.rpeStrip}
-                                                  role="group"
-                                                  aria-label={t(($) => $.rpeLabel)}
-                                                >
-                                                  <span className={styles.rpePrefix}>
-                                                    {t(($) => $.rpeLabel)}
-                                                  </span>
-                                                  {RPE_OPTIONS.map((option) => (
-                                                    <button
-                                                      key={option}
-                                                      type="button"
-                                                      className={styles.rpePill}
-                                                      aria-pressed={set.rpe === option}
-                                                      onClick={() =>
-                                                        act({
-                                                          action: 'SET_RPE',
-                                                          setId: set.id,
-                                                          rpe: set.rpe === option ? null : option,
-                                                        })
-                                                      }
-                                                    >
-                                                      {Number.isInteger(option)
-                                                        ? String(option)
-                                                        : option.toFixed(1)}
-                                                    </button>
-                                                  ))}
-                                                </div>
-                                              ) : (
+                                            <div className={styles.rpeSection}>
+                                              <div className={styles.rpeMetaRow}>
                                                 <button
                                                   type="button"
                                                   className={styles.rpeToggle}
-                                                  onClick={() => setExpandedRpeSetId(set.id)}
+                                                  aria-expanded={rpeExpanded}
+                                                  data-has-value={set.rpe != null || undefined}
+                                                  onClick={() =>
+                                                    setExpandedRpeSetId(rpeExpanded ? null : set.id)
+                                                  }
                                                 >
                                                   {set.rpe != null
                                                     ? t(($) => $.rpeValue, { value: set.rpe })
                                                     : `+ ${t(($) => $.rpeLabel)}`}
                                                 </button>
-                                              )}
+                                              </div>
+                                              <div
+                                                className={styles.rpeCollapse}
+                                                data-open={rpeExpanded || undefined}
+                                                aria-hidden={!rpeExpanded || undefined}
+                                                inert={!rpeExpanded || undefined}
+                                              >
+                                                <div className={styles.rpeCollapseInner}>
+                                                  <div
+                                                    className={styles.rpeTrack}
+                                                    role="group"
+                                                    aria-label={t(($) => $.rpeLabel)}
+                                                  >
+                                                    {RPE_OPTIONS.map((option) => (
+                                                      <button
+                                                        key={option}
+                                                        type="button"
+                                                        className={styles.rpeOption}
+                                                        aria-pressed={set.rpe === option}
+                                                        onClick={() => {
+                                                          act({
+                                                            action: 'SET_RPE',
+                                                            setId: set.id,
+                                                            rpe: set.rpe === option ? null : option,
+                                                          })
+                                                          setExpandedRpeSetId(null)
+                                                        }}
+                                                      >
+                                                        {Number.isInteger(option)
+                                                          ? String(option)
+                                                          : option.toFixed(1)}
+                                                      </button>
+                                                    ))}
+                                                  </div>
+                                                </div>
+                                              </div>
                                             </div>
                                           )}
                                           {!canEditRpe && set.rpe != null && (
