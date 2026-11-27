@@ -104,6 +104,14 @@ export function JioSavedPlanCard({
     else if (jio.displayMode === 'expanded') jio.setDisplayMode('docked')
   }
 
+  if (pending) {
+    return (
+      <div className={styles.skeletonCard} aria-busy="true">
+        <Skeleton shape="rectangle" />
+      </div>
+    )
+  }
+
   return (
     <Link className={styles.card} to={planDetailRoute(planId)} onClick={handleOpen}>
       <span className={styles.icon} aria-hidden="true">
@@ -122,31 +130,18 @@ export function JioSavedPlanCard({
         </svg>
       </span>
       <span className={styles.body}>
-        {pending ? (
-          <>
-            <span className={styles.skeletonTitle}>
-              <Skeleton />
-            </span>
-            <span className={styles.skeletonMeta}>
-              <Skeleton />
-            </span>
-          </>
-        ) : (
-          <>
-            <span className={styles.title}>
-              {summary ? summary.name : t(($) => $.savedPlan.fallbackTitle)}
-            </span>
-            <span className={styles.meta}>
-              {summary
-                ? [
-                    t(($) => $.savedPlan.type),
-                    t(($) => $.savedPlan.exercises, { count: summary.exerciseCount }),
-                    t(($) => $.sets, { count: summary.setCount }),
-                  ].join(' · ')
-                : t(($) => $.savedPlan.fallbackMeta)}
-            </span>
-          </>
-        )}
+        <span className={styles.title}>
+          {summary ? summary.name : t(($) => $.savedPlan.fallbackTitle)}
+        </span>
+        <span className={styles.meta}>
+          {summary
+            ? [
+                t(($) => $.savedPlan.type),
+                t(($) => $.savedPlan.exercises, { count: summary.exerciseCount }),
+                t(($) => $.sets, { count: summary.setCount }),
+              ].join(' · ')
+            : t(($) => $.savedPlan.fallbackMeta)}
+        </span>
       </span>
       <ArrowIcon direction="up-right" className={styles.arrow} />
     </Link>
