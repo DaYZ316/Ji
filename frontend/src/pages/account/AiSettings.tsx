@@ -96,13 +96,13 @@ export function SubmitContent({ label }: { label: string }) {
   )
 }
 
-const STADIUM_STRAIGHT = 116
-const STADIUM_HALF = 58
-const STADIUM_RADIUS = 64
+const STADIUM_STRAIGHT = 108
+const STADIUM_HALF = 54
+const STADIUM_RADIUS = 62
 const STADIUM_ARC = Math.PI * STADIUM_RADIUS
 const STADIUM_PERIMETER = 2 * STADIUM_STRAIGHT + 2 * STADIUM_ARC
-const STADIUM_TRACK_PATH = 'M 140 18 L 198 18 A 64 64 0 0 1 198 146 L 82 146 A 64 64 0 0 1 82 18 Z'
-const STADIUM_INNER_PATH = 'M 140 30 L 198 30 A 52 52 0 0 1 198 134 L 82 134 A 52 52 0 0 1 82 30 Z'
+const STADIUM_TRACK_PATH = 'M 140 24 L 194 24 A 62 62 0 0 1 194 148 L 86 148 A 62 62 0 0 1 86 24 Z'
+const STADIUM_INNER_PATH = 'M 140 34 L 194 34 A 52 52 0 0 1 194 138 L 86 138 A 52 52 0 0 1 86 34 Z'
 
 function roundCoord(value: number): number {
   return Math.round(value * 100) / 100
@@ -113,34 +113,34 @@ function getStadiumPoint(percent: number): { x: number; y: number } {
   let dist = (clamped / 100) * STADIUM_PERIMETER
 
   if (dist <= STADIUM_HALF) {
-    return { x: roundCoord(140 + dist), y: 18 }
+    return { x: roundCoord(140 + dist), y: 24 }
   }
   dist -= STADIUM_HALF
 
   if (dist <= STADIUM_ARC) {
     const theta = -Math.PI / 2 + dist / STADIUM_RADIUS
     return {
-      x: roundCoord(198 + STADIUM_RADIUS * Math.cos(theta)),
-      y: roundCoord(82 + STADIUM_RADIUS * Math.sin(theta)),
+      x: roundCoord(194 + STADIUM_RADIUS * Math.cos(theta)),
+      y: roundCoord(86 + STADIUM_RADIUS * Math.sin(theta)),
     }
   }
   dist -= STADIUM_ARC
 
   if (dist <= STADIUM_STRAIGHT) {
-    return { x: roundCoord(198 - dist), y: 146 }
+    return { x: roundCoord(194 - dist), y: 148 }
   }
   dist -= STADIUM_STRAIGHT
 
   if (dist <= STADIUM_ARC) {
     const theta = Math.PI / 2 + dist / STADIUM_RADIUS
     return {
-      x: roundCoord(82 + STADIUM_RADIUS * Math.cos(theta)),
-      y: roundCoord(82 + STADIUM_RADIUS * Math.sin(theta)),
+      x: roundCoord(86 + STADIUM_RADIUS * Math.cos(theta)),
+      y: roundCoord(86 + STADIUM_RADIUS * Math.sin(theta)),
     }
   }
   dist -= STADIUM_ARC
 
-  return { x: roundCoord(82 + dist), y: 18 }
+  return { x: roundCoord(86 + dist), y: 24 }
 }
 
 function PlanQuotaChart({
@@ -185,14 +185,14 @@ function PlanQuotaChart({
   return (
     <div className={styles.quotaChamber} data-focus={focus ?? undefined} data-tone={tone}>
       <div className={styles.stadiumWrap}>
-        <svg className={styles.stadiumSvg} viewBox="0 0 280 164" role="img" aria-label={ariaLabel}>
+        <svg className={styles.stadiumSvg} viewBox="0 0 280 172" role="img" aria-label={ariaLabel}>
           <path className={styles.stadiumInner} d={STADIUM_INNER_PATH} aria-hidden="true" />
           <g className={styles.stadiumGates} aria-hidden="true">
-            <line className={styles.stadiumGateStart} x1={138} y1={5} x2={138} y2={11} />
-            <line className={styles.stadiumGateStart} x1={142} y1={5} x2={142} y2={11} />
-            <line className={styles.stadiumGateTick} x1={268} y1={82} x2={275} y2={82} />
-            <line className={styles.stadiumGateTick} x1={140} y1={153} x2={140} y2={159} />
-            <line className={styles.stadiumGateTick} x1={5} y1={82} x2={12} y2={82} />
+            <line className={styles.stadiumGateStart} x1={138} y1={9} x2={138} y2={15} />
+            <line className={styles.stadiumGateStart} x1={142} y1={9} x2={142} y2={15} />
+            <line className={styles.stadiumGateTick} x1={265} y1={86} x2={271} y2={86} />
+            <line className={styles.stadiumGateTick} x1={140} y1={157} x2={140} y2={163} />
+            <line className={styles.stadiumGateTick} x1={9} y1={86} x2={15} y2={86} />
           </g>
           <path
             className={styles.stadiumTrack}
@@ -225,32 +225,32 @@ function PlanQuotaChart({
               data-tone={tone}
               cx={pacer.x}
               cy={pacer.y}
-              r={5}
+              r={4.5}
               aria-hidden="true"
             />
           )}
         </svg>
         <div className={styles.stadiumInfield}>
           <span className={styles.quotaLabel}>{label}</span>
-          <strong className={styles.quotaFigure} data-tone={tone}>
-            {unlimited ? '∞' : formatNumber(animatedRemaining, locale)}
-          </strong>
-          <div className={styles.quotaMeta}>
-            {unlimited ? (
-              <span className={styles.quotaBadge} data-tone="unlimited">
-                {t(($) => $.plan.unlimitedQuota)}
-              </span>
-            ) : (
-              <>
-                <span className={styles.quotaTotal}>/ {formatNumber(total, locale)}</span>
-                <span className={styles.quotaBadge} data-tone={tone}>
-                  {remaining <= 0
-                    ? t(($) => $.plan.depleted)
-                    : t(($) => $.plan.remainingPercent, { percent: roundedPercent })}
-                </span>
-              </>
+          <div className={styles.quotaReading}>
+            <strong className={styles.quotaFigure} data-tone={tone}>
+              {unlimited ? '∞' : formatNumber(animatedRemaining, locale)}
+            </strong>
+            {!unlimited && (
+              <span className={styles.quotaTotal}>/ {formatNumber(total, locale)}</span>
             )}
           </div>
+          {unlimited ? (
+            <span className={styles.quotaBadge} data-tone="unlimited">
+              {t(($) => $.plan.unlimitedQuota)}
+            </span>
+          ) : (
+            <span className={styles.quotaBadge} data-tone={tone}>
+              {remaining <= 0
+                ? t(($) => $.plan.depleted)
+                : t(($) => $.plan.remainingPercent, { percent: roundedPercent })}
+            </span>
+          )}
         </div>
       </div>
       <dl className={styles.quotaBreakdown}>

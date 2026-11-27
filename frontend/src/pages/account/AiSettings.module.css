@@ -473,14 +473,14 @@
 .stadiumTrack {
   fill: none;
   stroke: color-mix(in srgb, var(--ink) 9%, var(--raised));
-  stroke-width: 10;
+  stroke-width: 8;
   stroke-linecap: round;
 }
 
 .stadiumUsedArc {
   fill: none;
   stroke: var(--muted);
-  stroke-width: 10;
+  stroke-width: 8;
   stroke-linecap: butt;
   opacity: 0;
   transition: opacity var(--motion-feedback) var(--ease-out);
@@ -489,7 +489,7 @@
 .stadiumArc {
   fill: none;
   stroke: var(--primary);
-  stroke-width: 10;
+  stroke-width: 8;
   stroke-linecap: round;
   transition:
     stroke var(--motion-feedback) var(--ease-out),
@@ -511,7 +511,7 @@
 .stadiumPacer {
   fill: var(--raised);
   stroke: var(--primary);
-  stroke-width: 2.5;
+  stroke-width: 2.25;
   transition:
     stroke var(--motion-feedback) var(--ease-out),
     opacity var(--motion-feedback) var(--ease-out);
@@ -549,7 +549,7 @@
   align-content: center;
   justify-items: center;
   gap: var(--space-1);
-  padding: 0 var(--space-10);
+  padding: 0 var(--space-8);
   text-align: center;
   pointer-events: none;
 }
@@ -558,6 +558,14 @@
   color: var(--muted);
   font-size: var(--font-id);
   font-weight: var(--weight-medium);
+  line-height: 1.2;
+}
+
+.quotaReading {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-1);
 }
 
 .quotaFigure {
@@ -575,27 +583,22 @@
   color: var(--negative);
 }
 
-.quotaMeta {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1-5);
-}
-
 .quotaTotal {
   color: var(--muted);
   font-size: var(--font-id);
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
 
 .quotaBadge {
+  margin-top: var(--space-0-5);
   padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-label);
   background: var(--primary);
   color: var(--button-hover-foreground);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
+  line-height: 1.25;
   font-variant-numeric: tabular-nums;
 }
 
