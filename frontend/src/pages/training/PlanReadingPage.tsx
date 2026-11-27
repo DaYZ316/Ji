@@ -915,11 +915,19 @@ function ReadingExercise({
   }
   const tutorialSummary = summarySegments.join(' · ')
 
+  const hasMedia = Boolean(snapshot.media?.length)
+  const hasInstructions = instructions.length > 0
+  const mediaLayout = (snapshot.media?.length ?? 0) > 2 || !hasInstructions ? 'grid' : 'stack'
+
   const tutorialBody = (
     <>
-      <div className={styles.lesson} data-media={!!snapshot.media?.length}>
+      <div
+        className={styles.lesson}
+        data-media={hasMedia}
+        data-has-instructions={hasInstructions}
+      >
         {snapshot.media?.length ? (
-          <div className={styles.media}>
+          <div className={styles.media} data-layout={mediaLayout}>
             {snapshot.media.map((image, mediaIndex) => (
               <TeachingImage
                 key={image.path}
@@ -934,7 +942,14 @@ function ReadingExercise({
           <p className={styles.hint}>{t(($) => $.reading.noMedia)}</p>
         )}
         <div className={styles.instructions}>
-          <h4>{t(($) => $.reading.instructions)}</h4>
+          <div className={styles.instructionsHead}>
+            <h4>{t(($) => $.reading.instructions)}</h4>
+            {hasInstructions && (
+              <span className={styles.instructionsCount}>
+                {t(($) => $.reading.tutorialSummarySteps, { count: instructions.length })}
+              </span>
+            )}
+          </div>
           {instructions.length ? (
             <ol>
               {instructions.map((line, lineIndex) => (
@@ -1183,7 +1198,13 @@ function TeachingImage({
 }) {
   const { t } = useTranslation('training')
   const [failedPath, setFailedPath] = useState<string>()
-  const caption = image.caption.trim() || t(($) => $.reading.mediaLabel, { number })
+  const trimmedCaption = image.caption.trim()
+  const importedIndex = image.path.startsWith('/exercise-media/free-exercise-db/')
+    ? /^动作示范 ([1-9]\d*)$/.exec(trimmedCaption)?.[1]
+    : undefined
+  const caption = importedIndex
+    ? t(($) => $.reading.mediaLabel, { number: Number(importedIndex) })
+    : trimmedCaption || t(($) => $.reading.mediaLabel, { number })
   const alt = t(($) => $.reading.imageAlt, { name, caption })
   return (
     <figure>
