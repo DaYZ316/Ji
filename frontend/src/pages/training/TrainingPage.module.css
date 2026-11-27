@@ -61,6 +61,8 @@
 
 .aiPlanEntry {
   flex: none;
+  --button-foreground: var(--ink);
+  --button-border-color: var(--ink);
 }
 
 .resumeText {
