@@ -1,11 +1,20 @@
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react'
+import { type FormEvent, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { describeError, requestJson } from '@/shared/api/client'
+import { useCurrentUser } from '@/shared/auth/currentUser'
 import { Button } from '@/shared/ui/Button'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { JioActionIcon } from '@/shared/jio/JioActionIcon'
-import type { PlanningSettings } from './planningApi'
+import {
+  AI_CHANNELS_REFRESH_EVENT,
+  type AiChannelSelection,
+  type AiChannelsSnapshot,
+  readAiChannels,
+  subscribeAiChannels,
+  updateAiChannelSelection,
+  writeAiChannels,
+} from '@/shared/jio/aiChannels'
 import { submitOnEnter } from './submitOnEnter'
 import styles from './JioComposer.module.css'
 
@@ -35,58 +44,62 @@ export function JioComposer({
 }) {
   const { t } = useTranslation('jio')
   const toast = useToast()
-  const [settings, setSettings] = useState<PlanningSettings>()
-  const [loadingChannels, setLoadingChannels] = useState(true)
+  const { user } = useCurrentUser()
+  const userId = user?.id ?? ''
+  const settings = useSyncExternalStore(subscribeAiChannels, () => readAiChannels(userId))
+  const [settledUser, setSettledUser] = useState('')
   const [switching, setSwitching] = useState(false)
   const changing = useRef(false)
   const controller = useRef<AbortController>(undefined)
   const revision = useRef(0)
   useEffect(() => {
+    if (!userId) return
     const abort = new AbortController()
     controller.current = abort
     const refresh = () => {
       if (document.hidden || changing.current) return
       const request = ++revision.current
-      void requestJson<PlanningSettings>('/api/v1/ai/settings', { signal: abort.signal })
+      void requestJson<AiChannelsSnapshot>('/api/v1/ai/settings', { signal: abort.signal })
         .then((next) => {
-          if (!abort.signal.aborted && request === revision.current) setSettings(next)
+          if (!abort.signal.aborted && request === revision.current) writeAiChannels(userId, next)
         })
         .catch((failure: unknown) => {
-          if (!abort.signal.aborted && request === revision.current)
+          if (!abort.signal.aborted && request === revision.current && !readAiChannels(userId))
             toast.showError({ id: 'jio-channels', error: describeError(failure) })
         })
         .finally(() => {
-          if (!abort.signal.aborted && request === revision.current) setLoadingChannels(false)
+          if (!abort.signal.aborted && request === revision.current) setSettledUser(userId)
         })
     }
     refresh()
     window.addEventListener('focus', refresh)
+    window.addEventListener(AI_CHANNELS_REFRESH_EVENT, refresh)
     return () => {
       abort.abort()
       window.removeEventListener('focus', refresh)
+      window.removeEventListener(AI_CHANNELS_REFRESH_EVENT, refresh)
     }
-  }, [toast])
+  }, [toast, userId])
 
   const channel = settings
     ? settings.selection.source === 'BYOK'
       ? settings.selection.connectionId
       : 'BUILTIN'
     : ''
+  const officialLabel = t(($) => $.channelBuiltin)
   const selectedModel =
     channel === 'BUILTIN'
-      ? settings?.builtin.model || t(($) => $.channelBuiltin)
+      ? officialLabel
       : settings?.connections.find((connection) => connection.id === channel)?.model
-  const channelLoading = loadingChannels && !settings
-  const channelLabel = switching
-    ? t(($) => $.channelSwitching)
-    : settings
-      ? selectedModel
-      : channelLoading
-        ? ''
-        : t(($) => $.channelUnavailable)
+  const channelLoading = Boolean(userId) && !settings && settledUser !== userId
+  const channelBusy = channelLoading || switching
+  const channelLabel = channelBusy
+    ? ''
+    : (selectedModel ?? t(($) => $.channelUnavailable))
   async function chooseChannel(value: string) {
     const signal = controller.current?.signal
     if (
+      !userId ||
       !settings ||
       !signal ||
       disabled ||
@@ -96,7 +109,7 @@ export function JioComposer({
       value === channel
     )
       return
-    const selection: PlanningSettings['selection'] =
+    const selection: AiChannelSelection =
       value === 'BUILTIN'
         ? { source: 'BUILTIN', connectionId: null }
         : { source: 'BYOK', connectionId: value }
@@ -109,7 +122,7 @@ export function JioComposer({
         signal,
         body: JSON.stringify(selection),
       })
-      if (!signal.aborted) setSettings({ ...settings, selection })
+      if (!signal.aborted) updateAiChannelSelection(userId, selection)
     } catch (failure) {
       if (!signal.aborted)
         toast.showError({ id: 'jio-channel-switch', error: describeError(failure) })
@@ -117,7 +130,7 @@ export function JioComposer({
       changing.current = false
       if (!signal.aborted) {
         setSwitching(false)
-        setLoadingChannels(false)
+        setSettledUser(userId)
       }
     }
   }
@@ -145,7 +158,7 @@ export function JioComposer({
         onKeyDown={submitOnEnter}
       />
       <div className={styles.controls}>
-        <div className={styles.options} aria-busy={switching}>
+        <div className={styles.options}>
           {options}
           <SearchSelect
             className={styles.channel}
@@ -153,8 +166,9 @@ export function JioComposer({
             selectedLabel={channelLabel}
             aria-label={t(($) => $.channel)}
             value={switching ? '' : (channel ?? '')}
-            loading={channelLoading}
-            loadingLabel={t(($) => $.channelLoading)}
+            loading={channelBusy}
+            loadingStyle="shimmer"
+            loadingLabel={switching ? t(($) => $.channelSwitching) : t(($) => $.channelLoading)}
             disabled={disabled || busy || !!stopping || switching || !settings}
             onChange={(event) => void chooseChannel(event.target.value)}
           >
@@ -162,8 +176,7 @@ export function JioComposer({
             {settings && (
               <>
                 <option value="BUILTIN" disabled={!settings.builtin.enabled}>
-                  {settings.builtin.name || t(($) => $.channelBuiltin)}
-                  {settings.builtin.model ? ' · ' + settings.builtin.model : ''}
+                  {officialLabel}
                 </option>
                 {settings.connections.map((connection) => (
                   <option key={connection.id} value={connection.id} disabled={!connection.keySaved}>

@@ -1,4 +1,6 @@
 .root {
+  --select-radius: var(--input-radius);
+
   position: relative;
   min-width: 0;
   width: 100%;
@@ -23,7 +25,7 @@
   min-height: 0;
   padding: 0 var(--space-8) 0 0.8em;
   border: var(--input-border-width) solid var(--input-border);
-  border-radius: var(--input-radius);
+  border-radius: var(--select-radius);
   background: var(--input-background);
   color: var(--ink);
   font: inherit;
@@ -35,7 +37,8 @@
   text-overflow: ellipsis;
   transition:
     border-color var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .root > input[role='combobox'] {
@@ -88,6 +91,10 @@
   cursor: progress;
 }
 
+.root[data-loading] > [role='combobox']:disabled {
+  cursor: progress;
+}
+
 .root[data-loading] > input::placeholder {
   color: transparent;
 }
@@ -99,6 +106,20 @@
   align-items: center;
   justify-content: center;
   pointer-events: none;
+}
+
+.shimmerLoader {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--select-radius);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.shimmerLoader > span {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
 }
 
 .announcement {
@@ -142,7 +163,8 @@
   pointer-events: none;
   transition:
     rotate var(--motion-move) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
+    color var(--motion-feedback) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out);
 }
 
 .arrow[data-open='true'] {

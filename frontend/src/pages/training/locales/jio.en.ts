@@ -104,7 +104,7 @@ export default {
   placeholder: 'Example: I only have 20 minutes today, help me adjust the rest of my workout',
   composerHint: 'Enter to send, Shift + Enter for new line',
   channel: 'Model channel',
-  channelBuiltin: 'Built-in service',
+  channelBuiltin: 'Jio',
   channelLoading: 'Loading channels',
   channelSwitching: 'Switching channel',
   channelUnavailable: 'Channel unavailable',

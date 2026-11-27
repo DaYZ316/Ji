@@ -14,6 +14,7 @@ import {
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { PageTransitionDots } from './PageTransition'
+import { Skeleton } from './Skeleton'
 import styles from './SearchSelect.module.css'
 
 type Option = { value: string; label: string; disabled: boolean }
@@ -58,6 +59,7 @@ type SearchSelectProps = ComponentProps<'select'> & {
   onOpen?: () => void
   loading?: boolean
   loadingLabel?: string
+  loadingStyle?: 'dots' | 'shimmer'
 }
 
 /** One picker for both modes; the native select owns form data and validation. */
@@ -70,6 +72,7 @@ export function SearchSelect({
   onOpen,
   loading = false,
   loadingLabel,
+  loadingStyle = 'dots',
   id,
   className = '',
   autoFocus,
@@ -375,11 +378,16 @@ export function SearchSelect({
           onKeyDown={handleKeyDown}
         />
       )}
-      {loading && (
-        <span className={styles.loader} aria-hidden="true">
-          <PageTransitionDots size="button" count={3} />
-        </span>
-      )}
+      {loading &&
+        (loadingStyle === 'shimmer' ? (
+          <span className={styles.shimmerLoader} aria-hidden="true">
+            <Skeleton />
+          </span>
+        ) : (
+          <span className={styles.loader} aria-hidden="true">
+            <PageTransitionDots size="button" count={3} />
+          </span>
+        ))}
       <span className={styles.announcement} role="status">
         {loading ? loadingLabel : ''}
       </span>

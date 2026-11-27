@@ -21,6 +21,7 @@ import { date } from '@/shared/lib/date'
 import { Shell } from '@/shared/layout/Shell'
 import { PageHeader } from '@/shared/layout/PageHeader'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
+import { announceAiChannelsRefresh } from '@/shared/jio/aiChannels'
 import { ConnectionMark } from './ConnectionMark'
 import { loadConnectionIcon } from './loadConnectionIcon'
 import {
@@ -468,7 +469,10 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
       signal: abort.signal,
     })
       .then(() => {
-        if (!abort.signal.aborted) void navigate(sourcesPath)
+        if (!abort.signal.aborted) {
+          announceAiChannelsRefresh()
+          void navigate(sourcesPath)
+        }
       })
       .catch((failure: unknown) => {
         if (abort.signal.aborted) return

@@ -9,10 +9,12 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { describeError, requestJson } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
+import { useCurrentUser } from '@/shared/auth/currentUser'
 import { tierName } from '@/shared/account/labels'
 import { date } from '@/shared/lib/date'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { type AgentTrust, AgentTrustSelect } from '@/shared/jio/AgentTrustSelect'
+import { updateAiChannelSelection, writeAiChannels } from '@/shared/jio/aiChannels'
 import { acceptAgentPreferences, type AgentPreferences } from '@/shared/jio/outputPreferences'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { ConnectionMark } from './ConnectionMark'
@@ -172,6 +174,8 @@ function AiPlanCard({ plan }: { plan: Plan }) {
 export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => void }) {
   const { t } = useTranslation('ai')
   const { t: jioText } = useTranslation('jio')
+  const { user } = useCurrentUser()
+  const userId = user?.id ?? ''
   const navigate = useNavigate()
   const [agentPreference, setAgentPreference] = useState<{
     trustLevel: AgentTrust
@@ -186,6 +190,9 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
   const iconAttempts = useRef(new Set<string>())
   const controller = useRef<AbortController | null>(null)
   const endOperation = useEffectEvent(() => onBusyChange(false))
+  const syncChannels = useEffectEvent((data: Settings) => {
+    if (userId) writeAiChannels(userId, data)
+  })
   const fillIcons = useEffectEvent(async (items: Connection[], signal: AbortSignal) => {
     await Promise.all(
       items.map(async (item) => {
@@ -229,6 +236,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
       .then(([data, preference]) => {
         if (!abort.signal.aborted) {
           setSettings(data)
+          syncChannels(data)
           setAgentPreference(preference)
           void fillIcons(data.connections, abort.signal)
         }
@@ -249,7 +257,10 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
 
   async function reload(signal: AbortSignal) {
     const data = await requestJson<Settings>('/api/v1/ai/settings', { signal })
-    if (!signal.aborted) setSettings(data)
+    if (!signal.aborted) {
+      setSettings(data)
+      syncChannels(data)
+    }
   }
 
   async function run(action: Action, work: (signal: AbortSignal) => Promise<void>) {
@@ -289,8 +300,10 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
           signal,
         })
         // 保存成功后只交接来源，不重新读取整页设置，避免回到顶部和额度区重建。
-        if (!signal.aborted)
+        if (!signal.aborted) {
           setSettings((current) => (current ? { ...current, selection } : current))
+          if (userId) updateAiChannelSelection(userId, selection)
+        }
       } finally {
         if (!signal.aborted) setSelecting(undefined)
       }

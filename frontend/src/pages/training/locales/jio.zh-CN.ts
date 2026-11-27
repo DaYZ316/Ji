@@ -99,7 +99,7 @@ export default {
   placeholder: '例如：今天只有 20 分钟，帮我调整剩下的训练',
   composerHint: 'Enter 发送，Shift + Enter 换行',
   channel: '模型渠道',
-  channelBuiltin: '内置服务',
+  channelBuiltin: '小迹',
   channelLoading: '正在读取渠道',
   channelSwitching: '正在切换渠道',
   channelUnavailable: '渠道暂不可用',
