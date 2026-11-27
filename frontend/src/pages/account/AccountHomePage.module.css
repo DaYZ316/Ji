@@ -95,7 +95,6 @@
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
   align-items: start;
   gap: var(--layout-gap);
-  margin-bottom: var(--section-gap);
 }
 
 .startingBlock {
@@ -1456,6 +1455,7 @@
 .plans {
   display: grid;
   gap: var(--space-5);
+  margin-top: var(--section-gap);
   padding-top: var(--space-6);
   border-top: var(--stroke-width) solid var(--border-strong);
 }
@@ -1616,32 +1616,6 @@
   height: 0.9rem;
 }
 
-.empty {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-5);
-  padding: var(--space-6);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
-}
-
-.emptyCopy {
-  display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.emptyCopy p {
-  color: var(--muted);
-  font-size: var(--font-small);
-}
-
-.emptyAction {
-  flex: none;
-}
-
 .srOnly {
   position: absolute;
   width: 1px;
@@ -1760,14 +1734,6 @@
   .planLink::after,
   .planCell:first-child .planLink::after {
     inset: auto 0 0;
-  }
-
-  .empty {
-    align-items: stretch;
-  }
-
-  .emptyAction {
-    width: 100%;
   }
 }
 

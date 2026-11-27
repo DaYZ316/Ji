@@ -1618,80 +1618,71 @@ export function AccountHomePage() {
         </div>
       </div>
 
-      <section
-        ref={plansReveal}
-        className={styles.plans}
-        aria-labelledby="home-plans-title"
-        aria-busy={!plans.loaded}
-      >
-        <div className={styles.sectionHeading}>
-          <h2 id="home-plans-title">{t(($) => $.home.plans.title)}</h2>
-          <TextButtonLink to="/training">
-            {t(($) => $.home.plans.all)}
-            <ArrowIcon direction="up-right" />
-          </TextButtonLink>
-        </div>
-        {plans.data && plans.data.length > 0 && (
-          <ol className={styles.planGrid}>
-            {plans.data.slice(0, 3).map((plan, index) => (
-              <li key={plan.id} className={styles.planCell}>
-                <Link
-                  className={styles.planLink}
-                  to={`/training/plans/${encodeURIComponent(plan.id)}/read`}
-                >
-                  <span className={styles.planCellHead}>
-                    <span className={styles.planIndex} aria-hidden="true">
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
-                    <span className={styles.planArrow} aria-hidden="true">
-                      <ArrowIcon direction="up-right" />
-                    </span>
-                  </span>
-                  <span className={styles.planName}>{plan.name}</span>
-                  <span className={styles.planMeta}>
-                    {t(($) => $.home.plans.exercises, { count: plan.exerciseCount })}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ol>
-        )}
-        {plans.data?.length === 0 && (
-          <div className={styles.empty}>
-            <div className={styles.emptyCopy}>
-              <h3>{t(($) => $.home.plans.emptyTitle)}</h3>
-              <p>{t(($) => $.home.plans.emptyNote)}</p>
-            </div>
-            <ButtonLink className={styles.emptyAction} width="auto" to="/training/plans/new">
-              <ArrowButtonContent direction="right" label={t(($) => $.home.plans.create)} />
-            </ButtonLink>
+      {(!plans.loaded || (plans.data?.length ?? 0) > 0) && (
+        <section
+          ref={plansReveal}
+          className={styles.plans}
+          aria-labelledby="home-plans-title"
+          aria-busy={!plans.loaded}
+        >
+          <div className={styles.sectionHeading}>
+            <h2 id="home-plans-title">{t(($) => $.home.plans.title)}</h2>
+            <TextButtonLink to="/training">
+              {t(($) => $.home.plans.all)}
+              <ArrowIcon direction="up-right" />
+            </TextButtonLink>
           </div>
-        )}
-        {!plans.loaded && (
-          <div className={styles.planGrid} aria-hidden="true">
-            {[0, 1, 2].map((cell) => (
-              <div key={cell} className={styles.planCell}>
-                <div className={styles.planSkeleton}>
-                  <span className={styles.planIndexSkeleton}>
-                    <Skeleton />
-                  </span>
-                  <span className={styles.planNameSkeleton}>
-                    <Skeleton />
-                  </span>
-                  <span className={styles.planMetaSkeleton}>
-                    <Skeleton />
-                  </span>
+          {plans.data && plans.data.length > 0 && (
+            <ol className={styles.planGrid}>
+              {plans.data.slice(0, 3).map((plan, index) => (
+                <li key={plan.id} className={styles.planCell}>
+                  <Link
+                    className={styles.planLink}
+                    to={`/training/plans/${encodeURIComponent(plan.id)}/read`}
+                  >
+                    <span className={styles.planCellHead}>
+                      <span className={styles.planIndex} aria-hidden="true">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                      <span className={styles.planArrow} aria-hidden="true">
+                        <ArrowIcon direction="up-right" />
+                      </span>
+                    </span>
+                    <span className={styles.planName}>{plan.name}</span>
+                    <span className={styles.planMeta}>
+                      {t(($) => $.home.plans.exercises, { count: plan.exerciseCount })}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          )}
+          {!plans.loaded && (
+            <div className={styles.planGrid} aria-hidden="true">
+              {[0, 1, 2].map((cell) => (
+                <div key={cell} className={styles.planCell}>
+                  <div className={styles.planSkeleton}>
+                    <span className={styles.planIndexSkeleton}>
+                      <Skeleton />
+                    </span>
+                    <span className={styles.planNameSkeleton}>
+                      <Skeleton />
+                    </span>
+                    <span className={styles.planMetaSkeleton}>
+                      <Skeleton />
+                    </span>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
-        {!plans.loaded && (
-          <span className={styles.srOnly} role="status">
-            {t(($) => $.home.plans.loading)}
-          </span>
-        )}
-      </section>
+              ))}
+            </div>
+          )}
+          {!plans.loaded && (
+            <span className={styles.srOnly} role="status">
+              {t(($) => $.home.plans.loading)}
+            </span>
+          )}
+        </section>
+      )}
     </Shell>
   )
 }

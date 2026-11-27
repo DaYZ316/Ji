@@ -120,8 +120,6 @@ export default {
       exercises: '{{count}} exercises',
       exercises_one: '{{count}} exercise',
       exercises_other: '{{count}} exercises',
-      emptyTitle: 'No workout plans yet',
-      emptyNote: 'Pick exercises, arrange sets and rest, and start with your first plan',
       create: 'Create your first plan',
       loading: 'Loading workout plans',
     },

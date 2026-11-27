@@ -384,6 +384,7 @@ test('AccountHomePage renders Daily Brief card, recovery badges, direct-start CT
   assert.match(briefHtml, /data-status="FRESH"/)
   assert.match(briefHtml, /十一月轨迹/)
   assert.match(briefHtml, /class="trail"/)
+  assert.match(briefHtml, /home-plans-title/)
 
   currentWorkoutState = {
     loaded: true,
@@ -428,6 +429,7 @@ test('AccountHomePage renders Daily Brief card, recovery badges, direct-start CT
   assert.match(emptyPlansHtml, /href="\/training\/plans\/new"/)
   assert.match(emptyPlansHtml, /href="\/training\/plans\/ai"/)
   assert.match(emptyPlansHtml, /让小迹制定/)
+  assert.doesNotMatch(emptyPlansHtml, /home-plans-title|我的计划|全部计划/)
 
   currentPlansState = {
     loaded: true,

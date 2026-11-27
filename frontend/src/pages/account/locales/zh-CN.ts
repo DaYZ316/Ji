@@ -250,8 +250,6 @@ export default {
       all: '全部计划',
       exercises: '{{count}} 个动作',
       exercises_other: '{{count}} 个动作',
-      emptyTitle: '还没有训练计划',
-      emptyNote: '挑好动作，安排组数与休息，第一份计划从这里开始',
       create: '创建第一份计划',
       loading: '正在读取训练计划',
     },

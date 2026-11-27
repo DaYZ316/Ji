@@ -174,7 +174,7 @@ test('authenticated home keeps shared account navigation and shows the training 
   const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1]
   assert.match(main, /id="home-focus-title"[^>]*>准备好，开始今天的训练/)
   assert.match(main, /十一月轨迹/)
-  assert.match(main, /还没有训练计划/)
+  assert.doesNotMatch(main, /home-plans-title|我的计划|还没有训练计划/)
   assert.match(main, /href="\/training\/plans\/new"/)
   assert.doesNotMatch(html, /publicHeader|产品构想|home-title/)
 })
@@ -185,7 +185,7 @@ test('authenticated home does not request account details or depend on their sta
   data = null
   error = undefined
   const loadingMain = render(AccountHomePage, '/home').match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1]
-  assert.match(loadingMain, /我的计划/)
+  assert.match(loadingMain, /十一月轨迹/)
   error = { kind: 'local', key: 'network' }
   const failed = render(AccountHomePage, '/home')
   const failedMain = failed.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1]
