@@ -302,19 +302,7 @@ function AiPlanCard({ plan }: { plan: Plan }) {
               <span className={styles.planRoleBadge}>{commonText(($) => $.header.admin)}</span>
             )}
           </div>
-          <div className={styles.planIdentity}>
-            <span className={styles.planCrest} data-tier={plan.tier} aria-hidden="true">
-              <svg viewBox="0 0 20 20" fill="none">
-                <path
-                  d="M10 2.5 12.1 7.9 17.5 10l-5.4 2.1L10 17.5l-2.1-5.4L2.5 10l5.4-2.1L10 2.5Z"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
-            <p className={styles.planTier}>{tierName(plan.tier)}</p>
-          </div>
+          <p className={styles.planTier}>{tierName(plan.tier)}</p>
           <p className={styles.planNote}>
             {plan.admin
               ? t(($) => $.plan.adminNote)

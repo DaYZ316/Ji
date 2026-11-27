@@ -312,48 +312,17 @@
   font-weight: var(--weight-semibold);
 }
 
-.planIdentity {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.planCrest {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-control);
-  background: var(--button-background);
-  color: var(--button-foreground);
-  transform: skewX(var(--figure-slant));
-}
-
-.planCrest[data-tier='FREE'] {
-  background: var(--raised);
-  color: var(--muted);
-}
-
-.planCrest[data-tier='PREMIUM'] {
-  background: var(--primary);
-  color: var(--button-hover-foreground);
-}
-
-.planCrest svg {
-  width: 18px;
-  height: 18px;
-  transform: skewX(calc(-1 * var(--figure-slant)));
-}
-
 .planTier {
+  justify-self: start;
   margin: 0;
-  color: var(--ink);
-  font-size: var(--font-title);
+  padding-inline-end: 0.08em;
+  color: var(--primary);
+  font-size: var(--font-display);
+  font-style: italic;
+  font-synthesis-style: auto;
   font-weight: var(--weight-bold);
-  line-height: var(--leading-heading);
-  letter-spacing: var(--tracking-heading);
+  line-height: 1.05;
+  letter-spacing: var(--tracking-display);
 }
 
 .planRoleBadge {
