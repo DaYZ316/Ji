@@ -248,13 +248,14 @@ export function JioTask({
         />
       )}
       <ol className={styles.timeline}>
-        {[...data.entries].reverse().map((entry) => (
+        {[...data.entries].reverse().map((entry, index, ordered) => (
           <li key={entry.id} data-kind={entry.kind}>
             <EntryBody
               entry={entry}
               taskId={id}
               entries={data.entries}
               stopped={task.displayState === 'STOPPED'}
+              settled={!task.processing || index < ordered.length - 1}
               onProgress={followReply}
               disabled={busy || !!data.blocked}
               onDecision={(proposalId, accept) => {
@@ -525,6 +526,7 @@ function EntryBody({
   taskId,
   entries,
   stopped,
+  settled = false,
   onProgress,
   disabled,
   onDecision,
@@ -533,6 +535,7 @@ function EntryBody({
   taskId: string
   entries: Entry[]
   stopped: boolean
+  settled?: boolean
   onProgress: () => void
   disabled: boolean
   onDecision: (id: string, accept: boolean) => void
@@ -554,6 +557,11 @@ function EntryBody({
           entryId={entry.id}
           reasoning={entry.content.reasoning}
           interrupted={entry.content.streamState === 'INTERRUPTED' || stopped}
+          settled={
+            settled ||
+            entry.content.streamState !== 'STREAMING' ||
+            !!entry.content.rationale?.length
+          }
           onProgress={onProgress}
         />
         <JioReply

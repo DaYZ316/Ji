@@ -50,7 +50,11 @@ import { JioRequestNavigation } from './JioRequestNavigation'
 import { smoothChatScroll } from './smoothChatScroll'
 import styles from './JioChat.module.css'
 
-type RenderTools = (entryId?: string | null, operationId?: string | null) => ReactNode
+type RenderTools = (
+  entryId?: string | null,
+  operationId?: string | null,
+  settled?: boolean,
+) => ReactNode
 
 export function JioChat({
   id,
@@ -643,18 +647,37 @@ function ChatTurn({
         onProgress={onProgress}
       >
         <div className={styles.turnProcess}>
-          {entries.map((entry) => (
-            <ChatEntry
-              key={entry.id}
-              entry={entry}
-              taskId={taskId}
-              live={liveIds.has(entry.id)}
-              stopped={stopped}
-              hideReply={entry === final}
-              renderTools={renderTools}
-              onProgress={onProgress}
-            />
-          ))}
+          {entries.map((entry, index) => {
+            const hasFollowingEntry = index < entries.length - 1
+            const hasEntryTools = tools.some((tool) => tool.assistantEntryId === entry.id)
+            const hasEntryReply =
+              entry.kind === 'ASSISTANT' &&
+              typeof entry.content !== 'string' &&
+              !!entry.content.rationale?.length
+            const reasoningSettled =
+              !running ||
+              hasFollowingEntry ||
+              hasEntryReply ||
+              hasEntryTools ||
+              (entry.kind === 'ASSISTANT' &&
+                typeof entry.content !== 'string' &&
+                entry.content.streamState !== 'STREAMING')
+            const toolsSettled = !running || hasFollowingEntry
+            return (
+              <ChatEntry
+                key={entry.id}
+                entry={entry}
+                taskId={taskId}
+                live={liveIds.has(entry.id)}
+                stopped={stopped}
+                hideReply={entry === final}
+                reasoningSettled={reasoningSettled}
+                toolsSettled={toolsSettled}
+                renderTools={renderTools}
+                onProgress={onProgress}
+              />
+            )
+          })}
           {[
             ...new Set(
               tools
@@ -710,6 +733,8 @@ const ChatEntry = memo(function ChatEntry({
   live,
   stopped,
   hideReply = false,
+  reasoningSettled = false,
+  toolsSettled = false,
   canEdit = false,
   disabled = false,
   onResubmit,
@@ -722,6 +747,8 @@ const ChatEntry = memo(function ChatEntry({
   live: boolean
   stopped: boolean
   hideReply?: boolean
+  reasoningSettled?: boolean
+  toolsSettled?: boolean
   canEdit?: boolean
   disabled?: boolean
   onResubmit?: (entry: Entry, message: string) => Promise<boolean>
@@ -746,6 +773,7 @@ const ChatEntry = memo(function ChatEntry({
             entryId={entry.id}
             reasoning={entry.content.reasoning}
             interrupted={entry.content.streamState === 'INTERRUPTED' || stopped}
+            settled={reasoningSettled}
             onProgress={onProgress}
           />
           {!hideReply && (
@@ -757,7 +785,7 @@ const ChatEntry = memo(function ChatEntry({
               onProgress={onProgress}
             />
           )}
-          <ChatTools entryId={entry.id} renderTools={renderTools} />
+          <ChatTools entryId={entry.id} settled={toolsSettled} renderTools={renderTools} />
         </>
       ) : entry.kind === 'TOOL' && typeof entry.content !== 'string' && entry.content.message ? (
         <p className={styles.caption}>
@@ -966,10 +994,12 @@ function ChatReply({
 
 const ChatTools = memo(function ChatTools({
   entryId,
+  settled = false,
   renderTools,
 }: {
   entryId: string
+  settled?: boolean
   renderTools: RenderTools
 }) {
-  return renderTools(entryId)
+  return renderTools(entryId, undefined, settled)
 })

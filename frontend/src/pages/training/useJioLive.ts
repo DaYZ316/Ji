@@ -74,11 +74,21 @@ export function useJioLive(id: string, active: boolean) {
             const snap = event.type === 'snapshot' && recovered.current === operation
             applyLive(event, snap)
             if (snap) recovered.current = null
+            if (event.type === 'append' && event.text.length > 0) {
+              const channel = replyChannel(replyKey(id, event.entryId))
+              const current = channel.get()
+              if (current?.reasoning?.state === 'STREAMING')
+                channel.publish(current.text, current.state, true, {
+                  reasoning: { ...current.reasoning, state: 'COMPLETE' },
+                })
+            }
             if (event.type === 'reasoning' || event.type === 'snapshot' || event.type === 'done') {
               const channel = replyChannel(replyKey(id, event.entryId))
+              const current = channel.get()
+              if (event.type === 'reasoning' && current && current.state !== 'STREAMING') return
               channel.publish(
-                event.type === 'reasoning' ? (channel.get()?.text ?? '') : event.text,
-                event.type === 'reasoning' ? (channel.get()?.state ?? 'STREAMING') : event.state,
+                event.type === 'reasoning' ? (current?.text ?? '') : event.text,
+                event.type === 'reasoning' ? (current?.state ?? 'STREAMING') : event.state,
                 true,
                 { reasoning: event.reasoning },
               )

@@ -57,6 +57,19 @@ export function replyChannel(key: string) {
     publish: (text: string, state = 'COMPLETE', live = false, metadata?: ReplyMetadata) => {
       if (scope !== replyScope()) return
       const before = current.snapshot
+      const incomingReasoning = metadata?.reasoning
+      const nextReasoning =
+        before?.reasoning &&
+        before.reasoning.state !== 'STREAMING' &&
+        incomingReasoning?.state === 'STREAMING'
+          ? before.reasoning
+          : !live &&
+              state === 'STREAMING' &&
+              before?.reasoning?.state === 'STREAMING' &&
+              incomingReasoning?.state === 'STREAMING' &&
+              before.reasoning.text.length > incomingReasoning.text.length
+            ? before.reasoning
+            : (incomingReasoning ?? before?.reasoning)
       if (before) {
         if (
           metadata?.revision !== undefined &&
@@ -67,8 +80,7 @@ export function replyChannel(key: string) {
         if (
           before.text === text &&
           before.state === state &&
-          JSON.stringify(before.reasoning) ===
-            JSON.stringify(metadata?.reasoning ?? before.reasoning) &&
+          JSON.stringify(before.reasoning) === JSON.stringify(nextReasoning) &&
           (metadata?.revision === undefined || metadata.revision === before.sourceRevision)
         )
           return
@@ -78,7 +90,7 @@ export function replyChannel(key: string) {
       current.snapshot = {
         text,
         state,
-        reasoning: metadata?.reasoning ?? before?.reasoning,
+        reasoning: nextReasoning,
         sourceRevision: metadata?.revision ?? before?.sourceRevision,
       }
       current.listeners.forEach((fn) => fn())

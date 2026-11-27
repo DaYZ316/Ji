@@ -9,6 +9,7 @@ import type { ErrorDescription } from '@/shared/api/errors'
 import { Button } from '@/shared/ui/Button'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { useToast } from '@/shared/ui/toast/toastContext'
+import type { ChatEvent } from '@/shared/jio/chatApi'
 import {
   type AgentNavigationTarget,
   agentNavigationTarget,
@@ -59,7 +60,7 @@ export function AgentToolPanel({
   disabled: boolean
   run: Run
   children?: (
-    render: (entryId?: string | null, operationId?: string | null) => ReactNode,
+    render: (entryId?: string | null, operationId?: string | null, settled?: boolean) => ReactNode,
     tools: AgentTool[],
     ready: boolean,
   ) => ReactNode
@@ -84,6 +85,7 @@ export function AgentToolPanel({
   const programmaticClick = useRef(false)
   const taskVersionRef = useRef(task.version)
   const announced = useRef(new Set<string>())
+  const requestSequence = useRef(0)
   const [history, setHistory] = useState<{ taskId: string; ids: Set<string> }>()
   useErrorNotification('agent-tools-' + task.id, error)
   useEffect(() => {
@@ -97,25 +99,63 @@ export function AgentToolPanel({
   useEffect(() => {
     if (!active) return
     const abort = new AbortController()
-    void requestJson<AgentTool[]>(taskPath(task.id, 'tools'), { signal: abort.signal })
-      .then((items) => {
-        if (!abort.signal.aborted) {
-          setHistory((previous) =>
-            previous?.taskId === task.id
-              ? previous
-              : {
-                  taskId: task.id,
-                  ids: new Set(task.processing ? [] : items.map((item) => item.id)),
-                },
-          )
-          setSavedTools({ operationId: task.lastTurnOperationId, items })
-          setLoadedVersion(task.version)
-        }
-      })
-      .catch((failure: unknown) => {
-        if (!abort.signal.aborted) setError(describeError(failure))
-      })
-    return () => abort.abort()
+    let pollTimer: ReturnType<typeof setTimeout> | undefined
+    let eventTimer: ReturnType<typeof setTimeout> | undefined
+    const load = async () => {
+      const sequence = ++requestSequence.current
+      try {
+        const items = await requestJson<AgentTool[]>(taskPath(task.id, 'tools'), {
+          signal: abort.signal,
+        })
+        if (abort.signal.aborted || sequence !== requestSequence.current) return
+        setHistory((previous) =>
+          previous?.taskId === task.id
+            ? previous
+            : {
+                taskId: task.id,
+                ids: new Set(task.processing ? [] : items.map((item) => item.id)),
+              },
+        )
+        setSavedTools({ operationId: task.lastTurnOperationId, items })
+        setLoadedVersion(task.version)
+        clearTimeout(pollTimer)
+        if (task.processing && items.some((item) => item.state === 'NEW'))
+          pollTimer = setTimeout(() => {
+            void load()
+          }, 1500)
+      } catch (failure: unknown) {
+        if (!abort.signal.aborted && sequence === requestSequence.current)
+          setError(describeError(failure))
+      }
+    }
+    void load()
+    const onRefresh = () => {
+      void load()
+    }
+    const onTaskUpdated = (raw: Event) => {
+      const targetId = (raw as CustomEvent<string | undefined>).detail
+      if (!targetId || targetId === task.id) void load()
+    }
+    const onStream = (raw: Event) => {
+      const event = (raw as CustomEvent<ChatEvent>).detail
+      if (!['TOOLS', 'STATE', 'RESET'].includes(event.kind)) return
+      if (event.kind !== 'RESET' && event.taskId !== task.id) return
+      clearTimeout(eventTimer)
+      eventTimer = setTimeout(() => {
+        void load()
+      }, 120)
+    }
+    window.addEventListener('focus', onRefresh)
+    window.addEventListener('ji:jio-task-updated', onTaskUpdated)
+    window.addEventListener('ji:jio-stream', onStream)
+    return () => {
+      abort.abort()
+      clearTimeout(pollTimer)
+      clearTimeout(eventTimer)
+      window.removeEventListener('focus', onRefresh)
+      window.removeEventListener('ji:jio-task-updated', onTaskUpdated)
+      window.removeEventListener('ji:jio-stream', onStream)
+    }
   }, [task.id, task.version, task.processing, task.lastTurnOperationId, active])
   const client = tools.find(
     (tool) => tool.state === 'CLIENT' && tool.operationId === task.lastTurnOperationId,
@@ -271,7 +311,8 @@ export function AgentToolPanel({
     [t],
   )
   const render = useCallback(
-    (entryId?: string | null, operationId?: string | null) => {
+    (entryId?: string | null, operationId?: string | null, settled = false) => {
+      const toolsRunning = !settled && task.processing
       const selected = [...tools]
         .reverse()
         .filter(
@@ -322,9 +363,7 @@ export function AgentToolPanel({
           >
             <div className={styles.row}>
               <strong
-                data-running-text={
-                  (embedded && tool.state === 'NEW' && task.processing) || undefined
-                }
+                data-running-text={(embedded && tool.state === 'NEW' && toolsRunning) || undefined}
               >
                 {names[tool.name] ?? t(($) => $.toolUnknown)}
               </strong>
@@ -500,7 +539,7 @@ export function AgentToolPanel({
                 <JioProcess
                   expand={expandTools}
                   historical={group.every((tool) => history?.ids.has(tool.id))}
-                  running={group.some((tool) => tool.state === 'NEW') && task.processing}
+                  running={group.some((tool) => tool.state === 'NEW') && toolsRunning}
                   title={t(($) => $.toolGroup)}
                 >
                   {group.map((tool) =>

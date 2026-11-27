@@ -17,12 +17,14 @@ export function JioReasoning({
   entryId,
   reasoning,
   interrupted,
+  settled = false,
   onProgress,
 }: {
   taskId: string
   entryId: string
   reasoning?: Reasoning
   interrupted?: boolean
+  settled?: boolean
   onProgress?: () => void
 }) {
   const { t } = useTranslation('jio')
@@ -38,7 +40,14 @@ export function JioReasoning({
     onProgress?.()
   }, [value, onProgress])
   if (!value?.text) return null
-  const state = interrupted && value.state === 'STREAMING' ? 'INTERRUPTED' : value.state
+  const state =
+    value.state === 'STREAMING'
+      ? interrupted
+        ? 'INTERRUPTED'
+        : settled
+          ? 'COMPLETE'
+          : 'STREAMING'
+      : value.state
   const running = state === 'STREAMING'
   return (
     <JioProcess
