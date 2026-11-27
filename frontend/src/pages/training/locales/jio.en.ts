@@ -456,6 +456,6 @@ export default {
     fallbackMeta: 'Open plan details',
     exercises_one: '{{count}} exercise',
     exercises_other: '{{count}} exercises',
-    open: 'Open',
+    open: 'View',
   },
 } as const

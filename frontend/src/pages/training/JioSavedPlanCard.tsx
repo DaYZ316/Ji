@@ -112,53 +112,61 @@ export function JioSavedPlanCard({
 
   return (
     <Link className={styles.card} to={planDetailRoute(planId)} onClick={handleOpen}>
-      <span className={styles.iconCell} aria-hidden="true">
+      <span className={styles.iconBox} aria-hidden="true">
         <svg
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.5"
+          strokeWidth="1.7"
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          <path d="M14 3.5H7.25A2.25 2.25 0 0 0 5 5.75v12.5A2.25 2.25 0 0 0 7.25 20.5h9.5A2.25 2.25 0 0 0 19 18.25V8.5L14 3.5Z" />
-          <path d="M14 3.5v4.5a.5.5 0 0 0 .5.5H19" />
-          <path d="M8.75 11.75h6.5" />
-          <path d="M8.75 14.75h6.5" />
-          <path d="M8.75 17.75h4" />
+          <path d="M14 3.75H7.25A2.25 2.25 0 0 0 5 6v12a2.25 2.25 0 0 0 2.25 2.25h9.5A2.25 2.25 0 0 0 19 18V8.75L14 3.75Z" />
+          <path d="M14 3.75v4.5a.5.5 0 0 0 .5.5H19" />
+          <path className={styles.docAccent} d="M8.75 12.25h6.5" />
+          <path d="M8.75 15.75h4.5" />
         </svg>
       </span>
-      <span className={styles.content}>
-        <span className={styles.body}>
-          {pending ? (
-            <>
-              <span className={styles.skeletonTitle}>
-                <Skeleton />
-              </span>
-              <span className={styles.skeletonMeta}>
-                <Skeleton />
-              </span>
-            </>
-          ) : (
-            <>
-              <span className={styles.title} title={summary ? summary.name : undefined}>
-                {summary ? summary.name : t(($) => $.savedPlan.fallbackTitle)}
-              </span>
-              <span className={styles.meta}>
-                {summary
-                  ? [
-                      t(($) => $.savedPlan.type),
-                      t(($) => $.savedPlan.exercises, { count: summary.exerciseCount }),
-                      t(($) => $.sets, { count: summary.setCount }),
-                    ].join(' · ')
-                  : t(($) => $.savedPlan.fallbackMeta)}
-              </span>
-            </>
-          )}
-        </span>
-        <span className={styles.action} aria-hidden="true">
-          {t(($) => $.savedPlan.open)}
-        </span>
+      <span className={styles.body}>
+        {pending ? (
+          <>
+            <span className={styles.skeletonTitle}>
+              <Skeleton />
+            </span>
+            <span className={styles.skeletonMeta}>
+              <Skeleton />
+            </span>
+          </>
+        ) : (
+          <>
+            <span className={styles.title}>
+              {summary ? summary.name : t(($) => $.savedPlan.fallbackTitle)}
+            </span>
+            <span className={styles.meta}>
+              {summary
+                ? [
+                    t(($) => $.savedPlan.type),
+                    t(($) => $.savedPlan.exercises, { count: summary.exerciseCount }),
+                    t(($) => $.sets, { count: summary.setCount }),
+                  ].join(' · ')
+                : t(($) => $.savedPlan.fallbackMeta)}
+            </span>
+          </>
+        )}
+      </span>
+      <span className={styles.action} aria-hidden="true">
+        <span className={styles.actionLabel}>{t(($) => $.savedPlan.open)}</span>
+        <svg
+          className={styles.actionArrow}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M7 17 18 6M7 6h11v11" />
+        </svg>
       </span>
     </Link>
   )

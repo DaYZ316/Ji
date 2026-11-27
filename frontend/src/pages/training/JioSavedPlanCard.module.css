@@ -1,23 +1,25 @@
 .card {
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  gap: var(--space-3);
   width: 100%;
-  max-width: 420px;
-  min-height: 56px;
-  border: 1px solid color-mix(in srgb, var(--border-strong) 72%, transparent);
+  max-width: 440px;
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-group);
   background: var(--surface);
-  overflow: hidden;
   color: var(--ink);
   text-decoration: none;
   transition:
     border-color var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
+    background-color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
 }
 
 .card:is(:hover, :focus-visible) {
-  border-color: var(--border-strong);
-  background: color-mix(in srgb, var(--raised) 55%, var(--surface));
+  border-color: var(--primary);
+  background: var(--hover);
   text-decoration: none;
 }
 
@@ -26,58 +28,64 @@
   outline-offset: var(--space-1);
 }
 
-.iconCell {
+.card:active {
+  transform: scale(var(--press-scale));
+}
+
+.iconBox {
   flex: none;
   display: grid;
   place-items: center;
-  width: 52px;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
   background: var(--raised);
-  border-inline-end: 1px solid var(--border);
-  color: var(--muted);
-  transition: color var(--motion-feedback) var(--ease-out);
-}
-
-.card:is(:hover, :focus-visible) .iconCell {
   color: var(--ink);
+  transition:
+    border-color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
-.iconCell svg {
+.card:is(:hover, :focus-visible) .iconBox {
+  border-color: color-mix(in srgb, var(--primary) 38%, var(--border));
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}
+
+.iconBox svg {
   width: 20px;
   height: 20px;
 }
 
-.content {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-width: 0;
-  padding: 10px 14px;
+.docAccent {
+  color: var(--primary);
 }
 
 .body {
   display: grid;
   flex: 1;
   min-width: 0;
-  gap: 2px;
+  gap: var(--space-0-5);
 }
 
 .title {
-  color: var(--ink);
-  font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
-  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: var(--ink);
+  font-size: var(--font-control);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-control);
+  overflow-wrap: anywhere;
 }
 
 .meta {
   color: var(--muted);
   font-size: var(--font-id);
-  font-weight: 400;
-  line-height: 1.35;
+  line-height: 1.4;
   font-variant-numeric: tabular-nums;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -103,16 +111,15 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  height: 28px;
-  padding-inline: 10px;
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  background: var(--surface);
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  background: var(--raised);
   color: var(--muted);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
-  line-height: 1;
+  line-height: 1.2;
   transition:
     border-color var(--motion-feedback) var(--ease-out),
     background-color var(--motion-feedback) var(--ease-out),
@@ -120,25 +127,45 @@
 }
 
 .card:is(:hover, :focus-visible) .action {
-  border-color: var(--control);
-  background: var(--raised);
-  color: var(--ink);
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
+}
+
+.actionArrow {
+  width: 14px;
+  height: 14px;
+  transition: transform var(--motion-move) var(--ease-out);
+}
+
+.card:is(:hover, :focus-visible) .actionArrow {
+  transform: translate(2px, -2px);
 }
 
 @media (max-width: 399px) {
-  .iconCell {
-    width: 44px;
+  .card {
+    padding: var(--space-3);
   }
 
   .action {
+    padding: var(--space-1);
+  }
+
+  .actionLabel {
     display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .card,
-  .iconCell,
-  .action {
+  .iconBox,
+  .action,
+  .actionArrow {
     transition: none;
+  }
+
+  .card:active,
+  .card:is(:hover, :focus-visible) .actionArrow {
+    transform: none;
   }
 }

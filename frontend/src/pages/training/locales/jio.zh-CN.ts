@@ -430,6 +430,6 @@ export default {
     fallbackTitle: '已保存的训练计划',
     fallbackMeta: '点击查看计划详情',
     exercises_other: '{{count}} 个动作',
-    open: '打开',
+    open: '查看',
   },
 } as const
