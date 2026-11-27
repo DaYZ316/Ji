@@ -77,7 +77,8 @@
 
   flex: 0 1 auto;
   width: fit-content;
-  min-width: 0;
+  /* Keep room for the padding and arrow plus a short label such as "Jio". */
+  min-width: 4.5rem;
   max-width: min(100%, 10rem);
 }
 

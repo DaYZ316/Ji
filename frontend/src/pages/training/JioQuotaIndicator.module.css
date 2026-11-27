@@ -1,5 +1,6 @@
 .points {
   display: inline-flex;
+  flex: none;
   align-items: center;
   height: 32px;
   padding: 0 var(--space-1);
