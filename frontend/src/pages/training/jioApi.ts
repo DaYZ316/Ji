@@ -211,6 +211,7 @@ export type Entry = {
         streamState?: string
         reasoning?: Reasoning
         revision?: number
+        code?: string
         message?: string
       }
   createdAt: string

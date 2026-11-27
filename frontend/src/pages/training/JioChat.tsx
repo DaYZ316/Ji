@@ -755,7 +755,12 @@ const ChatEntry = memo(function ChatEntry({
           <ChatTools entryId={entry.id} renderTools={renderTools} />
         </>
       ) : entry.kind === 'TOOL' && typeof entry.content !== 'string' && entry.content.message ? (
-        <p className={styles.caption}>{entry.content.message}</p>
+        <p className={styles.caption}>
+          {entry.content.code === 'STOPPED' ||
+          entry.content.message === '已停止本轮，已完成的修改保留'
+            ? t(($) => $.turnStoppedNotice)
+            : entry.content.message}
+        </p>
       ) : entry.kind === 'ERROR' ? (
         <p className={styles.caption} data-tone="negative">
           {t(($) => $.chatFailed)}

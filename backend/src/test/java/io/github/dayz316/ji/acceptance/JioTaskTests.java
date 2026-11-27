@@ -288,6 +288,8 @@ class JioTaskTests extends InfrastructureTestSupport {
         assertTrue(prompt.contains("此前持续语言优先"));
         assertTrue(prompt.contains("单个英文术语"));
         assertTrue(prompt.contains("当前系统界面语言：en-US"));
+        assertTrue(prompt.contains("LANGUAGE LOCK:"));
+        assertTrue(prompt.contains("OUTPUT LANGUAGE LOCK:"));
     }
 
     @Test
@@ -370,12 +372,32 @@ class JioTaskTests extends InfrastructureTestSupport {
     }
 
     @Test
+    void firstEnglishTurnGeneratesAndSavesEnglishTitle() throws Exception {
+        var owner = user();
+        identity.language(owner, "en-US");
+        var task = create(owner);
+        respond(answer());
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("Ab Workout Plan", 4L, 2L));
+        turn(owner, task, "Build a one-day ab workout plan");
+        var titled = awaitTitle(owner, task.id(), "Ab Workout Plan");
+        assertEquals("Ab Workout Plan", titled.title());
+        assertFalse(titled.titlePending());
+        assertTrue(titleAttempted(task.id()));
+        var captor = org.mockito.ArgumentCaptor.forClass(List.class);
+        verify(upstream, times(1)).complete(anyString(), anyString(), anyString(), captor.capture(), anyLong());
+        var prompt = jsonMapper.writeValueAsString(captor.getValue());
+        assertTrue(prompt.contains("Build a one-day ab workout plan"));
+        assertTrue(prompt.contains("en-US"));
+    }
+
+    @Test
     void invalidTitleKeepsTheOriginalTitleWithoutRetry() throws Exception {
         var owner = user();
         var task = create(owner);
         respond(new AiUpstream.AgentCompletion("", List.of(), 10L, 5L));
         when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
-            .thenReturn(new AiUpstream.Completion("Squat training plan", 3L, 1L));
+            .thenReturn(new AiUpstream.Completion("第一行\n第二行", 3L, 1L));
         turn(owner, task, "帮我安排训练");
         var settled = awaitTitleSettled(owner, task.id());
         assertEquals("帮我安排训练", settled.title());

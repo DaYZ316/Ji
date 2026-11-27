@@ -25,18 +25,23 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Generates one internal Chinese title from the first accepted user message. The database row is the
- * claim; failures only leave the original first-message title in place and never touch the chat turn.
+ * Generates one internal title matching the first accepted user message's language. The database
+ * row is the claim; failures only leave the original first-message title in place and never touch
+ * the chat turn.
  */
 @Service
 public class ChatTitles {
     private static final int MAX_EXCERPT = 1200;
-    private static final int MAX_TITLE = 20;
+    private static final int MAX_CJK_TITLE = 20;
+    private static final int MAX_LATIN_TITLE = 60;
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
     private static final String SYSTEM = """
-        你是会话标题生成器。根据用户的首条问题生成一个简短的中文标题。
-        只输出标题本身：建议 6 至 16 个汉字，最多 20 个字；不要引号、书名号、句号、冒号、解释、前缀或 Markdown。
-        概括具体主题，不要照抄原句，不泄露用户身份或隐私信息。
+        You are a conversation title generator. Generate a short title in the same language as the user's first message (if the message language is ambiguous, use the interface locale, otherwise fall back to Chinese).
+        - If the user writes in Chinese: suggest 6 to 16 Chinese characters (maximum 20).
+        - If the user writes in English or another Latin-script language: suggest 2 to 6 words in that language (maximum 60 characters).
+        Output only the title itself: no quotes, book-title marks, trailing periods, colons, explanations, prefixes, or Markdown.
+        Summarize the topic without copying the prompt verbatim or leaking personal/private details.
+        你是会话标题生成器。根据用户首条问题的语言生成简短标题（中文提问生成中文标题，英文提问生成英文标题；无法判断语言时参考界面语言，再退到中文）。只输出标题本身，不要引号、句号、冒号、解释、前缀或 Markdown。
         """;
     private final AiPlanSessionMapper tasks;
     private final AiTaskEntryMapper entries;
@@ -107,9 +112,16 @@ public class ChatTitles {
             if (pinned == null) {
                 return;
             }
+            var language = users.language(user);
+            var prompt = new StringBuilder();
+            if (language != null && !language.isBlank()) {
+                prompt.append("Interface locale (reference only when message language is ambiguous): ")
+                    .append(language).append("\n");
+            }
+            prompt.append("First user message / 用户首条问题：\n").append(excerpt(question));
             var messages = List.of(
                 new AiUpstream.Message("system", SYSTEM),
-                new AiUpstream.Message("user", "用户首条问题：\n" + excerpt(question)));
+                new AiUpstream.Message("user", prompt.toString()));
             var title = ai.generate(user, pinned.target(), pinned.model(), messages,
                 System.nanoTime() + TIMEOUT.toNanos(), ChatTitles::title, task);
             if (title != null) {
@@ -215,18 +227,29 @@ public class ChatTitles {
         if (raw == null) {
             return null;
         }
-        var text = raw.strip().replaceFirst("^#{1,6}\\s*", "").replaceFirst("^(会话标题|标题)\\s*[:：]\\s*", "");
+        var text = raw.strip().replaceFirst("^#{1,6}\\s*", "")
+            .replaceFirst("(?i)^(会话标题|标题|Session Title|Chat Title|Title)\\s*[:：]\\s*", "");
         var lines = text.lines().filter(line -> !line.isBlank()).toList();
         if (lines.size() != 1) {
             return null;
         }
-        text = lines.getFirst().strip().replaceAll("^[*_`~]+", "").replaceAll("[*_`~]+$", "");
+        text = stripMarkdownWrappers(lines.getFirst().strip());
         text = stripQuotes(text.replaceAll("[。．.]+$", "").strip()).replaceAll("[。．.]+$", "").strip();
-        if (text.isEmpty() || text.codePointCount(0, text.length()) > MAX_TITLE || text.chars().anyMatch(Character::isISOControl)
-            || text.codePoints().noneMatch(c -> Character.UnicodeScript.of(c) == Character.UnicodeScript.HAN)) {
+        text = stripMarkdownWrappers(text);
+        if (text.isEmpty() || text.chars().anyMatch(Character::isISOControl)
+            || text.codePoints().noneMatch(Character::isLetterOrDigit)) {
+            return null;
+        }
+        boolean hasHan = text.codePoints().anyMatch(c -> Character.UnicodeScript.of(c) == Character.UnicodeScript.HAN);
+        int maxLength = hasHan ? MAX_CJK_TITLE : MAX_LATIN_TITLE;
+        if (text.codePointCount(0, text.length()) > maxLength) {
             return null;
         }
         return text;
+    }
+
+    private static String stripMarkdownWrappers(String text) {
+        return text.replaceAll("^[*_`~]+", "").replaceAll("[*_`~]+$", "").strip();
     }
 
     private static String stripQuotes(String text) {
@@ -235,7 +258,8 @@ public class ChatTitles {
         }
         char first = text.charAt(0);
         char last = text.charAt(text.length() - 1);
-        boolean quoted = (first == '"' && last == '"') || (first == '“' && last == '”')
+        boolean quoted = (first == '"' && last == '"') || (first == '\'' && last == '\'')
+            || (first == '“' && last == '”')
             || (first == '「' && last == '」') || (first == '『' && last == '』');
         return quoted ? text.substring(1, text.length() - 1).strip() : text;
     }

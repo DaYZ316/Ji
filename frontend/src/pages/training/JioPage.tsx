@@ -14,7 +14,7 @@ export function JioPage() {
     if (id) jio.select(id)
   }, [id, jio])
   return (
-    <Shell wide contentLang="zh-CN">
+    <Shell wide>
       {/* The /ai workspace is not open yet, so only task details render here. */}
       {id && (
         <>

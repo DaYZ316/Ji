@@ -20,6 +20,8 @@ import authZh from '../src/pages/account/locales/auth.zh-CN.ts'
 import authEn from '../src/pages/account/locales/auth.en.ts'
 import homeZh from '../src/pages/home/locales/zh-CN.ts'
 import homeEn from '../src/pages/home/locales/en.ts'
+import jioZh from '../src/pages/training/locales/jio.zh-CN.ts'
+import jioEn from '../src/pages/training/locales/jio.en.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createInstance } from 'i18next'
@@ -59,6 +61,7 @@ const resources = {
     common: commonZh,
     notFound: notFoundZh,
     home: homeZh,
+    jio: jioZh,
     auth: authZh,
     welcome: { welcome: accountZh.welcome, oauth: accountZh.oauth },
     accountFeedback: accountFeedbackZh,
@@ -74,6 +77,7 @@ const resources = {
     common: commonEn,
     notFound: notFoundEn,
     home: homeEn,
+    jio: jioEn,
     auth: authEn,
     welcome: welcomeEn,
     accountFeedback: accountFeedbackEn,

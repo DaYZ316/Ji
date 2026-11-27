@@ -608,7 +608,12 @@ function EntryBody({
   if (entry.kind === 'MEMORY') return null
   if (entry.kind === 'TOOL')
     return typeof entry.content !== 'string' && entry.content.message ? (
-      <p>{entry.content.message}</p>
+      <p>
+        {entry.content.code === 'STOPPED' ||
+        entry.content.message === '已停止本轮，已完成的修改保留'
+          ? t(($) => $.turnStoppedNotice)
+          : entry.content.message}
+      </p>
     ) : null
   return (
     <p className={styles.muted}>

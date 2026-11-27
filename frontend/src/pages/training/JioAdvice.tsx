@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { getLocale } from '@/shared/i18n/i18n'
 import styles from './Jio.module.css'
 
 export type TrainingAdvice = {
@@ -31,32 +32,41 @@ export type TrainingAdvice = {
 
 export function JioAdvice({ advice }: { advice?: TrainingAdvice | null }) {
   const { t } = useTranslation('jio')
+  const zh = getLocale() === 'zh-CN'
   if (!advice) return null
   const defaults = advice.conditions?.filter((condition) => condition.source === 'DEFAULT') ?? []
   return (
     <div>
       {defaults.length > 0 && (
         <p className={styles.muted}>
-          {t(($) => $.advice.defaults, { values: defaults.map((item) => item.value).join('；') })}
+          {t(($) => $.advice.defaults, {
+            values: defaults.map((item) => item.value).join(zh ? '；' : '; '),
+          })}
         </p>
       )}
-      {advice.loadPolicies?.map((policy) => (
-        <p key={policy.exerciseIndex} className={styles.muted}>
-          {t(($) => $.advice.exercise, { number: policy.exerciseIndex + 1 })}
-          {t(($) => $.advice.modes[policy.mode])}
-          {policy.mode === 'HISTORY_REFERENCE' && policy.historyId && (
-            <>
-              {' '}
-              ·{' '}
-              <Link to={'/training/workouts/' + encodeURIComponent(policy.historyId)}>
-                {t(($) => $.advice.history)}
-              </Link>
-            </>
-          )}
-          {policy.mode === 'SELF_SELECT' &&
-            `。${[policy.steps, policy.intensity, policy.adjustment].filter(Boolean).join(' ')}`}
-        </p>
-      ))}
+      {advice.loadPolicies?.map((policy) => {
+        const selfSelectDetails = [policy.steps, policy.intensity, policy.adjustment]
+          .filter(Boolean)
+          .join(' ')
+        return (
+          <p key={policy.exerciseIndex} className={styles.muted}>
+            {t(($) => $.advice.exercise, { number: policy.exerciseIndex + 1 })}
+            {t(($) => $.advice.modes[policy.mode])}
+            {policy.mode === 'HISTORY_REFERENCE' && policy.historyId && (
+              <>
+                {' '}
+                ·{' '}
+                <Link to={'/training/workouts/' + encodeURIComponent(policy.historyId)}>
+                  {t(($) => $.advice.history)}
+                </Link>
+              </>
+            )}
+            {policy.mode === 'SELF_SELECT' &&
+              selfSelectDetails &&
+              `${zh ? '。' : '. '}${selfSelectDetails}`}
+          </p>
+        )
+      })}
       {advice.claims?.map((claim, index) => (
         <div key={index}>
           <p>{claim.claim}</p>

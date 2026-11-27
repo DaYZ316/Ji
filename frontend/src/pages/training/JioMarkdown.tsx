@@ -27,6 +27,7 @@ import supersub from 'remark-supersub'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import { useTranslation } from 'react-i18next'
+import { getLocale } from '@/shared/i18n/i18n'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { ImageViewer } from '@/shared/ui/ImageViewer'
 import { JioCopyButton } from './JioCopyButton'
@@ -271,7 +272,7 @@ export function MarkdownImage({ alt, src, title }: ComponentProps<'img'> & Extra
     <span
       className={styles.imageFallback}
       role="img"
-      aria-label={t(($) => $.imageFailed) + '：' + label}
+      aria-label={t(($) => $.imageFailed) + (getLocale() === 'zh-CN' ? '：' : ': ') + label}
     >
       {t(($) => $.imageFailed)} · {label}
     </span>

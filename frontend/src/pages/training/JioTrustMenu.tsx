@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { getLocale } from '@/shared/i18n/i18n'
 import { Button } from '@/shared/ui/Button'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import type { AgentTrust } from '@/shared/jio/AgentTrustSelect'
@@ -202,7 +203,11 @@ export function JioTrustMenu({
         className={styles.trigger}
         variant="ghost"
         width="compact"
-        aria-label={t(($) => $.trust) + '：' + t(($) => $.trustLevels[value])}
+        aria-label={
+          t(($) => $.trust) +
+          (getLocale() === 'zh-CN' ? '：' : ': ') +
+          t(($) => $.trustLevels[value])
+        }
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={id}

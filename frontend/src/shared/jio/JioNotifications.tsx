@@ -167,9 +167,26 @@ export function JioNotifications() {
                 )}
                 <ol className={styles.list}>
                   {data.items.map((notice) => {
+                    const separator = getLocale() === 'zh-CN' ? '、' : ', '
                     const completed = notice.content.completed
                       .map((name) => names[name] ?? t(($) => $.applied))
-                      .join('、')
+                      .join(separator)
+                    const knownOutcome =
+                      notice.outcome === 'COMPLETED' ||
+                      notice.outcome === 'PARTIAL' ||
+                      notice.outcome === 'FAILED'
+                    const title = knownOutcome
+                      ? t(($) => $.noticeTitles[notice.outcome])
+                      : notice.content.title
+                    const summary = !knownOutcome
+                      ? notice.content.summary
+                      : notice.outcome === 'COMPLETED'
+                        ? t(($) => $.noticeSummaries.completed)
+                        : notice.content.completed.length === 0
+                          ? t(($) => $.noticeSummaries.noneCompleted)
+                          : notice.content.remaining.length === 0
+                            ? t(($) => $.noticeSummaries.replyIncomplete)
+                            : t(($) => $.noticeSummaries.partial)
                     return (
                       <li
                         className={styles.item}
@@ -182,7 +199,7 @@ export function JioNotifications() {
                         }}
                       >
                         {notice.taskId && (
-                          <Tooltip content={notice.content.title}>
+                          <Tooltip content={title}>
                             <button
                               type="button"
                               className={styles.itemOpen}
@@ -192,13 +209,13 @@ export function JioNotifications() {
                           </Tooltip>
                         )}
                         <div className={styles.itemHeading}>
-                          <Tooltip content={notice.content.title}>
+                          <Tooltip content={title}>
                             <p
                               className={styles.title}
                               id={'jio-notice-title-' + notice.id}
                               tabIndex={notice.taskId ? undefined : 0}
                             >
-                              {notice.content.title}
+                              {title}
                             </p>
                           </Tooltip>
                           <time className={styles.time} dateTime={notice.createdAt}>
@@ -211,7 +228,7 @@ export function JioNotifications() {
                           </time>
                         </div>
                         <p className={styles.summary} id={'jio-notice-summary-' + notice.id}>
-                          {notice.content.summary}
+                          {summary}
                         </p>
                         {(completed || !notice.taskId || !notice.readAt) && (
                           <div className={styles.itemFooter}>

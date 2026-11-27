@@ -61,7 +61,7 @@ export function JioMemoriesPage() {
   }
 
   return (
-    <Shell wide contentLang="zh-CN">
+    <Shell wide>
       <PageHeader
         back={<BackLink to="/ai" label={t(($) => $.back)} />}
         title={t(($) => $.memories)}

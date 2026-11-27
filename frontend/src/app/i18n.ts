@@ -28,6 +28,7 @@ import exercisesEn from '@/pages/exercises/locales/en'
 import trainingZh from '@/pages/training/locales/zh-CN'
 import trainingEn from '@/pages/training/locales/en'
 import jioZh from '@/pages/training/locales/jio.zh-CN'
+import jioEn from '@/pages/training/locales/jio.en'
 import nutritionZh from '@/pages/nutrition/locales/zh-CN'
 import nutritionEn from '@/pages/nutrition/locales/en'
 import progressZh from '@/pages/progress/locales/zh-CN'
@@ -59,20 +60,7 @@ export const resources = {
     training: trainingEn,
     nutrition: nutritionEn,
     progress: progressEn,
-    jio: {
-      ...jioZh,
-      name: 'Jio',
-      adjust: 'Adjust this workout',
-      trust: 'Permission for this chat',
-      defaultTrust: 'Default permission for new chats',
-      trustLevels: {
-        READ_ONLY: 'Read-only suggestions',
-        CONFIRM: 'Confirm each step',
-        TRUSTED: 'Full trust',
-      },
-      trustHelp:
-        'Read-only suggestions never write data; confirm each step previews changes first; full trust runs personal actions automatically and still applies permissions and business checks',
-    },
+    jio: jioEn,
     account: accountEn,
     users: usersEn,
     startup: startupEn,
