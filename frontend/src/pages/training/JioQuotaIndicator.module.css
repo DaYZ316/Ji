@@ -1,0 +1,288 @@
+.points {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-button);
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: default;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.points:hover,
+.points:focus-visible {
+  color: var(--ink);
+}
+
+.points:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.points[data-low] {
+  color: var(--warning);
+}
+
+.points[data-exhausted] {
+  color: var(--negative);
+}
+
+.pointsSkeleton {
+  display: inline-flex;
+  align-items: center;
+  width: 3.5rem;
+  height: 1rem;
+}
+
+.pointsSkeleton > span {
+  width: 100%;
+  height: 100%;
+}
+
+.iconTrigger {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.iconTrigger svg {
+  width: 18px;
+  height: 18px;
+}
+
+.iconTrigger:is(:hover, :focus-visible):not(:disabled),
+.iconTrigger[data-open='true'] {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--ink);
+}
+
+.iconTrigger:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+  color: var(--ink);
+}
+
+.iconTrigger:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.iconTrigger[data-low],
+.iconTrigger[data-low]:is(:hover, :focus-visible, [data-open='true']):not(:disabled) {
+  color: var(--warning);
+}
+
+.iconTrigger[data-exhausted],
+.iconTrigger[data-exhausted]:is(:hover, :focus-visible, [data-open='true']):not(:disabled) {
+  color: var(--negative);
+}
+
+.iconTrigger:disabled {
+  color: var(--disabled-text);
+  cursor: not-allowed;
+}
+
+.popover {
+  display: none;
+  position: fixed;
+  inset: var(--quota-top, 0) auto auto var(--quota-left, 0);
+  z-index: 400;
+  width: var(--quota-width, 296px);
+  max-height: var(--quota-height, 340px);
+  margin: 0;
+  padding: var(--space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font-size: var(--font-small);
+  opacity: 0;
+  transform: translateY(calc(var(--space-1) * -1));
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    display var(--motion-move) allow-discrete,
+    overlay var(--motion-move) allow-discrete;
+}
+
+.popover[data-side='top'] {
+  transform: translateY(var(--space-1));
+}
+
+.popover:popover-open {
+  display: grid;
+  gap: var(--space-3);
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.popover[aria-hidden='true'] {
+  pointer-events: none;
+}
+
+@starting-style {
+  .popover:popover-open {
+    opacity: 0;
+    transform: translateY(calc(var(--space-1) * -1));
+  }
+
+  .popover:popover-open[data-side='top'] {
+    transform: translateY(var(--space-1));
+  }
+}
+
+.popoverHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.popoverTitleGroup {
+  display: grid;
+  gap: var(--space-0-5);
+  min-width: 0;
+}
+
+.popoverTitle {
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+}
+
+.popoverSubtitle {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--font-id);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.skeletonList {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.skeletonLabel {
+  width: min(40%, 6rem);
+}
+
+.skeletonValue {
+  width: min(45%, 7rem);
+}
+
+.skeletonMeter {
+  height: var(--space-1);
+}
+
+.skeletonLabel > span,
+.skeletonValue > span,
+.skeletonMeter > span {
+  width: 100%;
+}
+
+.skeletonMeter > span {
+  height: 100%;
+}
+
+.window {
+  display: grid;
+  gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.window[data-low] {
+  color: var(--warning);
+}
+
+.reading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.meter {
+  width: 100%;
+  height: var(--space-1);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-label);
+  appearance: none;
+  background: var(--raised);
+  color: var(--primary);
+}
+
+.meter::-webkit-progress-bar {
+  background: var(--raised);
+}
+
+.meter::-webkit-progress-value {
+  border-radius: var(--radius-label);
+  background: var(--primary);
+  transition: width var(--motion-move) var(--ease-out);
+}
+
+.meter::-moz-progress-bar {
+  border-radius: var(--radius-label);
+  background: var(--primary);
+}
+
+.window[data-low] .meter::-webkit-progress-value {
+  background: var(--warning);
+}
+
+.window[data-low] .meter::-moz-progress-bar {
+  background: var(--warning);
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-id);
+  line-height: 1.5;
+}
+
+.consoleLink {
+  color: var(--brand-ink);
+  font-weight: var(--weight-semibold);
+  justify-self: start;
+}
+
+@media (max-width: 767px) {
+  .points {
+    height: 44px;
+  }
+
+  .iconTrigger {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .points,
+  .iconTrigger,
+  .popover,
+  .meter::-webkit-progress-value {
+    transition: none;
+  }
+}

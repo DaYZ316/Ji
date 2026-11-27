@@ -54,7 +54,7 @@ export function useAiPlan(userId: string | undefined) {
         if (!controller.signal.aborted) setPlan(value)
       })
       .catch(() => {
-        if (!controller.signal.aborted) setPlan(undefined)
+        if (!controller.signal.aborted) setPlan((current) => current ?? undefined)
       })
     return () => controller.abort()
   }, [userId, revision])

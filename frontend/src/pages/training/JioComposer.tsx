@@ -23,6 +23,7 @@ import {
   writeAiChannels,
 } from '@/shared/jio/aiChannels'
 import { submitOnEnter } from './submitOnEnter'
+import { JioQuotaIndicator } from './JioQuotaIndicator'
 import styles from './JioComposer.module.css'
 
 // Sidebar message box shared by the empty state and an open conversation.
@@ -93,11 +94,15 @@ export function JioComposer({
       ? settings.selection.connectionId
       : 'BUILTIN'
     : ''
+  const selectedConnection =
+    channel && channel !== 'BUILTIN'
+      ? settings?.connections.find((connection) => connection.id === channel)
+      : undefined
   const officialLabel = t(($) => $.channelBuiltin)
   const selectedModel =
     channel === 'BUILTIN'
       ? officialLabel
-      : settings?.connections.find((connection) => connection.id === channel)?.model
+      : selectedConnection?.model
   const channelLoading = Boolean(userId) && !settings && settledUser !== userId
   const channelBusy = channelLoading || switching
   const channelLabel = channelBusy ? '' : (selectedModel ?? t(($) => $.channelUnavailable))
@@ -165,32 +170,42 @@ export function JioComposer({
       <div className={styles.controls}>
         <div className={styles.options}>
           {options}
-          <SearchSelect
-            className={styles.channel}
-            popupClassName={styles.channelMenu}
-            selectedLabel={channelLabel}
-            aria-label={t(($) => $.channel)}
-            value={switching ? '' : (channel ?? '')}
-            loading={channelBusy}
-            loadingStyle="shimmer"
-            loadingLabel={switching ? t(($) => $.channelSwitching) : t(($) => $.channelLoading)}
-            disabled={disabled || busy || !!stopping || switching || !settings}
-            onChange={(event) => void chooseChannel(event.target.value)}
-          >
-            {(!settings || switching) && <option value="" disabled />}
-            {settings && (
-              <>
-                <option value="BUILTIN" disabled={!settings.builtin.enabled}>
-                  {officialLabel}
-                </option>
-                {settings.connections.map((connection) => (
-                  <option key={connection.id} value={connection.id} disabled={!connection.keySaved}>
-                    {connection.name + ' · ' + connection.model}
-                  </option>
-                ))}
-              </>
+          <div className={styles.channelGroup}>
+            {settings && !switching && (
+              <JioQuotaIndicator
+                userId={userId}
+                source={settings.selection.source}
+                connection={selectedConnection}
+                disabled={disabled || busy || !!stopping}
+              />
             )}
-          </SearchSelect>
+            <SearchSelect
+              className={styles.channel}
+              popupClassName={styles.channelMenu}
+              selectedLabel={channelLabel}
+              aria-label={t(($) => $.channel)}
+              value={switching ? '' : (channel ?? '')}
+              loading={channelBusy}
+              loadingStyle="shimmer"
+              loadingLabel={switching ? t(($) => $.channelSwitching) : t(($) => $.channelLoading)}
+              disabled={disabled || busy || !!stopping || switching || !settings}
+              onChange={(event) => void chooseChannel(event.target.value)}
+            >
+              {(!settings || switching) && <option value="" disabled />}
+              {settings && (
+                <>
+                  <option value="BUILTIN" disabled={!settings.builtin.enabled}>
+                    {officialLabel}
+                  </option>
+                  {settings.connections.map((connection) => (
+                    <option key={connection.id} value={connection.id} disabled={!connection.keySaved}>
+                      {connection.name + ' · ' + connection.model}
+                    </option>
+                  ))}
+                </>
+              )}
+            </SearchSelect>
+          </div>
         </div>
         <div className={styles.actions}>
           {actions}

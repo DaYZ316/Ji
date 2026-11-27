@@ -19,8 +19,9 @@ export type JioAction =
   | 'question'
   | 'like'
   | 'dislike'
+  | 'quota'
 
-const paths: Record<Exclude<JioAction, 'stop' | 'copy' | 'close'>, string> = {
+const paths: Record<Exclude<JioAction, 'stop' | 'copy' | 'close' | 'quota'>, string> = {
   history: 'M4 9a8.5 8.5 0 1 1-.3 5M4 4v5h5M12 7v5l3 2',
   new: 'M14 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-7M19 2v6M16 5h6',
   expand: 'M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5',
@@ -77,6 +78,12 @@ export function JioActionIcon({ name }: { name: JioAction }) {
     >
       {name === 'stop' ? (
         <rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor" stroke="none" />
+      ) : name === 'quota' ? (
+        <>
+          <path d="M5 16.5a8 8 0 1 1 14 0" />
+          <path d="M12 14.5 15.5 10" />
+          <circle cx="12" cy="14.5" r="1.25" fill="currentColor" stroke="none" />
+        </>
       ) : (
         <path d={paths[name]} />
       )}
