@@ -102,7 +102,9 @@
 }
 
 .iconTrigger[data-exhausted],
-.iconTrigger[data-exhausted]:is(:hover, :focus-visible, :active, [data-open='true']):not(:disabled) {
+.iconTrigger[data-exhausted]:is(:hover, :focus-visible, :active, [data-open='true']):not(
+    :disabled
+  ) {
   --quota-icon-accent: var(--negative);
 
   color: var(--negative);

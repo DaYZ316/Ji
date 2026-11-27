@@ -99,10 +99,7 @@ export function JioComposer({
       ? settings?.connections.find((connection) => connection.id === channel)
       : undefined
   const officialLabel = t(($) => $.channelBuiltin)
-  const selectedModel =
-    channel === 'BUILTIN'
-      ? officialLabel
-      : selectedConnection?.model
+  const selectedModel = channel === 'BUILTIN' ? officialLabel : selectedConnection?.model
   const channelLoading = Boolean(userId) && !settings && settledUser !== userId
   const channelBusy = channelLoading || switching
   const channelLabel = channelBusy ? '' : (selectedModel ?? t(($) => $.channelUnavailable))
@@ -198,7 +195,11 @@ export function JioComposer({
                     {officialLabel}
                   </option>
                   {settings.connections.map((connection) => (
-                    <option key={connection.id} value={connection.id} disabled={!connection.keySaved}>
+                    <option
+                      key={connection.id}
+                      value={connection.id}
+                      disabled={!connection.keySaved}
+                    >
                       {connection.name + ' · ' + connection.model}
                     </option>
                   ))}
