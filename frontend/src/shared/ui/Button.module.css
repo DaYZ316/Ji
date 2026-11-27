@@ -40,6 +40,10 @@
 :where(.button[data-button-variant='brand-outline']) {
   --button-background: transparent;
   --button-foreground: var(--ink);
+  --button-hover-background: var(--ink);
+  --button-hover-foreground: var(--surface);
+  --button-active-background: var(--ink);
+  --button-active-foreground: var(--surface);
   --motion-button-background: transparent;
   --button-border-width: var(--stroke-width);
   --button-border-color: var(--ink);
