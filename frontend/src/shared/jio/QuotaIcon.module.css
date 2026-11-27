@@ -1,0 +1,67 @@
+.icon {
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+}
+
+.pose {
+  transform-box: view-box;
+  transform-origin: center;
+  transition: transform var(--motion-move) var(--ease-out);
+}
+
+.base {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform var(--motion-move) var(--ease-out);
+}
+
+.needle {
+  color: var(--quota-icon-accent, var(--primary));
+  transform-origin: 16px 17.5px;
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+button:not(:disabled):focus-visible .needle {
+  transform: rotate(30deg);
+}
+
+button:not(:disabled):focus-visible .base {
+  transform: scaleX(1.12);
+}
+
+@media (hover: hover) {
+  button:not(:disabled):hover .needle {
+    transform: rotate(30deg);
+  }
+
+  button:not(:disabled):hover .base {
+    transform: scaleX(1.12);
+  }
+}
+
+button:not(:disabled)[data-open='true'] .needle {
+  transform: rotate(38deg);
+}
+
+button:not(:disabled)[data-open='true'] .base {
+  transform: scaleX(1.12);
+}
+
+button:not(:disabled):active .pose {
+  transform: scale(0.92);
+  transition-duration: var(--motion-press);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pose,
+  .base,
+  .needle,
+  button:not(:disabled):is(:hover, :focus-visible, :active, [data-open='true'])
+    :is(.pose, .base, .needle) {
+    transform: none;
+    transition: none;
+  }
+}

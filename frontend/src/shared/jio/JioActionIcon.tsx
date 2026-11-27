@@ -1,6 +1,7 @@
 import { CopyIcon } from '@/shared/ui/CopyIcon'
 import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
+import { QuotaIcon } from './QuotaIcon'
 
 export type JioAction =
   | 'history'
@@ -42,6 +43,7 @@ const paths: Record<Exclude<JioAction, 'stop' | 'copy' | 'close' | 'quota'>, str
 export function JioActionIcon({ name }: { name: JioAction }) {
   if (name === 'copy') return <CopyIcon />
   if (name === 'close') return <CloseIcon />
+  if (name === 'quota') return <QuotaIcon />
   if (
     name === 'back' ||
     name === 'chevronLeft' ||
@@ -78,12 +80,6 @@ export function JioActionIcon({ name }: { name: JioAction }) {
     >
       {name === 'stop' ? (
         <rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor" stroke="none" />
-      ) : name === 'quota' ? (
-        <>
-          <path d="M5 16.5a8 8 0 1 1 14 0" />
-          <path d="M12 14.5 15.5 10" />
-          <circle cx="12" cy="14.5" r="1.25" fill="currentColor" stroke="none" />
-        </>
       ) : (
         <path d={paths[name]} />
       )}

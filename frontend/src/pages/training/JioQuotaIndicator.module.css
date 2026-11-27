@@ -44,56 +44,79 @@
 }
 
 .iconTrigger {
+  --quota-icon-accent: var(--primary);
+
   display: inline-grid;
   place-items: center;
   flex: none;
   width: 32px;
+  min-width: 32px;
   height: 32px;
+  min-height: 32px;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-button);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
+  transition: color var(--motion-feedback) var(--ease-out);
 }
 
 .iconTrigger svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
-.iconTrigger:is(:hover, :focus-visible):not(:disabled),
-.iconTrigger[data-open='true'] {
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
-  color: var(--ink);
+@media (hover: hover) {
+  .iconTrigger:hover:not(:disabled) {
+    border-color: transparent;
+    background: transparent;
+    color: var(--brand-ink);
+  }
+}
+
+.iconTrigger:focus-visible:not(:disabled),
+.iconTrigger[data-open='true']:not(:disabled) {
+  border-color: transparent;
+  background: transparent;
+  color: var(--brand-ink);
 }
 
 .iconTrigger:active:not(:disabled) {
-  background: color-mix(in srgb, var(--ink) 14%, transparent);
-  color: var(--ink);
+  border-color: transparent;
+  background: transparent;
+  color: var(--brand-ink);
+  transform: none;
 }
 
 .iconTrigger:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: var(--focus-width) solid var(--primary);
   outline-offset: 2px;
 }
 
 .iconTrigger[data-low],
-.iconTrigger[data-low]:is(:hover, :focus-visible, [data-open='true']):not(:disabled) {
+.iconTrigger[data-low]:is(:hover, :focus-visible, :active, [data-open='true']):not(:disabled) {
+  --quota-icon-accent: var(--warning);
+
   color: var(--warning);
 }
 
 .iconTrigger[data-exhausted],
-.iconTrigger[data-exhausted]:is(:hover, :focus-visible, [data-open='true']):not(:disabled) {
+.iconTrigger[data-exhausted]:is(:hover, :focus-visible, :active, [data-open='true']):not(:disabled) {
+  --quota-icon-accent: var(--negative);
+
   color: var(--negative);
 }
 
-.iconTrigger:disabled {
+.iconTrigger:disabled,
+.iconTrigger:disabled:is(:hover, :focus-visible, :active) {
+  --quota-icon-accent: var(--disabled-text);
+
+  border-color: transparent;
+  background: transparent;
   color: var(--disabled-text);
   cursor: not-allowed;
+  transform: none;
 }
 
 .popover {
@@ -274,7 +297,18 @@
 
   .iconTrigger {
     width: 44px;
+    min-width: 44px;
     height: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (pointer: coarse) {
+  .iconTrigger {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
   }
 }
 
