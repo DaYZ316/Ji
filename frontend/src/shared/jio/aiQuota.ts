@@ -1,12 +1,7 @@
 import { getAuthState, requestJson, subscribeAuth } from '@/shared/api/client'
 
 export type AiQuotaStatus =
-  | 'OK'
-  | 'NO_SUBSCRIPTION'
-  | 'AUTH_FAILED'
-  | 'UNSUPPORTED'
-  | 'UNAVAILABLE'
-  | 'CONSOLE_AUTH_REQUIRED'
+  'OK' | 'NO_SUBSCRIPTION' | 'AUTH_FAILED' | 'UNSUPPORTED' | 'UNAVAILABLE' | 'CONSOLE_AUTH_REQUIRED'
 
 export type AiQuotaWindow = {
   key: string
@@ -59,7 +54,10 @@ export function fetchPersonalAiQuota(
   signal: AbortSignal,
 ): Promise<AiQuotaView> {
   return requestJson<AiQuotaView>(
-    '/api/v1/ai/connections/' + encodeURIComponent(connectionId) + '/quota?refresh=' + String(refresh),
+    '/api/v1/ai/connections/' +
+      encodeURIComponent(connectionId) +
+      '/quota?refresh=' +
+      String(refresh),
     { signal, timeoutMs: 10000 },
   )
 }
@@ -67,7 +65,12 @@ export function fetchPersonalAiQuota(
 export function isExhaustedAiQuota(view: AiQuotaView | null | undefined): boolean {
   if (!view) return false
   if (view.status === 'AUTH_FAILED') return true
-  if (view.windows.some((window) => !window.unlimited && window.remainingPercent !== null && window.remainingPercent <= 0)) {
+  if (
+    view.windows.some(
+      (window) =>
+        !window.unlimited && window.remainingPercent !== null && window.remainingPercent <= 0,
+    )
+  ) {
     return true
   }
   if (
@@ -84,7 +87,9 @@ export function isExhaustedAiQuota(view: AiQuotaView | null | undefined): boolea
 export function isLowAiQuota(view: AiQuotaView | null | undefined): boolean {
   if (!view || isExhaustedAiQuota(view)) return false
   return view.windows.some(
-    (window) => window.limited || (!window.unlimited && window.remainingPercent !== null && window.remainingPercent <= 20),
+    (window) =>
+      window.limited ||
+      (!window.unlimited && window.remainingPercent !== null && window.remainingPercent <= 20),
   )
 }
 

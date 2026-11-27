@@ -921,11 +921,7 @@ function ReadingExercise({
 
   const tutorialBody = (
     <>
-      <div
-        className={styles.lesson}
-        data-media={hasMedia}
-        data-has-instructions={hasInstructions}
-      >
+      <div className={styles.lesson} data-media={hasMedia} data-has-instructions={hasInstructions}>
         {snapshot.media?.length ? (
           <div className={styles.media} data-layout={mediaLayout}>
             {snapshot.media.map((image, mediaIndex) => (

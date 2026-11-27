@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatNumber } from '@/shared/i18n/format'
+import { getLocale } from '@/shared/i18n/i18n'
 import { date } from '@/shared/lib/date'
 import { RefreshButton } from '@/shared/ui/RefreshButton'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
@@ -81,8 +82,9 @@ function OfficialPointsBadge({ userId }: { userId: string }) {
   const remaining = Math.max(0, plan.monthlyPoints - plan.usedPoints)
   const exhausted = remaining <= 0
   const low = !exhausted && plan.monthlyPoints > 0 && remaining / plan.monthlyPoints <= 0.2
-  const formattedRemaining = formatNumber(remaining)
-  const formattedTotal = formatNumber(plan.monthlyPoints)
+  const locale = getLocale()
+  const formattedRemaining = formatNumber(remaining, locale)
+  const formattedTotal = formatNumber(plan.monthlyPoints, locale)
   const tooltip = plan.periodEnd
     ? t(($) => $.quota.pointsTooltipWithReset, {
         remaining: formattedRemaining,
@@ -237,7 +239,10 @@ function PersonalQuotaPopover({
     const top = above >= Math.min(220, below)
     menu.dataset.side = top ? 'top' : 'bottom'
     menu.style.setProperty('--quota-width', width + 'px')
-    menu.style.setProperty('--quota-height', Math.max(80, Math.min(340, top ? above : below)) + 'px')
+    menu.style.setProperty(
+      '--quota-height',
+      Math.max(80, Math.min(340, top ? above : below)) + 'px',
+    )
     const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12))
     menu.style.setProperty('--quota-left', left + 'px')
     const height = menu.getBoundingClientRect().height
@@ -321,7 +326,11 @@ function PersonalQuotaPopover({
 
   return (
     <>
-      <Tooltip content={effectiveOpen ? '' : low || exhausted ? t(($) => $.quota.lowHint) : t(($) => $.quota.open)}>
+      <Tooltip
+        content={
+          effectiveOpen ? '' : low || exhausted ? t(($) => $.quota.lowHint) : t(($) => $.quota.open)
+        }
+      >
         <button
           ref={trigger}
           type="button"
@@ -487,5 +496,12 @@ export function JioQuotaIndicator({
   if (!userId) return null
   if (source === 'BUILTIN') return <OfficialPointsBadge userId={userId} />
   if (!connection?.keySaved) return null
-  return <PersonalQuotaPopover key={connection.id} userId={userId} connection={connection} disabled={disabled} />
+  return (
+    <PersonalQuotaPopover
+      key={connection.id}
+      userId={userId}
+      connection={connection}
+      disabled={disabled}
+    />
+  )
 }
