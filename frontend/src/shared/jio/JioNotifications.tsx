@@ -29,13 +29,36 @@ type NoticeCache = {
   totalPages: number
 }
 
+function HeaderSignalIcon() {
+  return (
+    <svg
+      className={styles.headingIcon}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M10.5 4.5V4a1.5 1.5 0 0 1 3 0v.5" />
+      <path d="M6.5 10.5a5.5 5.5 0 0 1 11 0v3.3c0 1.8 1.1 2.6 1.5 3.7H5c.4-1.1 1.5-1.9 1.5-3.7Z" />
+      <path className={styles.headingIconAccent} d="M9.8 19.5a2.4 2.4 0 0 0 4.4 0" />
+      <path
+        className={styles.headingIconAccent}
+        d="M3.5 8.5a9.5 9.5 0 0 0-1 4.2M20.5 8.5a9.5 9.5 0 0 1 1 4.2"
+      />
+    </svg>
+  )
+}
+
 function NoticeOutcomeIcon({ outcome }: { outcome?: 'COMPLETED' | 'PARTIAL' | 'FAILED' }) {
   return (
     <svg
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.9"
+      strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -374,6 +397,8 @@ export function JioNotifications() {
   if (!user) return null
   const names = t(($) => $.toolNames, { returnObjects: true }) as Record<string, string>
   const badgeText = unread > 99 ? '99+' : unread > 0 ? String(unread) : ''
+  const totalCount = currentData?.totalElements ?? 0
+  const totalBadgeText = totalCount > 99 ? '99+' : String(totalCount)
 
   return (
     <div
@@ -444,8 +469,11 @@ export function JioNotifications() {
       >
         <header className={styles.heading}>
           <div className={styles.headingMain}>
+            <HeaderSignalIcon />
             <h2>{t(($) => $.notifications)}</h2>
-            {unread > 0 && (
+          </div>
+          <div className={styles.headingActions}>
+            {unread > 0 ? (
               <span
                 className={styles.unreadPill}
                 aria-label={t(($) => $.unreadCount, { count: unread })}
@@ -453,21 +481,27 @@ export function JioNotifications() {
                 <span className={styles.unreadFigure}>{badgeText}</span>
                 <span className={styles.unreadLabel}>{t(($) => $.unreadShort)}</span>
               </span>
+            ) : (
+              totalCount > 0 && (
+                <span className={styles.totalPill} aria-hidden="true">
+                  <span className={styles.unreadFigure}>{totalBadgeText}</span>
+                </span>
+              )
             )}
+            <Button
+              variant="ghost"
+              shape="circle"
+              size="sm"
+              className={styles.closeButton}
+              aria-label={t(($) => $.closeNotifications)}
+              onClick={() => {
+                closePanel()
+                trigger.current?.focus({ preventScroll: true })
+              }}
+            >
+              <CloseIcon />
+            </Button>
           </div>
-          <Button
-            variant="ghost"
-            shape="circle"
-            size="sm"
-            className={styles.closeButton}
-            aria-label={t(($) => $.closeNotifications)}
-            onClick={() => {
-              closePanel()
-              trigger.current?.focus({ preventScroll: true })
-            }}
-          >
-            <CloseIcon />
-          </Button>
         </header>
         <div ref={body} className={styles.body}>
           <LoadingRegion
@@ -478,22 +512,20 @@ export function JioNotifications() {
               <ol className={styles.list} aria-hidden="true">
                 {[0, 1, 2].map((item) => (
                   <li className={styles.item} key={item}>
-                    <span className={styles.skeletonIcon}>
-                      <Skeleton shape="rectangle" />
-                    </span>
-                    <div className={styles.itemBody}>
-                      <div className={styles.itemHeading}>
-                        <div className={styles.skeletonTitle}>
-                          <Skeleton />
-                        </div>
-                        <div className={styles.skeletonTime}>
-                          <Skeleton />
-                        </div>
-                      </div>
-                      <div className={styles.skeletonSummary}>
-                        <Skeleton />
+                    <div className={styles.itemHeading}>
+                      <span className={styles.skeletonIcon}>
+                        <Skeleton shape="rectangle" />
+                      </span>
+                      <div className={styles.skeletonTitle}>
                         <Skeleton />
                       </div>
+                      <div className={styles.skeletonTime}>
+                        <Skeleton />
+                      </div>
+                    </div>
+                    <div className={styles.skeletonSummary}>
+                      <Skeleton />
+                      <Skeleton />
                     </div>
                   </li>
                 ))}
@@ -534,6 +566,30 @@ export function JioNotifications() {
                   const isReading = readingIds.includes(notice.id)
                   const titleId = 'jio-notice-title-' + notice.id
                   const summaryId = 'jio-notice-summary-' + notice.id
+                  const showTitleTooltip = title.length > 16
+                  const showChipsTooltip = extraCount > 0 || completedTooltip.length > 14
+
+                  const titleElement = (
+                    <p
+                      className={styles.title}
+                      id={titleId}
+                      tabIndex={notice.taskId ? undefined : 0}
+                      data-notice-focus={notice.taskId ? undefined : ''}
+                    >
+                      {title}
+                    </p>
+                  )
+
+                  const chipsElement = (
+                    <span className={styles.chips} tabIndex={showChipsTooltip ? 0 : undefined}>
+                      {visibleChips.map((chipLabel, index) => (
+                        <span className={styles.chip} key={`${chipLabel}-${index}`}>
+                          {chipLabel}
+                        </span>
+                      ))}
+                      {extraCount > 0 && <span className={styles.chipExtra}>+{extraCount}</span>}
+                    </span>
+                  )
 
                   return (
                     <li
@@ -544,98 +600,75 @@ export function JioNotifications() {
                       data-clickable={Boolean(notice.taskId) || undefined}
                     >
                       {notice.taskId && (
-                        <Tooltip content={title}>
-                          <button
-                            type="button"
-                            className={styles.itemOpen}
-                            data-notice-focus=""
-                            aria-labelledby={titleId}
-                            aria-describedby={summaryId}
-                            onClick={() => openNotice(notice)}
-                          />
-                        </Tooltip>
+                        <button
+                          type="button"
+                          className={styles.itemOpen}
+                          data-notice-focus=""
+                          aria-labelledby={titleId}
+                          aria-describedby={summaryId}
+                          onClick={() => openNotice(notice)}
+                        />
                       )}
-                      <span className={styles.outcome} aria-hidden="true">
-                        <NoticeOutcomeIcon outcome={knownOutcome ? notice.outcome : undefined} />
-                      </span>
-                      <div className={styles.itemBody}>
-                        <div className={styles.itemHeading}>
-                          {notice.taskId ? (
-                            <p className={styles.title} id={titleId}>
-                              {title}
-                            </p>
-                          ) : (
-                            <Tooltip content={title}>
-                              <p
-                                className={styles.title}
-                                id={titleId}
-                                tabIndex={0}
-                                data-notice-focus=""
-                              >
-                                {title}
-                              </p>
-                            </Tooltip>
-                          )}
-                          <div className={styles.itemMeta}>
-                            <time className={styles.time} dateTime={notice.createdAt}>
-                              {formatDate(notice.createdAt, getLocale(), {
-                                month: 'numeric',
-                                day: 'numeric',
-                                hour: 'numeric',
-                                minute: 'numeric',
-                              })}
-                            </time>
-                            {notice.taskId && (
-                              <span className={styles.arrow} aria-hidden="true">
-                                <NoticeArrowIcon />
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                        <p className={styles.summary} id={summaryId}>
-                          {summary}
-                        </p>
-                        {(completedList.length > 0 || !notice.taskId || !notice.readAt) && (
-                          <div className={styles.itemFooter}>
-                            {completedList.length > 0 && (
-                              <Tooltip content={completedTooltip}>
-                                <span className={styles.chips} tabIndex={0}>
-                                  {visibleChips.map((chipLabel, index) => (
-                                    <span className={styles.chip} key={`${chipLabel}-${index}`}>
-                                      {chipLabel}
-                                    </span>
-                                  ))}
-                                  {extraCount > 0 && (
-                                    <span className={styles.chipExtra}>+{extraCount}</span>
-                                  )}
-                                </span>
-                              </Tooltip>
-                            )}
-                            {!notice.taskId && (
-                              <span className={styles.deleted}>
-                                {t(($) => $.deletedConversation)}
-                              </span>
-                            )}
-                            {!notice.readAt && (
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                width="compact"
-                                className={styles.readAction}
-                                disabled={isReading}
-                                aria-busy={isReading || undefined}
-                                onClick={(event) => {
-                                  event.stopPropagation()
-                                  void markAsRead(notice)
-                                }}
-                              >
-                                <NoticeCheckIcon />
-                                <span>{t(($) => $.read)}</span>
-                              </Button>
-                            )}
-                          </div>
+                      <div className={styles.itemHeading}>
+                        <span className={styles.outcome} aria-hidden="true">
+                          <NoticeOutcomeIcon outcome={knownOutcome ? notice.outcome : undefined} />
+                        </span>
+                        {showTitleTooltip ? (
+                          <Tooltip content={title}>{titleElement}</Tooltip>
+                        ) : (
+                          titleElement
                         )}
+                        <div className={styles.itemMeta}>
+                          <time className={styles.time} dateTime={notice.createdAt}>
+                            {formatDate(notice.createdAt, getLocale(), {
+                              month: 'numeric',
+                              day: 'numeric',
+                              hour: 'numeric',
+                              minute: 'numeric',
+                            })}
+                          </time>
+                          {notice.taskId && (
+                            <span className={styles.arrow} aria-hidden="true">
+                              <NoticeArrowIcon />
+                            </span>
+                          )}
+                        </div>
                       </div>
+                      <p className={styles.summary} id={summaryId}>
+                        {summary}
+                      </p>
+                      {(completedList.length > 0 || !notice.taskId || !notice.readAt) && (
+                        <div className={styles.itemFooter}>
+                          {completedList.length > 0 &&
+                            (showChipsTooltip ? (
+                              <Tooltip content={completedTooltip}>{chipsElement}</Tooltip>
+                            ) : (
+                              chipsElement
+                            ))}
+                          {!notice.taskId && (
+                            <span className={styles.deleted}>
+                              {t(($) => $.deletedConversation)}
+                            </span>
+                          )}
+                          {!notice.readAt && (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              width="compact"
+                              className={styles.readAction}
+                              disabled={isReading}
+                              aria-busy={isReading || undefined}
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                void markAsRead(notice)
+                              }}
+                            >
+                              <NoticeCheckIcon />
+                              <span>{t(($) => $.read)}</span>
+                            </Button>
+                          )}
+                        </div>
+                      )}
                     </li>
                   )
                 })}
