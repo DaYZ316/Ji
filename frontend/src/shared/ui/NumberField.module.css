@@ -137,6 +137,7 @@
 /* 只渲染当前值附近的选项，占位保持完整区间可滚动。 */
 .spacer {
   height: 0;
+  transition: none;
 }
 
 .wheel > .spacer:first-child {
