@@ -39,10 +39,10 @@
 
 :where(.button[data-button-variant='brand-outline']) {
   --button-background: transparent;
-  --button-foreground: var(--brand-ink);
+  --button-foreground: var(--ink);
   --motion-button-background: transparent;
   --button-border-width: var(--stroke-width);
-  --button-border-color: color-mix(in srgb, var(--primary) 62%, transparent);
+  --button-border-color: var(--ink);
 }
 
 :where(.button[data-button-variant='brand-soft']) {
