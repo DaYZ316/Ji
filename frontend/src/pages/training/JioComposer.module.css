@@ -80,8 +80,19 @@
   font-size: var(--font-small);
 }
 
-.options .channel > button[role='combobox']:is(:hover, :focus, :active):not(:disabled) {
-  background: var(--selected);
+.options .channel > button[role='combobox']:is(:hover, :focus):not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 8%, var(--raised));
+  color: var(--ink);
+}
+
+.options .channel > button[role='combobox']:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 14%, var(--raised));
+  color: var(--ink);
+}
+
+.options
+  .channel:has(button[role='combobox']:is(:hover, :focus):not(:disabled))
+  > svg:not([data-open='true']) {
   color: var(--ink);
 }
 
