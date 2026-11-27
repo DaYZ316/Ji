@@ -514,7 +514,7 @@ export function JioNotifications() {
                   <li className={styles.item} key={item}>
                     <div className={styles.itemHeading}>
                       <span className={styles.skeletonIcon}>
-                        <Skeleton shape="rectangle" />
+                        <Skeleton shape="circle" />
                       </span>
                       <div className={styles.skeletonTitle}>
                         <Skeleton />

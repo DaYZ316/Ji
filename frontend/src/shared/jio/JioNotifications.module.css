@@ -533,62 +533,51 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: var(--space-2);
-  background: var(--raised);
+  width: 18px;
+  height: 18px;
+  background: transparent;
   color: var(--tertiary);
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
+  transition: color var(--motion-feedback) var(--ease-out);
 }
 
 .item[data-outcome='COMPLETED'] .outcome {
-  background: color-mix(in srgb, var(--positive-bg) 55%, var(--raised));
   color: color-mix(in srgb, var(--positive) 78%, var(--muted));
 }
 
 .item[data-outcome='PARTIAL'] .outcome {
-  background: color-mix(in srgb, var(--warning-bg) 55%, var(--raised));
   color: color-mix(in srgb, var(--warning) 78%, var(--muted));
 }
 
 .item[data-outcome='FAILED'] .outcome {
-  background: color-mix(in srgb, var(--negative-bg) 55%, var(--raised));
   color: color-mix(in srgb, var(--negative) 78%, var(--muted));
 }
 
 .item[data-outcome='INFO'] .outcome {
-  background: color-mix(in srgb, var(--brand-soft) 60%, var(--raised));
   color: color-mix(in srgb, var(--brand-ink) 78%, var(--muted));
 }
 
 .item:is([data-unread], :has(.itemOpen:is(:hover, :focus-visible)))[data-outcome='COMPLETED']
   .outcome {
-  background: var(--positive-bg);
   color: var(--positive);
 }
 
 .item:is([data-unread], :has(.itemOpen:is(:hover, :focus-visible)))[data-outcome='PARTIAL']
   .outcome {
-  background: var(--warning-bg);
   color: var(--warning);
 }
 
 .item:is([data-unread], :has(.itemOpen:is(:hover, :focus-visible)))[data-outcome='FAILED']
   .outcome {
-  background: var(--negative-bg);
   color: var(--negative);
 }
 
 .item:is([data-unread], :has(.itemOpen:is(:hover, :focus-visible)))[data-outcome='INFO'] .outcome {
-  background: var(--brand-soft);
   color: var(--brand-ink);
 }
 
 .outcome svg {
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
 }
 
 .panel p {
@@ -724,21 +713,16 @@
 .chipExtra {
   max-width: 12rem;
   overflow: hidden;
-  border: var(--stroke-width) solid color-mix(in srgb, var(--primary) 18%, transparent);
+  border: 0;
   border-radius: var(--radius-label);
-  padding: var(--space-0-5) var(--space-2);
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  padding: var(--space-0-5) var(--space-2-5);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
   line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.item[data-unread] .chip,
-.item[data-unread] .chipExtra {
-  border-color: color-mix(in srgb, var(--primary) 26%, transparent);
 }
 
 .chipExtra {
@@ -806,9 +790,9 @@
 
 .skeletonIcon {
   flex: none;
-  width: 22px;
-  height: 22px;
-  border-radius: var(--space-2);
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-circle);
   overflow: hidden;
 }
 
