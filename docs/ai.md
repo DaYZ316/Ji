@@ -390,7 +390,9 @@ match；遵循当前用户可见性及请求语言。匹配缺失或存在歧义
 ## 当前能力
 
 AI 使用范围按会员方案与双层路由控制：Free 每日可体验 3 次 `FAST_STRUCTURED` 轻量接口，Go 可用官方服务（BUILTIN），Plus 可再用多套自带密钥配置（BYOK），入口 /account#ai。提供配置管理、主/快双模型选择、模型列表及固定内容的非流式生成测试。当前小迹通过上文
-Agent 工具提供自由对话、单次及整周训练业务操作（含周课表排期 `weekly_schedule_get` / `weekly_plan_apply` / `weekly_schedule_update`，共享 10 份模板上限与 `RuntimeSkills` `2026-11-24.1` 处方规范），并在训练中提供无状态嵌入式平替、组间调重与课后复盘；饮食一句话 / 识图拆解已接入同一无状态入口。`/training/plans/ai` 支持 `?mode=single|weekly|cycle` 切换单次条件、整周对话引导或 4–8 周可视化周期编排工作台（支持 `program-draft` 直出草案、实时 10–20 组肌群容量核对与一键保存激活）。真实模型生成质量与页面体验仍待验收。
+Agent 工具提供自由对话、单次及整周训练业务操作（含周课表排期 `weekly_schedule_get` / `weekly_plan_apply` / `weekly_schedule_update`，共享 10 份模板上限与 `RuntimeSkills` `2026-11-27.1` 处方规范），并在训练中提供无状态嵌入式平替、组间调重与课后复盘；饮食一句话 / 识图拆解已接入同一无状态入口。`/training/plans/ai` 支持 `?mode=single|weekly|cycle` 切换单次条件、整周对话引导或 4–8 周可视化周期编排工作台（支持 `program-draft` 直出草案、实时 10–20 组肌群容量核对与一键保存激活）。真实模型生成质量与页面体验仍待验收。
+
+- **跨语言事实接地与服务端资料注水（2026-11-27）**：`PrescriptionRules.conditions()` 实行「本轮用户原文（`USER`） > 服务端权威个人资料注水/规范化（`PROFILE`） > 本地化保守默认值（`DEFAULT`）」。沿用个人资料中已存在的条件时，模型可直接省略对应 fact key 由后端从权威资料自动填充；若模型携带资料 `evidence` 并对中文资料 `value` 做了翻译或改写，服务端自动规范化为权威资料值，不再触发 `UNGROUNDED_EVIDENCE` 误杀。非关键默认条件、试重说明及写回计划的动作备注，以及 `memory_create` / `memory_update` 与家庭/健身房器械规则同步支持英文对话与表达。
 
 ## AI 单次训练规划（2026-11-04）
 

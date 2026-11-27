@@ -10,7 +10,7 @@ import java.util.Set;
 
 @Component
 final class RuntimeSkills {
-    static final String VERSION = "2026-11-24.1";
+    static final String VERSION = "2026-11-27.1";
     static final Map<String, String> CATALOG = Map.of("plan-operations", "训练计划（单次与周计划）的条件、工具调用、预览、保存和错误修复", "training-prescription", "组次、休息、强度、试重、周分化与证据边界");
 
     static void require(AgentModels.Context ctx, String tool) {

@@ -8,7 +8,8 @@ description: 制定单次计划、一周训练计划或调整当前训练时，�
 先复用本轮回答；必要时读取 profile_get。用户已要求制定计划即继续，不反复问是否创建。支持单次训练、一周训练计划（周课表）和当前训练未开始部分调整，不编造饮食数据写入能力。
 
 conditions.facts 只允许 goal、experience、time、equipment、limitations、load。部位或分化目标放入 goal。每个事实是
-{value,evidence}；evidence 为一条用户消息内连续原文或 profile_get 同字段原样返回值。不得拼接、加前缀或把建议伪装成事实。本次明确条件优先于长期资料。
+{value,evidence}；evidence 必须逐字复制一条用户消息内的连续原文，或原样保留 profile_get 同字段返回值（含 value 与 evidence）。
+沿用个人资料中已存在且本次未变更的条件（如 goal / experience / equipment / limitations）时，**直接省略对应 fact key，由后端自动填充权威资料**；不要将资料的中文 value 翻译为英文后再配中文资料 evidence 提交。只有用户在本轮对话中明确新表达或覆盖某个条件时，才在 facts 中写入该字段并逐字引用用户消息连续原文（English rule: omit unchanged profile-backed facts so the server hydrates them automatically; only include facts newly stated or overridden in this chat with verbatim user quotes as `evidence`）。不得拼接、加前缀或把建议伪装成事实。本次明确条件优先于长期资料。
 
 缺少 time、experience、equipment 时省略对应 fact，后端分别显示暂按30分钟、保守入门、无需额外器械；只选择与暂定条件匹配的动作，不写回资料。goal
 不明确、limitations 未知、周计划缺少每周训练天数，或条件冲突才 ask_user；已提供的“无”不再问。未知限制不等于没有限制。

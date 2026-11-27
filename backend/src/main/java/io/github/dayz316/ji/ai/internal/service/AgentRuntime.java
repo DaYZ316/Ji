@@ -468,7 +468,7 @@ public class AgentRuntime {
             var ctx = context(user, task, call.operationId);
             var messages = new ArrayList<>(ctx.userMessages());
             messages.add(evidence);
-            var preview = tools.preview(new Context(user, task, call.operationId, messages), call.name, revised);
+            var preview = tools.preview(new Context(user, task, call.operationId, messages, ctx.loadedSkills(), ctx.english()), call.name, revised);
             call.arguments = json.writeValueAsString(revised);
             call.preview = json.writeValueAsString(preview);
             call.manualEvidence = evidence;
@@ -958,7 +958,25 @@ public class AgentRuntime {
                 loaded.put(data.path("id").asString(), data.path("version").asString());
             }
         }
-        return new Context(user, task, operation, messages, Map.copyOf(loaded));
+        return new Context(user, task, operation, messages, Map.copyOf(loaded), preferEnglish(messages, users.language(user)));
+    }
+
+    static boolean preferEnglish(List<String> userMessages, String accountLocale) {
+        if (userMessages != null) {
+            for (int i = userMessages.size() - 1; i >= 0; i--) {
+                String text = userMessages.get(i);
+                if (text == null || text.isBlank()) {
+                    continue;
+                }
+                if (text.codePoints().anyMatch(c -> Character.UnicodeScript.of(c) == Character.UnicodeScript.HAN)) {
+                    return false;
+                }
+                if (text.codePoints().anyMatch(c -> (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))) {
+                    return true;
+                }
+            }
+        }
+        return accountLocale != null && accountLocale.strip().toLowerCase(Locale.ROOT).startsWith("en");
     }
 
     private void stopRepairs(UUID user, UUID task, UUID operation) {

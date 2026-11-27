@@ -315,7 +315,7 @@ public class AgentTools {
                 var policies = PrescriptionRules.loads(ctx, p.draft().exercises(), p.loadPolicies(), p.conditions().facts().get("load"), loadHistory(ctx, p.loadPolicies()), issues);
                 exerciseIssues(ctx, p.draft().exercises(), issues);
                 ToolFeedback.check(issues);
-                var draft = PrescriptionRules.annotate(p.draft(), policies);
+                var draft = PrescriptionRules.annotate(p.draft(), policies, ctx.english());
                 yield new Preview(before, planning.previewPlan(ctx.user(), draft), before == null ? null : before.version(), new PrescriptionRules.Advice(conditions, policies, RuntimeSkills.VERSION, claims(ctx, p.recommendations())));
             }
             case "weekly_plan_apply" -> previewWeeklyPlan(ctx, (WeeklyPlanWrite) a);
@@ -361,7 +361,7 @@ public class AgentTools {
             case "memory_create", "memory_update" -> {
                 var p = (MemoryWrite) a;
                 evidence(ctx, p.evidence());
-                if (!p.evidence().matches("(?s).*(记住|记忆|以后|长期|偏好|今后|一直|平时|通常).*")) {
+                if (!p.evidence().matches("(?is).*(记住|记忆|以后|长期|偏好|今后|一直|平时|通常|\\b(remember|memorize|memory|always|usually|normally|prefer|preference|long[- ]term|from now on|in the future|keep in mind)\\b).*")) {
                     throw problem(400, "AI_TOOL_NEEDS_INPUT");
                 }
                 if ("memory_create".equals(name) != (p.id() == null)) {
@@ -416,7 +416,7 @@ public class AgentTools {
                 var issues = new ArrayList<ToolFeedback.Issue>();
                 var policies = PrescriptionRules.loads(ctx, d.exercises(), p.loadPolicies(), p.conditions().facts().get("load"), loadHistory(ctx, p.loadPolicies()), issues);
                 ToolFeedback.check(issues);
-                d = PrescriptionRules.annotate(d, policies);
+                d = PrescriptionRules.annotate(d, policies, ctx.english());
                 var input = new PlanInput(operation, at, p.version(), d.name(), d.notes(), d.exercises());
                 yield p.id() == null ? planning.createPlan(ctx.user(), input) : training.savePlan(ctx.user(), p.id(), input);
             }
@@ -545,7 +545,7 @@ public class AgentTools {
             } // Protected notes remain unchanged; advice lives in the snapshot.
             var input = new PlanItemInput(item.exerciseId(), item.recordType(), item.restSeconds(), item.notes(), item.sets().stream().map(TrainingAdjustments.AdjustedSet::target).toList());
             var local = new LoadPolicy(0, policy.mode(), policy.evidence(), policy.historyId(), policy.steps(), policy.intensity(), policy.adjustment());
-            var notes = PrescriptionRules.annotate(new TrainingPlanning.Draft("调整", "", List.of(input)), List.of(local)).exercises().getFirst().notes();
+            var notes = PrescriptionRules.annotate(new TrainingPlanning.Draft("调整", "", List.of(input)), List.of(local), ctx.english()).exercises().getFirst().notes();
             items.set(policy.exerciseIndex(), new TrainingAdjustments.AdjustedItem(item.workoutExerciseId(), item.exerciseId(), item.recordType(), item.restSeconds(), notes, item.sets()));
         }
         return new PreparedAdjustment(new TrainingAdjustments.Adjustment(p.adjustment().workoutVersion(), items), new PrescriptionRules.Advice(List.of(), originalPolicies, RuntimeSkills.VERSION, claims(ctx, p.recommendations())));
@@ -676,7 +676,7 @@ public class AgentTools {
             var policies = PrescriptionRules.loads(ctx, np.draft().exercises(), np.loadPolicies(),
                 p.conditions().facts().get("load"), history, prefix, issues);
             exerciseIssues(ctx, np.draft().exercises(), prefix + "draft.exercises[", issues);
-            var annotated = PrescriptionRules.annotate(np.draft(), policies);
+            var annotated = PrescriptionRules.annotate(np.draft(), policies, ctx.english());
             annotatedPlans.add(new WeeklyNewPlanDraft(np.key().strip(), annotated));
         }
 

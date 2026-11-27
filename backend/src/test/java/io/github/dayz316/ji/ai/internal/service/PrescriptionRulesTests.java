@@ -142,4 +142,60 @@ class PrescriptionRulesTests {
         loads(ctx, List.of(item(null)), List.of(calibration(0), calibration(0), calibration(3)), null, List.of(), issues);
         assertEquals(2, issues.size());
     }
+
+    @Test
+    void omittedProfileFactsAreHydratedAndTranslatedProfileValuesAreCanonicalized() {
+        var profile = Map.of(
+            "goal", new Fact("减脂训练", "个人资料·主要目标：减脂训练"),
+            "experience", new Fact("有一定训练经验", "个人资料·训练经验：有一定训练经验"),
+            "equipment", new Fact("健身房", "个人资料·常用训练场景：健身房")
+        );
+        var englishCtx = new AgentModels.Context(ctx.user(), ctx.task(), ctx.operation(),
+            List.of("Create a one-day abdominal workout plan", "No limitations"), Map.of(), true);
+
+        // Case 1: Model omits profile-backed facts; server hydrates them automatically.
+        var omittedIssues = new ArrayList<ToolFeedback.Issue>();
+        var hydrated = conditions(facts(Map.of("limitations", new Fact("None", "No limitations"))), englishCtx, profile, omittedIssues);
+        assertTrue(omittedIssues.isEmpty());
+        assertEquals("减脂训练", hydrated.stream().filter(c -> c.key().equals("goal")).findFirst().orElseThrow().value());
+        assertEquals("PROFILE", hydrated.stream().filter(c -> c.key().equals("equipment")).findFirst().orElseThrow().source());
+        assertEquals("Assumed 30 minutes", hydrated.stream().filter(c -> c.key().equals("time")).findFirst().orElseThrow().value());
+
+        // Case 2: Model supplies English-translated values with verbatim Chinese profile evidence; server canonicalizes to authoritative stored values.
+        var translatedIssues = new ArrayList<ToolFeedback.Issue>();
+        var canonicalized = conditions(facts(Map.of(
+            "goal", new Fact("One-day abdominal workout within fat-loss goal", "个人资料·主要目标：减脂训练"),
+            "experience", new Fact("Some training experience", "个人资料·训练经验：有一定训练经验"),
+            "equipment", new Fact("Gym setting", "个人资料·常用训练场景：健身房"),
+            "limitations", new Fact("None", "No limitations")
+        )), englishCtx, profile, translatedIssues);
+        assertTrue(translatedIssues.isEmpty());
+        assertEquals("减脂训练", canonicalized.stream().filter(c -> c.key().equals("goal")).findFirst().orElseThrow().value());
+        assertEquals("健身房", canonicalized.stream().filter(c -> c.key().equals("equipment")).findFirst().orElseThrow().value());
+        assertEquals("PROFILE", canonicalized.stream().filter(c -> c.key().equals("experience")).findFirst().orElseThrow().source());
+
+        // Case 3: Wrong evidence still fails with bilingual repair instructions.
+        var badIssues = new ArrayList<ToolFeedback.Issue>();
+        conditions(facts(Map.of(
+            "goal", new Fact("Fat loss", "减脂训练"),
+            "limitations", new Fact("None", "No limitations")
+        )), englishCtx, profile, badIssues);
+        assertEquals(1, badIssues.size());
+        assertEquals("UNGROUNDED_EVIDENCE", badIssues.getFirst().type());
+        assertTrue(badIssues.getFirst().repair().contains("Omit unchanged profile facts"));
+    }
+
+    @Test
+    void englishContextProducesEnglishSelfSelectCalibrationNotes() {
+        var englishCtx = new AgentModels.Context(ctx.user(), ctx.task(), ctx.operation(),
+            List.of("Build an ab plan"), Map.of(), true);
+        var issues = new ArrayList<ToolFeedback.Issue>();
+        var items = List.of(item(null));
+        var policies = loads(englishCtx, items, null, null, List.of(), issues);
+        assertTrue(issues.isEmpty());
+        var annotated = annotate(new TrainingPlanning.Draft("Ab Plan", "", items), policies, true);
+        String notes = annotated.exercises().getFirst().notes();
+        assertTrue(notes.contains("Self-select load during workout."));
+        assertFalse(notes.codePoints().anyMatch(c -> Character.UnicodeScript.of(c) == Character.UnicodeScript.HAN));
+    }
 }

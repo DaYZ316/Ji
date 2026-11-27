@@ -66,7 +66,7 @@ public final class PlanningRules {
         });
         var equipment = assessment.equipment();
         var location = facts.get("equipment");
-        if (location != null && location.value().matches("(?i)(家里|居家|户外|home|outdoors?)")) {
+        if (location != null && location.value().strip().matches("(?i)(家里|居家|户外|at\\s+home|home(\\s+only|\\s+workout)?|outdoors?|bodyweight\\s+only)")) {
             equipment = List.of(Equipment.BODYWEIGHT);
         }
         return new Assessment(facts, assessment.questions(), assessment.muscles(), equipment, assessment.exerciseNames());
@@ -95,10 +95,11 @@ public final class PlanningRules {
 
     private static boolean equipmentReady(Assessment assessment) {
         var fact = assessment.facts().get("equipment");
-        return !assessment.equipment().isEmpty() || (fact != null && (fact.value().matches("(?i)(健身房|gym)")
-            || java.util.regex.Pattern.compile(
-                "不限器械|器械不限|不限制器械|器械齐全|全套器械|所有器械|所有设备|完整健身房|交给你|你来?决定|你来?安排|你来?定")
-            .matcher(fact.evidence()).find()));
+        var flexibleEquipment = java.util.regex.Pattern.compile(
+            "(?i)(不限器械|器械不限|不限制器械|器械齐全|全套器械|所有器械|所有设备|完整健身房|交给你|你来?决定|你来?安排|你来?定|commercial\\s+gym|full\\s+gym|gym\\s+setting|at\\s+(the\\s+)?gym|any\\s+equipment|all\\s+equipment|up\\s+to\\s+you|you\\s+decide|your\\s+choice)");
+        return !assessment.equipment().isEmpty() || (fact != null && (fact.value().strip().matches("(?i)(健身房|gym)")
+            || flexibleEquipment.matcher(fact.value()).find()
+            || flexibleEquipment.matcher(fact.evidence()).find()));
     }
 
     public static boolean loadConfirmed(Assessment assessment, Draft draft) {
@@ -111,7 +112,7 @@ public final class PlanningRules {
             return false;
         }
         if ("LEAVE_EMPTY".equals(load.value())) {
-            return !java.util.regex.Pattern.compile("不要留空|不能留空|不允许留空|不得留空|别留空|不想留空|不留空").matcher(load.evidence()).find()
+            return !java.util.regex.Pattern.compile("(?i)不要留空|不能留空|不允许留空|不得留空|别留空|不想留空|不留空|don['’]?t\\s+leave|do\\s+not\\s+leave|not\\s+leave\\s+(it\\s+)?(empty|blank)").matcher(load.evidence()).find()
                 && java.util.regex.Pattern.compile("(?i)留空|先不填|暂不填|暂时不填|自行填|自己填|我来填|自行选|自己选|我来选|训练时填|训练时选|到时填|leave.{0,12}(empty|blank)|fill.{0,12}(later|myself)").matcher(load.evidence()).find()
                 && draft.exercises().stream()
                 .flatMap(e -> e.sets().stream()).allMatch(s -> s.values() == null || s.values().weight() == null);

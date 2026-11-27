@@ -1743,4 +1743,48 @@ class JioTaskTests extends InfrastructureTestSupport {
         assertEquals("CLIENT", latest(owner, navTask).state());
         assertEquals("/training#schedule", jsonMapper.valueToTree(latest(owner, navTask).preview()).path("destination").asString());
     }
+
+    @Test
+    void englishWorkoutPlanWithChineseProfileCanonicalizesAndHydratesWithoutRepairLoop() {
+        UUID owner = user();
+        identity.language(owner, "en-US");
+        profiles.patch(owner, Map.of("trainingGoal", "减脂训练", "trainingExperience", "SOME", "trainingLocation", "健身房"), validator, jsonMapper);
+        var cableCrunch = exercises.save(owner, null, new Input("Cable Crunch", "Cable Crunch", List.of(), List.of(Muscle.CORE), List.of(), List.of(Equipment.CABLE),
+            Category.STRENGTH, RecordType.WEIGHT_REPS, "Instruction", "", "", null));
+        var items = List.of(new PlanItemInput(cableCrunch.id(), RecordType.WEIGHT_REPS, 90, "",
+            List.of(new Target(new Values(12, null, null, null), null))));
+        var conditions = new Assessment(Map.of(
+            "goal", new Fact("One-day abdominal workout within fat-loss goal", "个人资料·主要目标：减脂训练"),
+            "experience", new Fact("Some training experience", "个人资料·训练经验：有一定训练经验"),
+            "equipment", new Fact("Gym setting", "个人资料·常用训练场景：健身房"),
+            "limitations", new Fact("None reported", "No limitations")
+        ), List.of(), List.of(Muscle.CORE), List.of(Equipment.CABLE), List.of("Cable Crunch"));
+        var ask = call("ask_user", Map.of("questions", List.of(Map.of("id", "limitations", "text", "Any limitations?", "options", List.of("No limitations", "Lower back pain")))));
+        respond(ask);
+        var task = turn(owner, create(owner), "Create a one-day abdominal workout plan based on my fitness level and available equipment");
+        assertEquals("WAITING", task.displayState());
+
+        respond(call("plan_create", new AgentTools.PlanWrite(null, 0, new TrainingPlanning.Draft("Abdominal Plan", "", items), conditions)), answer());
+        var waiting = turn(owner, task, "No limitations");
+        var tool = latest(owner, waiting);
+        assertEquals("WAITING", tool.state());
+        var preview = jsonMapper.valueToTree(tool.preview());
+        assertTrue(preview.path("after").path("exercises").get(0).path("notes").asString().contains("Self-select load during workout."));
+        var done = decide(owner, waiting, tool, true);
+        assertNotNull(done.savedPlanId());
+        assertTrue(training.plan(owner, done.savedPlanId()).exercises().getFirst().notes().contains("Self-select load during workout."));
+    }
+
+    @Test
+    void englishMemoryPreferenceCreatesPreviewWithoutChineseKeywordFailure() {
+        UUID owner = user();
+        identity.language(owner, "en-US");
+        respond(call("memory_create", Map.of("content", "Always prefers morning workouts", "evidence", "Please remember that I always prefer morning workouts")), answer());
+        var waiting = turn(owner, create(owner), "Please remember that I always prefer morning workouts");
+        var tool = latest(owner, waiting);
+        assertEquals("WAITING", tool.state());
+        var done = decide(owner, waiting, tool, true);
+        assertEquals("SUCCEEDED", latest(owner, done).state());
+        assertEquals(1, memories.list(owner).size());
+    }
 }

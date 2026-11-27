@@ -104,9 +104,14 @@ public final class AgentModels {
     }
 
     public record Context(UUID user, UUID task, UUID operation, List<String> userMessages,
-                          Map<String, String> loadedSkills) {
+                          Map<String, String> loadedSkills, boolean english) {
         public Context(UUID user, UUID task, UUID operation, List<String> userMessages) {
-            this(user, task, operation, userMessages, Map.of());
+            this(user, task, operation, userMessages, Map.of(), false);
+        }
+
+        public Context(UUID user, UUID task, UUID operation, List<String> userMessages,
+                       Map<String, String> loadedSkills) {
+            this(user, task, operation, userMessages, loadedSkills, false);
         }
     }
 

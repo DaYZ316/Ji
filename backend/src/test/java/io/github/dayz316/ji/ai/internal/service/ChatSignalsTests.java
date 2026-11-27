@@ -19,6 +19,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 
 class ChatSignalsTests {
@@ -77,6 +78,20 @@ class ChatSignalsTests {
     void enabledTransportRequiresAnExplicitConnectionAndNamespace() {
         assertThrows(IllegalStateException.class, () -> new ChatSignals(TestConfig.properties(TestConfig.stream(true, "ji:test", "")), Executors.newVirtualThreadPerTaskExecutor()));
         assertThrows(IllegalStateException.class, () -> new ChatSignals(TestConfig.properties(TestConfig.stream(true, "", "redis://localhost:6379")), Executors.newVirtualThreadPerTaskExecutor()));
+    }
+
+    @Test
+    void backoffScalesExponentiallyWithBoundedJitterAndCloseIsIdempotent() {
+        assertEquals(850L, ChatSignals.backoffMillis(1, 0.0));
+        assertEquals(1150L, ChatSignals.backoffMillis(1, 1.0));
+        assertEquals(2000L, ChatSignals.backoffMillis(2, 0.5));
+        assertEquals(4000L, ChatSignals.backoffMillis(3, 0.5));
+        assertTrue(ChatSignals.backoffMillis(6, 1.0) <= 30_000L);
+        assertEquals(25_500L, ChatSignals.backoffMillis(10, 0.0));
+
+        var signals = new ChatSignals(TestConfig.properties(TestConfig.stream(false, "", "")), Executors.newVirtualThreadPerTaskExecutor());
+        signals.close();
+        signals.close();
     }
 
     private static class Transactions extends AbstractPlatformTransactionManager {

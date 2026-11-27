@@ -87,6 +87,36 @@ class PlanningRulesTests {
         assertTrue(result.equipment().isEmpty());
     }
 
+    @Test
+    void englishEquipmentAndLoadNegationRulesMatchExpectedSemantics() {
+        var homeFacts = new HashMap<String, Fact>();
+        homeFacts.put("goal", new Fact("Core", "Build core strength"));
+        homeFacts.put("experience", new Fact("Beginner", "Beginner"));
+        homeFacts.put("time", new Fact("30 min", "30 min"));
+        homeFacts.put("equipment", new Fact("At home", "Workout at home"));
+        homeFacts.put("limitations", new Fact("None", "No limitations"));
+        var home = PlanningRules.grounded(assessment(homeFacts), List.of("Build core strength, Beginner, 30 min, Workout at home, No limitations"));
+        assertTrue(PlanningRules.ready(home));
+        assertEquals(List.of(Equipment.BODYWEIGHT), home.equipment());
+
+        var homeGymFacts = new HashMap<>(homeFacts);
+        homeGymFacts.put("equipment", new Fact("Home gym", "Have a home gym"));
+        var homeGym = PlanningRules.grounded(assessment(homeGymFacts), List.of("Build core strength, Beginner, 30 min, Have a home gym, No limitations"));
+        assertFalse(PlanningRules.ready(homeGym));
+        assertTrue(homeGym.equipment().isEmpty());
+
+        var gymFacts = new HashMap<>(homeFacts);
+        gymFacts.put("equipment", new Fact("Commercial gym", "Training in a commercial gym"));
+        var gym = PlanningRules.grounded(assessment(gymFacts), List.of("Build core strength, Beginner, 30 min, Training in a commercial gym, No limitations"));
+        assertTrue(PlanningRules.ready(gym));
+
+        var upToYouFacts = new HashMap<>(homeFacts);
+        upToYouFacts.put("equipment", new Fact("Up to you", "Equipment is up to you"));
+        assertTrue(PlanningRules.ready(PlanningRules.grounded(assessment(upToYouFacts), List.of("Build core strength, Beginner, 30 min, Equipment is up to you, No limitations"))));
+
+        assertFalse(PlanningRules.loadConfirmed(assessment(Map.of("load", new Fact("LEAVE_EMPTY", "Please don't leave empty"))), draft(null, RecordType.WEIGHT_REPS)));
+    }
+
     private Assessment assessment(Map<String, Fact> facts) {
         return new Assessment(facts, List.of(), List.of(), List.of(), List.of());
     }
