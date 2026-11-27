@@ -226,12 +226,13 @@
     :active
   ) {
   background: var(--motion-button-background, var(--button-background));
-  border-color: transparent;
+  border-color: var(--button-hover-border-color, var(--button-hover-background));
   color: var(--button-hover-foreground);
   text-decoration: none;
 }
 
 .button[data-button-motion]:not(:disabled, [aria-disabled='true'], [aria-busy='true']):active {
+  border-color: var(--button-active-border-color, var(--button-active-background));
   color: var(--button-active-foreground);
 }
 
