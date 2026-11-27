@@ -159,7 +159,7 @@ button.trigger:focus-visible {
   rotate: -90deg;
 }
 
-.process[data-appearance='reading'] > .trigger > .dot {
+.process[data-appearance='reading'] .dot {
   display: none;
 }
 
