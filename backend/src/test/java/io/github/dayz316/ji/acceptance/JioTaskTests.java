@@ -1779,7 +1779,7 @@ class JioTaskTests extends InfrastructureTestSupport {
     void englishMemoryPreferenceCreatesPreviewWithoutChineseKeywordFailure() {
         UUID owner = user();
         identity.language(owner, "en-US");
-        respond(call("memory_create", Map.of("content", "Always prefers morning workouts", "evidence", "Please remember that I always prefer morning workouts")), answer());
+        respond(call("memory_create", Map.of("version", 0, "content", "Always prefers morning workouts", "evidence", "Please remember that I always prefer morning workouts")), answer());
         var waiting = turn(owner, create(owner), "Please remember that I always prefer morning workouts");
         var tool = latest(owner, waiting);
         assertEquals("WAITING", tool.state());

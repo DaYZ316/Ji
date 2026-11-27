@@ -136,6 +136,8 @@ mock.module('../src/shared/api/client.ts', {
   namedExports: {
     ApiError,
     describeError,
+    getAuthState: () => auth,
+    subscribeAuth: () => () => {},
     announceGithubLogin: () => githubAnnouncements++,
     startGithubLogin: async () => ({
       authorizationUrl: 'https://github.com/login/oauth/authorize',

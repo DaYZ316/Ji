@@ -1,4 +1,11 @@
-import { type FormEvent, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  type FormEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { describeError, requestJson } from '@/shared/api/client'
 import { useCurrentUser } from '@/shared/auth/currentUser'
@@ -93,9 +100,7 @@ export function JioComposer({
       : settings?.connections.find((connection) => connection.id === channel)?.model
   const channelLoading = Boolean(userId) && !settings && settledUser !== userId
   const channelBusy = channelLoading || switching
-  const channelLabel = channelBusy
-    ? ''
-    : (selectedModel ?? t(($) => $.channelUnavailable))
+  const channelLabel = channelBusy ? '' : (selectedModel ?? t(($) => $.channelUnavailable))
   async function chooseChannel(value: string) {
     const signal = controller.current?.signal
     if (

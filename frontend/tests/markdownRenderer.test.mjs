@@ -18,7 +18,10 @@ registerHooks({
   },
 })
 mock.module('react-i18next', {
-  namedExports: { useTranslation: () => ({ t: (selector) => selector(locale) }) },
+  namedExports: {
+    useTranslation: () => ({ t: (selector) => selector(locale) }),
+    initReactI18next: { type: '3rdParty', init: () => {} },
+  },
 })
 const copies = []
 mock.module('../src/pages/training/JioCopyButton.tsx', {

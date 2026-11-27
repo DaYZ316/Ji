@@ -4,7 +4,7 @@ import { Button, ButtonLink } from '@/shared/ui/Button'
 import { EditIconButton } from '@/shared/ui/EditIconButton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { describeError, requestJson } from '@/shared/api/client'
@@ -190,9 +190,12 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
   const iconAttempts = useRef(new Set<string>())
   const controller = useRef<AbortController | null>(null)
   const endOperation = useEffectEvent(() => onBusyChange(false))
-  const syncChannels = useEffectEvent((data: Settings) => {
-    if (userId) writeAiChannels(userId, data)
-  })
+  const syncChannels = useCallback(
+    (data: Settings) => {
+      if (userId) writeAiChannels(userId, data)
+    },
+    [userId],
+  )
   const fillIcons = useEffectEvent(async (items: Connection[], signal: AbortSignal) => {
     await Promise.all(
       items.map(async (item) => {
@@ -248,7 +251,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
       abort.abort()
       endOperation()
     }
-  }, [])
+  }, [syncChannels])
 
   useEffect(() => {
     if (!deleting) return

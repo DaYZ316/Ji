@@ -35,7 +35,10 @@ mock.module('react', {
   },
 })
 mock.module('react-i18next', {
-  exports: { useTranslation: () => ({ t: (select) => select(locale) }) },
+  exports: {
+    useTranslation: () => ({ t: (select) => select(locale) }),
+    initReactI18next: { type: '3rdParty', init: () => {} },
+  },
 })
 mock.module('../src/pages/training/JioCopyButton.tsx', { exports: { JioCopyButton: () => null } })
 const { MarkdownImage } = await import('../src/pages/training/JioMarkdown.tsx')
