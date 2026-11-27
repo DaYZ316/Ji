@@ -37,8 +37,36 @@
 }
 
 .page {
+  display: inline-grid;
+  overflow: hidden;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+.pageValue {
+  display: inline-block;
+}
+
+.pageValue[data-dir='next'] {
+  animation: questionPageNext var(--motion-move) var(--ease-out) both;
+}
+
+.pageValue[data-dir='prev'] {
+  animation: questionPagePrev var(--motion-move) var(--ease-out) both;
+}
+
+@keyframes questionPageNext {
+  from {
+    opacity: 0;
+    transform: translateX(var(--space-2));
+  }
+}
+
+@keyframes questionPagePrev {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--space-2)));
+  }
 }
 
 .iconButton {
@@ -73,6 +101,54 @@
 
 .nextButton svg {
   rotate: 180deg;
+}
+
+.stage {
+  --question-focus-bleed: calc(var(--focus-width) + var(--focus-offset) + 1px);
+  --question-slide-offset: var(--space-5);
+
+  position: relative;
+  min-width: 0;
+  margin: calc(-1 * var(--question-focus-bleed));
+  padding: var(--question-focus-bleed);
+  overflow: clip;
+}
+
+.slide {
+  min-width: 0;
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    opacity var(--motion-move) var(--ease-out),
+    visibility 0s linear var(--motion-move);
+}
+
+.slide[data-position='active'] {
+  position: relative;
+  opacity: 1;
+  transform: translateX(0);
+  visibility: visible;
+  transition:
+    transform var(--motion-move) var(--ease-out),
+    opacity var(--motion-move) var(--ease-out),
+    visibility 0s linear 0s;
+}
+
+.slide[data-position='before'],
+.slide[data-position='after'] {
+  position: absolute;
+  inset-block-start: var(--question-focus-bleed);
+  inset-inline: var(--question-focus-bleed);
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.slide[data-position='before'] {
+  transform: translateX(calc(-1 * var(--question-slide-offset)));
+}
+
+.slide[data-position='after'] {
+  transform: translateX(var(--question-slide-offset));
 }
 
 .options {
@@ -235,11 +311,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .slide,
   .option,
   .recommended,
   .option::after,
   .otherChoice .otherButton,
   .otherChoice .otherInput {
     transition: none;
+  }
+
+  .pageValue[data-dir='next'],
+  .pageValue[data-dir='prev'] {
+    animation: none;
   }
 }
