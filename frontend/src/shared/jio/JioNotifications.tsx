@@ -14,6 +14,42 @@ import { getNotices, type NoticePage, readNotice } from './chatApi'
 import { decrementUnread, useUnread } from './unread'
 import styles from './JioNotifications.module.css'
 
+function NoticeOutcomeIcon({ outcome }: { outcome?: 'COMPLETED' | 'PARTIAL' | 'FAILED' }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {outcome === 'COMPLETED' ? (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="m8.5 12.2 2.4 2.4 4.8-5.2" />
+        </>
+      ) : outcome === 'PARTIAL' ? (
+        <>
+          <path d="M12 3.5 21 19.5H3L12 3.5Z" />
+          <path d="M12 9.5v4m0 3.2h.01" />
+        </>
+      ) : outcome === 'FAILED' ? (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="m9.2 9.2 5.6 5.6m0-5.6-5.6 5.6" />
+        </>
+      ) : (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5m0-8.5h.01" />
+        </>
+      )}
+    </svg>
+  )
+}
+
 export function JioNotifications() {
   const { user } = useCurrentUser()
   const { t } = useTranslation('jio')
@@ -86,7 +122,13 @@ export function JioNotifications() {
   if (!user) return null
   const names = t(($) => $.toolNames, { returnObjects: true }) as Record<string, string>
   return (
-    <div className={styles.root} ref={root} inert={jio.open} aria-hidden={jio.open || undefined}>
+    <div
+      className={styles.root}
+      ref={root}
+      data-ai-enabled={jio.aiEnabled || undefined}
+      inert={jio.open}
+      aria-hidden={jio.open || undefined}
+    >
       <Button
         ref={trigger}
         variant="secondary"
@@ -143,28 +185,47 @@ export function JioNotifications() {
               <ol className={styles.list} aria-hidden="true">
                 {[0, 1, 2].map((item) => (
                   <li className={styles.item} key={item}>
-                    <div className={styles.itemHeading}>
-                      <div className={styles.skeletonTitle}>
+                    <span className={styles.skeletonIcon}>
+                      <Skeleton shape="circle" />
+                    </span>
+                    <div className={styles.itemBody}>
+                      <div className={styles.itemHeading}>
+                        <div className={styles.skeletonTitle}>
+                          <Skeleton />
+                        </div>
+                        <div className={styles.skeletonTime}>
+                          <Skeleton />
+                        </div>
+                      </div>
+                      <div className={styles.skeletonSummary}>
+                        <Skeleton />
                         <Skeleton />
                       </div>
-                      <div className={styles.skeletonTime}>
-                        <Skeleton />
-                      </div>
-                    </div>
-                    <div className={styles.skeletonSummary}>
-                      <Skeleton />
-                      <Skeleton />
                     </div>
                   </li>
                 ))}
               </ol>
             }
           >
-            {data && (
-              <>
-                {!data.items.length && (
-                  <p className={styles.empty}>{t(($) => $.noNotifications)}</p>
-                )}
+            {data &&
+              (!data.items.length ? (
+                <div className={styles.empty}>
+                  <svg
+                    viewBox="0 0 32 32"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M14 6V5a2 2 0 0 1 4 0v1" />
+                    <path d="M8.5 13a7.5 7.5 0 0 1 15 0v4.5c0 2.5 1.5 3.5 2 5H6.5c.5-1.5 2-2.5 2-5Z" />
+                    <path d="M13 26a3.2 3.2 0 0 0 6 0" />
+                  </svg>
+                  <p>{t(($) => $.noNotifications)}</p>
+                </div>
+              ) : (
                 <ol className={styles.list}>
                   {data.items.map((notice) => {
                     const separator = getLocale() === 'zh-CN' ? '、' : ', '
@@ -192,6 +253,8 @@ export function JioNotifications() {
                         className={styles.item}
                         key={notice.id}
                         data-unread={!notice.readAt || undefined}
+                        data-clickable={notice.taskId ? 'true' : undefined}
+                        data-outcome={knownOutcome ? notice.outcome : undefined}
                         onClick={() => {
                           if (!notice.taskId) return
                           jio.openTask(notice.taskId)
@@ -208,95 +271,101 @@ export function JioNotifications() {
                             />
                           </Tooltip>
                         )}
-                        <div className={styles.itemHeading}>
-                          <Tooltip content={title}>
-                            <p
-                              className={styles.title}
-                              id={'jio-notice-title-' + notice.id}
-                              tabIndex={notice.taskId ? undefined : 0}
-                            >
-                              {title}
-                            </p>
-                          </Tooltip>
-                          <time className={styles.time} dateTime={notice.createdAt}>
-                            {formatDate(notice.createdAt, getLocale(), {
-                              month: 'numeric',
-                              day: 'numeric',
-                              hour: 'numeric',
-                              minute: 'numeric',
-                            })}
-                          </time>
-                        </div>
-                        <p className={styles.summary} id={'jio-notice-summary-' + notice.id}>
-                          {summary}
-                        </p>
-                        {(completed || !notice.taskId || !notice.readAt) && (
-                          <div className={styles.itemFooter}>
-                            {completed && (
-                              <Tooltip content={completed}>
-                                <span className={styles.completed} tabIndex={0}>
-                                  {completed}
-                                </span>
+                        <span className={styles.outcomeIcon} aria-hidden="true">
+                          <NoticeOutcomeIcon outcome={knownOutcome ? notice.outcome : undefined} />
+                        </span>
+                        <div className={styles.itemBody}>
+                          <div className={styles.itemHeading}>
+                            {notice.taskId ? (
+                              <p className={styles.title} id={'jio-notice-title-' + notice.id}>
+                                {title}
+                              </p>
+                            ) : (
+                              <Tooltip content={title}>
+                                <p
+                                  className={styles.title}
+                                  id={'jio-notice-title-' + notice.id}
+                                  tabIndex={0}
+                                >
+                                  {title}
+                                </p>
                               </Tooltip>
                             )}
-                            {(!notice.taskId || !notice.readAt) && (
-                              <div className={styles.actions}>
-                                {!notice.taskId && (
-                                  <span className={styles.deleted}>
-                                    {t(($) => $.deletedConversation)}
-                                  </span>
-                                )}
-                                {!notice.readAt && (
-                                  <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    width="compact"
-                                    className={styles.action}
-                                    onClick={(event) => {
-                                      event.stopPropagation()
-                                      void readNotice(notice.id)
-                                        .then(() => {
-                                          setResult((old) =>
-                                            old?.data
-                                              ? {
-                                                  ...old,
-                                                  data: {
-                                                    ...old.data,
-                                                    items: old.data.items.map((item) =>
-                                                      item.id === notice.id
-                                                        ? {
-                                                            ...item,
-                                                            readAt: new Date().toISOString(),
-                                                          }
-                                                        : item,
-                                                    ),
-                                                  },
-                                                }
-                                              : old,
-                                          )
-                                          decrementUnread()
-                                        })
-                                        .catch((failure: unknown) =>
-                                          toast.showError({
-                                            id: 'jio-read-notice',
-                                            error: describeError(failure),
-                                          }),
-                                        )
-                                    }}
-                                  >
-                                    {t(($) => $.read)}
-                                  </Button>
-                                )}
-                              </div>
-                            )}
+                            <time className={styles.time} dateTime={notice.createdAt}>
+                              {formatDate(notice.createdAt, getLocale(), {
+                                month: 'numeric',
+                                day: 'numeric',
+                                hour: 'numeric',
+                                minute: 'numeric',
+                              })}
+                            </time>
                           </div>
-                        )}
+                          <p className={styles.summary} id={'jio-notice-summary-' + notice.id}>
+                            {summary}
+                          </p>
+                          {(completed || !notice.taskId || !notice.readAt) && (
+                            <div className={styles.itemFooter}>
+                              {completed && (
+                                <Tooltip content={completed}>
+                                  <span className={styles.completed} tabIndex={0}>
+                                    {completed}
+                                  </span>
+                                </Tooltip>
+                              )}
+                              {!notice.taskId && (
+                                <span className={styles.deleted}>
+                                  {t(($) => $.deletedConversation)}
+                                </span>
+                              )}
+                              {!notice.readAt && (
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
+                                  width="compact"
+                                  className={styles.action}
+                                  onClick={(event) => {
+                                    event.stopPropagation()
+                                    void readNotice(notice.id)
+                                      .then(() => {
+                                        setResult((old) =>
+                                          old?.data
+                                            ? {
+                                                ...old,
+                                                data: {
+                                                  ...old.data,
+                                                  items: old.data.items.map((item) =>
+                                                    item.id === notice.id
+                                                      ? {
+                                                          ...item,
+                                                          readAt: new Date().toISOString(),
+                                                        }
+                                                      : item,
+                                                  ),
+                                                },
+                                              }
+                                            : old,
+                                        )
+                                        decrementUnread()
+                                      })
+                                      .catch((failure: unknown) =>
+                                        toast.showError({
+                                          id: 'jio-read-notice',
+                                          error: describeError(failure),
+                                        }),
+                                      )
+                                  }}
+                                >
+                                  {t(($) => $.read)}
+                                </Button>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       </li>
                     )
                   })}
                 </ol>
-              </>
-            )}
+              ))}
           </LoadingRegion>
         </div>
         {totalPages > 1 && (
