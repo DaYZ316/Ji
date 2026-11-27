@@ -27,14 +27,10 @@ function summarizePlan(value: unknown, planId: string): PlanSummaryData | undefi
   )
     return undefined
   let setCount = 0
-  for (const exercise of record.exercises) {
-    if (
-      exercise &&
-      typeof exercise === 'object' &&
-      'sets' in exercise &&
-      Array.isArray(exercise.sets)
-    )
-      setCount += exercise.sets.length
+  for (const exercise of record.exercises as unknown[]) {
+    if (!exercise || typeof exercise !== 'object') continue
+    const sets = (exercise as Record<string, unknown>).sets
+    if (Array.isArray(sets)) setCount += sets.length
   }
   return {
     name: record.name.trim(),
@@ -43,10 +39,7 @@ function summarizePlan(value: unknown, planId: string): PlanSummaryData | undefi
   }
 }
 
-export function readSavedPlanFromTools(
-  tools: AgentTool[],
-  planId: string,
-): PlanSummaryData | undefined {
+function readSavedPlanFromTools(tools: AgentTool[], planId: string): PlanSummaryData | undefined {
   for (let index = tools.length - 1; index >= 0; index -= 1) {
     const tool = tools[index]
     if (

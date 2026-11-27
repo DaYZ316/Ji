@@ -76,8 +76,10 @@
 
   flex: 0 1 auto;
   width: fit-content;
+
   /* Keep room for the padding and arrow plus a short label such as "Jio". */
   min-width: 4.5rem;
+
   /* Avoid a percentage inside max-width so flex intrinsic sizing does not reserve uncapped space. */
   max-width: 10rem;
 }
