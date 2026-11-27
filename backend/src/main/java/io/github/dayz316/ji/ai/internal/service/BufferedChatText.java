@@ -46,6 +46,14 @@ public class BufferedChatText implements AutoCloseable {
         return reply;
     }
 
+    public void reopen(UUID operation) {
+        live.reopen(operation);
+    }
+
+    public void finish(UUID operation) {
+        live.finish(operation);
+    }
+
     // Called before the stop transaction acquires the user's database lock.
     public void flush(UUID user, UUID task) {
         for (var reply : active.values()) {

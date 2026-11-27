@@ -13,6 +13,7 @@ export function useJioTask(
   active = true,
   accumulate = false,
   onSnapshot?: (task: JioTask, entries: Entry[]) => void,
+  liveConnected = false,
 ) {
   const [task, setTask] = useState<JioTask>()
   const [saved, setSaved] = useState<{ operationId?: string | null; entries: Entry[] }>({
@@ -30,6 +31,8 @@ export function useJioTask(
   const pending = useRef<{ path: string; method: string; body: unknown }>(undefined)
   const seenTurns = useRef(new Set<string>())
   const refreshSequence = useRef(0)
+  const liveConnectedRef = useRef(liveConnected)
+  const scheduleRef = useRef<(() => void) | undefined>(undefined)
   useEffect(() => {
     const abort = new AbortController()
     controller.current = abort
@@ -137,21 +140,59 @@ export function useJioTask(
     const abort = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
     let eventTimer: ReturnType<typeof setTimeout> | undefined
+    let inFlight = false
+    let rerun = false
+    let failures = 0
+    let authStopped = false
+    const clearTimer = () => {
+      if (timer !== undefined) {
+        clearTimeout(timer)
+        timer = undefined
+      }
+    }
+    const schedule = () => {
+      clearTimer()
+      if (abort.signal.aborted || authStopped || inFlight || !current.current?.processing) return
+      const delay =
+        failures > 0
+          ? Math.min(15000, 3000 * 2 ** (failures - 1))
+          : liveConnectedRef.current
+            ? 15000
+            : 1500
+      timer = setTimeout(() => {
+        timer = undefined
+        void poll()
+      }, delay)
+    }
     const poll = async () => {
+      if (abort.signal.aborted || authStopped) return
+      if (inFlight) {
+        rerun = true
+        return
+      }
+      clearTimer()
+      inFlight = true
       try {
         await refresh(abort.signal)
+        failures = 0
       } catch (failure) {
-        if (!abort.signal.aborted) setError(describeError(failure))
+        if (!abort.signal.aborted) {
+          setError(describeError(failure))
+          if (failure instanceof ApiError && failure.status === 401) authStopped = true
+          else failures++
+        }
       } finally {
+        inFlight = false
         if (!abort.signal.aborted) {
           setLoaded(true)
-          if (current.current?.processing)
-            timer = setTimeout(() => {
-              void poll()
-            }, 1500)
+          if (rerun && !authStopped) {
+            rerun = false
+            void poll()
+          } else schedule()
         }
       }
     }
+    scheduleRef.current = schedule
     void poll()
     const onFocus = () => {
       if (!lock.current) void poll()
@@ -167,14 +208,20 @@ export function useJioTask(
     window.addEventListener('ji:jio-task-updated', onFocus)
     window.addEventListener('ji:jio-stream', onStream)
     return () => {
+      if (scheduleRef.current === schedule) scheduleRef.current = undefined
       abort.abort()
-      clearTimeout(timer)
+      clearTimer()
       clearTimeout(eventTimer)
       window.removeEventListener('focus', onFocus)
       window.removeEventListener('ji:jio-task-updated', onFocus)
       window.removeEventListener('ji:jio-stream', onStream)
     }
-  }, [refresh, task?.processing, active, id, page])
+  }, [refresh, active, id, page])
+  useEffect(() => {
+    liveConnectedRef.current = liveConnected
+    if (!active) return
+    scheduleRef.current?.()
+  }, [task?.processing, liveConnected, active])
   const run = useCallback(
     async (action: string, method: string, body: unknown) => {
       const abort = controller.current

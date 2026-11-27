@@ -12,9 +12,9 @@ let slots = [],
 let responder
 const originalSetTimeout = globalThis.setTimeout
 const originalClearTimeout = globalThis.clearTimeout
-globalThis.setTimeout = (fn) => {
+globalThis.setTimeout = (fn, delay = 0) => {
   const id = ++timerId
-  timers.set(id, fn)
+  timers.set(id, { fn, delay })
   return id
 }
 globalThis.clearTimeout = (id) => timers.delete(id)
@@ -97,9 +97,9 @@ const task = (changes = {}) => ({
   ...changes,
 })
 const unmount = () => slots.forEach((slot) => slot?.cleanup?.())
-const render = (active = true, accumulate = false, onSnapshot) => {
+const render = (active = true, accumulate = false, onSnapshot, liveConnected = false) => {
   cursor = 0
-  const hook = useJioTask('task', active, accumulate, onSnapshot)
+  const hook = useJioTask('task', active, accumulate, onSnapshot, liveConnected)
   for (const effect of effects.splice(0)) effect.cleanup = effect.create()
   return hook
 }
@@ -488,6 +488,143 @@ test('the sidebar receives saved content before rendering and aborted reads cann
   finish({ items: [{ ...saved, id: 'late' }], totalPages: 2 })
   await flush()
   assert.equal(observed.length, before)
+})
+
+test('repeated focus and stream events coalesce into single-flight polling with at most one active timer', async () => {
+  unmount()
+  slots = []
+  effects = []
+  calls = []
+  timers = new Map()
+  let resolvers = []
+  responder = (path) =>
+    new Promise((resolve) => {
+      resolvers.push(() =>
+        resolve(
+          path.includes('/entries')
+            ? { items: [], totalPages: 0 }
+            : task({ version: 1, processing: true }),
+        ),
+      )
+    })
+  render(true, true)
+  assert.equal(calls.length, 2)
+  // Multiple events while initial poll is in-flight must not start overlapping requests.
+  globalThis.window.dispatchEvent({ type: 'focus' })
+  globalThis.window.dispatchEvent({ type: 'ji:jio-task-updated' })
+  globalThis.window.dispatchEvent({
+    type: 'ji:jio-stream',
+    detail: { kind: 'STATE', taskId: 'task' },
+  })
+  assert.equal(calls.length, 2)
+  // Complete initial pair -> single coalesced rerun fires immediately.
+  for (const resolve of resolvers.splice(0)) resolve()
+  await flush()
+  assert.equal(calls.length, 4)
+  // Complete coalesced rerun -> only one 1500ms polling timer remains (plus any 150ms debounce if unfired).
+  for (const resolve of resolvers.splice(0)) resolve()
+  await flush()
+  const pollTimers = [...timers.values()].filter((entry) => entry.delay === 1500)
+  assert.equal(pollTimers.length, 1)
+  // Firing the 150ms stream debounce replaces the polling timer rather than multiplying chains.
+  const debounce = [...timers.entries()].find(([, entry]) => entry.delay === 150)
+  if (debounce) {
+    timers.delete(debounce[0])
+    debounce[1].fn()
+    for (const resolve of resolvers.splice(0)) resolve()
+    await flush()
+  }
+  assert.equal(timers.size, 1)
+  assert.equal([...timers.values()][0].delay, 1500)
+  unmount()
+})
+
+test('initial mount with processing true does not trigger a duplicate initial fetch', async () => {
+  unmount()
+  slots = []
+  effects = []
+  calls = []
+  timers = new Map()
+  responder = async (path) =>
+    path.includes('/entries')
+      ? { items: [], totalPages: 0 }
+      : task({ version: 1, processing: true })
+  render(true, true)
+  await flush()
+  render(true, true)
+  await flush()
+  assert.equal(calls.length, 2)
+  assert.equal(timers.size, 1)
+  assert.equal([...timers.values()][0].delay, 1500)
+  unmount()
+})
+
+test('polling backs off exponentially on transient failures and stops on 401', async () => {
+  unmount()
+  slots = []
+  effects = []
+  calls = []
+  timers = new Map()
+  let mode = 'ok'
+  responder = async (path) => {
+    if (mode === '503') throw new ApiError(503, { code: 'UNAVAILABLE' })
+    if (mode === '401') throw new ApiError(401, { code: 'UNAUTHENTICATED' })
+    return path.includes('/entries')
+      ? { items: [], totalPages: 0 }
+      : task({ version: 1, processing: true })
+  }
+  render(true, true)
+  await flush()
+  render(true, true)
+  mode = '503'
+  const delays = []
+  for (let i = 0; i < 4; i++) {
+    const [id, entry] = [...timers.entries()][0]
+    timers.delete(id)
+    entry.fn()
+    await flush()
+    assert.equal(timers.size, 1)
+    delays.push([...timers.values()][0].delay)
+  }
+  assert.deepEqual(delays, [3000, 6000, 12000, 15000])
+  mode = '401'
+  const [id, entry] = [...timers.entries()][0]
+  timers.delete(id)
+  entry.fn()
+  await flush()
+  assert.equal(timers.size, 0)
+  const before = calls.length
+  globalThis.window.dispatchEvent({ type: 'focus' })
+  await flush()
+  assert.equal(calls.length, before)
+  unmount()
+})
+
+test('switching liveConnected adjusts polling interval between 15s and 1.5s without extra fetches', async () => {
+  unmount()
+  slots = []
+  effects = []
+  calls = []
+  timers = new Map()
+  responder = async (path) =>
+    path.includes('/entries')
+      ? { items: [], totalPages: 0 }
+      : task({ version: 1, processing: true })
+  render(true, true, undefined, false)
+  await flush()
+  render(true, true, undefined, false)
+  assert.equal(calls.length, 2)
+  assert.equal(timers.size, 1)
+  assert.equal([...timers.values()][0].delay, 1500)
+  render(true, true, undefined, true)
+  assert.equal(calls.length, 2)
+  assert.equal(timers.size, 1)
+  assert.equal([...timers.values()][0].delay, 15000)
+  render(true, true, undefined, false)
+  assert.equal(calls.length, 2)
+  assert.equal(timers.size, 1)
+  assert.equal([...timers.values()][0].delay, 1500)
+  unmount()
 })
 
 test.after(() => {

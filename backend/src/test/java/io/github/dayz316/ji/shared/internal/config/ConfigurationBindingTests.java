@@ -43,7 +43,7 @@ class ConfigurationBindingTests {
         assertEquals(Duration.ofSeconds(10), ai.upstream().connectTimeout());
         assertEquals(Duration.ofSeconds(120), ai.upstream().requestTimeout());
         assertEquals(64, ai.stream().maxConnections());
-        assertEquals(4, ai.stream().maxConnectionsPerUser());
+        assertEquals(8, ai.stream().maxConnectionsPerUser());
         assertEquals(Duration.ofSeconds(10), ai.stream().heartbeatInterval());
         assertEquals(Duration.ofSeconds(60), cache.ttl());
         assertEquals(Duration.ofHours(1), auth.cleanup().interval());

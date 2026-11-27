@@ -549,6 +549,7 @@ public class AgentRuntime {
     private void queue(AiPlanSession row, UUID operation) {
         operations.update(null, new UpdateWrapper<AiPlanOperation>().eq("id", operation).set("status", 0).set("stage", "QUEUED")
             .set("error_code", null).set("error_status", null).set("error_message_key", null).set("completed_at", null));
+        textBuffers.reopen(operation);
         row.processingOperationId = operation;
         row.lastTurnOperationId = operation;
         row.processingUntil = clock.instant().plus(processingLease);
@@ -611,6 +612,7 @@ public class AgentRuntime {
             if (thread != null) {
                 thread.interrupt();
             }
+            textBuffers.finish(id);
         }
     }
 
@@ -822,6 +824,7 @@ public class AgentRuntime {
             planning.failTurn(user, task, operation, ex instanceof ApiProblem p ? p : problem(502, "AI_UPSTREAM_FAILED"));
         } finally {
             running.remove(operation, Thread.currentThread());
+            textBuffers.finish(operation);
         }
     }
 

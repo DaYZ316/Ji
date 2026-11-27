@@ -69,8 +69,8 @@ export function JioChat({
   const toast = useToast()
   const { setActivity } = useJio()
   const turnReveal = useReveal<HTMLLIElement>()
-  const { entries: live, acceptSaved } = useJioLive(id, active)
-  const data = useJioTask(id, active, true, acceptSaved)
+  const { entries: live, acceptSaved, liveConnected } = useJioLive(id, active)
+  const data = useJioTask(id, active, true, acceptSaved, liveConnected)
   const { task, run: writeTask } = data
   const streaming =
     !!task?.processing &&

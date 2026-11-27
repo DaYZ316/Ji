@@ -119,8 +119,15 @@ public class ChatLiveStream implements AutoCloseable {
         long revision = 0, started = System.nanoTime(), heartbeat = started;
         try {
             var initial = live.current(operation);
-            if (initial == null) {
+            if (initial == null || initial.entry() == null) {
                 sink.send("idle", Map.of());
+                if (initial != null) {
+                    revision = initial.revision();
+                    if (initial.finished()) {
+                        sink.complete();
+                        return;
+                    }
+                }
             } else {
                 sink.send("entry", entry(initial));
                 sink.send("snapshot", snapshot(initial));
@@ -130,27 +137,38 @@ public class ChatLiveStream implements AutoCloseable {
                 if (!"STREAMING".equals(initial.state())) {
                     sink.send("done", snapshot(initial));
                 }
+                if (initial.finished()) {
+                    sink.complete();
+                    return;
+                }
             }
             while (running.getAsBoolean() && System.nanoTime() - started < MAX_MILLIS * 1_000_000L) {
                 var next = live.await(operation, revision, waitMillis);
                 if (next != null && next.revision() != revision) {
-                    if (!Objects.equals(next.entry(), entry)) {
-                        sink.send("entry", entry(next));
-                        sink.send("snapshot", snapshot(next));
-                        entry = next.entry();
-                        offset = next.text().length();
-                    } else if (next.text().length() < offset) {
-                        sink.send("snapshot", snapshot(next));
-                        offset = next.text().length();
-                    } else if (next.text().length() > offset) {
-                        sink.send("append", Map.of("entryId", next.entry().toString(), "text", next.text().substring(offset)));
-                        offset = next.text().length();
+                    if (next.entry() != null) {
+                        if (!Objects.equals(next.entry(), entry)) {
+                            sink.send("entry", entry(next));
+                            sink.send("snapshot", snapshot(next));
+                            entry = next.entry();
+                            offset = next.text().length();
+                        } else if (next.text().length() < offset) {
+                            sink.send("snapshot", snapshot(next));
+                            offset = next.text().length();
+                        } else if (next.text().length() > offset) {
+                            sink.send("append", Map.of("entryId", next.entry().toString(), "text", next.text().substring(offset)));
+                            offset = next.text().length();
+                        }
+                        sink.send("reasoning", reasoning(next));
+                        if (!"STREAMING".equals(next.state())) {
+                            sink.send("done", snapshot(next));
+                        }
                     }
                     revision = next.revision();
-                    sink.send("reasoning", reasoning(next));
-                    if (!"STREAMING".equals(next.state())) {
-                        sink.send("done", snapshot(next));
+                    if (next.finished()) {
+                        break;
                     }
+                } else if (next != null && next.finished()) {
+                    break;
                 }
                 if (System.nanoTime() - heartbeat > heartbeatMillis * 1_000_000L) {
                     sink.comment("keepalive");

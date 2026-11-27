@@ -33,6 +33,39 @@ public class ChatLiveText {
             slot.text.setLength(0);
             slot.reasoning = null;
             slot.state = "STREAMING";
+            slot.finished = false;
+            slot.touched = System.nanoTime();
+            slot.revision++;
+            slot.lock.notifyAll();
+        }
+    }
+
+    public void reopen(UUID operation) {
+        if (operation == null) {
+            return;
+        }
+        var slot = slots.get(operation);
+        if (slot == null) {
+            return;
+        }
+        synchronized (slot.lock) {
+            slot.finished = false;
+            slot.touched = System.nanoTime();
+            slot.revision++;
+            slot.lock.notifyAll();
+        }
+    }
+
+    public void finish(UUID operation) {
+        if (operation == null) {
+            return;
+        }
+        var slot = slots.computeIfAbsent(operation, Slot::new);
+        synchronized (slot.lock) {
+            if (slot.finished) {
+                return;
+            }
+            slot.finished = true;
             slot.touched = System.nanoTime();
             slot.revision++;
             slot.lock.notifyAll();
@@ -163,11 +196,13 @@ public class ChatLiveText {
     }
 
     private Snapshot snapshot(Slot slot) {
-        return slot.entry == null ? null : new Snapshot(slot.user, slot.task, slot.operation, slot.entry, slot.createdAt, slot.text.toString(), slot.state, slot.revision, slot.reasoning);
+        return slot.entry == null && !slot.finished
+            ? null
+            : new Snapshot(slot.user, slot.task, slot.operation, slot.entry, slot.createdAt, slot.text.toString(), slot.state, slot.revision, slot.reasoning, slot.finished);
     }
 
     public record Snapshot(UUID user, UUID task, UUID operation, UUID entry, Instant createdAt, String text,
-                           String state, long revision, AiUpstream.Reasoning reasoning) {
+                           String state, long revision, AiUpstream.Reasoning reasoning, boolean finished) {
     }
 
     private static final class Slot {
@@ -178,6 +213,7 @@ public class ChatLiveText {
         private Instant createdAt;
         private AiUpstream.Reasoning reasoning;
         private String state = "IDLE";
+        private boolean finished;
         private long revision, touched = System.nanoTime();
         private int waiters;
 

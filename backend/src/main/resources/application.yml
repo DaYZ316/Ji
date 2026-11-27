@@ -126,7 +126,7 @@ app:
       namespace: ${AI_CHAT_STREAM_NAMESPACE:}
       redis-url: ${REDIS_URL:}
       max-connections: ${AI_SSE_MAX_CONNECTIONS:64}
-      max-connections-per-user: ${AI_SSE_MAX_CONNECTIONS_PER_USER:4}
+      max-connections-per-user: ${AI_SSE_MAX_CONNECTIONS_PER_USER:8}
       heartbeat-interval: ${AI_SSE_HEARTBEAT_INTERVAL:10s}
     research:
       enabled: ${AI_RESEARCH_ENABLED:false}

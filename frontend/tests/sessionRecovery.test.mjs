@@ -360,3 +360,51 @@ test('AI upstream authentication errors do not refresh the Ji session or replay 
   assert.equal(client.getAuthState().status, 'ready')
   assert.equal(calls[1].options.timeoutMs, undefined)
 })
+
+test('concurrent authorized requests wait for an in-flight refresh and use the new token without extra 401s', async () => {
+  const client = await freshClient()
+  globalThis.fetch = async (url) => (url.endsWith('/csrf') ? csrf() : access())
+  await client.restoreSession()
+  let finishRefresh
+  const calls = []
+  globalThis.fetch = async (url, options = {}) => {
+    const auth = new Headers(options.headers).get('Authorization')
+    calls.push({ url, auth })
+    if (url.endsWith('/csrf')) return csrf()
+    if (url.endsWith('/refresh'))
+      return new Promise((resolve) => {
+        finishRefresh = () =>
+          resolve(Response.json({ accessToken: 'fresh-access', expiresAt: '2026-10-27T00:00:00Z' }))
+      })
+    if (auth === 'Bearer access') return Response.json({}, { status: 401 })
+    return Response.json({ ok: true, url })
+  }
+  const first = client.requestJson('/api/v1/ai/tasks/1')
+  await flush()
+  const canceled = new AbortController()
+  const abortedWhileWaiting = client.requestJson('/api/v1/ai/tasks/aborted', {
+    signal: canceled.signal,
+  })
+  const second = client.requestJson('/api/v1/ai/tasks/1/entries?page=0')
+  const third = client.requestJson('/api/v1/ai/tasks/2')
+  canceled.abort(new DOMException('Aborted', 'AbortError'))
+  await assert.rejects(abortedWhileWaiting, (error) => error.name === 'AbortError')
+  assert.equal(
+    calls.filter((call) => call.url.startsWith('/api/v1/ai/tasks/')).length,
+    1,
+  )
+  finishRefresh()
+  const [r1, r2, r3] = await Promise.all([first, second, third])
+  assert.equal(r1.ok, true)
+  assert.equal(r2.ok, true)
+  assert.equal(r3.ok, true)
+  assert.equal(calls.filter((call) => call.url.endsWith('/refresh')).length, 1)
+  assert.equal(
+    calls.filter((call) => call.auth === 'Bearer access' && call.url.startsWith('/api/v1/ai/')).length,
+    1,
+  )
+  assert.equal(
+    calls.filter((call) => call.auth === 'Bearer fresh-access' && call.url.startsWith('/api/v1/ai/')).length,
+    3,
+  )
+})

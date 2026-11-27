@@ -89,6 +89,58 @@ class ChatLiveStreamTests {
         }
     }
 
+    @Test
+    void pumpStaysOpenAcrossCompleteCallsClosesOnFinishAndResumesAfterReopen() throws Exception {
+        var live = new ChatLiveText();
+        var operation = UUID.randomUUID();
+        var sink = new FakeSink();
+        var running = new AtomicBoolean(true);
+        var stream = new ChatLiveStream(live, Executors.newVirtualThreadPerTaskExecutor());
+        var first = UUID.randomUUID();
+        var second = UUID.randomUUID();
+        try (var workers = Executors.newVirtualThreadPerTaskExecutor()) {
+            var pending = workers.submit(() -> stream.pump(operation, sink, running::get, 20));
+            try {
+                await(() -> sink.frames.stream().anyMatch(frame -> frame.type().equals("idle")));
+                live.open(UUID.randomUUID(), UUID.randomUUID(), operation, first, Instant.now());
+                live.complete(operation, "第一轮完成");
+                await(() -> sink.frames.stream().anyMatch(frame -> frame.type().equals("done")
+                    && "第一轮完成".equals(((Map<?, ?>) frame.data()).get("text"))));
+                // Multi-round tool calls complete one reply without finishing the operation.
+                assertFalse(sink.completed);
+                live.finish(operation);
+                pending.get(2, TimeUnit.SECONDS);
+                assertTrue(sink.completed);
+            } finally {
+                running.set(false);
+            }
+        }
+
+        // Resuming the same operation after WAITING/CLIENT reopens the slot for a new /live stream.
+        live.reopen(operation);
+        var resumedSink = new FakeSink();
+        var resumedRunning = new AtomicBoolean(true);
+        try (var workers = Executors.newVirtualThreadPerTaskExecutor()) {
+            var pending = workers.submit(() -> stream.pump(operation, resumedSink, resumedRunning::get, 20));
+            try {
+                await(() -> resumedSink.frames.stream().anyMatch(frame -> frame.type().equals("snapshot")));
+                assertFalse(resumedSink.completed);
+                live.open(UUID.randomUUID(), UUID.randomUUID(), operation, second, Instant.now());
+                await(() -> resumedSink.frames.stream().anyMatch(frame -> frame.type().equals("entry")
+                    && second.toString().equals(((Map<?, ?>) frame.data()).get("entryId"))));
+                live.append(operation, "恢复继续");
+                await(() -> resumedSink.frames.stream().anyMatch(frame -> frame.type().equals("append")
+                    && "恢复继续".equals(((Map<?, ?>) frame.data()).get("text"))));
+                live.complete(operation, "恢复完成");
+                live.finish(operation);
+                pending.get(2, TimeUnit.SECONDS);
+                assertTrue(resumedSink.completed);
+            } finally {
+                resumedRunning.set(false);
+            }
+        }
+    }
+
     private record Frame(String type, Object data) {
     }
 

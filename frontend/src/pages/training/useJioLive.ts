@@ -19,6 +19,7 @@ const seenOperations = new Set<string>()
 export function useJioLive(id: string, active: boolean) {
   const [connection, setConnection] = useState<{ operation: string | null }>()
   const [entries, setEntries] = useState<LiveReply[]>(() => liveReplies())
+  const [liveConnected, setLiveConnected] = useState(false)
   const initialized = useRef(false)
   const recovered = useRef<string | null>(null)
   useEffect(() => subscribeLiveMeta(() => setEntries(liveReplies())), [])
@@ -58,19 +59,36 @@ export function useJioLive(id: string, active: boolean) {
   )
   useEffect(() => {
     const operation = connection?.operation
-    if (!active || !operation || !initialized.current) return
+    if (!active || !operation || !initialized.current) {
+      setLiveConnected(false)
+      return
+    }
     const abort = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
     let stopped = false
     let failures = 0
+    let idleCloses = 0
     let retryAfterMs = 0
+    const idleDelays = [1500, 3000, 5000]
     const connect = async () => {
       retryAfterMs = 0
+      let sawActiveFrame = false
+      let sawDone = false
+      let sawIdle = false
+      let failed = false
       try {
         await taskLive(
           id,
           (event) => {
             if (abort.signal.aborted) return
+            if (event.type === 'idle') {
+              sawIdle = true
+              setLiveConnected(false)
+            } else {
+              sawActiveFrame = true
+              setLiveConnected(true)
+              if (event.type === 'done') sawDone = true
+            }
             const snap = event.type === 'snapshot' && recovered.current === operation
             applyLive(event, snap)
             if (snap) recovered.current = null
@@ -97,9 +115,16 @@ export function useJioLive(id: string, active: boolean) {
           abort.signal,
         )
         failures = 0
+        setLiveConnected(false)
+        if (sawActiveFrame) idleCloses = 0
+        else idleCloses++
+        if (!abort.signal.aborted && (sawDone || sawIdle))
+          window.dispatchEvent?.(new CustomEvent('ji:jio-task-updated', { detail: id }))
       } catch (failure) {
+        failed = true
+        setLiveConnected(false)
         if (abort.signal.aborted || stopped) return
-        if (failure instanceof ApiError && failure.status === 404) {
+        if (failure instanceof ApiError && (failure.status === 401 || failure.status === 404)) {
           stopped = true
           return
         }
@@ -108,19 +133,22 @@ export function useJioLive(id: string, active: boolean) {
         failures++
       }
       if (stopped || abort.signal.aborted) return
-      timer = setTimeout(
-        () => {
-          void connect()
-        },
-        Math.max(retryAfterMs, Math.min(5000, 400 * 2 ** Math.min(failures, 4))),
-      )
+      const delay = failed
+        ? Math.max(retryAfterMs, Math.min(5000, 400 * 2 ** Math.min(failures, 4)))
+        : sawActiveFrame
+          ? 1500
+          : idleDelays[Math.min(Math.max(idleCloses - 1, 0), idleDelays.length - 1)]
+      timer = setTimeout(() => {
+        void connect()
+      }, delay)
     }
     void connect()
     return () => {
       stopped = true
+      setLiveConnected(false)
       abort.abort()
       clearTimeout(timer)
     }
   }, [id, active, connection])
-  return { entries, acceptSaved }
+  return { entries, acceptSaved, liveConnected }
 }

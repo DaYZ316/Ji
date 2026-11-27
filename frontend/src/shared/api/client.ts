@@ -292,12 +292,45 @@ export async function changePassword(currentPassword: string, newPassword: strin
   })
 }
 
+async function waitForPendingRefresh(signal?: AbortSignal | null) {
+  const pending = refreshing
+  if (!pending || pending.epoch !== epoch || pending.signal?.aborted) return
+  if (!signal) {
+    await pending.promise
+    return
+  }
+  signal.throwIfAborted()
+  let onAbort: (() => void) | undefined
+  const aborted = new Promise<never>((_resolve, reject) => {
+    onAbort = () =>
+      reject(
+        signal.reason instanceof Error
+          ? signal.reason
+          : new DOMException('Aborted', 'AbortError'),
+      )
+    signal.addEventListener('abort', onAbort, { once: true })
+  })
+  try {
+    await Promise.race([pending.promise, aborted])
+  } finally {
+    if (onAbort) signal.removeEventListener('abort', onAbort)
+  }
+}
+
 async function authorized<T>(
   path: string,
   options: RequestOptions,
   retry: boolean,
   stream = false,
 ): Promise<T> {
+  if (retry) {
+    try {
+      await waitForPendingRefresh(options.signal)
+    } catch (refreshError) {
+      if (refreshError instanceof ApiError && refreshError.status === 401) clear()
+      throw refreshError
+    }
+  }
   const usedToken = accessToken
   const headers = new Headers(options.headers)
   if (usedToken) headers.set('Authorization', 'Bearer ' + usedToken)

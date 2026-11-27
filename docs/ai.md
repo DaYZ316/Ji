@@ -205,8 +205,8 @@ operationId，工具记录增加可空 assistantEntryId；旧历史不补造工�
 
 - 模型每产生文字，`BufferedChatText` 追加有界内存并立即写入本实例 `ChatLiveText`；侧栏在轮次运行期间订阅
   `GET /api/v1/ai/tasks/{id}/live`，先收 `entry` / `snapshot`，再收 `append`，终态收 `done`。live 只服务显示，不写事件表、不进
-  Redis；正文约每 100ms 由后台执行器保存为同一条目，最终正文落库后才推进工具或轮次终态。
-- live 连接只覆盖正在跑模型的实例；其他实例和断线退回 1.5 秒轮询读取持久快照，运行中的正文快照复用同一 Markdown
+  Redis；正文约每 100ms 由后台执行器保存为同一条目，最终正文落库后才推进工具或轮次终态。整个轮次结束或停止时服务端主动关闭 `/live` 连接释放 SSE 名额（同一轮次内的多步工具调用保持单连接不断，等待用户确认或客户端跳转后恢复同一操作时重新打开）。
+- live 连接只覆盖正在跑模型的实例；本实例 `/live` 收到活跃帧期间暂停 1.5 秒高频轮询，改为 15 秒兜底校验（由 `/events` 与 `/live` 关流触发单次同步），其他实例和断线退回 1.5 秒轮询读取持久快照，运行中的正文快照复用同一 Markdown
   链路。轮询快照在提交消息列表之前交给 live 层；SSE 追加偏移独立于轮询快照，避免补读抢先到达后重复拼接。最终正文仍以数据库为准，只有同一内容版本已持久化且完成渲染提交，才释放
   live 条目；完成帧与持久化快照谁先到达都不丢失内容。停止、失败和迟到分片不会覆盖已保存正文。
 - 侧栏正文（2026-11-13 用户确认）：LiveReply 合并同帧更新，使用 Streamdown + @streamdown/math + KaTeX 渲染 Markdown
@@ -480,7 +480,7 @@ Anthropic / Responses 编码见上文。内置服务默认未启用，不影响�
 | AI_UPSTREAM_CONNECT_TIMEOUT                          | 10s；不得大于 AI_REQUEST_TIMEOUT                                                       |
 | AI_REQUEST_TIMEOUT                                   | 120s；单次上游请求上限，范围 1s–120s                                                   |
 | AI_SSE_MAX_CONNECTIONS                               | 64；任务 live 与账号事件流共用的每实例连接上限，范围 1–512                             |
-| AI_SSE_MAX_CONNECTIONS_PER_USER                      | 4；不超过实例上限                                                                      |
+| AI_SSE_MAX_CONNECTIONS_PER_USER                      | 8；不超过实例上限                                                                      |
 | AI_SSE_HEARTBEAT_INTERVAL                            | 10s；两类 SSE 心跳间隔，范围 1s–15s                                                    |
 | AI_CLEANUP_ENABLED / AI_CLEANUP_INTERVAL             | true / 1h；`APP_AI_CLEANUP_ENABLED` 仅作为兼容别名                                     |
 | app.ai.cleanup.enabled                               | true；CLI profiles 不运行清理                                                          |

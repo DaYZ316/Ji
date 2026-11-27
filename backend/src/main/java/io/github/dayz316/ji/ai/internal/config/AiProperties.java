@@ -220,7 +220,7 @@ public record AiProperties(
         }
 
         static Stream defaults() {
-            return new Stream(false, "", "", 64, 4, Duration.ofSeconds(10));
+            return new Stream(false, "", "", 64, 8, Duration.ofSeconds(10));
         }
 
         public void validate() {
