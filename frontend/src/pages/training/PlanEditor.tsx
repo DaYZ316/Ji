@@ -1237,7 +1237,7 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
                 <span>{t(($) => $.outlineTitle)}</span>
                 <span>{t(($) => $.exerciseCount, { count: activeExercises.length })}</span>
               </div>
-              <ol ref={outlineRef} className={styles.outline}>
+              <ol ref={outlineRef} className={styles.outline} data-scrollbar="hidden">
                 {activeExercises.map((item, index) => {
                   const keys = setKeys[item.id] ?? []
                   const activeCount = item.sets.filter(
