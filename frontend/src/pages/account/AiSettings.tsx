@@ -96,25 +96,52 @@ export function SubmitContent({ label }: { label: string }) {
   )
 }
 
-const GAUGE_CX = 110
-const GAUGE_CY = 108
-const GAUGE_TRACK_PATH = 'M 38.58 133.99 A 76 76 0 1 1 181.42 133.99'
-const GAUGE_INNER_PATH = 'M 48.92 130.23 A 65 65 0 1 1 171.08 130.23'
+const STADIUM_STRAIGHT = 116
+const STADIUM_HALF = 58
+const STADIUM_RADIUS = 64
+const STADIUM_ARC = Math.PI * STADIUM_RADIUS
+const STADIUM_PERIMETER = 2 * STADIUM_STRAIGHT + 2 * STADIUM_ARC
+const STADIUM_TRACK_PATH = 'M 140 18 L 198 18 A 64 64 0 0 1 198 146 L 82 146 A 64 64 0 0 1 82 18 Z'
+const STADIUM_INNER_PATH = 'M 140 30 L 198 30 A 52 52 0 0 1 198 134 L 82 134 A 52 52 0 0 1 82 30 Z'
 
-const GAUGE_TICKS = Array.from({ length: 11 }, (_, index) => {
-  const angle = ((160 + index * 22) * Math.PI) / 180
-  const major = index === 0 || index === 5 || index === 10
-  const inner = major ? 87 : 89
-  const outer = major ? 94 : 93
-  return {
-    index,
-    major,
-    x1: Math.round((GAUGE_CX + inner * Math.cos(angle)) * 100) / 100,
-    y1: Math.round((GAUGE_CY + inner * Math.sin(angle)) * 100) / 100,
-    x2: Math.round((GAUGE_CX + outer * Math.cos(angle)) * 100) / 100,
-    y2: Math.round((GAUGE_CY + outer * Math.sin(angle)) * 100) / 100,
+function roundCoord(value: number): number {
+  return Math.round(value * 100) / 100
+}
+
+function getStadiumPoint(percent: number): { x: number; y: number } {
+  const clamped = Math.max(0, Math.min(100, percent))
+  let dist = (clamped / 100) * STADIUM_PERIMETER
+
+  if (dist <= STADIUM_HALF) {
+    return { x: roundCoord(140 + dist), y: 18 }
   }
-})
+  dist -= STADIUM_HALF
+
+  if (dist <= STADIUM_ARC) {
+    const theta = -Math.PI / 2 + dist / STADIUM_RADIUS
+    return {
+      x: roundCoord(198 + STADIUM_RADIUS * Math.cos(theta)),
+      y: roundCoord(82 + STADIUM_RADIUS * Math.sin(theta)),
+    }
+  }
+  dist -= STADIUM_ARC
+
+  if (dist <= STADIUM_STRAIGHT) {
+    return { x: roundCoord(198 - dist), y: 146 }
+  }
+  dist -= STADIUM_STRAIGHT
+
+  if (dist <= STADIUM_ARC) {
+    const theta = Math.PI / 2 + dist / STADIUM_RADIUS
+    return {
+      x: roundCoord(82 + STADIUM_RADIUS * Math.cos(theta)),
+      y: roundCoord(82 + STADIUM_RADIUS * Math.sin(theta)),
+    }
+  }
+  dist -= STADIUM_ARC
+
+  return { x: roundCoord(82 + dist), y: 18 }
+}
 
 function PlanQuotaChart({
   label,
@@ -133,6 +160,7 @@ function PlanQuotaChart({
 }) {
   const { t } = useTranslation('ai')
   const locale = getLocale()
+  const [focus, setFocus] = useState<'used' | 'total' | null>(null)
   const unlimited = total === null || remaining === null
   const percent = unlimited
     ? 100
@@ -143,6 +171,9 @@ function PlanQuotaChart({
   const tone = unlimited ? 'unlimited' : remaining <= 0 ? 'empty' : percent <= 20 ? 'low' : 'normal'
   const animatedRemaining = useAnimatedNumber(remaining ?? 0, 640, 0)
   const animatedArc = useAnimatedNumber(percent, 680, 1)
+  const usedArc = Math.max(0, 100 - animatedArc)
+  const showPacer = !unlimited && animatedArc > 0.5 && animatedArc < 99.8
+  const pacer = showPacer ? getStadiumPoint(animatedArc) : null
   const ariaLabel = unlimited
     ? `${label}，${t(($) => $.plan.unlimitedQuota)}`
     : t(($) => $.plan.quotaAria, {
@@ -152,39 +183,54 @@ function PlanQuotaChart({
       })
 
   return (
-    <div className={styles.quotaPanel}>
-      <div className={styles.quotaGauge}>
-        <svg className={styles.quotaSvg} viewBox="0 0 220 154" role="img" aria-label={ariaLabel}>
-          <g className={styles.quotaTicks} aria-hidden="true">
-            {GAUGE_TICKS.map((tick) => (
-              <line
-                key={tick.index}
-                className={tick.major ? styles.quotaTickMajor : styles.quotaTick}
-                x1={tick.x1}
-                y1={tick.y1}
-                x2={tick.x2}
-                y2={tick.y2}
-              />
-            ))}
+    <div className={styles.quotaChamber} data-focus={focus ?? undefined} data-tone={tone}>
+      <div className={styles.stadiumWrap}>
+        <svg className={styles.stadiumSvg} viewBox="0 0 280 164" role="img" aria-label={ariaLabel}>
+          <path className={styles.stadiumInner} d={STADIUM_INNER_PATH} aria-hidden="true" />
+          <g className={styles.stadiumGates} aria-hidden="true">
+            <line className={styles.stadiumGateStart} x1={138} y1={5} x2={138} y2={11} />
+            <line className={styles.stadiumGateStart} x1={142} y1={5} x2={142} y2={11} />
+            <line className={styles.stadiumGateTick} x1={268} y1={82} x2={275} y2={82} />
+            <line className={styles.stadiumGateTick} x1={140} y1={153} x2={140} y2={159} />
+            <line className={styles.stadiumGateTick} x1={5} y1={82} x2={12} y2={82} />
           </g>
-          <path className={styles.quotaInner} d={GAUGE_INNER_PATH} aria-hidden="true" />
           <path
-            className={styles.quotaTrack}
-            d={GAUGE_TRACK_PATH}
+            className={styles.stadiumTrack}
+            d={STADIUM_TRACK_PATH}
             pathLength={100}
             aria-hidden="true"
           />
+          {!unlimited && usedArc > 0.2 && (
+            <path
+              className={styles.stadiumUsedArc}
+              d={STADIUM_TRACK_PATH}
+              pathLength={100}
+              strokeDasharray={`${usedArc} 100`}
+              strokeDashoffset={-animatedArc}
+              aria-hidden="true"
+            />
+          )}
           <path
-            className={styles.quotaArc}
+            className={styles.stadiumArc}
             data-tone={tone}
             data-empty={!unlimited && animatedArc <= 0.1 ? 'true' : undefined}
-            d={GAUGE_TRACK_PATH}
+            d={STADIUM_TRACK_PATH}
             pathLength={100}
             strokeDasharray={`${animatedArc} 100`}
             aria-hidden="true"
           />
+          {pacer && (
+            <circle
+              className={styles.stadiumPacer}
+              data-tone={tone}
+              cx={pacer.x}
+              cy={pacer.y}
+              r={5}
+              aria-hidden="true"
+            />
+          )}
         </svg>
-        <div className={styles.quotaCenter}>
+        <div className={styles.stadiumInfield}>
           <span className={styles.quotaLabel}>{label}</span>
           <strong className={styles.quotaFigure} data-tone={tone}>
             {unlimited ? '∞' : formatNumber(animatedRemaining, locale)}
@@ -208,11 +254,21 @@ function PlanQuotaChart({
         </div>
       </div>
       <dl className={styles.quotaBreakdown}>
-        <div>
+        <div
+          className={styles.quotaStat}
+          onMouseEnter={() => {
+            if (!unlimited) setFocus('used')
+          }}
+          onMouseLeave={() => setFocus((current) => (current === 'used' ? null : current))}
+        >
           <dt>{usedLabel}</dt>
           <dd>{formatNumber(used, locale)}</dd>
         </div>
-        <div>
+        <div
+          className={styles.quotaStat}
+          onMouseEnter={() => setFocus('total')}
+          onMouseLeave={() => setFocus((current) => (current === 'total' ? null : current))}
+        >
           <dt>{totalLabel}</dt>
           <dd>{unlimited ? t(($) => $.unlimited) : formatNumber(total, locale)}</dd>
         </div>
@@ -238,11 +294,16 @@ function AiPlanCard({ plan }: { plan: Plan }) {
     >
       <div className={styles.planMain}>
         <div className={styles.planHeader}>
-          <h3 id="ai-plan-title" className={styles.planEyebrow}>
-            {t(($) => $.plan.title)}
-          </h3>
+          <div className={styles.planTop}>
+            <h3 id="ai-plan-title" className={styles.planEyebrow}>
+              {t(($) => $.plan.title)}
+            </h3>
+            {plan.admin && (
+              <span className={styles.planRoleBadge}>{commonText(($) => $.header.admin)}</span>
+            )}
+          </div>
           <div className={styles.planIdentity}>
-            <span className={styles.planEmblem} data-tier={plan.tier} aria-hidden="true">
+            <span className={styles.planCrest} data-tier={plan.tier} aria-hidden="true">
               <svg viewBox="0 0 20 20" fill="none">
                 <path
                   d="M10 2.5 12.1 7.9 17.5 10l-5.4 2.1L10 17.5l-2.1-5.4L2.5 10l5.4-2.1L10 2.5Z"
@@ -253,9 +314,6 @@ function AiPlanCard({ plan }: { plan: Plan }) {
               </svg>
             </span>
             <p className={styles.planTier}>{tierName(plan.tier)}</p>
-            {plan.admin && (
-              <span className={styles.planRoleBadge}>{commonText(($) => $.header.admin)}</span>
-            )}
           </div>
           <p className={styles.planNote}>
             {plan.admin

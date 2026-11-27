@@ -269,13 +269,11 @@
   border-radius: var(--radius-circle);
 }
 
-/* 当前方案与额度弧形图表：左侧方案摘要与跑道事实行，右侧 220° 弧形仪表 */
+/* 当前方案与 400m 跑道积分凭证：双舱纯色无外框票券结构 */
 .plan {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(248px, 296px);
-  gap: var(--space-6);
-  padding: var(--space-6);
-  border: var(--stroke-width) solid var(--border);
+  grid-template-columns: minmax(0, 1.12fr) minmax(272px, 320px);
+  overflow: hidden;
   border-radius: var(--radius-panel);
   background: var(--surface);
 }
@@ -288,14 +286,23 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: var(--space-5);
+  gap: var(--space-6);
   min-width: 0;
+  padding: var(--space-6);
 }
 
 .planHeader {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
   align-content: start;
+}
+
+.planTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
 }
 
 .planEyebrow {
@@ -309,38 +316,41 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2-5);
+  gap: var(--space-3);
 }
 
-.planEmblem {
+.planCrest {
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--radius-control);
-  background: var(--raised);
-  color: var(--ink);
+  background: var(--button-background);
+  color: var(--button-foreground);
+  transform: skewX(var(--figure-slant));
 }
 
-.planEmblem[data-tier='FREE'] {
+.planCrest[data-tier='FREE'] {
+  background: var(--raised);
   color: var(--muted);
 }
 
-.planEmblem[data-tier='PREMIUM'] {
-  background: var(--brand-soft);
-  color: var(--primary);
+.planCrest[data-tier='PREMIUM'] {
+  background: var(--primary);
+  color: var(--button-hover-foreground);
 }
 
-.planEmblem svg {
-  width: 16px;
-  height: 16px;
+.planCrest svg {
+  width: 18px;
+  height: 18px;
+  transform: skewX(calc(-1 * var(--figure-slant)));
 }
 
 .planTier {
   margin: 0;
   color: var(--ink);
-  font-size: var(--font-lead);
+  font-size: var(--font-title);
   font-weight: var(--weight-bold);
   line-height: var(--leading-heading);
   letter-spacing: var(--tracking-heading);
@@ -422,84 +432,155 @@
   align-items: center;
 }
 
-.quotaPanel {
+/* 右侧积分跑道舱：虚线裁切缝加画布半圆切口 */
+.quotaChamber {
+  position: relative;
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
   align-content: center;
   min-width: 0;
-  padding-inline-start: var(--space-6);
-  border-inline-start: var(--stroke-width) solid var(--border);
+  padding: var(--space-6);
+  background: var(--raised);
+  border-inline-start: var(--stroke-width) dashed var(--border-strong);
 }
 
-.quotaGauge {
+.quotaChamber::before,
+.quotaChamber::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: -8px;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-circle);
+  background: var(--ground);
+  pointer-events: none;
+}
+
+.quotaChamber::before {
+  top: -8px;
+}
+
+.quotaChamber::after {
+  bottom: -8px;
+}
+
+.stadiumWrap {
   position: relative;
   width: 100%;
-  max-width: 248px;
+  max-width: 280px;
   margin-inline: auto;
 }
 
-.quotaSvg {
+.stadiumSvg {
   display: block;
   width: 100%;
   height: auto;
   overflow: visible;
 }
 
-.quotaTick {
+.stadiumInner {
+  fill: none;
   stroke: var(--border);
   stroke-width: 1;
-  stroke-linecap: round;
+  stroke-dasharray: 2.5 4.5;
+  transition: stroke var(--motion-feedback) var(--ease-out);
 }
 
-.quotaTickMajor {
+.stadiumGateStart {
   stroke: var(--border-strong);
   stroke-width: 1.5;
   stroke-linecap: round;
+  transition: stroke var(--motion-feedback) var(--ease-out);
 }
 
-.quotaInner {
-  fill: none;
-  stroke: var(--border);
-  stroke-width: 1;
-  stroke-dasharray: 2 4;
+.stadiumGateTick {
+  stroke: var(--border-strong);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  transition: stroke var(--motion-feedback) var(--ease-out);
 }
 
-.quotaTrack {
+.stadiumTrack {
   fill: none;
-  stroke: var(--raised);
-  stroke-width: 12;
+  stroke: color-mix(in srgb, var(--ink) 9%, var(--raised));
+  stroke-width: 10;
   stroke-linecap: round;
 }
 
-.quotaArc {
+.stadiumUsedArc {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 10;
+  stroke-linecap: butt;
+  opacity: 0;
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+
+.stadiumArc {
   fill: none;
   stroke: var(--primary);
-  stroke-width: 12;
+  stroke-width: 10;
   stroke-linecap: round;
   transition:
     stroke var(--motion-feedback) var(--ease-out),
     opacity var(--motion-feedback) var(--ease-out);
 }
 
-.quotaArc[data-tone='low'] {
+.stadiumArc[data-tone='low'] {
   stroke: var(--warning);
 }
 
-.quotaArc[data-tone='empty'] {
+.stadiumArc[data-tone='empty'] {
   stroke: var(--negative);
 }
 
-.quotaArc[data-empty='true'] {
+.stadiumArc[data-empty='true'] {
   opacity: 0;
 }
 
-.quotaCenter {
+.stadiumPacer {
+  fill: var(--raised);
+  stroke: var(--primary);
+  stroke-width: 2.5;
+  transition:
+    stroke var(--motion-feedback) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out);
+}
+
+.stadiumPacer[data-tone='low'] {
+  stroke: var(--warning);
+}
+
+.stadiumPacer[data-tone='empty'] {
+  stroke: var(--negative);
+}
+
+.quotaChamber[data-focus='used'] .stadiumUsedArc {
+  opacity: 0.45;
+}
+
+.quotaChamber[data-focus='used'] .stadiumArc:not([data-empty='true']),
+.quotaChamber[data-focus='used'] .stadiumPacer {
+  opacity: 0.35;
+}
+
+.quotaChamber[data-focus='total'] .stadiumInner {
+  stroke: var(--border-strong);
+}
+
+.quotaChamber[data-focus='total'] :is(.stadiumGateStart, .stadiumGateTick) {
+  stroke: var(--primary);
+}
+
+.stadiumInfield {
   position: absolute;
-  inset-inline: 0;
-  bottom: var(--space-1);
+  inset: 0;
   display: grid;
+  align-content: center;
   justify-items: center;
   gap: var(--space-1);
+  padding: 0 var(--space-10);
   text-align: center;
   pointer-events: none;
 }
@@ -513,7 +594,7 @@
 .quotaFigure {
   display: inline-block;
   color: var(--ink);
-  font-size: clamp(1.75rem, 2.8vw, 2.15rem);
+  font-size: clamp(1.5rem, 2.6vw, 2.15rem);
   font-weight: var(--weight-bold);
   line-height: 1;
   letter-spacing: var(--tracking-display);
@@ -530,7 +611,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
+  gap: var(--space-1-5);
 }
 
 .quotaTotal {
@@ -542,11 +623,16 @@
 .quotaBadge {
   padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-label);
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
+}
+
+.quotaBadge[data-tone='unlimited'] {
+  background: var(--button-background);
+  color: var(--button-foreground);
 }
 
 .quotaBadge[data-tone='low'] {
@@ -568,19 +654,25 @@
   border-top: var(--stroke-width) solid var(--border);
 }
 
-.quotaBreakdown > div {
+.quotaStat {
   display: grid;
   justify-items: center;
   gap: var(--space-0-5);
+  border-radius: var(--radius-control);
+  padding: var(--space-1) var(--space-2);
+  transition: background-color var(--motion-feedback) var(--ease-out);
 }
 
-.quotaBreakdown > div + div {
+.quotaStat + .quotaStat {
   border-inline-start: var(--stroke-width) solid var(--border);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
 }
 
 .quotaBreakdown dt {
   color: var(--muted);
   font-size: var(--font-id);
+  transition: color var(--motion-feedback) var(--ease-out);
 }
 
 .quotaBreakdown dd {
@@ -589,11 +681,23 @@
   font-size: var(--font-small);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.quotaChamber[data-focus='used'] .quotaStat:first-child dd {
+  color: var(--brand-ink);
+}
+
+.quotaChamber[data-focus='total'] .quotaStat:last-child dd {
+  color: var(--brand-ink);
 }
 
 @media (max-width: 767px) {
   .plan {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .planMain {
     gap: var(--space-5);
     padding: var(--space-5);
   }
@@ -608,16 +712,36 @@
     border-inline-start: 0;
   }
 
-  .quotaPanel {
-    padding-inline-start: 0;
-    padding-top: var(--space-5);
+  .quotaChamber {
+    padding: var(--space-5);
     border-inline-start: 0;
-    border-top: var(--stroke-width) solid var(--border);
+    border-top: var(--stroke-width) dashed var(--border-strong);
+  }
+
+  .quotaChamber::before {
+    top: -8px;
+    bottom: auto;
+    inset-inline-start: -8px;
+  }
+
+  .quotaChamber::after {
+    top: -8px;
+    bottom: auto;
+    inset-inline-start: auto;
+    inset-inline-end: -8px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .quotaArc {
+  .stadiumInner,
+  .stadiumGateStart,
+  .stadiumGateTick,
+  .stadiumUsedArc,
+  .stadiumArc,
+  .stadiumPacer,
+  .quotaStat,
+  .quotaBreakdown dt,
+  .quotaBreakdown dd {
     transition: none;
   }
 }
