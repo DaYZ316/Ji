@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { requestJson } from '@/shared/api/client'
 import { useJio } from '@/shared/jio/context'
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { type Plan, planPath } from './api'
 import type { AgentTool, JioTask } from './jioApi'
@@ -112,7 +113,7 @@ export function JioSavedPlanCard({
 
   return (
     <Link className={styles.card} to={planDetailRoute(planId)} onClick={handleOpen}>
-      <span className={styles.iconBox} aria-hidden="true">
+      <span className={styles.icon} aria-hidden="true">
         <svg
           viewBox="0 0 24 24"
           fill="none"
@@ -154,20 +155,7 @@ export function JioSavedPlanCard({
           </>
         )}
       </span>
-      <span className={styles.action} aria-hidden="true">
-        <span className={styles.actionLabel}>{t(($) => $.savedPlan.open)}</span>
-        <svg
-          className={styles.actionArrow}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M7 17 18 6M7 6h11v11" />
-        </svg>
-      </span>
+      <ArrowIcon direction="up-right" className={styles.arrow} />
     </Link>
   )
 }
