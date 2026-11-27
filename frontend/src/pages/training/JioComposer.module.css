@@ -64,11 +64,9 @@
 
 .channelGroup {
   display: flex;
-  /* Keep the credits and model picker intact; the trust trigger gives way first. */
-  flex: none;
+  flex: 0 1 auto;
   align-items: center;
   gap: var(--space-1);
-  min-width: 0;
   max-width: 100%;
   margin-inline-start: auto;
 }
@@ -80,7 +78,8 @@
   width: fit-content;
   /* Keep room for the padding and arrow plus a short label such as "Jio". */
   min-width: 4.5rem;
-  max-width: min(100%, 10rem);
+  /* Avoid a percentage inside max-width so flex intrinsic sizing does not reserve uncapped space. */
+  max-width: 10rem;
 }
 
 .options .channel[data-loading] {

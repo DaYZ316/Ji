@@ -6,8 +6,8 @@
   --button-hover-foreground: var(--brand-ink);
 
   display: inline-flex;
-  /* The trigger reserves the widest mode label; let that spare room give way to the model picker. */
-  flex: 0 1 auto;
+  /* The trigger reserves the widest mode label; yield that spare room before shrinking the model picker. */
+  flex: 0 4 auto;
   gap: var(--space-1);
   min-width: 0;
   min-height: 32px;
