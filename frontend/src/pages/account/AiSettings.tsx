@@ -10,8 +10,11 @@ import { useNavigate } from 'react-router'
 import { describeError, requestJson } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useCurrentUser } from '@/shared/auth/currentUser'
+import { formatNumber } from '@/shared/i18n/format'
+import { getLocale } from '@/shared/i18n/i18n'
 import { tierName } from '@/shared/account/labels'
 import { date } from '@/shared/lib/date'
+import { useAnimatedNumber } from '@/shared/ui/useAnimatedNumber'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { type AgentTrust, AgentTrustSelect } from '@/shared/jio/AgentTrustSelect'
 import { updateAiChannelSelection, writeAiChannels } from '@/shared/jio/aiChannels'
@@ -93,78 +96,282 @@ export function SubmitContent({ label }: { label: string }) {
   )
 }
 
+const GAUGE_CX = 110
+const GAUGE_CY = 108
+const GAUGE_TRACK_PATH = 'M 38.58 133.99 A 76 76 0 1 1 181.42 133.99'
+const GAUGE_INNER_PATH = 'M 48.92 130.23 A 65 65 0 1 1 171.08 130.23'
+
+const GAUGE_TICKS = Array.from({ length: 11 }, (_, index) => {
+  const angle = ((160 + index * 22) * Math.PI) / 180
+  const major = index === 0 || index === 5 || index === 10
+  const inner = major ? 87 : 89
+  const outer = major ? 94 : 93
+  return {
+    index,
+    major,
+    x1: Math.round((GAUGE_CX + inner * Math.cos(angle)) * 100) / 100,
+    y1: Math.round((GAUGE_CY + inner * Math.sin(angle)) * 100) / 100,
+    x2: Math.round((GAUGE_CX + outer * Math.cos(angle)) * 100) / 100,
+    y2: Math.round((GAUGE_CY + outer * Math.sin(angle)) * 100) / 100,
+  }
+})
+
+function PlanQuotaChart({
+  label,
+  remaining,
+  used,
+  total,
+  usedLabel,
+  totalLabel,
+}: {
+  label: string
+  remaining: number | null
+  used: number
+  total: number | null
+  usedLabel: string
+  totalLabel: string
+}) {
+  const { t } = useTranslation('ai')
+  const locale = getLocale()
+  const unlimited = total === null || remaining === null
+  const percent = unlimited
+    ? 100
+    : total > 0
+      ? Math.max(0, Math.min(100, (remaining / total) * 100))
+      : 0
+  const roundedPercent = Math.round(percent)
+  const tone = unlimited ? 'unlimited' : remaining <= 0 ? 'empty' : percent <= 20 ? 'low' : 'normal'
+  const animatedRemaining = useAnimatedNumber(remaining ?? 0, 640, 0)
+  const animatedArc = useAnimatedNumber(percent, 680, 1)
+  const ariaLabel = unlimited
+    ? `${label}，${t(($) => $.plan.unlimitedQuota)}`
+    : t(($) => $.plan.quotaAria, {
+        label,
+        remaining: formatNumber(remaining, locale),
+        total: formatNumber(total, locale),
+      })
+
+  return (
+    <div className={styles.quotaPanel}>
+      <div className={styles.quotaGauge}>
+        <svg className={styles.quotaSvg} viewBox="0 0 220 154" role="img" aria-label={ariaLabel}>
+          <g className={styles.quotaTicks} aria-hidden="true">
+            {GAUGE_TICKS.map((tick) => (
+              <line
+                key={tick.index}
+                className={tick.major ? styles.quotaTickMajor : styles.quotaTick}
+                x1={tick.x1}
+                y1={tick.y1}
+                x2={tick.x2}
+                y2={tick.y2}
+              />
+            ))}
+          </g>
+          <path className={styles.quotaInner} d={GAUGE_INNER_PATH} aria-hidden="true" />
+          <path
+            className={styles.quotaTrack}
+            d={GAUGE_TRACK_PATH}
+            pathLength={100}
+            aria-hidden="true"
+          />
+          <path
+            className={styles.quotaArc}
+            data-tone={tone}
+            data-empty={!unlimited && animatedArc <= 0.1 ? 'true' : undefined}
+            d={GAUGE_TRACK_PATH}
+            pathLength={100}
+            strokeDasharray={`${animatedArc} 100`}
+            aria-hidden="true"
+          />
+        </svg>
+        <div className={styles.quotaCenter}>
+          <span className={styles.quotaLabel}>{label}</span>
+          <strong className={styles.quotaFigure} data-tone={tone}>
+            {unlimited ? '∞' : formatNumber(animatedRemaining, locale)}
+          </strong>
+          <div className={styles.quotaMeta}>
+            {unlimited ? (
+              <span className={styles.quotaBadge} data-tone="unlimited">
+                {t(($) => $.plan.unlimitedQuota)}
+              </span>
+            ) : (
+              <>
+                <span className={styles.quotaTotal}>/ {formatNumber(total, locale)}</span>
+                <span className={styles.quotaBadge} data-tone={tone}>
+                  {remaining <= 0
+                    ? t(($) => $.plan.depleted)
+                    : t(($) => $.plan.remainingPercent, { percent: roundedPercent })}
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+      <dl className={styles.quotaBreakdown}>
+        <div>
+          <dt>{usedLabel}</dt>
+          <dd>{formatNumber(used, locale)}</dd>
+        </div>
+        <div>
+          <dt>{totalLabel}</dt>
+          <dd>{unlimited ? t(($) => $.unlimited) : formatNumber(total, locale)}</dd>
+        </div>
+      </dl>
+    </div>
+  )
+}
+
 function AiPlanCard({ plan }: { plan: Plan }) {
   const { t } = useTranslation('ai')
+  const { t: commonText } = useTranslation('common')
   const freeRemaining = Math.max(0, plan.freeDailyFastLimit - plan.freeDailyFastUsed)
+  const hasQuotaChart = plan.aiEnabled || (plan.fastAiEnabled && plan.freeDailyFastLimit > 0)
+  const monthlyRemaining =
+    plan.monthlyPoints === null ? null : Math.max(0, plan.monthlyPoints - plan.usedPoints)
+
   return (
-    <section className={styles.plan} aria-labelledby="ai-plan-title">
-      <div className={styles.planCopy}>
-        <h3 id="ai-plan-title">{t(($) => $.plan.title)}</h3>
-        <p className={styles.planTier}>{tierName(plan.tier)}</p>
-        <p>
-          {plan.admin
-            ? t(($) => $.plan.adminNote)
-            : plan.aiEnabled
-              ? t(($) => $.plan.aiNote)
-              : t(($) => $.plan.freeNote, { limit: plan.freeDailyFastLimit })}
-        </p>
-      </div>
-      {plan.aiEnabled ? (
-        <dl className={styles.planFacts}>
-          <div>
-            <dt>{t(($) => $.plan.points)}</dt>
-            <dd>
-              {plan.monthlyPoints === null
-                ? t(($) => $.unlimited)
-                : t(($) => $.plan.pointsValue, {
-                    remaining: Math.max(0, plan.monthlyPoints - plan.usedPoints),
-                    total: plan.monthlyPoints,
-                  })}
-            </dd>
+    <section
+      className={styles.plan}
+      data-tier={plan.tier}
+      data-compact={!hasQuotaChart || undefined}
+      aria-labelledby="ai-plan-title"
+    >
+      <div className={styles.planMain}>
+        <div className={styles.planHeader}>
+          <h3 id="ai-plan-title" className={styles.planEyebrow}>
+            {t(($) => $.plan.title)}
+          </h3>
+          <div className={styles.planIdentity}>
+            <span className={styles.planEmblem} data-tier={plan.tier} aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none">
+                <path
+                  d="M10 2.5 12.1 7.9 17.5 10l-5.4 2.1L10 17.5l-2.1-5.4L2.5 10l5.4-2.1L10 2.5Z"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+            <p className={styles.planTier}>{tierName(plan.tier)}</p>
+            {plan.admin && (
+              <span className={styles.planRoleBadge}>{commonText(($) => $.header.admin)}</span>
+            )}
           </div>
-          {!plan.admin && (
-            <div>
-              <dt>{t(($) => $.plan.fastBilling)}</dt>
-              <dd>{t(($) => $.plan.fastBillingValue, { points: plan.fastFixedPoints })}</dd>
-            </div>
-          )}
-          {plan.periodEnd && (
-            <div>
-              <dt>{t(($) => $.plan.resets)}</dt>
-              <dd>{date(plan.periodEnd)}</dd>
-            </div>
-          )}
-          <div>
-            <dt>{t(($) => $.plan.customChannels)}</dt>
-            <dd>{plan.byokEnabled ? t(($) => $.plan.available) : t(($) => $.plan.plusOnly)}</dd>
-          </div>
-        </dl>
-      ) : (
-        <div className={styles.planFreeSide}>
-          {plan.fastAiEnabled && plan.freeDailyFastLimit > 0 && (
-            <dl className={styles.planFacts}>
+          <p className={styles.planNote}>
+            {plan.admin
+              ? t(($) => $.plan.adminNote)
+              : plan.aiEnabled
+                ? t(($) => $.plan.aiNote)
+                : t(($) => $.plan.freeNote, { limit: plan.freeDailyFastLimit })}
+          </p>
+        </div>
+
+        {plan.aiEnabled ? (
+          <dl className={styles.planFacts}>
+            {!plan.admin && (
               <div>
-                <dt>{t(($) => $.plan.freeTrial)}</dt>
-                <dd>
-                  {t(($) => $.plan.freeTrialValue, {
-                    remaining: freeRemaining,
-                    total: plan.freeDailyFastLimit,
-                  })}
-                </dd>
+                <dt>
+                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path
+                      d="M9.2 1.8 3.8 9h4.4l-1.4 5.2L12.2 7H7.8l1.4-5.2Z"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  {t(($) => $.plan.fastBilling)}
+                </dt>
+                <dd>{t(($) => $.plan.fastBillingValue, { points: plan.fastFixedPoints })}</dd>
               </div>
-              {plan.freeDailyResetsAt && (
+            )}
+            {plan.periodEnd && (
+              <div>
+                <dt>
+                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <circle cx="8" cy="8" r="5.8" stroke="currentColor" strokeWidth="1.5" />
+                    <path
+                      d="M8 4.8V8l2.2 1.4"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  {t(($) => $.plan.resets)}
+                </dt>
+                <dd>{date(plan.periodEnd)}</dd>
+              </div>
+            )}
+            <div>
+              <dt>
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path
+                    d="M3 5.5h10M3 10.5h10M6 3.5v4M10 8.5v4"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                {t(($) => $.plan.customChannels)}
+              </dt>
+              <dd data-available={plan.byokEnabled || undefined}>
+                {plan.byokEnabled ? t(($) => $.plan.available) : t(($) => $.plan.plusOnly)}
+              </dd>
+            </div>
+          </dl>
+        ) : (
+          <div className={styles.planFooter}>
+            {plan.fastAiEnabled && plan.freeDailyFastLimit > 0 && plan.freeDailyResetsAt && (
+              <dl className={styles.planFacts}>
                 <div>
-                  <dt>{t(($) => $.plan.resets)}</dt>
+                  <dt>
+                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <circle cx="8" cy="8" r="5.8" stroke="currentColor" strokeWidth="1.5" />
+                      <path
+                        d="M8 4.8V8l2.2 1.4"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    {t(($) => $.plan.resets)}
+                  </dt>
                   <dd>{date(plan.freeDailyResetsAt)}</dd>
                 </div>
-              )}
-            </dl>
-          )}
-          <ButtonLink variant="secondary" width="auto" to="/membership">
-            {t(($) => $.plan.upgrade)}
-          </ButtonLink>
-        </div>
-      )}
+              </dl>
+            )}
+            <div className={styles.planAction}>
+              <ButtonLink width="auto" to="/membership">
+                {t(($) => $.plan.upgrade)}
+              </ButtonLink>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {hasQuotaChart &&
+        (plan.aiEnabled ? (
+          <PlanQuotaChart
+            label={
+              plan.monthlyPoints === null
+                ? t(($) => $.plan.points)
+                : t(($) => $.plan.remainingLabel)
+            }
+            remaining={monthlyRemaining}
+            used={plan.usedPoints}
+            total={plan.monthlyPoints}
+            usedLabel={t(($) => $.plan.usedLabel)}
+            totalLabel={t(($) => $.plan.totalLabel)}
+          />
+        ) : (
+          <PlanQuotaChart
+            label={t(($) => $.plan.freeRemainingLabel)}
+            remaining={freeRemaining}
+            used={plan.freeDailyFastUsed}
+            total={plan.freeDailyFastLimit}
+            usedLabel={t(($) => $.plan.freeUsedLabel)}
+            totalLabel={t(($) => $.plan.freeLimitLabel)}
+          />
+        ))}
     </section>
   )
 }

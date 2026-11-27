@@ -269,74 +269,355 @@
   border-radius: var(--radius-circle);
 }
 
-/* 当前方案与月度积分：与来源区同一张卡片语言，不另造进度条 */
+/* 当前方案与额度弧形图表：左侧方案摘要与跑道事实行，右侧 220° 弧形仪表 */
 .plan {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4) var(--space-6);
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius-control);
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(248px, 296px);
+  gap: var(--space-6);
+  padding: var(--space-6);
+  border: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-panel);
   background: var(--surface);
 }
 
-.planCopy {
-  display: grid;
-  gap: var(--space-2);
-  min-width: min(100%, 20rem);
+.plan[data-compact='true'] {
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.planCopy h3 {
+.planMain {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.planHeader {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+
+.planEyebrow {
   margin: 0;
-  font-size: var(--font-heading-small);
+  color: var(--muted);
+  font-size: var(--font-id);
   font-weight: var(--weight-semibold);
+}
+
+.planIdentity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2-5);
+}
+
+.planEmblem {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-control);
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.planEmblem[data-tier='FREE'] {
+  color: var(--muted);
+}
+
+.planEmblem[data-tier='PREMIUM'] {
+  background: var(--brand-soft);
+  color: var(--primary);
+}
+
+.planEmblem svg {
+  width: 16px;
+  height: 16px;
+}
+
+.planTier {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-lead);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-heading);
   letter-spacing: var(--tracking-heading);
 }
 
-.planCopy p {
-  max-width: 440px;
+.planRoleBadge {
+  padding: var(--space-0-5) var(--space-2-5);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+}
+
+.planNote {
+  max-width: 44ch;
+  margin: 0;
   color: var(--muted);
   font-size: var(--font-small);
   line-height: var(--leading-body);
 }
 
-.planTier {
-  color: var(--ink);
-  font-weight: var(--weight-semibold);
+.planFooter {
+  display: grid;
+  gap: var(--space-4);
 }
 
 .planFacts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3) var(--space-6);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-3) var(--space-4);
   margin: 0;
+  padding-top: var(--space-4);
+  border-top: var(--stroke-width) solid var(--border);
 }
 
-.planFacts div {
+.planFacts > div {
   display: grid;
   gap: var(--space-1);
+  align-content: start;
+  min-width: 0;
+}
+
+.planFacts > div + div {
+  padding-inline-start: var(--space-4);
+  border-inline-start: var(--stroke-width) solid var(--border);
 }
 
 .planFacts dt {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   color: var(--muted);
   font-size: var(--font-id);
 }
 
+.planFacts dt svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--tertiary);
+}
+
 .planFacts dd {
   margin: 0;
+  color: var(--ink);
   font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.planFacts dd[data-available='true'] {
+  color: var(--positive);
+}
+
+.planAction {
+  display: flex;
+  align-items: center;
+}
+
+.quotaPanel {
+  display: grid;
+  gap: var(--space-3);
+  align-content: center;
+  min-width: 0;
+  padding-inline-start: var(--space-6);
+  border-inline-start: var(--stroke-width) solid var(--border);
+}
+
+.quotaGauge {
+  position: relative;
+  width: 100%;
+  max-width: 248px;
+  margin-inline: auto;
+}
+
+.quotaSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.quotaTick {
+  stroke: var(--border);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.quotaTickMajor {
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.quotaInner {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+
+.quotaTrack {
+  fill: none;
+  stroke: var(--raised);
+  stroke-width: 12;
+  stroke-linecap: round;
+}
+
+.quotaArc {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 12;
+  stroke-linecap: round;
+  transition:
+    stroke var(--motion-feedback) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out);
+}
+
+.quotaArc[data-tone='low'] {
+  stroke: var(--warning);
+}
+
+.quotaArc[data-tone='empty'] {
+  stroke: var(--negative);
+}
+
+.quotaArc[data-empty='true'] {
+  opacity: 0;
+}
+
+.quotaCenter {
+  position: absolute;
+  inset-inline: 0;
+  bottom: var(--space-1);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  text-align: center;
+  pointer-events: none;
+}
+
+.quotaLabel {
+  color: var(--muted);
+  font-size: var(--font-id);
   font-weight: var(--weight-medium);
 }
 
-.planFreeSide {
+.quotaFigure {
+  display: inline-block;
+  color: var(--ink);
+  font-size: clamp(1.75rem, 2.8vw, 2.15rem);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+  transform: skewX(var(--figure-slant));
+}
+
+.quotaFigure[data-tone='empty'] {
+  color: var(--negative);
+}
+
+.quotaMeta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.quotaTotal {
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-variant-numeric: tabular-nums;
+}
+
+.quotaBadge {
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-label);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.quotaBadge[data-tone='low'] {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.quotaBadge[data-tone='empty'] {
+  background: var(--negative-bg);
+  color: var(--negative);
+}
+
+.quotaBreakdown {
   display: grid;
-  justify-items: end;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: var(--stroke-width) solid var(--border);
+}
+
+.quotaBreakdown > div {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-0-5);
+}
+
+.quotaBreakdown > div + div {
+  border-inline-start: var(--stroke-width) solid var(--border);
+}
+
+.quotaBreakdown dt {
+  color: var(--muted);
+  font-size: var(--font-id);
+}
+
+.quotaBreakdown dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 767px) {
-  .planFreeSide {
-    justify-items: start;
+  .plan {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    padding: var(--space-5);
+  }
+
+  .planFacts {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  }
+
+  .planFacts > div + div {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+
+  .quotaPanel {
+    padding-inline-start: 0;
+    padding-top: var(--space-5);
+    border-inline-start: 0;
+    border-top: var(--stroke-width) solid var(--border);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quotaArc {
+    transition: none;
   }
 }
