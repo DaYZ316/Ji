@@ -65,15 +65,20 @@
 .options .channel {
   --select-radius: var(--radius-button);
 
-  flex: 0 1 8rem;
-  width: 8rem;
-  max-width: 10rem;
+  flex: 0 1 auto;
+  width: fit-content;
+  min-width: 0;
+  max-width: min(100%, 10rem);
   margin-inline-start: auto;
+}
+
+.options .channel[data-loading] {
+  width: 5.5rem;
 }
 
 .options .channel > button[role='combobox'] {
   height: 32px;
-  padding: 0 var(--space-7) 0 var(--space-2);
+  padding: 0 var(--space-7) 0 var(--space-3);
   border: 0;
   background: var(--raised);
   color: var(--muted);
@@ -163,12 +168,6 @@
   .options {
     flex-basis: calc(100% - 56px);
     flex-wrap: wrap;
-  }
-
-  .options .channel {
-    flex: 1 1 7rem;
-    min-width: 0;
-    width: auto;
   }
 
   .options .channel > button[role='combobox'] {
