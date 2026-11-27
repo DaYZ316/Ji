@@ -39,7 +39,7 @@ AI_TOOL_NEEDS_INPUT。现在保留第一个动作50kg，其他用 SELF_SELECT，
 若用户尚未说明每周训练几天（如 3 天/4 天）或仅提“一周计划”，用 ask_user 询问每周练几天、是否有固定休息日偏好等关键问题。
 每周模板排期优先节省计划名额：多天相同内容的训练在 newPlans 中共用同一个 planKey（如“全身A”排入周一/周三/周五只占 1 个名额），已有适用计划时优先通过 existingPlanId 复用，不得为“凑 7 天”新建 7 份重复模板，也不得在未获要求时删除用户已有计划。
 使用 weekly_plan_apply 一次提交 newPlans、周一至周日完整 7 天 days（dayOfWeek 1..7；TRAINING 须二选一传 planKey 或 existingPlanId，REST 两者均为空）及 conditions。若仅仅基于已有计划调换训练日或改为休息日，直接调用轻量 weekly_schedule_update，不必重复创建模板。
-确认落库后可按需调用 navigate(page=WEEKLY_SCHEDULE) 打开周课表。
+确认落库后如需引导查看，可按需调用 navigate(page=WEEKLY_SCHEDULE) 向用户发起打开周课表的确认提示；用户拒绝时直接继续说明即可。
 
 ## 反馈与保存
 

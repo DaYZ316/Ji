@@ -150,3 +150,20 @@ test('closing a message while hovered does not leave the next message permanentl
   t.mock.timers.tick(1000)
   assert.equal(store.getSnapshot()[0].open, false)
 })
+
+test('persistent notifications do not auto-dismiss and updating to persistent cancels countdown', (t) => {
+  const store = setup(t)
+  store.show({ id: 'confirm', title: 'Confirm navigation', persistent: true })
+  t.mock.timers.tick(60000)
+  assert.equal(store.getSnapshot()[0].open, true)
+  store.dismiss('confirm')
+  assert.equal(store.getSnapshot()[0].open, false)
+  t.mock.timers.tick(120)
+  assert.deepEqual(store.getSnapshot(), [])
+
+  store.show({ id: 'upgraded', title: 'Timed', duration: 1000 })
+  t.mock.timers.tick(500)
+  store.show({ id: 'upgraded', title: 'Persistent', persistent: true })
+  t.mock.timers.tick(60000)
+  assert.equal(store.getSnapshot()[0].open, true)
+})

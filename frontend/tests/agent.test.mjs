@@ -3,6 +3,9 @@ import { mock, test } from 'node:test'
 import { registerHooks } from 'node:module'
 import * as React from 'react'
 import {
+  agentNavigationTarget,
+  cancelAgentNavigation,
+  canPromptAgentNavigation,
   isAgentOrigin,
   performAgentNavigation,
   registerAgentOrigin,
@@ -289,4 +292,28 @@ test('unsaved-content cancellation and navigation failure produce truthful resul
     }),
     'UNAVAILABLE',
   )
+})
+test('navigation prompts only on active visible originating pages and cancellation stops replay', () => {
+  registerAgentOrigin('prompt-turn')
+  assert.equal(canPromptAgentNavigation('restored-turn', 'prompt-call', true, true), false)
+  assert.equal(canPromptAgentNavigation('prompt-turn', 'prompt-call', false, true), false)
+  assert.equal(canPromptAgentNavigation('prompt-turn', 'prompt-call', true, false), false)
+  assert.equal(canPromptAgentNavigation('prompt-turn', 'prompt-call', true, true), true)
+  assert.equal(cancelAgentNavigation('prompt-turn', 'prompt-call'), 'CANCELLED')
+  assert.equal(cancelAgentNavigation('prompt-turn', 'prompt-call'), undefined)
+  assert.equal(canPromptAgentNavigation('prompt-turn', 'prompt-call', true, true), false)
+  assert.equal(
+    performAgentNavigation('prompt-turn', 'prompt-call', true, true, () => true),
+    undefined,
+  )
+})
+test('navigation target mapping distinguishes plan reading, plan editing, weekly schedule and exercises', () => {
+  assert.equal(agentNavigationTarget('/training/plans/123/read'), 'plan')
+  assert.equal(agentNavigationTarget('/training/plans/123'), 'planEdit')
+  assert.equal(agentNavigationTarget('/training#schedule'), 'weeklySchedule')
+  assert.equal(agentNavigationTarget('/training'), 'training')
+  assert.equal(agentNavigationTarget('/exercises/abc'), 'exercise')
+  assert.equal(agentNavigationTarget('/exercises'), 'exercises')
+  assert.equal(agentNavigationTarget('/account#ai'), 'aiSettings')
+  assert.equal(agentNavigationTarget('/unknown'), 'page')
 })

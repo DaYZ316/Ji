@@ -94,7 +94,7 @@ public class AgentTools {
         add("memory_create", "保存用户明确要求长期记住的偏好；资料字段使用 profile_update", true, MemoryWrite.class);
         add("memory_update", "按版本修改用户记忆，需要用户原文依据", true, MemoryWrite.class);
         add("memory_delete", "按版本删除本人记忆", true, VersionedId.class);
-        add("navigate", "打开站内白名单页面，详情页须提供资源 ID；不接受任意 URL", false, Navigation.class);
+        add("navigate", "向客户端请求打开站内白名单页面（会先向用户弹出确认提示，用户同意后才跳转），详情页须提供资源 ID；不接受任意 URL", false, Navigation.class);
     }
 
     private void add(String name, String description, boolean write, Class<?> input) {
@@ -248,7 +248,7 @@ public class AgentTools {
             }
             case PLAN -> {
                 training.plan(ctx.user(), requiredId(a.id()));
-                yield "/training/plans/" + a.id();
+                yield "/training/plans/" + a.id() + "/read";
             }
             case WORKOUT -> {
                 training.session(ctx.user(), requiredId(a.id()));

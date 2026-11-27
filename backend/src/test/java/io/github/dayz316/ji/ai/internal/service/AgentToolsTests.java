@@ -1,15 +1,20 @@
 package io.github.dayz316.ji.ai.internal.service;
 
+import io.github.dayz316.ji.training.api.TrainingAgentAccess;
+import io.github.dayz316.ji.training.api.TrainingModels;
 import jakarta.validation.Validation;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class AgentToolsTests {
     private final JsonMapper json = JsonMapper.builder().build();
@@ -74,6 +79,20 @@ class AgentToolsTests {
             assertTrue(failure.errors.getFirst().startsWith("page:"));
             assertFalse(failure.errors.toString().contains("private-input"));
             assertThrows(AgentTools.InvalidArguments.class, () -> tools.decode("profile_get", "{broken"));
+        }
+    }
+
+    @Test
+    void planNavigationTargetsThePlanReadingPage() {
+        try (var factory = Validation.buildDefaultValidatorFactory()) {
+            UUID user = UUID.randomUUID();
+            UUID planId = UUID.randomUUID();
+            var training = mock(TrainingAgentAccess.class);
+            when(training.plan(user, planId)).thenReturn(new TrainingModels.Plan(planId, "上肢训练", "", 1L, Instant.now(), List.of()));
+            var tools = new AgentTools(null, training, null, null, null, null, null, factory.getValidator(), json);
+            var ctx = new AgentModels.Context(user, UUID.randomUUID(), UUID.randomUUID(), List.of());
+            var result = tools.read(ctx, "navigate", new AgentTools.Navigation(AgentTools.Destination.PLAN, planId));
+            assertEquals("/training/plans/" + planId + "/read", result);
         }
     }
 }

@@ -7,18 +7,22 @@ export type ToastOptions = {
   id?: string
   title: ReactNode
   description?: ReactNode
+  actions?: ReactNode
   tone?: ToastTone
   duration?: number
+  persistent?: boolean
+  onUserDismiss?: () => void
 }
 export type ErrorToastOptions = {
   id: string
   context?: 'save'
   error: ErrorDescription
 }
-export type ToastEntry = Omit<ToastOptions, 'id' | 'tone' | 'duration'> & {
+export type ToastEntry = Omit<ToastOptions, 'id' | 'tone' | 'duration' | 'persistent'> & {
   id: string
   tone: ToastTone
   duration: number
+  persistent: boolean
   revision: number
   open: boolean
 }
@@ -42,12 +46,17 @@ export function createToastStore() {
       pauses.delete('focus')
     }
     for (const [id, timer] of clocks) {
-      if (!showing.some((entry) => entry.id === id && entry.revision === timer.revision)) {
+      if (
+        !showing.some(
+          (entry) => entry.id === id && entry.revision === timer.revision && !entry.persistent,
+        )
+      ) {
         timer.clock.pause()
         clocks.delete(id)
       }
     }
     for (const entry of showing) {
+      if (entry.persistent) continue
       let timer = clocks.get(entry.id)
       if (!timer) {
         timer = {
@@ -87,6 +96,7 @@ export function createToastStore() {
         options.duration && Number.isFinite(options.duration) && options.duration > 0
           ? options.duration
           : durations[tone],
+      persistent: options.persistent ?? false,
       revision: ++sequence,
       open: true,
     }

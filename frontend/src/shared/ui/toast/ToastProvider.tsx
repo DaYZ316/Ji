@@ -87,11 +87,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={entry.id}
             open={entry.open}
             duration={Infinity}
-            type="background"
+            type={entry.actions ? 'foreground' : 'background'}
             className={styles.toast}
+            data-has-actions={entry.actions ? 'true' : undefined}
             lang={getLocale()}
             onOpenChange={(open) => {
-              if (!open) store.dismiss(entry.id)
+              if (!open) {
+                entry.onUserDismiss?.()
+                store.dismiss(entry.id)
+              }
             }}
             onAnimationEnd={(event) => {
               if (event.target === event.currentTarget && !entry.open)
@@ -133,6 +137,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   {entry.description}
                 </Toast.Description>
               )}
+              {entry.actions && <div className={styles.actions}>{entry.actions}</div>}
             </div>
           </Toast.Root>
         ))}

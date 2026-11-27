@@ -1,13 +1,22 @@
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { describeError, requestJson } from '@/shared/api/client'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { Button } from '@/shared/ui/Button'
+import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { useToast } from '@/shared/ui/toast/toastContext'
-import { isAgentOrigin, performAgentNavigation } from '@/shared/jio/agentOrigins'
+import {
+  type AgentNavigationTarget,
+  agentNavigationTarget,
+  cancelAgentNavigation,
+  canPromptAgentNavigation,
+  isAgentOrigin,
+  performAgentNavigation,
+} from '@/shared/jio/agentOrigins'
 import {
   dispatchWeeklyScheduleUpdated,
   isWeeklyPlanPreview,
@@ -30,6 +39,7 @@ import { AgentQuestions } from './AgentQuestions'
 import { JioProcess } from './JioProcess'
 import { useOutputPreferences } from '@/shared/jio/outputPreferences'
 import { PlanEditor } from './PlanEditor'
+import { planDetailRoute } from './planRoutes'
 import { planningDraft } from './planningApi'
 import { usePageExitWarning } from './usePageExitWarning'
 import type { Plan } from './api'
@@ -68,11 +78,22 @@ export function AgentToolPanel({
   )
   const [loadedVersion, setLoadedVersion] = useState(-1)
   const [error, setError] = useState<ErrorDescription>()
+  const [visible, setVisible] = useState(() => document.visibilityState === 'visible')
   const link = useRef<HTMLAnchorElement>(null)
   const navigated = useRef(false)
+  const programmaticClick = useRef(false)
+  const taskVersionRef = useRef(task.version)
   const announced = useRef(new Set<string>())
   const [history, setHistory] = useState<{ taskId: string; ids: Set<string> }>()
   useErrorNotification('agent-tools-' + task.id, error)
+  useEffect(() => {
+    const onVisibilityChange = () => setVisible(document.visibilityState === 'visible')
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange)
+  }, [])
+  useEffect(() => {
+    taskVersionRef.current = task.version
+  }, [task.version])
   useEffect(() => {
     if (!active) return
     const abort = new AbortController()
@@ -99,6 +120,32 @@ export function AgentToolPanel({
   const client = tools.find(
     (tool) => tool.state === 'CLIENT' && tool.operationId === task.lastTurnOperationId,
   )
+  const clientRef = useRef(client)
+  useEffect(() => {
+    clientRef.current = client
+  }, [client])
+  const submitClientResult = useCallback(
+    (clientTool: AgentTool, status: 'SUCCEEDED' | 'CANCELLED' | 'UNAVAILABLE') => {
+      // This acknowledgment must survive route unmount after a successful navigation.
+      void taskWrite<JioTask>(
+        taskPath(task.id, 'tools/' + clientTool.id + '/client-result'),
+        'POST',
+        {
+          ...mutation(taskVersionRef.current),
+          previewVersion: clientTool.revision,
+          originOperationId: clientTool.operationId,
+          status,
+        },
+      )
+        .then(() => {
+          window.dispatchEvent(new CustomEvent('ji:jio-task-updated', { detail: task.id }))
+        })
+        .catch((failure: unknown) => {
+          toast.showError({ id: 'agent-client-result', error: describeError(failure) })
+        })
+    },
+    [task.id, toast],
+  )
   useEffect(() => {
     const writes = tools.filter(
       (tool) =>
@@ -116,42 +163,108 @@ export function AgentToolPanel({
       window.dispatchEvent(new CustomEvent('ji:workout-updated'))
     if (writes.some((tool) => tool.name.startsWith('weekly_'))) dispatchWeeklyScheduleUpdated()
   }, [tools, task.lastTurnOperationId])
+  const clientId = client?.id
+  const clientOperationId = client?.operationId
+  const clientRevision = client?.revision
+  const clientDestination = client?.preview?.destination
   useEffect(() => {
     if (
       !active ||
       disabled ||
       task.processing ||
-      !client ||
-      !link.current ||
-      document.visibilityState !== 'visible'
+      !clientId ||
+      !clientOperationId ||
+      clientRevision === undefined ||
+      !clientDestination ||
+      !visible ||
+      !canPromptAgentNavigation(clientOperationId, clientId, active, visible)
     )
       return
-    const status = performAgentNavigation(
-      client.operationId,
-      client.id,
-      active,
-      document.visibilityState === 'visible',
-      () => {
-        navigated.current = false
-        link.current?.click()
-        return navigated.current
-      },
-    )
-    if (!status) return
-    // This acknowledgment must survive route unmount after a successful navigation.
-    void taskWrite<JioTask>(taskPath(task.id, 'tools/' + client.id + '/client-result'), 'POST', {
-      ...mutation(task.version),
-      previewVersion: client.revision,
-      originOperationId: client.operationId,
-      status,
+    const targetTool = clientRef.current
+    if (!targetTool || targetTool.id !== clientId) return
+    const toastId = 'agent-navigate-' + clientId
+    const target = agentNavigationTarget(clientDestination)
+    let resolved = false
+    const cancel = () => {
+      if (resolved) return
+      resolved = true
+      toast.dismiss(toastId)
+      const status = cancelAgentNavigation(clientOperationId, clientId)
+      if (status) submitClientResult(targetTool, status)
+    }
+    const confirm = () => {
+      if (resolved) return
+      resolved = true
+      toast.dismiss(toastId)
+      const status = performAgentNavigation(clientOperationId, clientId, true, true, () => {
+        if (link.current) {
+          navigated.current = false
+          programmaticClick.current = true
+          try {
+            link.current.click()
+          } finally {
+            programmaticClick.current = false
+          }
+          return navigated.current
+        }
+        void navigate(clientDestination)
+        return true
+      })
+      if (status) submitClientResult(targetTool, status)
+    }
+    toast.show({
+      id: toastId,
+      tone: 'info',
+      persistent: true,
+      onUserDismiss: cancel,
+      title: (
+        <LocalizedText ns="jio">
+          {(translate) =>
+            translate(($) => $.navigationPrompt.title, {
+              target: navigationTargetLabel(translate, target),
+            })
+          }
+        </LocalizedText>
+      ),
+      description: (
+        <LocalizedText ns="jio">
+          {(translate) => translate(($) => $.navigationPrompt.description)}
+        </LocalizedText>
+      ),
+      actions: (
+        <>
+          <Button size="sm" width="compact" onClick={confirm}>
+            <LocalizedText ns="jio">
+              {(translate) => translate(($) => $.navigationPrompt.confirm)}
+            </LocalizedText>
+          </Button>
+          <Button size="sm" width="compact" variant="secondary" motion="rise" onClick={cancel}>
+            <LocalizedText ns="jio">
+              {(translate) => translate(($) => $.navigationPrompt.cancel)}
+            </LocalizedText>
+          </Button>
+        </>
+      ),
     })
-      .then(() => {
-        window.dispatchEvent(new CustomEvent('ji:jio-task-updated', { detail: task.id }))
-      })
-      .catch((failure: unknown) => {
-        toast.showError({ id: 'agent-client-result', error: describeError(failure) })
-      })
-  }, [active, disabled, task.processing, task.version, task.id, client, toast])
+    return () => {
+      if (!resolved) {
+        resolved = true
+        toast.dismiss(toastId)
+      }
+    }
+  }, [
+    active,
+    disabled,
+    task.processing,
+    clientId,
+    clientOperationId,
+    clientRevision,
+    clientDestination,
+    visible,
+    navigate,
+    toast,
+    submitClientResult,
+  ])
   const embedded = !!children
   const names = useMemo(
     () => t(($) => $.toolNames, { returnObjects: true }) as Record<string, string>,
@@ -325,6 +438,21 @@ export function AgentToolPanel({
                   event.preventDefault()
                   navigated.current = true
                   void navigate(tool.preview!.destination!)
+                  if (
+                    !programmaticClick.current &&
+                    tool.id === client?.id &&
+                    isAgentOrigin(tool.operationId)
+                  ) {
+                    toast.dismiss('agent-navigate-' + tool.id)
+                    const status = performAgentNavigation(
+                      tool.operationId,
+                      tool.id,
+                      true,
+                      true,
+                      () => true,
+                    )
+                    if (status) submitClientResult(tool, status)
+                  }
                 }}
               >
                 {t(($) => $.toolOpen)} <ArrowIcon direction="up-right" />
@@ -404,7 +532,21 @@ export function AgentToolPanel({
         </section>
       )
     },
-    [tools, task, disabled, run, t, names, embedded, client?.id, navigate, expandTools, history],
+    [
+      tools,
+      task,
+      disabled,
+      run,
+      t,
+      names,
+      embedded,
+      client,
+      navigate,
+      expandTools,
+      history,
+      toast,
+      submitClientResult,
+    ],
   )
   if (!children && tools.length === 0 && task.displayState !== 'FAILED') return null
   return children ? children(render, tools, loadedVersion === task.version) : render()
@@ -432,12 +574,45 @@ function toolResource(tool: AgentTool): string | undefined {
   const data = tool.result.data
   if (!data || typeof data !== 'object' || !('id' in data) || typeof data.id !== 'string') return
   if (['plan_create', 'plan_update', 'plan_copy'].includes(tool.name))
-    return '/training/plans/' + encodeURIComponent(data.id)
+    return planDetailRoute(data.id)
   if (['weekly_plan_apply', 'weekly_schedule_update'].includes(tool.name))
     return '/training#schedule'
   if (tool.name.startsWith('workout_')) return '/training/workouts/' + encodeURIComponent(data.id)
   if (['exercise_create', 'exercise_update'].includes(tool.name))
     return '/exercises/' + encodeURIComponent(data.id)
+}
+
+function navigationTargetLabel(translate: TFunction<'jio'>, target: AgentNavigationTarget) {
+  switch (target) {
+    case 'home':
+      return translate(($) => $.navigationTargets.home)
+    case 'profile':
+      return translate(($) => $.navigationTargets.profile)
+    case 'account':
+      return translate(($) => $.navigationTargets.account)
+    case 'aiSettings':
+      return translate(($) => $.navigationTargets.aiSettings)
+    case 'exercises':
+      return translate(($) => $.navigationTargets.exercises)
+    case 'exercise':
+      return translate(($) => $.navigationTargets.exercise)
+    case 'training':
+      return translate(($) => $.navigationTargets.training)
+    case 'weeklySchedule':
+      return translate(($) => $.navigationTargets.weeklySchedule)
+    case 'plan':
+      return translate(($) => $.navigationTargets.plan)
+    case 'planEdit':
+      return translate(($) => $.navigationTargets.planEdit)
+    case 'history':
+      return translate(($) => $.navigationTargets.history)
+    case 'workout':
+      return translate(($) => $.navigationTargets.workout)
+    case 'memories':
+      return translate(($) => $.navigationTargets.memories)
+    case 'page':
+      return translate(($) => $.navigationTargets.page)
+  }
 }
 
 function AgentPlanEditor({
