@@ -404,7 +404,6 @@ export function JioNotifications() {
     <div
       className={styles.root}
       ref={root}
-      data-ai-enabled={jio.aiEnabled || undefined}
       inert={jio.open}
       aria-hidden={jio.open || undefined}
       onBlur={handleRootBlur}
