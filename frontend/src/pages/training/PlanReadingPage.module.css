@@ -853,23 +853,13 @@
 
 .lesson[data-media='true'][data-has-instructions='true'] {
   grid-template-columns: minmax(14rem, min(40%, 21.5rem)) minmax(0, 1fr);
-  column-gap: var(--space-6);
+  column-gap: var(--layout-gap);
   row-gap: var(--space-5);
 }
 
 .instructions {
   min-width: 0;
   align-content: start;
-}
-
-.lesson[data-media='true'][data-has-instructions='true'] .instructions {
-  padding-inline-start: var(--space-6);
-  border-inline-start: 1px solid var(--border);
-}
-
-.lesson[data-media='true'][data-has-instructions='false'] .instructions {
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--border);
 }
 
 .media {
@@ -1476,13 +1466,6 @@
 @container (max-width: 680px) {
   .lesson[data-media='true'][data-has-instructions='true'] {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .lesson[data-media='true'][data-has-instructions='true'] .instructions {
-    padding-inline-start: 0;
-    padding-top: var(--space-5);
-    border-inline-start: 0;
-    border-top: 1px solid var(--border);
   }
 
   .media[data-layout] {
