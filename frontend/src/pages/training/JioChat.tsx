@@ -44,6 +44,7 @@ import { JioReply } from './JioReply'
 import { JioReasoning } from './JioReasoning'
 import { JioCopyButton } from './JioCopyButton'
 import { JioProcess } from './JioProcess'
+import { JioSavedPlanCard } from './JioSavedPlanCard'
 import { JioTurnTimer } from './JioTurnTimer'
 import { JioRequestNavigation } from './JioRequestNavigation'
 import { smoothChatScroll } from './smoothChatScroll'
@@ -511,10 +512,14 @@ export function JioChat({
               </Button>
             )}
             {task.savedPlanId && (
-              <Link className={styles.inlineLink} to={'/training/plans/' + task.savedPlanId}>
-                {t(($) => $.currentPlan)}
-                <JioActionIcon name="external" />
-              </Link>
+              <div className={styles.savedPlanHost}>
+                <JioSavedPlanCard
+                  planId={task.savedPlanId}
+                  active={active}
+                  tools={tools}
+                  preview={task.preview}
+                />
+              </div>
             )}
             {data.blocked && (
               <Button

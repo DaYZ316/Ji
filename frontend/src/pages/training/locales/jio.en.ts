@@ -450,4 +450,12 @@ export default {
     resetMinutes: 'Resets in {{minutes}}m',
     resetPending: 'Waiting for quota update',
   },
+  savedPlan: {
+    type: 'Training plan',
+    fallbackTitle: 'Saved training plan',
+    fallbackMeta: 'Open plan details',
+    exercises_one: '{{count}} exercise',
+    exercises_other: '{{count}} exercises',
+    open: 'View',
+  },
 } as const

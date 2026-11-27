@@ -1,0 +1,171 @@
+.card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 440px;
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-group);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    border-color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
+}
+
+.card:is(:hover, :focus-visible) {
+  border-color: var(--primary);
+  background: var(--hover);
+  text-decoration: none;
+}
+
+.card:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--space-1);
+}
+
+.card:active {
+  transform: scale(var(--press-scale));
+}
+
+.iconBox {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--raised);
+  color: var(--ink);
+  transition:
+    border-color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.card:is(:hover, :focus-visible) .iconBox {
+  border-color: color-mix(in srgb, var(--primary) 38%, var(--border));
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}
+
+.iconBox svg {
+  width: 20px;
+  height: 20px;
+}
+
+.docAccent {
+  color: var(--primary);
+}
+
+.body {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-0-5);
+}
+
+.title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--font-control);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-control);
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: var(--font-id);
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.skeletonTitle,
+.skeletonMeta {
+  display: grid;
+}
+
+.skeletonTitle {
+  width: 68%;
+  padding-block: 3px;
+}
+
+.skeletonMeta {
+  width: 46%;
+  padding-block: 2px;
+}
+
+.action {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  background: var(--raised);
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  line-height: 1.2;
+  transition:
+    border-color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.card:is(:hover, :focus-visible) .action {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
+}
+
+.actionArrow {
+  width: 14px;
+  height: 14px;
+  transition: transform var(--motion-move) var(--ease-out);
+}
+
+.card:is(:hover, :focus-visible) .actionArrow {
+  transform: translate(2px, -2px);
+}
+
+@media (max-width: 399px) {
+  .card {
+    padding: var(--space-3);
+  }
+
+  .action {
+    padding: var(--space-1);
+  }
+
+  .actionLabel {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .iconBox,
+  .action,
+  .actionArrow {
+    transition: none;
+  }
+
+  .card:active,
+  .card:is(:hover, :focus-visible) .actionArrow {
+    transform: none;
+  }
+}

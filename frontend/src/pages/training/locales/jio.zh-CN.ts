@@ -425,4 +425,11 @@ export default {
     resetMinutes: '{{minutes}} 分钟后重置',
     resetPending: '等待额度更新',
   },
+  savedPlan: {
+    type: '训练计划',
+    fallbackTitle: '已保存的训练计划',
+    fallbackMeta: '点击查看计划详情',
+    exercises_other: '{{count}} 个动作',
+    open: '查看',
+  },
 } as const
