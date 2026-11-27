@@ -266,5 +266,6 @@ V40 增加 `training_weekly_schedule` 与 `training_weekly_schedule_day` 两张�
 ## 双层 AI、身体指标周报与小周期（V41–V43）
 
 - **V41**：在公式渠道/连接及选区表增加 `FAST_STRUCTURED` 路由字段，并在 `ai_daily_usage` 增加 `fast_calls` 计数，固定编码见[迁移说明](../backend/src/main/resources/db/migration/README.md#双层-ai-路由与轻量体验计数v41)。
+- **V45**：移除 `ai_official_selection.fast_channel_id` 与 `ai_selection.fast_source` / `fast_connection_id` 及其约束，轻量请求统一跟随主渠道；保留 `ai_daily_usage.fast_attempts` 与 `ai_connection_usage.request_kind = 4`（`FAST_INLINE`），见[迁移说明](../backend/src/main/resources/db/migration/README.md#移除-ai-独立轻量渠道选择v45)。
 - **V42**：`body_weight_entry` 支持可空 `weight_kg` 与体脂/5 项围度（至少一项非空），并新增 `nutrition_weekly_report`（`READY=0 / INSUFFICIENT_DATA=1`），见[迁移说明](../backend/src/main/resources/db/migration/README.md#身体指标扩展与每周代谢校准报告v42)。
 - **V43**：新增 `training_mesocycle`（`ACTIVE=0 / COMPLETED=1 / ARCHIVED=2`，每人至多 1 个活动周期）、`training_mesocycle_week`（`ACCUMULATION=0 / INTENSIFICATION=1 / DELOAD=2`）与 `training_weekly_progression`（`PENDING=0 / APPLIED=1 / DISMISSED=2`），见[迁移说明](../backend/src/main/resources/db/migration/README.md#训练小周期与周度负荷建议v43)。

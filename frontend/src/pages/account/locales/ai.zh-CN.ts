@@ -87,14 +87,6 @@ export default {
     freeNote:
       '每日可免费体验 {{limit}} 次轻量小迹（记餐识别、动作替代、组间调重、训练复盘）。升级 Go 或 Plus 解锁侧栏深度对话与周期规划',
   },
-  fastRoute: {
-    title: '高频轻量通道（Fast）',
-    hint: '用于记餐识图、动作替代、组间调重与训练复盘。未单独指定时自动跟随上方主通道',
-    following: '当前跟随主通道',
-    followMain: '恢复跟随主通道',
-    setFast: '设为轻量',
-    activeFast: '轻量使用中',
-  },
   usagePage: {
     title: '用量与额度',
     intro: '查看供应商套餐额度与迹内实际调用，两者口径不同',

@@ -161,9 +161,6 @@ public final class AiModels {
     public record Selection(@NotNull Source source, UUID connectionId) {
     }
 
-    public record FastSelection(Source source, UUID connectionId) {
-    }
-
     public record Target(@NotNull Source source, UUID connectionId) {
     }
 
@@ -176,12 +173,7 @@ public final class AiModels {
     }
 
     public record OfficialSettings(boolean configured, UUID activeChannelId, Builtin builtin,
-                                    List<Connection> connections, List<Preset> presets,
-                                    UUID fastChannelId, Builtin fastBuiltin) {
-        public OfficialSettings(boolean configured, UUID activeChannelId, Builtin builtin,
-                                List<Connection> connections, List<Preset> presets) {
-            this(configured, activeChannelId, builtin, connections, presets, null, builtin);
-        }
+                                    List<Connection> connections, List<Preset> presets) {
     }
 
     public record OfficialSelection(UUID channelId) {
@@ -208,14 +200,9 @@ public final class AiModels {
     }
 
     public record Settings(Selection selection, Builtin builtin, List<Connection> connections, List<Preset> presets,
-                           Plan plan, Selection fastSelection, Builtin fastBuiltin) {
+                           Plan plan) {
         public Settings(Selection selection, Builtin builtin, List<Connection> connections, List<Preset> presets) {
-            this(selection, builtin, connections, presets, null, null, builtin);
-        }
-
-        public Settings(Selection selection, Builtin builtin, List<Connection> connections, List<Preset> presets,
-                        Plan plan) {
-            this(selection, builtin, connections, presets, plan, null, builtin);
+            this(selection, builtin, connections, presets, null);
         }
     }
 

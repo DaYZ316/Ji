@@ -245,3 +245,7 @@ V42 将 `body_weight_entry.weight_kg` 调整为可空，并增量增加 `body_fa
 ## 训练小周期与周度负荷建议（V43）
 
 V43 新增 `training_mesocycle`（4–8 周、`ACTIVE=0 / COMPLETED=1 / ARCHIVED=2`，每人至多一个活动周期的部分唯一索引）、`training_mesocycle_week`（`ACCUMULATION=0 / INTENSIFICATION=1 / DELOAD=2`、目标 RIR、容量与强度倍率）及 `training_weekly_progression`（`PENDING=0 / APPLIED=1 / DISMISSED=2`，`suggestions_json` 校验为 JSON 数组），均设 5 秒锁等待与 30 秒语句超时；业务规则见[训练模块](../../../../../../docs/training.md)。
+
+## 移除 AI 独立轻量渠道选择（V45）
+
+V45 从 `ai_official_selection` 删除 `fast_channel_id` 及其外键/配置约束，并从 `ai_selection` 删除 `fast_source`、`fast_connection_id` 及其约束，使 `FAST_STRUCTURED` 轻量请求统一跟随主渠道；`ai_daily_usage.fast_attempts` 与 `ai_connection_usage.request_kind`（含 `4`）保持不变。均设 5 秒锁等待与 30 秒语句超时；业务规则见[AI 接入](../../../../../../docs/ai.md)。

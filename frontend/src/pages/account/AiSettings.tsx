@@ -78,10 +78,8 @@ export type Settings = {
   connections: Connection[]
   presets: Preset[]
   plan: Plan
-  fastSelection: Selection | null
-  fastBuiltin: { enabled: boolean; name: string; model: string }
 }
-type Action = 'select' | 'selectFast' | 'delete' | 'trust'
+type Action = 'select' | 'delete' | 'trust'
 
 export function SubmitContent({ label }: { label: string }) {
   return (
@@ -313,19 +311,6 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
     })
   }
 
-  function chooseFast(fastSelection: Selection | null) {
-    void run('selectFast', async (signal) => {
-      await requestJson('/api/v1/ai/fast-selection', {
-        method: 'PUT',
-        body: JSON.stringify(fastSelection ?? { source: null, connectionId: null }),
-        signal,
-      })
-      if (!signal.aborted) {
-        setSettings((current) => (current ? { ...current, fastSelection } : current))
-      }
-    })
-  }
-
   function remove(id: string) {
     void run('delete', async (signal) => {
       await requestJson('/api/v1/ai/connections/' + id, { method: 'DELETE', signal })
@@ -391,9 +376,6 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
 
   const builtinName = settings.builtin.name || t(($) => $.builtin)
   const builtinActive = active?.source === 'BUILTIN'
-  const fastActive = settings.fastSelection
-  const fastIsBuiltin = fastActive?.source === 'BUILTIN'
-  const showFastRoutes = settings.plan.byokEnabled && settings.connections.length > 0
 
   return (
     <section className={styles.section} aria-labelledby="ai-title">
@@ -446,25 +428,8 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
               modelWarning={!settings.builtin.enabled}
               active={builtinActive}
               activeLabel={t(($) => $.selected)}
-              inline={!showFastRoutes}
-              actions={
-                showFastRoutes ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={fastIsBuiltin ? 'brand-soft' : 'secondary'}
-                    motion="rise"
-                    disabled={busy || !settings.builtin.enabled}
-                    onClick={() =>
-                      chooseFast(fastIsBuiltin ? null : { source: 'BUILTIN', connectionId: null })
-                    }
-                  >
-                    {fastIsBuiltin
-                      ? t(($) => $.fastRoute.activeFast)
-                      : t(($) => $.fastRoute.setFast)}
-                  </Button>
-                ) : null
-              }
+              inline
+              actions={null}
               selectionAction={
                 <Tooltip content={t(($) => $.useSource, { name: builtinName })}>
                   <ServiceIconButton
@@ -479,8 +444,6 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
             />
             {settings.connections.map((item) => {
               const selected = active?.source === 'BYOK' && active.connectionId === item.id
-              const fastSelected =
-                fastActive?.source === 'BYOK' && fastActive.connectionId === item.id
               const confirmingDelete = deleting === item.id
               const displayName = connectionName(item, settings.presets, t)
               return (
@@ -490,11 +453,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                     <ConnectionMark name={displayName} baseUrl={item.baseUrl} icon={item.icon} />
                   }
                   name={displayName}
-                  model={
-                    fastSelected
-                      ? `${item.model} · ${t(($) => $.fastRoute.activeFast)}`
-                      : item.model
-                  }
+                  model={item.model}
                   address={item.baseUrl}
                   active={selected}
                   activeLabel={t(($) => $.selected)}
@@ -511,24 +470,6 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                   }
                   actions={
                     <>
-                      {showFastRoutes && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant={fastSelected ? 'brand-soft' : 'secondary'}
-                          motion="rise"
-                          disabled={busy}
-                          onClick={() =>
-                            chooseFast(
-                              fastSelected ? null : { source: 'BYOK', connectionId: item.id },
-                            )
-                          }
-                        >
-                          {fastSelected
-                            ? t(($) => $.fastRoute.activeFast)
-                            : t(($) => $.fastRoute.setFast)}
-                        </Button>
-                      )}
                       <Tooltip content={t(($) => $.editSource, { name: displayName })}>
                         <EditIconButton
                           aria-label={t(($) => $.editSource, { name: displayName })}
@@ -581,28 +522,6 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
             <p className={styles.empty}>
               {settings.plan.byokEnabled ? t(($) => $.empty) : t(($) => $.plan.plusOnly)}
             </p>
-          )}
-          {showFastRoutes && (
-            <div className={styles.fastRouteBar}>
-              <div className={styles.fastRouteCopy}>
-                <strong>{t(($) => $.fastRoute.title)}</strong>
-                <p>{t(($) => $.fastRoute.hint)}</p>
-              </div>
-              {fastActive ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  motion="rise"
-                  disabled={busy}
-                  onClick={() => chooseFast(null)}
-                >
-                  {t(($) => $.fastRoute.followMain)}
-                </Button>
-              ) : (
-                <span className={styles.fastRouteStatus}>{t(($) => $.fastRoute.following)}</span>
-              )}
-            </div>
           )}
         </fieldset>
       </section>

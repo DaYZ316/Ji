@@ -131,7 +131,7 @@ public record AiProperties(
     }
 
     public record Builtin(boolean enabled, String name, String baseUrl, String apiKey, String model,
-                          Protocol protocol, String modelCatalogUrl, String fastModel) {
+                          Protocol protocol, String modelCatalogUrl) {
         public Builtin {
             name = name == null || name.isBlank() ? "迹内置 AI" : name.strip();
             baseUrl = baseUrl == null ? "" : baseUrl.strip();
@@ -139,15 +139,10 @@ public record AiProperties(
             model = model == null ? "" : model.strip();
             protocol = protocol == null ? Protocol.CHAT_COMPLETIONS : protocol;
             modelCatalogUrl = modelCatalogUrl == null ? "" : modelCatalogUrl.strip();
-            fastModel = fastModel == null ? "" : fastModel.strip();
         }
 
         static Builtin defaults() {
-            return new Builtin(false, "迹内置 AI", "", "", "", Protocol.CHAT_COMPLETIONS, "", "");
-        }
-
-        public String effectiveFastModel() {
-            return fastModel.isEmpty() ? model : fastModel;
+            return new Builtin(false, "迹内置 AI", "", "", "", Protocol.CHAT_COMPLETIONS, "");
         }
 
         void validate(boolean allowLocal) {
@@ -186,7 +181,7 @@ public record AiProperties(
         @Override
         public String toString() {
             return "Builtin[enabled=" + enabled + ", name=" + name + ", baseUrl=" + baseUrl
-                + ", apiKey=<redacted>, model=" + model + ", fastModel=" + fastModel
+                + ", apiKey=<redacted>, model=" + model
                 + ", protocol=" + protocol + ", modelCatalogUrl=" + modelCatalogUrl + "]";
         }
     }

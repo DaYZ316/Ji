@@ -114,7 +114,6 @@ app:
       base-url: ${AI_BUILTIN_BASE_URL:}
       api-key: ${AI_BUILTIN_API_KEY:}
       model: ${AI_BUILTIN_MODEL:}
-      fast-model: ${AI_BUILTIN_FAST_MODEL:}
       protocol: ${AI_BUILTIN_PROTOCOL:CHAT_COMPLETIONS}
       model-catalog-url: ${AI_BUILTIN_MODEL_CATALOG_URL:}
     tasks:

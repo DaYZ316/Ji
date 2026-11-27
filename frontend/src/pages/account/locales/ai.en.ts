@@ -89,14 +89,6 @@ export default {
     freeNote:
       'Includes {{limit}} free light Jio trials per day (meal scan, substitutes, set adjustment, recap). Upgrade to Go or Plus for deep coaching and cycle planning.',
   },
-  fastRoute: {
-    title: 'Fast light-model route',
-    hint: 'Used for meal scanning, exercise substitutes, set adjustments, and recaps. Defaults to your primary source when unset.',
-    following: 'Following primary source',
-    followMain: 'Follow primary',
-    setFast: 'Use for fast',
-    activeFast: 'Fast route',
-  },
   usagePage: {
     title: 'Usage & quota',
     intro: 'Supplier plan quotas and Ji usage are measured differently',

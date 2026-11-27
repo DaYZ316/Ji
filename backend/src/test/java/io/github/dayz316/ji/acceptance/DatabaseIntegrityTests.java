@@ -31,7 +31,7 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
         try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
             try (var rows = sql.executeQuery("SELECT version FROM public.flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1")) {
                 assertTrue(rows.next());
-                assertEquals("44", rows.getString(1));
+                assertEquals("45", rows.getString(1));
             }
             try (var rows = sql.executeQuery("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND ((table_name='training_plan_set' AND column_name IN ('set_type','rpe')) OR (table_name='workout_set' AND column_name IN ('set_type','rpe')))")) {
                 assertTrue(rows.next());
@@ -660,7 +660,7 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
                 connection.setSchema(original);
             }
         }
-        migration(schema, "latest").migrate();
+        migration(schema, "41").migrate();
         try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
             String original = connection.getSchema();
             try {
@@ -688,6 +688,23 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
 
                 sql.executeUpdate("INSERT INTO ai_connection_usage(user_id,usage_date,source,connection_key,model,request_kind,attempts) VALUES ('"
                     + user + "',current_date,0,'builtin','fast-m',4,1)");
+            } finally {
+                connection.setSchema(original);
+            }
+        }
+        migration(schema, "latest").migrate();
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            String original = connection.getSchema();
+            try {
+                connection.setSchema(schema);
+                try (var rows = sql.executeQuery(
+                    "SELECT count(*) FROM information_schema.columns WHERE table_schema='" + schema
+                        + "' AND ((table_name='ai_official_selection' AND column_name='fast_channel_id') "
+                        + "OR (table_name='ai_selection' AND column_name IN ('fast_source','fast_connection_id')))")) {
+                    assertTrue(rows.next());
+                    assertEquals(0, rows.getInt(1));
+                }
+                assertEquals(1, sql.executeUpdate("DELETE FROM ai_official_channel WHERE id='" + fastChannel + "'"));
             } finally {
                 connection.setSchema(original);
             }

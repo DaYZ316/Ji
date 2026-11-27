@@ -3,13 +3,13 @@
 ## 会员 AI 权益、双层路由与月度积分（2026-11-19；M4.2 更新）
 
 - 会员等级沿用数据中的 `FREE / MEMBER / PREMIUM`，界面统一显示为 Free / Go / Plus。权益由后端按当前订阅与账号角色判定，前端名称和按钮状态不作为授权依据。
-- **双层模型路由（V41）**：内部划分 `FAST_STRUCTURED`（结构化轻量请求：`meal-parse`、`meal-refine`、`exercise-substitutes`、`set-adjustment`、`workout-recap`）与 `DEEP_AGENT`（深度推理与重编排：对话 Agent、`program-draft` 周期草案、旧规划会话）。官方与 Plus BYOK 均可分别配置快速模型（`fastModel` / `fastChannelId`），未配置时自动回退主模型。
+- **双层工作负载计费与主渠道统一（V41 / V45）**：内部划分 `FAST_STRUCTURED`（结构化轻量请求：`meal-parse`、`meal-refine`、`exercise-substitutes`、`set-adjustment`、`workout-recap`）与 `DEEP_AGENT`（深度推理与重编排：对话 Agent、`program-draft` 周期草案、旧规划会话）。两者统一跟随用户当前选中的主渠道与模型（官方当前激活渠道 / 内置服务或 Plus BYOK 主连接）；2026-11-27（V45）已移除独立的「设为轻量」渠道覆盖选择。
 - **Free 每日免费轻量体验（默认 3 次/日）**：Free 账户不开放 `DEEP_AGENT` 与自定义渠道（对应请求返回 403 `AI_PLAN_REQUIRED`），但每日在 `Asia/Shanghai` 窗口内拥有固定次数的 `FAST_STRUCTURED` 免费体验额度（由 `ai_daily_usage.fast_calls` 统计，默认 `AI_FREE_FAST_DAILY_LIMIT=3`，支持管理员覆盖与关闭）；超出当日体验次数返回 429 `AI_FREE_TRIAL_EXCEEDED` 并由前端 `AiUpgradeDialog` 引导升级。管理员账号保留例外，便于维护官方渠道。
 - **Go**：仅使用官方「小迹官方 AI」，不能新增、编辑、切换或调用自带密钥连接，相关请求返回 403 `AI_PLAN_REQUIRES_PLUS`。每月获得官方积分，默认 500 分。
 - **Plus**：开放现有自定义渠道（BYOK）与更多官方积分，默认每月 3000 分。自定义渠道消耗用户自己的服务商额度，不计入迹的官方积分。
 - **计价规则**：`FAST_STRUCTURED` 轻量请求官方渠道固定每次 **1 积分**（请求开始前占位，无论输出长短不再追加扣费）；`DEEP_AGENT` 按上游返回的 Token 折算：`积分 = max(1, ceil((输入 Token × 输入倍率 + 输出 Token × 输出倍率) / 1000))`，默认输入 1 分/K、输出 2 分/K、每次至少 1 分。请求开始前先占 1 分，响应后按实际 Token 补差；上游未返回 Token 或请求失败时仍保留已占的 1 分，不估算也不退款。BYOK 与 Free 免费体验不扣积分。
 - 官方来源的已用积分按订阅窗口汇总 `ai_daily_usage.points`（V36）。并发占额在用户锁内完成；窗口末次请求后可能短暂略超预算，之后的新请求返回 429 `AI_QUOTA_EXCEEDED`。原有 `AI_LIMIT_*` 每日次数限制继续保留为可选的运维上限，默认空值不限额，不替代产品积分。
-- `GET /api/v1/ai/settings` 的 `plan` 与 `GET /api/v1/ai/plan` 返回等级、`aiEnabled`、`fastAiEnabled`、`freeFastDailyLimit`、`freeFastUsedToday`、`freeFastRemainingToday`、`byokEnabled`、`admin`、月度积分、已用积分及窗口起止。账号 AI 设置页展示当前方案、剩余积分与重置时间，Go/Plus 可分别查看并设置主/快速模型；Free 可见今日轻量体验剩余次数及升级说明。
+- `GET /api/v1/ai/settings` 的 `plan` 与 `GET /api/v1/ai/plan` 返回等级、`aiEnabled`、`fastAiEnabled`、`freeFastDailyLimit`、`freeFastUsedToday`、`freeFastRemainingToday`、`byokEnabled`、`admin`、月度积分、已用积分及窗口起止。账号 AI 设置页展示当前方案、剩余积分与重置时间，Go/Plus 可查看并切换当前主渠道（轻量与深度请求共用）；Free 可见今日轻量体验剩余次数及升级说明。
 - 小迹任务与旧规划会话在创建前也检查方案，避免先建任务再异步失败；已发出的上游请求沿用请求开始时的判定。管理员官方渠道的模型发现与连接测试继续计入用量，但不受积分拦截。
 - 配置：`AI_POINTS_GO_MONTHLY`、`AI_POINTS_PLUS_MONTHLY`、`AI_POINTS_INPUT_PER_1K`、`AI_POINTS_OUTPUT_PER_1K`、`AI_POINTS_MIN_REQUEST`。积分与窗口由后端计算，不新增前端可写字段、支付或购买入口。
 - 定向检查见[积分方案记录](verification/2026-11-19-ai-membership-points.md)；真实订阅开通、页面体验与迁移执行仍待验收。
@@ -390,7 +390,7 @@ match；遵循当前用户可见性及请求语言。匹配缺失或存在歧义
 
 ## 当前能力
 
-AI 使用范围按会员方案与双层路由控制：Free 每日可体验 3 次 `FAST_STRUCTURED` 轻量接口，Go 可用官方服务（BUILTIN），Plus 可再用多套自带密钥配置（BYOK），入口 /account#ai。提供配置管理、主/快双模型选择、模型列表及固定内容的非流式生成测试。当前小迹通过上文
+AI 使用范围按会员方案与双层工作负载控制：Free 每日可体验 3 次 `FAST_STRUCTURED` 轻量接口，Go 可用官方服务（BUILTIN），Plus 可再用多套自带密钥配置（BYOK），入口 /account#ai。提供配置管理、主渠道切换、模型列表及固定内容的非流式生成测试。当前小迹通过上文
 Agent 工具提供自由对话、单次及整周训练业务操作（含周课表排期 `weekly_schedule_get` / `weekly_plan_apply` / `weekly_schedule_update`，共享 10 份模板上限与 `RuntimeSkills` `2026-11-27.1` 处方规范），并在训练中提供无状态嵌入式平替、组间调重与课后复盘；饮食一句话 / 识图拆解已接入同一无状态入口。`/training/plans/ai` 支持 `?mode=single|weekly|cycle` 切换单次条件、整周对话引导或 4–8 周可视化周期编排工作台（支持 `program-draft` 直出草案、实时 10–20 组肌群容量核对与一键保存激活）。真实模型生成质量与页面体验仍待验收。
 
 - **跨语言事实接地与服务端资料注水（2026-11-27）**：`PrescriptionRules.conditions()` 实行「本轮用户原文（`USER`） > 服务端权威个人资料注水/规范化（`PROFILE`） > 本地化保守默认值（`DEFAULT`）」。沿用个人资料中已存在的条件时，模型可直接省略对应 fact key 由后端从权威资料自动填充；若模型携带资料 `evidence` 并对中文资料 `value` 做了翻译或改写，服务端自动规范化为权威资料值，不再触发 `UNGROUNDED_EVIDENCE` 误杀。非关键默认条件、试重说明及写回计划的动作备注，以及 `memory_create` / `memory_update` 与家庭/健身房器械规则同步支持英文对话与表达。

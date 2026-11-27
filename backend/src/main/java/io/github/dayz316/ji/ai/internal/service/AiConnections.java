@@ -96,36 +96,22 @@ public class AiConnections {
     public Settings settings(UUID user) {
         var s = selections.selectOne(new QueryWrapper<AiSelection>().eq("user_id", user));
         var builtin = official.builtin();
-        var fastBuiltin = official.fastBuiltin();
         boolean byokAllowed = access.canByok(user);
         var selection = s == null ? new Selection(Source.BUILTIN, null)
             : new Selection(s.source == 0 ? Source.BUILTIN : Source.BYOK, s.connectionId);
-        Selection fastSelection = null;
-        if (s != null && s.fastSource != null) {
-            fastSelection = new Selection(s.fastSource == 0 ? Source.BUILTIN : Source.BYOK, s.fastConnectionId);
-        }
         if (!byokAllowed) {
             selection = new Selection(Source.BUILTIN, null);
-            fastSelection = null;
         }
         return new Settings(selection,
             new Builtin(builtin.enabled(), builtin.name(), builtin.model()),
             byokAllowed ? connections.selectList(new QueryWrapper<AiConnection>().eq("user_id", user)
                 .orderByAsc("created_at")).stream().map(this::view).toList() : List.of(),
             AiPresets.all().stream().map(p -> new Preset(p.id(), p.provider(), p.name(), p.baseUrl(), p.protocol(), p.catalogUrl())).toList(),
-            null, fastSelection, new Builtin(fastBuiltin.enabled(), fastBuiltin.name(), fastBuiltin.model()));
+            null);
     }
 
     public Target selectedTarget(UUID user) {
-        return selectedTarget(user, Workload.DEEP_AGENT);
-    }
-
-    public Target selectedTarget(UUID user, Workload workload) {
-        var config = settings(user);
-        if (workload == Workload.FAST_STRUCTURED && config.fastSelection() != null) {
-            return new Target(config.fastSelection().source(), config.fastSelection().connectionId());
-        }
-        var s = config.selection();
+        var s = settings(user).selection();
         return new Target(s.source(), s.connectionId());
     }
 
@@ -221,8 +207,6 @@ public class AiConnections {
             owned(user, id);
             selections.update(null, new UpdateWrapper<AiSelection>().eq("user_id", user).eq("connection_id", id)
                 .set("source", 0).set("connection_id", null));
-            selections.update(null, new UpdateWrapper<AiSelection>().eq("user_id", user).eq("fast_connection_id", id)
-                .set("fast_source", null).set("fast_connection_id", null));
             connectionUsage.update(null, new UpdateWrapper<AiConnectionUsage>()
                 .eq("user_id", user).eq("connection_id", id).set("deleted", true));
             connections.delete(new QueryWrapper<AiConnection>().eq("user_id", user).eq("id", id));
@@ -254,55 +238,12 @@ public class AiConnections {
         });
     }
 
-    public void selectFast(UUID user, FastSelection selection) {
-        boolean clear = selection == null || (selection.source() == null && selection.connectionId() == null);
-        if (!clear && selection.source() == null) {
-            throw problem(400, "AI_INVALID");
-        }
-        if (!clear && selection.source() == Source.BYOK) {
-            access.requireByok(user);
-        } else if (!clear) {
-            access.requireUse(user);
-        }
-        tx.executeWithoutResult(status -> {
-            users.lockExisting(user);
-            if (!clear) {
-                if (selection.source() == Source.BYOK) {
-                    owned(user, selection.connectionId());
-                } else if (selection.connectionId() != null) {
-                    throw problem(400, "AI_INVALID");
-                }
-            }
-            var row = selections.selectOne(new QueryWrapper<AiSelection>().eq("user_id", user));
-            if (row == null) {
-                if (clear) {
-                    return;
-                }
-                row = new AiSelection();
-                row.userId = user;
-                row.source = Source.BUILTIN.code();
-                row.connectionId = null;
-                row.fastSource = selection.source().code();
-                row.fastConnectionId = selection.connectionId();
-                selections.insert(row);
-            } else {
-                selections.update(null, new UpdateWrapper<AiSelection>().eq("user_id", user)
-                    .set("fast_source", clear ? null : selection.source().code())
-                    .set("fast_connection_id", clear ? null : selection.connectionId()));
-            }
-        });
-    }
-
     public Resolved resolve(UUID user, Target target) {
-        return resolve(user, target, Workload.DEEP_AGENT);
-    }
-
-    public Resolved resolve(UUID user, Target target, Workload workload) {
         if (target.source() == Source.BUILTIN) {
             if (target.connectionId() != null) {
                 throw problem(400, "AI_INVALID");
             }
-            var managed = official.resolveActive(workload);
+            var managed = official.resolveActive();
             if (managed != null) {
                 return managed;
             }
@@ -312,8 +253,7 @@ public class AiConnections {
             }
             String base = AiPresets.apiBaseUrl(builtin.baseUrl());
             String override = builtin.modelCatalogUrl();
-            String model = workload == Workload.FAST_STRUCTURED ? builtin.effectiveFastModel() : builtin.model();
-            return new Resolved(base, builtin.apiKey(), model, builtin.protocol(),
+            return new Resolved(base, builtin.apiKey(), builtin.model(), builtin.protocol(),
                 catalogUrl(endpoint(base), override), !override.isEmpty(), null);
         }
         access.requireByok(user);

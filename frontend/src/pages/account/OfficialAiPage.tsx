@@ -24,8 +24,6 @@ import styles from './OfficialAiPage.module.css'
 type OfficialSettings = Pick<Settings, 'builtin' | 'connections' | 'presets'> & {
   configured: boolean
   activeChannelId: string | null
-  fastChannelId: string | null
-  fastBuiltin: { enabled: boolean; name: string; model: string }
 }
 type Check = { model: string; durationMs: number; checkedAt: string }
 const endpoint = '/api/v1/admin/ai'
@@ -46,7 +44,6 @@ export function OfficialAiPage() {
   const pending = useRef(false)
   const reveal = useReveal<HTMLDivElement>()
   const active = settings?.connections.find((item) => item.id === settings.activeChannelId)
-  const activeFast = settings?.connections.find((item) => item.id === settings.fastChannelId)
   const quotas = useOfficialQuotas(active)
   useErrorNotification('official-ai', error)
 
@@ -135,7 +132,6 @@ export function OfficialAiPage() {
 
   function row(item: Connection) {
     const selected = item.id === settings?.activeChannelId
-    const fastSelected = item.id === settings?.fastChannelId
     return (
       <ServiceListItem
         key={item.id}
@@ -148,29 +144,13 @@ export function OfficialAiPage() {
           />
         }
         name={item.name}
-        model={fastSelected ? `${item.model} · ${t(($) => $.fastActive)}` : item.model}
+        model={item.model}
         address={item.baseUrl}
         active={selected}
         activeLabel={serviceText(($) => $.selected)}
         confirming={deleting === item.id}
         actions={
           <>
-            {settings?.configured && (
-              <Button
-                type="button"
-                variant={fastSelected ? 'brand-soft' : 'secondary'}
-                size="sm"
-                motion="rise"
-                disabled={busy}
-                onClick={() =>
-                  void act('/fast-selection', 'PUT', {
-                    channelId: fastSelected ? null : item.id,
-                  })
-                }
-              >
-                {fastSelected ? t(($) => $.clearFast) : t(($) => $.setFast)}
-              </Button>
-            )}
             {selected && (
               <Tooltip content={t(($) => $.disable)}>
                 <ServiceIconButton
@@ -206,7 +186,7 @@ export function OfficialAiPage() {
                 onClick={() => void navigate('/admin/ai/connections/' + item.id)}
               />
             </Tooltip>
-            {!selected && !fastSelected && (
+            {!selected && (
               <Tooltip content={t(($) => $.remove)}>
                 <ServiceIconButton
                   action="delete"
@@ -350,22 +330,12 @@ export function OfficialAiPage() {
                     builtin={!active}
                   />
                   <div className={shared.details}>
-                    <span className={styles.hint}>{t(($) => $.deepRole)}</span>
                     <strong>
                       {active?.name ??
                         (settings.builtin.enabled ? t(($) => $.environment) : t(($) => $.disabled))}
                     </strong>
                     <p className={styles.hint}>
                       {settings.builtin.enabled ? settings.builtin.model : t(($) => $.disabledHint)}
-                    </p>
-                    <span className={styles.hint}>{t(($) => $.fastRole)}</span>
-                    <p className={styles.hint}>
-                      {activeFast
-                        ? `${activeFast.name} · ${activeFast.model}`
-                        : settings.fastBuiltin?.enabled &&
-                            settings.fastBuiltin.model !== settings.builtin.model
-                          ? settings.fastBuiltin.model
-                          : t(($) => $.fastFollowDeep)}
                     </p>
                     {!settings.configured && (
                       <p className={styles.hint}>{t(($) => $.environmentHint)}</p>

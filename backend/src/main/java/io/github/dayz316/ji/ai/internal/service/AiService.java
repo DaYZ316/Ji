@@ -78,8 +78,7 @@ public class AiService {
 
     public Settings settings(UUID user) {
         var base = connections.settings(user);
-        return new Settings(base.selection(), base.builtin(), base.connections(), base.presets(), ledger.plan(user),
-            base.fastSelection(), base.fastBuiltin());
+        return new Settings(base.selection(), base.builtin(), base.connections(), base.presets(), ledger.plan(user));
     }
 
     public Plan plan(UUID user) {
@@ -112,10 +111,6 @@ public class AiService {
         connections.select(user, selection);
     }
 
-    public void selectFast(UUID user, FastSelection selection) {
-        connections.selectFast(user, selection);
-    }
-
     public Target selectedTarget(UUID user) {
         access.requireUse(user);
         return connections.selectedTarget(user);
@@ -127,7 +122,7 @@ public class AiService {
         } else {
             access.requireUse(user);
         }
-        return connections.selectedTarget(user, workload);
+        return connections.selectedTarget(user);
     }
 
     /**
@@ -271,13 +266,13 @@ public class AiService {
     private <T> T generate(UUID user, Target target, String model, List<AiUpstream.Message> messages, long deadline,
                            java.util.function.Function<String, T> decode, UUID conversation,
                            Workload workload, RequestKind kind) {
-        var resolved = connections.resolve(user, target, workload);
+        var resolved = connections.resolve(user, target);
         if (model != null && !model.isBlank() && !model.equals(resolved.model())) {
             resolved = new Resolved(resolved.url(), resolved.key(), model, resolved.protocol(), resolved.catalogUrl(),
                 resolved.catalogOverride(), resolved.connection());
         }
         upstream.validate(resolved.url(), deadline);
-        var usageTarget = targetOf(resolved, kind, workload);
+        var usageTarget = targetOf(resolved, kind);
         var date = ledger.reserve(user, target.source(), usageTarget, workload);
         AiUpstream.Completion reply = null;
         try {
@@ -345,18 +340,13 @@ public class AiService {
     }
 
     private UsageTarget targetOf(Resolved resolved, RequestKind kind) {
-        return targetOf(resolved, kind, Workload.DEEP_AGENT);
-    }
-
-    private UsageTarget targetOf(Resolved resolved, RequestKind kind, Workload workload) {
         var connection = resolved.connection();
         String model = kind == RequestKind.MODELS ? AiModels.MODEL_QUERY : resolved.model();
         if (connection != null) {
             return new UsageTarget(connection.id.toString(), connection.id, connection.name,
                 connection.provider == null ? "custom" : connection.provider, model, kind);
         }
-        String name = workload == Workload.FAST_STRUCTURED ? official.fastBuiltin().name() : official.builtin().name();
-        return new UsageTarget("builtin", null, name, "builtin", model, kind);
+        return new UsageTarget("builtin", null, official.builtin().name(), "builtin", model, kind);
     }
 
     private URI endpoint(String text) {

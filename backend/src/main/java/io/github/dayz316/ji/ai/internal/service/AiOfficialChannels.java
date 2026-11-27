@@ -49,8 +49,7 @@ public class AiOfficialChannels {
             var selection = lock();
             return new OfficialSettings(selection.configured, selection.channelId, builtin(selection),
                 channels.selectList(new QueryWrapper<AiOfficialChannel>().orderByAsc("created_at", "id"))
-                    .stream().map(this::view).toList(), presets(),
-                selection.fastChannelId, fastBuiltin(selection));
+                    .stream().map(this::view).toList(), presets());
         });
     }
 
@@ -71,26 +70,12 @@ public class AiOfficialChannels {
         return builtin(selections.selectById(1));
     }
 
-    public Builtin fastBuiltin() {
-        return fastBuiltin(selections.selectById(1));
-    }
-
     private Builtin builtin(AiOfficialSelection selection) {
         if (!selection.configured) {
             var legacy = properties.builtin();
             return new Builtin(legacy.enabled(), legacy.name(), legacy.model());
         }
         var channel = selection.channelId == null ? null : channels.selectById(selection.channelId);
-        return new Builtin(channel != null, "小迹官方 AI", channel == null ? "" : channel.model);
-    }
-
-    private Builtin fastBuiltin(AiOfficialSelection selection) {
-        if (!selection.configured) {
-            var legacy = properties.builtin();
-            return new Builtin(legacy.enabled(), legacy.name(), legacy.effectiveFastModel());
-        }
-        UUID effectiveId = selection.fastChannelId != null ? selection.fastChannelId : selection.channelId;
-        var channel = effectiveId == null ? null : channels.selectById(effectiveId);
         return new Builtin(channel != null, "小迹官方 AI", channel == null ? "" : channel.model);
     }
 
@@ -156,25 +141,11 @@ public class AiOfficialChannels {
         });
     }
 
-    public void selectFast(UUID id) {
-        tx.executeWithoutResult(status -> {
-            var selection = lock();
-            if (id != null) {
-                if (!Boolean.TRUE.equals(selection.configured)) {
-                    throw problem(409, "AI_NOT_CONFIGURED");
-                }
-                resolve(id);
-            }
-            selections.update(null, new UpdateWrapper<AiOfficialSelection>().eq("id", 1)
-                .set("fast_channel_id", id));
-        });
-    }
-
     public void delete(UUID id) {
         tx.executeWithoutResult(status -> {
             var selection = lock();
             channel(id);
-            if (id.equals(selection.channelId) || id.equals(selection.fastChannelId)) {
+            if (id.equals(selection.channelId)) {
                 throw problem(409, "AI_OFFICIAL_CHANNEL_ACTIVE");
             }
             channels.deleteById(id);
@@ -183,22 +154,15 @@ public class AiOfficialChannels {
 
     /** A null result means the installation has not yet migrated its environment provider. */
     public AiConnections.Resolved resolveActive() {
-        return resolveActive(Workload.DEEP_AGENT);
-    }
-
-    public AiConnections.Resolved resolveActive(Workload workload) {
         return tx.execute(status -> {
             var selection = lock();
             if (!selection.configured) {
                 return null;
             }
-            UUID targetId = workload == Workload.FAST_STRUCTURED && selection.fastChannelId != null
-                ? selection.fastChannelId
-                : selection.channelId;
-            if (targetId == null) {
+            if (selection.channelId == null) {
                 throw problem(503, "AI_NOT_CONFIGURED");
             }
-            return resolve(targetId);
+            return resolve(selection.channelId);
         });
     }
 
