@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useAiPlan } from '@/shared/account/aiPlan'
 import { statusName, tierName } from '@/shared/account/labels'
-import type { Membership, Tier } from '@/shared/api/account'
+import type { Tier } from '@/shared/api/account'
 import { formatNumber } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import { PageHeader } from '@/shared/layout/PageHeader'
@@ -13,25 +13,10 @@ import { BackLink } from '@/shared/ui/BackLink'
 import { Button, ButtonLink } from '@/shared/ui/Button'
 import { useReveal, useRevealState } from '@/shared/ui/reveal/useReveal'
 import { useToast } from '@/shared/ui/toast/toastContext'
-import { LoadState } from './LoadState'
 import { useAccountData } from './useAccountData'
 import styles from './MembershipPage.module.css'
 
 const ALL_TIERS: readonly Tier[] = ['FREE', 'MEMBER', 'PREMIUM', 'DIRECT']
-
-function statusTone(status: Membership['status']): 'positive' | 'warning' | 'negative' | undefined {
-  switch (status) {
-    case 'ACTIVE':
-      return 'positive'
-    case 'SCHEDULED':
-      return 'warning'
-    case 'EXPIRED':
-    case 'REVOKED':
-      return 'negative'
-    default:
-      return undefined
-  }
-}
 
 function FeatureGlyph({ included, className }: { included: boolean; className: string }) {
   return (
@@ -71,12 +56,10 @@ export function MembershipPage() {
   const { t: commonText } = useTranslation('common')
   const locale = getLocale()
   const toast = useToast()
-  const { data, error } = useAccountData()
+  const { data } = useAccountData()
   const plan = useAiPlan(data?.user.id)
 
-  const statusReveal = useReveal<HTMLElement>()
-  const { ref: officialRef, revealed: officialRevealed } = useRevealState<HTMLUListElement>()
-  const { ref: directRef, revealed: directRevealed } = useRevealState<HTMLElement>()
+  const { ref: gridRef, revealed: gridRevealed } = useRevealState<HTMLUListElement>()
   const comparisonReveal = useReveal<HTMLElement>()
   const faqReveal = useReveal<HTMLElement>()
 
@@ -89,7 +72,7 @@ export function MembershipPage() {
     })
   }
 
-  const officialTiers = [
+  const tiers = [
     {
       tier: 'FREE' as const,
       recommended: false,
@@ -132,14 +115,25 @@ export function MembershipPage() {
       features: t(($) => $.membership.tiers.PREMIUM.features, { returnObjects: true }),
       actionLabel: t(($) => $.membership.selectPlus),
     },
+    {
+      tier: 'DIRECT' as const,
+      recommended: false,
+      tag: t(($) => $.membership.tiers.DIRECT.tag),
+      price: t(($) => $.membership.tiers.DIRECT.price),
+      cycle: t(($) => $.membership.tiers.DIRECT.cycle),
+      summary: t(($) => $.membership.tiers.DIRECT.summary),
+      primaryQuota: t(($) => $.membership.tiers.DIRECT.primaryQuota),
+      primaryQuotaLabel: t(($) => $.membership.tiers.DIRECT.primaryQuotaLabel),
+      dailyQuota: t(($) => $.membership.tiers.DIRECT.dailyQuota),
+      dailyQuotaLabel: t(($) => $.membership.tiers.DIRECT.dailyQuotaLabel),
+      features: t(($) => $.membership.tiers.DIRECT.features, { returnObjects: true }),
+      actionLabel: t(($) => $.membership.selectDirect),
+    },
   ]
 
-  const directFeatures = t(($) => $.membership.tiers.DIRECT.features, { returnObjects: true })
   const comparisonRows = t(($) => $.membership.comparison.rows, { returnObjects: true })
   const faqItems = t(($) => $.membership.faq.items, { returnObjects: true })
-
   const activeTier = data?.membership.tier
-  const isDirectCurrent = activeTier === 'DIRECT'
 
   return (
     <Shell wide>
@@ -155,136 +149,18 @@ export function MembershipPage() {
           }
         />
 
-        <section
-          ref={statusReveal}
-          className={styles.statusDock}
-          aria-labelledby="membership-status-title"
-        >
-          <div className={styles.statusIdentity}>
-            <span id="membership-status-title" className={styles.statusEyebrow}>
-              {t(($) => $.membership.current)}
-            </span>
-            {!data ? (
-              <LoadState error={error} />
-            ) : (
-              <div className={styles.statusTitleRow}>
-                <p className={styles.statusTierName}>{tierName(data.membership.tier)}</p>
-                <span className={styles.statusBadge} data-tone={statusTone(data.membership.status)}>
-                  {statusName(data.membership.status)}
-                </span>
-                {data.user.role === 'ADMIN' && (
-                  <span className={styles.adminBadge}>{commonText(($) => $.header.admin)}</span>
-                )}
-              </div>
-            )}
-            <p className={styles.statusNote}>{t(($) => $.membership.officialSectionNote)}</p>
-          </div>
-
-          {data && (
-            <div className={styles.statusMetrics}>
-              {plan && (
-                <div className={styles.balanceStrip}>
-                  <span className={styles.balanceLabel}>
-                    {plan.usesPoints && !plan.admin
-                      ? t(($) => $.membership.pointsBalance)
-                      : t(($) => $.membership.channelMode)}
-                  </span>
-                  <div className={styles.balanceReadout}>
-                    {plan.admin ? (
-                      <strong className={styles.balanceChannelValue}>
-                        {t(($) => $.membership.adminChannelValue)}
-                      </strong>
-                    ) : !plan.usesPoints ? (
-                      <>
-                        <strong className={styles.balanceChannelValue}>
-                          {t(($) => $.membership.directChannelValue)}
-                        </strong>
-                        <span className={styles.balanceSub}>
-                          {t(($) => $.membership.directChannelSub)}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <strong className={styles.balanceNumber}>
-                          {formatNumber(plan.totalPoints ?? 0, locale)}
-                        </strong>
-                        <span className={styles.balanceUnit}>
-                          {t(($) => $.membership.pointsUnit)}
-                        </span>
-                        <span className={styles.balanceSub}>
-                          {plan.tier === 'FREE'
-                            ? t(($) => $.membership.pointsBreakdownWelcome, {
-                                base: formatNumber(plan.baseRemainingPoints ?? 0, locale),
-                                daily: formatNumber(plan.dailyRemainingPoints, locale),
-                              })
-                            : t(($) => $.membership.pointsBreakdownMonthly, {
-                                base: formatNumber(plan.baseRemainingPoints ?? 0, locale),
-                                daily: formatNumber(plan.dailyRemainingPoints, locale),
-                              })}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              <dl className={styles.factsGrid}>
-                <div>
-                  <dt>{t(($) => $.membership.role)}</dt>
-                  <dd>
-                    {data.user.role === 'ADMIN'
-                      ? commonText(($) => $.header.admin)
-                      : commonText(($) => $.header.user)}
-                  </dd>
-                </div>
-                <div>
-                  <dt>{t(($) => $.membership.status)}</dt>
-                  <dd>{statusName(data.membership.status)}</dd>
-                </div>
-                {data.membership.subscriptionTier && (
-                  <div>
-                    <dt>{t(($) => $.membership.subscription)}</dt>
-                    <dd>{tierName(data.membership.subscriptionTier)}</dd>
-                  </div>
-                )}
-                {data.membership.startsAt && (
-                  <div>
-                    <dt>{t(($) => $.membership.starts)}</dt>
-                    <dd>{date(data.membership.startsAt)}</dd>
-                  </div>
-                )}
-                {data.membership.startsAt && (
-                  <div>
-                    <dt>{t(($) => $.membership.expires)}</dt>
-                    <dd>
-                      {data.membership.expiresAt
-                        ? date(data.membership.expiresAt)
-                        : data.membership.tier === 'DIRECT'
-                          ? t(($) => $.membership.permanent)
-                          : t(($) => $.membership.noExpiry)}
-                    </dd>
-                  </div>
-                )}
-              </dl>
-            </div>
-          )}
-        </section>
-
-        <section className={styles.section} aria-labelledby="tiers-title">
-          <div className={styles.sectionHeader}>
-            <div>
-              <h2 id="tiers-title">{t(($) => $.membership.officialSectionTitle)}</h2>
-              <p>{t(($) => $.membership.officialSectionNote)}</p>
-            </div>
-          </div>
-
-          <ul
-            ref={officialRef}
-            className={styles.officialGrid}
-            data-revealed={officialRevealed || undefined}
-          >
-            {officialTiers.map((item, index) => {
+        <section className={styles.section} aria-label={t(($) => $.membership.plansAria)}>
+          <ul ref={gridRef} className={styles.tierGrid} data-revealed={gridRevealed || undefined}>
+            {tiers.map((item, index) => {
               const isCurrent = activeTier === item.tier
+              const showStatusLine =
+                isCurrent &&
+                data &&
+                (data.user.role === 'ADMIN' ||
+                  Boolean(data.membership.expiresAt) ||
+                  item.tier === 'DIRECT' ||
+                  (data.membership.status !== 'ACTIVE' && data.membership.status !== 'NONE'))
+
               return (
                 <li
                   key={item.tier}
@@ -295,7 +171,7 @@ export function MembershipPage() {
                 >
                   <div className={styles.cardTop}>
                     <div className={styles.cardTitleGroup}>
-                      <h3>{tierName(item.tier)}</h3>
+                      <h2>{tierName(item.tier)}</h2>
                       <span className={styles.tierTag}>{item.tag}</span>
                     </div>
                     <div className={styles.badgeCluster}>
@@ -305,11 +181,13 @@ export function MembershipPage() {
                         </span>
                       )}
                       {item.recommended && (
-                        <span
-                          className={styles.recommendedPill}
-                          data-muted={isCurrent || undefined}
-                        >
+                        <span className={styles.recommendedPill}>
                           {t(($) => $.membership.recommended)}
+                        </span>
+                      )}
+                      {item.tier === 'DIRECT' && !isCurrent && (
+                        <span className={styles.parallelPill}>
+                          {t(($) => $.membership.parallelBadge)}
                         </span>
                       )}
                     </div>
@@ -323,6 +201,35 @@ export function MembershipPage() {
                     <p className={styles.cardSummary}>{item.summary}</p>
                   </div>
 
+                  <div className={styles.cardAction}>
+                    {isCurrent ? (
+                      item.tier === 'DIRECT' ? (
+                        <ButtonLink variant="primary" width="full" to="/account#ai">
+                          <ArrowButtonContent
+                            direction="right"
+                            label={t(($) => $.membership.configureChannels)}
+                          />
+                        </ButtonLink>
+                      ) : (
+                        <Button variant="secondary" width="full" disabled>
+                          {t(($) => $.membership.currentAction)}
+                        </Button>
+                      )
+                    ) : item.tier === 'FREE' ? (
+                      <Button variant="secondary" width="full" disabled>
+                        {item.actionLabel}
+                      </Button>
+                    ) : (
+                      <Button
+                        variant={item.recommended ? 'accent' : 'primary'}
+                        width="full"
+                        onClick={notifyUnavailable}
+                      >
+                        <ArrowButtonContent direction="right" label={item.actionLabel} />
+                      </Button>
+                    )}
+                  </div>
+
                   <dl className={styles.quotaStrip}>
                     <div>
                       <dt>{item.primaryQuotaLabel}</dt>
@@ -334,26 +241,6 @@ export function MembershipPage() {
                     </div>
                   </dl>
 
-                  <div className={styles.cardAction}>
-                    {isCurrent ? (
-                      <Button variant="secondary" width="full" disabled>
-                        {t(($) => $.membership.currentAction)}
-                      </Button>
-                    ) : item.tier === 'FREE' ? (
-                      <Button variant="secondary" width="full" disabled>
-                        {item.actionLabel}
-                      </Button>
-                    ) : (
-                      <Button
-                        variant={item.recommended ? 'primary' : 'secondary'}
-                        width="full"
-                        onClick={notifyUnavailable}
-                      >
-                        <ArrowButtonContent direction="right" label={item.actionLabel} />
-                      </Button>
-                    )}
-                  </div>
-
                   <ul className={styles.featureList}>
                     {item.features.map((feature) => (
                       <li key={feature.label} data-excluded={!feature.included || undefined}>
@@ -362,89 +249,77 @@ export function MembershipPage() {
                       </li>
                     ))}
                   </ul>
+
+                  {(isCurrent || item.tier === 'DIRECT') && (
+                    <div className={styles.cardFooter}>
+                      {isCurrent && data && (
+                        <div className={styles.currentMeta}>
+                          {plan && (
+                            <p className={styles.currentMetaPrimary}>
+                              {plan.admin
+                                ? t(($) => $.membership.adminChannelValue)
+                                : !plan.usesPoints
+                                  ? t(($) => $.membership.directChannelValue)
+                                  : t(($) => $.membership.cardLiveCredits, {
+                                      total: formatNumber(plan.totalPoints ?? 0, locale),
+                                    })}
+                            </p>
+                          )}
+                          {plan && !plan.admin && plan.usesPoints && (
+                            <p className={styles.currentMetaSub}>
+                              {plan.tier === 'FREE'
+                                ? t(($) => $.membership.pointsBreakdownWelcome, {
+                                    base: formatNumber(plan.baseRemainingPoints ?? 0, locale),
+                                    daily: formatNumber(plan.dailyRemainingPoints, locale),
+                                  })
+                                : t(($) => $.membership.pointsBreakdownMonthly, {
+                                    base: formatNumber(plan.baseRemainingPoints ?? 0, locale),
+                                    daily: formatNumber(plan.dailyRemainingPoints, locale),
+                                  })}
+                            </p>
+                          )}
+                          {showStatusLine && (
+                            <p className={styles.currentMetaLine}>
+                              {data.user.role === 'ADMIN' && (
+                                <span className={styles.adminPill}>
+                                  {commonText(($) => $.header.admin)}
+                                </span>
+                              )}
+                              {data.membership.status !== 'ACTIVE' &&
+                                data.membership.status !== 'NONE' && (
+                                  <span>{statusName(data.membership.status)}</span>
+                                )}
+                              {data.membership.expiresAt ? (
+                                <span>
+                                  {t(($) => $.membership.expires, {
+                                    date: date(data.membership.expiresAt),
+                                  })}
+                                </span>
+                              ) : item.tier === 'DIRECT' ? (
+                                <span>{t(($) => $.membership.permanent)}</span>
+                              ) : null}
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      {item.tier === 'DIRECT' && (
+                        <div className={styles.directCaution}>
+                          <p className={styles.directCautionTitle}>
+                            <CautionGlyph />
+                            <span>{t(($) => $.membership.tiers.DIRECT.cautionTitle)}</span>
+                          </p>
+                          <p className={styles.directCautionBody}>
+                            {t(($) => $.membership.tiers.DIRECT.cautionBody)}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </li>
               )
             })}
           </ul>
-
-          <article
-            ref={directRef}
-            className={styles.directPass}
-            data-index="3"
-            data-revealed={directRevealed || undefined}
-            data-current={isDirectCurrent || undefined}
-            aria-labelledby="direct-tier-title"
-          >
-            <div className={styles.directLead}>
-              <div className={styles.directHeader}>
-                <div className={styles.directTitleRow}>
-                  <h3 id="direct-tier-title">{tierName('DIRECT')}</h3>
-                  <span className={styles.tierTag}>{t(($) => $.membership.tiers.DIRECT.tag)}</span>
-                </div>
-                <div className={styles.badgeCluster}>
-                  {isDirectCurrent && (
-                    <span className={styles.currentPill}>
-                      {t(($) => $.membership.currentLabel)}
-                    </span>
-                  )}
-                  <span className={styles.parallelPill}>
-                    {t(($) => $.membership.parallelBadge)}
-                  </span>
-                </div>
-              </div>
-
-              <div className={styles.priceBlock}>
-                <div className={styles.priceLine}>
-                  <strong className={styles.priceValue}>
-                    {t(($) => $.membership.tiers.DIRECT.price)}
-                  </strong>
-                  <span className={styles.priceCycle}>
-                    {t(($) => $.membership.tiers.DIRECT.cycle)}
-                  </span>
-                </div>
-                <p className={styles.cardSummary}>{t(($) => $.membership.tiers.DIRECT.summary)}</p>
-              </div>
-
-              <div className={styles.directAction}>
-                {isDirectCurrent ? (
-                  <ButtonLink variant="primary" width="auto" to="/account#ai">
-                    <ArrowButtonContent
-                      direction="right"
-                      label={t(($) => $.membership.configureChannels)}
-                    />
-                  </ButtonLink>
-                ) : (
-                  <Button variant="secondary" width="auto" onClick={notifyUnavailable}>
-                    <ArrowButtonContent
-                      direction="right"
-                      label={t(($) => $.membership.selectDirect)}
-                    />
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            <div className={styles.directDetails}>
-              <ul className={styles.featureList}>
-                {directFeatures.map((feature) => (
-                  <li key={feature.label} data-excluded={!feature.included || undefined}>
-                    <FeatureGlyph included={feature.included} className={styles.featureIcon} />
-                    <span>{feature.label}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <div className={styles.directCaution}>
-                <p className={styles.directCautionTitle}>
-                  <CautionGlyph />
-                  <span>{t(($) => $.membership.tiers.DIRECT.cautionTitle)}</span>
-                </p>
-                <p className={styles.directCautionBody}>
-                  {t(($) => $.membership.tiers.DIRECT.cautionBody)}
-                </p>
-              </div>
-            </div>
-          </article>
 
           <p className={styles.referenceNote}>{t(($) => $.membership.referenceNote)}</p>
         </section>

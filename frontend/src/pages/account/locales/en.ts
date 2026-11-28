@@ -195,28 +195,19 @@ export default {
     title: 'Membership plans',
     description:
       'Choose an official Jio credit plan for your training cadence, or unlock permanent BYOK direct routing',
-    current: 'Active plan',
+    plansAria: 'Membership plans',
     role: 'Account role',
     status: 'Subscription status',
-    subscription: 'Subscription level',
-    starts: 'Starts',
-    expires: 'Expires',
-    noExpiry: 'No expiration date',
+    expires: 'Expires {{date}}',
     permanent: 'Permanent',
-    pointsBalance: 'Available credits',
-    pointsUnit: 'PTS',
+    cardLiveCredits: '{{total}} credits left',
     pointsBreakdownWelcome: 'Welcome {{base}} · 7d bonus {{daily}}',
     pointsBreakdownMonthly: 'Cycle {{base}} · 7d bonus {{daily}}',
-    channelMode: 'AI channel',
-    directChannelValue: 'Direct BYOK routing',
-    directChannelSub: 'Permanent · No credit limits',
-    adminChannelValue: 'Dual channel · Unlimited',
-    officialSectionTitle: 'Official Jio credit plans',
-    officialSectionNote:
-      'Free, Go, and Plus share the unified dual-pool credit system: 7-day daily bonus credits are spent first with no balance cap',
+    directChannelValue: 'Direct BYOK routing · Permanent',
+    adminChannelValue: 'Admin dual channel · Unlimited',
     recommended: 'Recommended',
     currentLabel: 'Current plan',
-    parallelBadge: 'Parallel pass · One-time',
+    parallelBadge: 'One-time pass',
     currentAction: 'Current active plan',
     freeDefaultAction: 'Default base plan',
     selectGo: 'Choose Go',
@@ -298,12 +289,19 @@ export default {
         tag: 'Self-managed',
         price: '¥38',
         cycle: '/ once',
-        summary:
-          'One-time permanent BYOK pass with no points system and unlimited self-hosted routing',
+        summary: 'One-time permanent BYOK pass with no monthly fee or credit limits',
+        primaryQuota: 'BYOK',
+        primaryQuotaLabel: 'Custom channels',
+        dailyQuota: 'None',
+        dailyQuotaLabel: 'Credit limit',
         features: [
           {
             label:
               'Permanent custom third-party model channels (BYOK) with no monthly fee or credit cap',
+            included: true,
+          },
+          {
+            label: 'Built for users managing their own API keys across third-party providers',
             included: true,
           },
           {
@@ -314,7 +312,7 @@ export default {
         ],
         cautionTitle: 'Setup notice',
         cautionBody:
-          'Direct includes no official compute or credits. You must purchase API access from a third-party provider and configure the API key, endpoint URL, and model yourself; most users should choose Go or Plus for instant out-of-the-box access',
+          'Direct includes no official compute or credits; configure your own API key, endpoint, and model, or choose Go / Plus for instant access',
       },
     },
     comparison: {
