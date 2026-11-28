@@ -47,8 +47,6 @@
 }
 
 .tierCard {
-  position: relative;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
@@ -56,40 +54,6 @@
   padding: var(--space-6);
   border-radius: var(--radius-panel);
   background: var(--surface);
-}
-
-/* Signature motion: Tier Lane Stride */
-.tierCard::before {
-  content: '';
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline: 0;
-  height: 2px;
-  background: var(--primary);
-  transform-origin: center;
-  transform: scaleX(0);
-  pointer-events: none;
-  transition: transform var(--motion-move) var(--ease-out);
-}
-
-.tierCard[data-current]:not([data-recommended])::before {
-  background: var(--ink);
-  transform: scaleX(1);
-}
-
-.tierCard[data-recommended]::before {
-  background: var(--primary);
-  transform: scaleX(1);
-}
-
-@media (hover: hover) {
-  .tierCard:hover::before {
-    transform: scaleX(1);
-  }
-}
-
-.tierCard:focus-within::before {
-  transform: scaleX(1);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -587,7 +551,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tierCard,
-  .tierCard::before,
   .comparisonTable tbody tr {
     animation: none;
     transition: none;
