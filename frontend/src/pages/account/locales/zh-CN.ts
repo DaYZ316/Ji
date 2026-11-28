@@ -322,10 +322,9 @@ export default {
     },
   },
   membership: {
-    title: '会员',
-    description: '了解你的会员权益与积分方案，把每一种状态看清楚',
-    current: '当前会员',
-    currentNote: '这里展示账号当前生效的会员状态',
+    title: '会员方案',
+    description: '按训练节奏选择小迹积分方案，或一次性买断自有模型直连',
+    current: '当前生效方案',
     role: '账号身份',
     status: '订阅状态',
     subscription: '订阅等级',
@@ -333,55 +332,176 @@ export default {
     expires: '到期时间',
     noExpiry: '未设到期时间',
     permanent: '永久有效',
-    levels: '会员方案',
-    levelsNote:
-      'Free、Go、Plus 使用统一的官方小迹积分体系（每日赠送 7 天有效，优先消耗，不设余额上限）；Direct 为永久第三方直连通道，取消积分制度',
-    currentLabel: '当前等级',
-    unavailable: '付费开通暂未开放',
-    account: '查看个人主页',
+    pointsBalance: '当前可用积分',
+    pointsUnit: '积分',
+    pointsBreakdownWelcome: '体验 {{base}} · 7日赠分 {{daily}}',
+    pointsBreakdownMonthly: '当期 {{base}} · 7日赠分 {{daily}}',
+    channelMode: '算力渠道',
+    directChannelValue: '自有第三方直连',
+    directChannelSub: '永久有效 · 无积分限制',
+    adminChannelValue: '双通道 · 不限积分',
+    officialSectionTitle: '官方小迹积分方案',
+    officialSectionNote:
+      'Free、Go 与 Plus 共用官方小迹双池积分体系：每日赠送 7 天有效且优先消耗、不设余额上限',
+    recommended: '推荐',
+    currentLabel: '当前方案',
+    parallelBadge: '平行路线 · 永久买断',
+    currentAction: '当前生效方案',
+    freeDefaultAction: '默认基础方案',
+    selectGo: '开通 Go 方案',
+    selectPlus: '升级至 Plus',
+    selectDirect: '买断 Direct 永久版',
+    configureChannels: '前往配置模型渠道',
+    unavailableTitle: '在线付费开通暂未开放',
+    unavailableDescription: '当前价格与权益为参考方案，账号会员等级以服务端生效状态为准',
+    referenceNote: '在线付费开通暂未开放，以上定价与权益供参考，实际权限以服务端实时生效状态为准',
+    account: '个人主页',
+    manageAi: '管理小迹与渠道',
     tiers: {
       FREE: {
+        tag: '零门槛体验',
         price: '¥0',
         cycle: '免费体验',
         summary: '零门槛完整体验小迹训练规划与日常记餐',
-        points: [
-          '注册一次性赠送 500 体验积分（永久有效，够完成 1 份完整训练计划）',
-          '每日额外赠送 5 积分（7 天有效，不设上限，全功能通用）',
-          '轻量任务固定 1 积分 / 次，开放小迹全部对话与规划能力；不开放第三方渠道',
+        primaryQuota: '500',
+        primaryQuotaLabel: '一次性体验积分',
+        dailyQuota: '+5',
+        dailyQuotaLabel: '每日赠分（7天有效）',
+        features: [
+          { label: '开放全部小迹深度对话与周期规划', included: true },
+          { label: '记餐、替换与复盘等轻量任务固定 1 积分 / 次', included: true },
+          { label: '一次性 500 体验积分永久有效，每日另赠 5 积分', included: true },
+          { label: '不支持自定义第三方 API Key 渠道', included: false },
         ],
       },
       MEMBER: {
+        tag: '高性价比主力',
         price: '¥6',
-        cycle: '1 个月',
-        summary: '高性价比日常主力，满足约 7 份训练计划或整月 AI 周计划定制',
-        points: [
-          '每月 3,000 官方积分（按订阅月重置）',
-          '每日额外赠送 15 积分（7 天有效，优先消耗，不设上限）',
-          '轻量任务固定 1 积分 / 次，开箱即用；不开放第三方渠道',
+        cycle: '/ 月',
+        summary: '满足约 7 份训练计划或整月 AI 周计划定制',
+        primaryQuota: '3,000',
+        primaryQuotaLabel: '每月官方积分',
+        dailyQuota: '+15',
+        dailyQuotaLabel: '每日赠分（7天有效）',
+        features: [
+          { label: '每月 3,000 官方积分，按订阅月周期重置', included: true },
+          { label: '每日额外赠送 15 积分，7 天有效、优先消耗、不封顶', included: true },
+          { label: '轻量任务固定 1 积分 / 次，开箱即用无需配置', included: true },
+          { label: '不支持自定义第三方 API Key 渠道', included: false },
         ],
       },
       PREMIUM: {
+        tag: '全能高频首选',
         price: '¥18',
-        cycle: '1 个月',
-        summary: '高频周期规划与深度复盘首选，兼顾官方算力与自带模型自由切换',
-        points: [
-          '每月 10,000 官方积分（按订阅月重置）',
-          '每日额外赠送 50 积分（7 天有效，优先消耗，不设上限）',
-          '开放第三方渠道（BYOK）自由切换，使用自有渠道不扣官方积分',
+        cycle: '/ 月',
+        summary: '高频周期规划首选，官方算力与自带模型自由切换',
+        primaryQuota: '10,000',
+        primaryQuotaLabel: '每月官方积分',
+        dailyQuota: '+50',
+        dailyQuotaLabel: '每日赠分（7天有效）',
+        features: [
+          { label: '每月 10,000 官方积分 + 每日 50 积分（7 天有效不封顶）', included: true },
+          { label: '开放自定义第三方渠道（BYOK），与官方算力自由切换', included: true },
+          { label: '使用自有渠道时完全不消耗官方小迹积分', included: true },
+          { label: '高频周期规划、饮食识别与深度复盘全覆盖', included: true },
         ],
       },
       DIRECT: {
+        tag: '开发者自托管',
         price: '¥38',
-        cycle: '永久',
+        cycle: '/ 永久',
         summary: '一次性买断第三方渠道直连资格，取消积分制度，不限次数直连自有模型',
-        points: [
-          '永久开放第三方模型渠道（BYOK），无月费、无迹内积分限制',
-          '关闭官方模型渠道，所有小迹与轻量调用完全走你配置的服务商连接',
+        features: [
+          { label: '永久开放自定义第三方模型渠道（BYOK），无月费、无迹内积分限制', included: true },
+          {
+            label: '关闭官方模型渠道与积分体系，所有小迹与轻量调用均直连自有服务商',
+            included: false,
+          },
         ],
         cautionTitle: '配置注意事项',
         cautionBody:
-          'Direct 不含官方算力与积分，需要你自行向第三方大模型厂商充值购买，并在设置中配置 API Key、接口地址与模型；由于接口配置存在一定上手门槛，普通用户推荐选择开箱即用的 Go 或 Plus。',
+          'Direct 不含官方算力与积分，需自行向第三方大模型厂商充值购买并在设置中配置 API Key、接口地址与模型；存在一定配置门槛，日常使用推荐开箱即用的 Go 或 Plus',
       },
+    },
+    comparison: {
+      title: '权益细项对照',
+      note: '四档方案的积分额度、渠道能力与计费规则一目了然',
+      featureColumn: '权益项',
+      rows: [
+        {
+          label: '参考定价',
+          values: { FREE: '¥0 免费', MEMBER: '¥6 / 月', PREMIUM: '¥18 / 月', DIRECT: '¥38 永久' },
+        },
+        {
+          label: '基础 / 月度官方积分',
+          values: {
+            FREE: '500 体验（永久）',
+            MEMBER: '3,000 / 月',
+            PREMIUM: '10,000 / 月',
+            DIRECT: '无积分制',
+          },
+        },
+        {
+          label: '每日额外赠送积分（7天有效）',
+          values: { FREE: '5 / 日', MEMBER: '15 / 日', PREMIUM: '50 / 日', DIRECT: '—' },
+        },
+        {
+          label: '小迹官方 AI 渠道',
+          values: { FREE: true, MEMBER: true, PREMIUM: true, DIRECT: false },
+        },
+        {
+          label: '轻量任务计费（记餐 / 替换 / 复盘）',
+          values: {
+            FREE: '1 积分 / 次',
+            MEMBER: '1 积分 / 次',
+            PREMIUM: '1 积分 / 次',
+            DIRECT: '直连自有额度',
+          },
+        },
+        {
+          label: '深度对话与周期规划',
+          values: { FREE: true, MEMBER: true, PREMIUM: true, DIRECT: true },
+        },
+        {
+          label: '自定义第三方渠道（BYOK）',
+          values: { FREE: false, MEMBER: false, PREMIUM: true, DIRECT: true },
+        },
+        {
+          label: '自有渠道消耗官方积分',
+          values: {
+            FREE: '不适用',
+            MEMBER: '不适用',
+            PREMIUM: '0 消耗',
+            DIRECT: '无积分制',
+          },
+        },
+      ],
+    },
+    faq: {
+      title: '积分与规则说明',
+      note: '了解双池积分扣除顺序、计费口径与方案差异',
+      items: [
+        {
+          question: '双池积分按什么顺序扣除',
+          answer:
+            '系统采用 FEFO（先到期先扣）顺序扣除：优先消耗 7 天滚动有效的每日赠送积分，其次消耗当期订阅月积分，最后消耗 Free 注册赠送的永久体验积分，尽量避免赠分过期浪费',
+        },
+        {
+          question: '轻量任务和深度对话分别消耗多少积分',
+          answer:
+            '记餐解析、微调、动作替换、组数调整和练后复盘等轻量结构化任务固定消耗 1 积分 / 次；小迹深度对话与周期编排按实际输入与输出 Token 折算（默认输入 1 分 / 1K、输出 2 分 / 1K，每次至少 1 分）',
+        },
+        {
+          question: 'Plus 和 Direct 的自定义渠道有什么区别',
+          answer:
+            'Plus 同时保留每月 10,000 官方积分与自有渠道（BYOK）自由切换能力，切换到自有渠道时不扣官方积分；Direct 则是永久买断自有渠道直连资格，关闭官方渠道与积分体系，适合已有稳定 API Key 的开发者',
+        },
+        {
+          question: '现在可以如何开通或调整会员等级',
+          answer:
+            '在线支付开通暂未开放，页面展示的价格与积分额度为参考方案；当前由管理员在用户管理中调整或通过受控运维命令变更，页面会实时同步服务端生效状态与双池积分余额',
+        },
+      ],
     },
   },
 } as const
