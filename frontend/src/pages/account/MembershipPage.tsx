@@ -7,6 +7,7 @@ import { getLocale } from '@/shared/i18n/i18n'
 import { PageHeader } from '@/shared/layout/PageHeader'
 import { Shell } from '@/shared/layout/Shell'
 import { date } from '@/shared/lib/date'
+import { Accordion } from '@/shared/ui/Accordion'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { BackLink } from '@/shared/ui/BackLink'
 import { Button, ButtonLink } from '@/shared/ui/Button'
@@ -61,14 +62,6 @@ function CautionGlyph() {
     <svg className={styles.cautionIcon} viewBox="0 0 16 16" fill="none" aria-hidden="true">
       <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.5" />
       <path d="M8 5.2v.4M8 7.5v3.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  )
-}
-
-function PlusGlyph() {
-  return (
-    <svg className={styles.faqPlus} viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M8 3.5v9M3.5 8h9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   )
 }
@@ -530,17 +523,14 @@ export function MembershipPage() {
             <p>{t(($) => $.membership.faq.note)}</p>
           </div>
 
-          <div className={styles.faqList}>
-            {faqItems.map((item) => (
-              <details key={item.question} className={styles.faqItem}>
-                <summary className={styles.faqSummary}>
-                  <span>{item.question}</span>
-                  <PlusGlyph />
-                </summary>
-                <p className={styles.faqAnswer}>{item.answer}</p>
-              </details>
-            ))}
-          </div>
+          <Accordion
+            className={styles.faqAccordion}
+            items={faqItems.map((item) => ({
+              id: item.question,
+              title: item.question,
+              content: item.answer,
+            }))}
+          />
         </section>
       </div>
     </Shell>

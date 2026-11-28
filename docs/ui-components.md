@@ -107,6 +107,14 @@ Button，并保留原生默认提交语义。已接入全站 LoadingButton
 </TextButton>
 ~~~
 
+## 折叠手风琴（2026-11-28）
+
+问答与规则类折叠面板统一复用 `@/shared/ui/Accordion`（[Accordion](../frontend/src/shared/ui/Accordion.tsx)），样式集中在相邻 CSS Module，不再在页面各自维护展开状态与局部动画：
+
+- **接口**：接收 `items: readonly AccordionItem[]`（`id`、`title`、`content`）、`defaultOpenIds`（默认 `[]`）、`multiple`（默认 `true`，设 `false` 为单开手风琴）、`headingLevel`（`'h2' | 'h3' | 'h4'`，默认 `'h3'`）、`size`（`'md' | 'lg'`，默认 `'md'`，`'lg'` 用于公开首页等宽松排布并适配 `--raised` 背景上的 `--surface` 切换章）及仅用于宿主布局的 `className`。
+- **交互与成对下拉动画**：触发器采用全宽透明按钮与 `32px` 圆形几何 `+` 切换章，悬停与键盘聚焦时仅标题变为 `brand-ink`、右侧圆形切换章填充 `primary` 与白字，按压仅轻缩切换章，不叠加整体按钮底色或位移；展开 / 收起通过 `grid-template-rows`（`0fr ↔ 1fr`，`motion-resize`）、透明度（`motion-feedback`）、正文微位移（`-6px ↔ 0`，`motion-move`）与 `+` 旋转 `45deg` 成对过渡。
+- **无障碍与减少动态**：使用 `useId()` 生成唯一 `aria-controls` / `aria-labelledby` 关联与 `role="region"`，收起态设置 `inert` 移出键盘焦点；`prefers-reduced-motion: reduce` 下取消全部过渡并直接呈现终态。已接入公开首页 `#faq`（迁移并移除原局部 `FaqToggle` 与 `.faqBody` 动画）与会员页 `/membership` 积分规则说明。
+
 ## 勾选组件（2026-11-14）
 
 全站可交互的复选项统一使用 `@/shared/ui/Checkbox` 的 `Checkbox`，文字通过 `children` 提供，组件自身包含关联的 label，不再外套

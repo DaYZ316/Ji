@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { getLocale } from '@/shared/i18n/i18n'
 import { Shell } from '@/shared/layout/Shell'
+import { Accordion } from '@/shared/ui/Accordion'
 import { AnimatedNumber } from '@/shared/ui/AnimatedNumber'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
@@ -27,22 +28,15 @@ export function HomePage() {
   const [hoveredMetric, setHoveredMetric] = useState<number | null>(null)
   const [pinnedMetric, setPinnedMetric] = useState<number | null>(null)
   const [finishCtaBoosted, setFinishCtaBoosted] = useState(false)
-  const [openFaqIds, setOpenFaqIds] = useState<string[]>(['q1'])
   const metricAnchorRefs = useRef<(HTMLButtonElement | null)[]>([])
   const activeMetric = hoveredMetric ?? pinnedMetric ?? -1
 
   const marqueeItems = t(($) => $.marquee.items, { returnObjects: true }) as readonly string[]
 
   const faqItems = [
-    { id: 'q1', question: t(($) => $.faq.q1), answer: t(($) => $.faq.a1) },
-    { id: 'q2', question: t(($) => $.faq.q2), answer: t(($) => $.faq.a2) },
+    { id: 'q1', title: t(($) => $.faq.q1), content: t(($) => $.faq.a1) },
+    { id: 'q2', title: t(($) => $.faq.q2), content: t(($) => $.faq.a2) },
   ] as const
-
-  const toggleFaq = (id: string) => {
-    setOpenFaqIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    )
-  }
 
   const footer = (
     <div className={styles.footer}>
@@ -195,40 +189,7 @@ export function HomePage() {
         <div className={styles.faqHeader}>
           <h2 id="faq-title">{t(($) => $.faq.title)}</h2>
         </div>
-        <div className={styles.questions}>
-          {faqItems.map(({ id, question, answer }) => {
-            const open = openFaqIds.includes(id)
-            return (
-              <div key={id} className={styles.faqItem} data-open={open}>
-                <h3 className={styles.faqQuestion}>
-                  <button
-                    id={`faq-trigger-${id}`}
-                    type="button"
-                    className={styles.faqTrigger}
-                    aria-expanded={open}
-                    aria-controls={`faq-panel-${id}`}
-                    onClick={() => toggleFaq(id)}
-                  >
-                    <span>{question}</span>
-                    <FaqToggle />
-                  </button>
-                </h3>
-                <div
-                  id={`faq-panel-${id}`}
-                  role="region"
-                  aria-labelledby={`faq-trigger-${id}`}
-                  className={styles.faqBody}
-                  data-open={open}
-                  inert={!open || undefined}
-                >
-                  <div className={styles.faqBodyInner}>
-                    <p>{answer}</p>
-                  </div>
-                </div>
-              </div>
-            )
-          })}
-        </div>
+        <Accordion items={faqItems} defaultOpenIds={['q1']} size="lg" />
       </section>
 
       <section ref={finishStageRef} className={styles.cta} aria-labelledby="cta-title">
@@ -266,21 +227,5 @@ export function HomePage() {
         </div>
       </section>
     </Shell>
-  )
-}
-
-function FaqToggle() {
-  return (
-    <span className={styles.toggle} aria-hidden="true">
-      <svg
-        viewBox="0 0 16 16"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-      >
-        <path d="M8 3.5v9M3.5 8h9" />
-      </svg>
-    </span>
   )
 }

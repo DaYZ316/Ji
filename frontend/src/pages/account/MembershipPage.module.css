@@ -743,68 +743,8 @@
   text-wrap: pretty;
 }
 
-.faqList {
-  display: grid;
-  min-width: 0;
+.faqAccordion {
   border-top: var(--stroke-width) solid var(--border-strong);
-}
-
-.faqItem {
-  border-bottom: var(--stroke-width) solid var(--border);
-}
-
-.faqSummary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  min-height: 52px;
-  padding-block: var(--space-4);
-  color: var(--ink);
-  font-size: var(--font-body);
-  font-weight: var(--weight-semibold);
-  line-height: var(--leading-heading);
-  list-style: none;
-  cursor: pointer;
-  transition: color var(--motion-feedback) var(--ease-out);
-}
-
-.faqSummary::-webkit-details-marker {
-  display: none;
-}
-
-.faqSummary:hover,
-.faqSummary:focus-visible {
-  color: var(--brand-ink);
-}
-
-.faqSummary:focus-visible {
-  outline: var(--focus-width) solid var(--primary);
-  outline-offset: var(--focus-offset);
-  border-radius: var(--radius-control);
-}
-
-.faqPlus {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  color: var(--muted);
-  transition:
-    transform var(--motion-move) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
-}
-
-.faqItem[open] .faqPlus {
-  color: var(--primary);
-  transform: rotate(45deg);
-}
-
-.faqAnswer {
-  padding-bottom: var(--space-5);
-  color: var(--muted);
-  font-size: var(--font-small);
-  line-height: var(--leading-body);
-  text-wrap: pretty;
 }
 
 @media (max-width: 1023px) {
@@ -882,8 +822,6 @@
   .directPass,
   .tierCard::before,
   .directPass::before,
-  .faqPlus,
-  .faqSummary,
   .comparisonTable tbody tr {
     animation: none;
     transition: none;
