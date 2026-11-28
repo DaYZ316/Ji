@@ -2,12 +2,21 @@ import { useEffect, useState } from 'react'
 import { requestJson } from '@/shared/api/client'
 import type { Tier } from '@/shared/api/account'
 
-/** The account's AI entitlement and current official-credit window. */
+/** The account's AI entitlement and current official-credit pools. */
 export type AiPlan = {
   tier: Tier
   aiEnabled: boolean
+  officialEnabled: boolean
   byokEnabled: boolean
+  usesPoints: boolean
   admin: boolean
+  totalPoints: number | null
+  baseRemainingPoints: number | null
+  baseTotalPoints: number | null
+  dailyRemainingPoints: number
+  dailyGrantPoints: number
+  dailyTtlDays: number
+  nextDailyExpiryAt: string | null
   monthlyPoints: number | null
   usedPoints: number
   periodStart: string | null

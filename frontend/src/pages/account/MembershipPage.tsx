@@ -16,9 +16,36 @@ export function MembershipPage() {
   const summaryReveal = useReveal<HTMLElement>()
   const levelsReveal = useReveal<HTMLElement>()
   const levels = [
-    ['FREE', t(($) => $.membership.freeNote)],
-    ['MEMBER', t(($) => $.membership.memberNote)],
-    ['PREMIUM', t(($) => $.membership.premiumNote)],
+    {
+      tier: 'FREE',
+      price: t(($) => $.membership.tiers.FREE.price),
+      cycle: t(($) => $.membership.tiers.FREE.cycle),
+      summary: t(($) => $.membership.tiers.FREE.summary),
+      points: t(($) => $.membership.tiers.FREE.points, { returnObjects: true }),
+    },
+    {
+      tier: 'MEMBER',
+      price: t(($) => $.membership.tiers.MEMBER.price),
+      cycle: t(($) => $.membership.tiers.MEMBER.cycle),
+      summary: t(($) => $.membership.tiers.MEMBER.summary),
+      points: t(($) => $.membership.tiers.MEMBER.points, { returnObjects: true }),
+    },
+    {
+      tier: 'PREMIUM',
+      price: t(($) => $.membership.tiers.PREMIUM.price),
+      cycle: t(($) => $.membership.tiers.PREMIUM.cycle),
+      summary: t(($) => $.membership.tiers.PREMIUM.summary),
+      points: t(($) => $.membership.tiers.PREMIUM.points, { returnObjects: true }),
+    },
+    {
+      tier: 'DIRECT',
+      price: t(($) => $.membership.tiers.DIRECT.price),
+      cycle: t(($) => $.membership.tiers.DIRECT.cycle),
+      summary: t(($) => $.membership.tiers.DIRECT.summary),
+      points: t(($) => $.membership.tiers.DIRECT.points, { returnObjects: true }),
+      cautionTitle: t(($) => $.membership.tiers.DIRECT.cautionTitle),
+      cautionBody: t(($) => $.membership.tiers.DIRECT.cautionBody),
+    },
   ] as const
   return (
     <Shell wide>
@@ -77,7 +104,9 @@ export function MembershipPage() {
                 <dd>
                   {data.membership.expiresAt
                     ? date(data.membership.expiresAt)
-                    : t(($) => $.membership.noExpiry)}
+                    : data.membership.tier === 'DIRECT'
+                      ? t(($) => $.membership.permanent)
+                      : t(($) => $.membership.noExpiry)}
                 </dd>
               </div>
             )}
@@ -90,14 +119,35 @@ export function MembershipPage() {
           <p>{t(($) => $.membership.levelsNote)}</p>
         </div>
         <ul className={styles.levels}>
-          {levels.map(([tier, description]) => (
-            <li key={tier} data-current={data?.membership.tier === tier || undefined}>
+          {levels.map((item) => (
+            <li key={item.tier} data-current={data?.membership.tier === item.tier || undefined}>
               <div>
-                <h3>{tierName(tier)}</h3>
-                <p>{description}</p>
+                <div className={styles.tierCardHeader}>
+                  <div className={styles.tierHeading}>
+                    <h3>{tierName(item.tier)}</h3>
+                    {data?.membership.tier === item.tier && (
+                      <span className={styles.currentLabel}>
+                        {t(($) => $.membership.currentLabel)}
+                      </span>
+                    )}
+                  </div>
+                  <div className={styles.tierPricing}>
+                    <strong className={styles.tierPrice}>{item.price}</strong>
+                    <span className={styles.tierCycle}>{item.cycle}</span>
+                  </div>
+                </div>
+                <p className={styles.tierSummaryText}>{item.summary}</p>
+                <ul className={styles.tierPoints}>
+                  {item.points.map((point) => (
+                    <li key={point}>{point}</li>
+                  ))}
+                </ul>
               </div>
-              {data?.membership.tier === tier && (
-                <span className={styles.currentLabel}>{t(($) => $.membership.currentLabel)}</span>
+              {'cautionTitle' in item && (
+                <div className={styles.tierCaution}>
+                  <p className={styles.tierCautionTitle}>{item.cautionTitle}</p>
+                  <p className={styles.tierCautionBody}>{item.cautionBody}</p>
+                </div>
               )}
             </li>
           ))}

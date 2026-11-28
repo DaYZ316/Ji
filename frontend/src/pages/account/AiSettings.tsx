@@ -16,6 +16,7 @@ import { tierName } from '@/shared/account/labels'
 import { date } from '@/shared/lib/date'
 import { useAnimatedNumber } from '@/shared/ui/useAnimatedNumber'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import type { AiPlan } from '@/shared/account/aiPlan'
 import { type AgentTrust, AgentTrustSelect } from '@/shared/jio/AgentTrustSelect'
 import { updateAiChannelSelection, writeAiChannels } from '@/shared/jio/aiChannels'
 import { acceptAgentPreferences, type AgentPreferences } from '@/shared/jio/outputPreferences'
@@ -60,21 +61,7 @@ export type Preset = {
   protocol: Protocol
   modelCatalogUrl: string | null
 }
-export type Plan = {
-  tier: 'FREE' | 'MEMBER' | 'PREMIUM'
-  aiEnabled: boolean
-  byokEnabled: boolean
-  admin: boolean
-  monthlyPoints: number | null
-  usedPoints: number
-  periodStart: string | null
-  periodEnd: string | null
-  fastAiEnabled: boolean
-  freeDailyFastLimit: number
-  freeDailyFastUsed: number
-  freeDailyResetsAt: string | null
-  fastFixedPoints: number
-}
+export type Plan = AiPlan
 export type Settings = {
   selection: Selection
   builtin: { enabled: boolean; name: string; model: string }
@@ -280,10 +267,15 @@ function PlanQuotaChart({
 function AiPlanCard({ plan }: { plan: Plan }) {
   const { t } = useTranslation('ai')
   const { t: commonText } = useTranslation('common')
-  const freeRemaining = Math.max(0, plan.freeDailyFastLimit - plan.freeDailyFastUsed)
-  const hasQuotaChart = plan.aiEnabled || (plan.fastAiEnabled && plan.freeDailyFastLimit > 0)
-  const monthlyRemaining =
-    plan.monthlyPoints === null ? null : Math.max(0, plan.monthlyPoints - plan.usedPoints)
+  const locale = getLocale()
+  const hasQuotaChart = plan.admin || plan.usesPoints
+  const baseTotal = plan.baseTotalPoints ?? 0
+  const baseRemaining = plan.baseRemainingPoints ?? 0
+  const totalAvailable = plan.totalPoints ?? 0
+  const gaugeTotal = plan.usesPoints
+    ? Math.max(baseTotal + plan.dailyRemainingPoints, totalAvailable)
+    : null
+  const gaugeUsed = gaugeTotal === null ? 0 : Math.max(0, gaugeTotal - totalAvailable)
 
   return (
     <section
@@ -306,28 +298,88 @@ function AiPlanCard({ plan }: { plan: Plan }) {
           <p className={styles.planNote}>
             {plan.admin
               ? t(($) => $.plan.adminNote)
-              : plan.aiEnabled
-                ? t(($) => $.plan.aiNote)
-                : t(($) => $.plan.freeNote, { limit: plan.freeDailyFastLimit })}
+              : plan.usesPoints
+                ? t(($) => $.plan.pointsNote)
+                : t(($) => $.plan.directNote)}
           </p>
         </div>
 
-        {plan.aiEnabled ? (
+        <div className={styles.planFooter}>
           <dl className={styles.planFacts}>
-            {!plan.admin && (
+            {plan.usesPoints && (
+              <>
+                <div>
+                  <dt>
+                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.5" />
+                      <path
+                        d="M8 5v6M5.8 7.2h4.4"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    {plan.tier === 'FREE'
+                      ? t(($) => $.plan.baseQuota)
+                      : t(($) => $.plan.monthlyQuota)}
+                  </dt>
+                  <dd>
+                    {plan.tier === 'FREE'
+                      ? t(($) => $.plan.welcomeQuotaValue, {
+                          remaining: formatNumber(baseRemaining, locale),
+                          total: formatNumber(baseTotal, locale),
+                        })
+                      : t(($) => $.plan.monthlyQuotaValue, {
+                          remaining: formatNumber(baseRemaining, locale),
+                          total: formatNumber(baseTotal, locale),
+                        })}
+                  </dd>
+                </div>
+                <div>
+                  <dt>
+                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path
+                        d="M9.2 1.8 3.8 9h4.4l-1.4 5.2L12.2 7H7.8l1.4-5.2Z"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    {t(($) => $.plan.dailyBonus, { days: plan.dailyTtlDays })}
+                  </dt>
+                  <dd>
+                    {t(($) => $.plan.dailyBonusValue, {
+                      grant: formatNumber(plan.dailyGrantPoints, locale),
+                      remaining: formatNumber(plan.dailyRemainingPoints, locale),
+                    })}
+                  </dd>
+                </div>
+                <div>
+                  <dt>
+                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path
+                        d="M3 8h10M8 3v10"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    {t(($) => $.plan.fastBilling)}
+                  </dt>
+                  <dd>{t(($) => $.plan.fastBillingValue, { points: plan.fastFixedPoints })}</dd>
+                </div>
+              </>
+            )}
+            {!plan.admin && !plan.officialEnabled && (
               <div>
                 <dt>
                   <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                    <path
-                      d="M9.2 1.8 3.8 9h4.4l-1.4 5.2L12.2 7H7.8l1.4-5.2Z"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinejoin="round"
-                    />
+                    <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.5" />
+                    <path d="M5 11 11 5" stroke="currentColor" strokeWidth="1.5" />
                   </svg>
-                  {t(($) => $.plan.fastBilling)}
+                  {t(($) => $.plan.officialChannel)}
                 </dt>
-                <dd>{t(($) => $.plan.fastBillingValue, { points: plan.fastFixedPoints })}</dd>
+                <dd>{t(($) => $.plan.officialDisabled)}</dd>
               </div>
             )}
             {plan.periodEnd && (
@@ -360,64 +412,34 @@ function AiPlanCard({ plan }: { plan: Plan }) {
                 {t(($) => $.plan.customChannels)}
               </dt>
               <dd data-available={plan.byokEnabled || undefined}>
-                {plan.byokEnabled ? t(($) => $.plan.available) : t(($) => $.plan.plusOnly)}
+                {plan.byokEnabled
+                  ? !plan.officialEnabled
+                    ? t(($) => $.plan.permanentAvailable)
+                    : t(($) => $.plan.available)
+                  : t(($) => $.plan.plusOrDirectOnly)}
               </dd>
             </div>
           </dl>
-        ) : (
-          <div className={styles.planFooter}>
-            {plan.fastAiEnabled && plan.freeDailyFastLimit > 0 && plan.freeDailyResetsAt && (
-              <dl className={styles.planFacts}>
-                <div>
-                  <dt>
-                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                      <circle cx="8" cy="8" r="5.8" stroke="currentColor" strokeWidth="1.5" />
-                      <path
-                        d="M8 4.8V8l2.2 1.4"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                    {t(($) => $.plan.resets)}
-                  </dt>
-                  <dd>{date(plan.freeDailyResetsAt)}</dd>
-                </div>
-              </dl>
-            )}
+          {!plan.admin && !plan.byokEnabled && (
             <div className={styles.planAction}>
               <ButtonLink width="auto" to="/membership">
                 {t(($) => $.plan.upgrade)}
               </ButtonLink>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
-      {hasQuotaChart &&
-        (plan.aiEnabled ? (
-          <PlanQuotaChart
-            label={
-              plan.monthlyPoints === null
-                ? t(($) => $.plan.points)
-                : t(($) => $.plan.remainingLabel)
-            }
-            remaining={monthlyRemaining}
-            used={plan.usedPoints}
-            total={plan.monthlyPoints}
-            usedLabel={t(($) => $.plan.usedLabel)}
-            totalLabel={t(($) => $.plan.totalLabel)}
-          />
-        ) : (
-          <PlanQuotaChart
-            label={t(($) => $.plan.freeRemainingLabel)}
-            remaining={freeRemaining}
-            used={plan.freeDailyFastUsed}
-            total={plan.freeDailyFastLimit}
-            usedLabel={t(($) => $.plan.freeUsedLabel)}
-            totalLabel={t(($) => $.plan.freeLimitLabel)}
-          />
-        ))}
+      {hasQuotaChart && (
+        <PlanQuotaChart
+          label={plan.usesPoints ? t(($) => $.plan.remainingLabel) : t(($) => $.plan.points)}
+          remaining={plan.usesPoints ? totalAvailable : null}
+          used={gaugeUsed}
+          total={gaugeTotal}
+          usedLabel={t(($) => $.plan.usedLabel)}
+          totalLabel={t(($) => $.plan.totalLabel)}
+        />
+      )}
     </section>
   )
 }
@@ -613,22 +635,8 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
   // During a rolling deploy an older backend may not return the plan yet; do not crash on it.
   if (!settings.plan) return <p className={styles.unavailable}>{t(($) => $.unavailable)}</p>
 
-  if (!settings.plan.aiEnabled) {
-    return (
-      <section className={styles.section} aria-labelledby="ai-title">
-        <header className={styles.heading}>
-          <div>
-            <h2 id="ai-title">{t(($) => $.title)}</h2>
-            <p>{t(($) => $.intro)}</p>
-          </div>
-        </header>
-        <AiPlanCard plan={settings.plan} />
-      </section>
-    )
-  }
-
   const builtinName = settings.builtin.name || t(($) => $.builtin)
-  const builtinActive = active?.source === 'BUILTIN'
+  const builtinActive = settings.plan.officialEnabled && active?.source === 'BUILTIN'
 
   return (
     <section className={styles.section} aria-labelledby="ai-title">
@@ -673,109 +681,130 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
           disabled={busy && pendingAction !== 'select'}
           aria-labelledby="ai-source-title"
         >
-          <ServiceList selectionKey={builtinActive ? 'BUILTIN' : (active?.connectionId ?? '')}>
-            <ServiceListItem
-              mark={<ConnectionMark name={builtinName} baseUrl="" builtin />}
-              name={builtinName}
-              model={settings.builtin.enabled ? settings.builtin.model : t(($) => $.notConfigured)}
-              modelWarning={!settings.builtin.enabled}
-              active={builtinActive}
-              activeLabel={t(($) => $.selected)}
-              inline
-              actions={null}
-              selectionAction={
-                <Tooltip content={t(($) => $.useSource, { name: builtinName })}>
-                  <ServiceIconButton
-                    action="use"
-                    busy={selecting === 'BUILTIN'}
-                    disabled={!settings.builtin.enabled}
-                    aria-label={t(($) => $.useSource, { name: builtinName })}
-                    onClick={() => choose({ source: 'BUILTIN', connectionId: null })}
-                  />
-                </Tooltip>
-              }
-            />
-            {settings.connections.map((item) => {
-              const selected = active?.source === 'BYOK' && active.connectionId === item.id
-              const confirmingDelete = deleting === item.id
-              const displayName = connectionName(item, settings.presets, t)
-              return (
+          {(settings.plan.officialEnabled || settings.connections.length > 0) && (
+            <ServiceList selectionKey={builtinActive ? 'BUILTIN' : (active?.connectionId ?? '')}>
+              {settings.plan.officialEnabled && (
                 <ServiceListItem
-                  key={item.id}
-                  mark={
-                    <ConnectionMark name={displayName} baseUrl={item.baseUrl} icon={item.icon} />
+                  mark={<ConnectionMark name={builtinName} baseUrl="" builtin />}
+                  name={builtinName}
+                  model={
+                    settings.builtin.enabled ? settings.builtin.model : t(($) => $.notConfigured)
                   }
-                  name={displayName}
-                  model={item.model}
-                  address={item.baseUrl}
-                  active={selected}
+                  modelWarning={!settings.builtin.enabled}
+                  active={builtinActive}
                   activeLabel={t(($) => $.selected)}
-                  confirming={confirmingDelete}
+                  inline
+                  actions={null}
                   selectionAction={
-                    <Tooltip content={t(($) => $.useSource, { name: displayName })}>
+                    <Tooltip content={t(($) => $.useSource, { name: builtinName })}>
                       <ServiceIconButton
                         action="use"
-                        busy={selecting === item.id}
-                        aria-label={t(($) => $.useSource, { name: displayName })}
-                        onClick={() => choose({ source: 'BYOK', connectionId: item.id })}
+                        busy={selecting === 'BUILTIN'}
+                        disabled={!settings.builtin.enabled}
+                        aria-label={t(($) => $.useSource, { name: builtinName })}
+                        onClick={() => choose({ source: 'BUILTIN', connectionId: null })}
                       />
                     </Tooltip>
                   }
-                  actions={
-                    <>
-                      <Tooltip content={t(($) => $.editSource, { name: displayName })}>
-                        <EditIconButton
-                          aria-label={t(($) => $.editSource, { name: displayName })}
-                          onClick={() => void navigate('/account/ai/connections/' + item.id)}
-                        />
-                      </Tooltip>
-                      <Tooltip content={t(($) => $.deleteSource, { name: displayName })}>
-                        <ServiceIconButton
-                          id={'ai-delete-' + item.id}
-                          action="delete"
-                          aria-label={t(($) => $.deleteSource, { name: displayName })}
-                          onClick={() => setDeleting(item.id)}
-                        />
-                      </Tooltip>
-                    </>
-                  }
-                  confirmation={
-                    <>
-                      <span className={styles.confirmText}>{t(($) => $.deleteConfirm)}</span>
-                      <LoadingButton
-                        id={'ai-confirm-' + item.id}
-                        type="button"
-                        variant="danger-soft"
-                        size="sm"
-                        motion="rise"
-                        busy={pendingAction === 'delete' && confirmingDelete}
-                        busyLabel={t(($) => $.deleting)}
-                        disabled={busy}
-                        onClick={() => remove(item.id)}
-                      >
-                        {t(($) => $.confirm)}
-                      </LoadingButton>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        motion="rise"
-                        disabled={busy}
-                        onClick={() => cancelDelete(item.id)}
-                      >
-                        {t(($) => $.cancel)}
-                      </Button>
-                    </>
-                  }
                 />
-              )
-            })}
-          </ServiceList>
-          {!settings.connections.length && (
-            <p className={styles.empty}>
-              {settings.plan.byokEnabled ? t(($) => $.empty) : t(($) => $.plan.plusOnly)}
-            </p>
+              )}
+              {settings.connections.map((item) => {
+                const selected = active?.source === 'BYOK' && active.connectionId === item.id
+                const confirmingDelete = deleting === item.id
+                const displayName = connectionName(item, settings.presets, t)
+                return (
+                  <ServiceListItem
+                    key={item.id}
+                    mark={
+                      <ConnectionMark name={displayName} baseUrl={item.baseUrl} icon={item.icon} />
+                    }
+                    name={displayName}
+                    model={item.model}
+                    address={item.baseUrl}
+                    active={selected}
+                    activeLabel={t(($) => $.selected)}
+                    confirming={confirmingDelete}
+                    selectionAction={
+                      <Tooltip content={t(($) => $.useSource, { name: displayName })}>
+                        <ServiceIconButton
+                          action="use"
+                          busy={selecting === item.id}
+                          aria-label={t(($) => $.useSource, { name: displayName })}
+                          onClick={() => choose({ source: 'BYOK', connectionId: item.id })}
+                        />
+                      </Tooltip>
+                    }
+                    actions={
+                      <>
+                        <Tooltip content={t(($) => $.editSource, { name: displayName })}>
+                          <EditIconButton
+                            aria-label={t(($) => $.editSource, { name: displayName })}
+                            onClick={() => void navigate('/account/ai/connections/' + item.id)}
+                          />
+                        </Tooltip>
+                        <Tooltip content={t(($) => $.deleteSource, { name: displayName })}>
+                          <ServiceIconButton
+                            id={'ai-delete-' + item.id}
+                            action="delete"
+                            aria-label={t(($) => $.deleteSource, { name: displayName })}
+                            onClick={() => setDeleting(item.id)}
+                          />
+                        </Tooltip>
+                      </>
+                    }
+                    confirmation={
+                      <>
+                        <span className={styles.confirmText}>{t(($) => $.deleteConfirm)}</span>
+                        <LoadingButton
+                          id={'ai-confirm-' + item.id}
+                          type="button"
+                          variant="danger-soft"
+                          size="sm"
+                          motion="rise"
+                          busy={pendingAction === 'delete' && confirmingDelete}
+                          busyLabel={t(($) => $.deleting)}
+                          disabled={busy}
+                          onClick={() => remove(item.id)}
+                        >
+                          {t(($) => $.confirm)}
+                        </LoadingButton>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          motion="rise"
+                          disabled={busy}
+                          onClick={() => cancelDelete(item.id)}
+                        >
+                          {t(($) => $.cancel)}
+                        </Button>
+                      </>
+                    }
+                  />
+                )
+              })}
+            </ServiceList>
           )}
+          {!settings.connections.length &&
+            (settings.plan.byokEnabled ? (
+              !settings.plan.officialEnabled ? (
+                <div className={styles.emptyAction}>
+                  <p className={styles.empty}>{t(($) => $.plan.directEmpty)}</p>
+                  <Button
+                    width="auto"
+                    disabled={busy}
+                    onClick={() => void navigate('/account/ai/connections/new')}
+                  >
+                    {t(($) => $.plan.addFirstConnection)}
+                    <AddIcon />
+                  </Button>
+                </div>
+              ) : (
+                <p className={styles.empty}>{t(($) => $.empty)}</p>
+              )
+            ) : (
+              <p className={styles.empty}>{t(($) => $.plan.plusOrDirectOnly)}</p>
+            ))}
         </fieldset>
       </section>
 

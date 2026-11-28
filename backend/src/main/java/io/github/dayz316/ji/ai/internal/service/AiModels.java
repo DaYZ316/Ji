@@ -184,19 +184,35 @@ public final class AiModels {
     }
 
     /**
-     * The current plan and its official-channel credit window. Points are monthly and anchored to
-     * the active subscription; {@code monthlyPoints} is null for administrators who are not
-     * budget-limited, and Free accounts keep {@code aiEnabled=false} while receiving daily fast trials.
+     * The current plan and its official-channel credit pools. Points are granted via
+     * {@code ai_point_grant} (Free welcome, subscription monthly, and rolling daily bonus).
+     * {@code totalPoints} and {@code monthlyPoints} are null for administrators and Direct accounts
+     * that do not use official credits.
      */
-    public record Plan(MembershipTier tier, boolean aiEnabled, boolean byokEnabled, boolean admin,
-                       Long monthlyPoints, long usedPoints, Instant periodStart, Instant periodEnd,
-                       boolean fastAiEnabled, int freeDailyFastLimit, int freeDailyFastUsed,
-                       Instant freeDailyResetsAt, long fastFixedPoints) {
-        public Plan(MembershipTier tier, boolean aiEnabled, boolean byokEnabled, boolean admin,
-                    Long monthlyPoints, long usedPoints, Instant periodStart, Instant periodEnd) {
-            this(tier, aiEnabled, byokEnabled, admin, monthlyPoints, usedPoints, periodStart, periodEnd,
-                aiEnabled, 0, 0, null, 1L);
-        }
+    public record Plan(
+        MembershipTier tier,
+        boolean aiEnabled,
+        boolean officialEnabled,
+        boolean byokEnabled,
+        boolean usesPoints,
+        boolean admin,
+        Long totalPoints,
+        Long baseRemainingPoints,
+        Long baseTotalPoints,
+        long dailyRemainingPoints,
+        long dailyGrantPoints,
+        int dailyTtlDays,
+        Instant nextDailyExpiryAt,
+        Long monthlyPoints,
+        long usedPoints,
+        Instant periodStart,
+        Instant periodEnd,
+        boolean fastAiEnabled,
+        int freeDailyFastLimit,
+        int freeDailyFastUsed,
+        Instant freeDailyResetsAt,
+        long fastFixedPoints
+    ) {
     }
 
     public record Settings(Selection selection, Builtin builtin, List<Connection> connections, List<Preset> presets,

@@ -1,6 +1,6 @@
 export default {
   membership: {
-    tiers: { FREE: 'Free', MEMBER: 'Go', PREMIUM: 'Plus' },
+    tiers: { FREE: 'Free', MEMBER: 'Go', PREMIUM: 'Plus', DIRECT: 'Direct' },
     statuses: {
       NONE: '暂无订阅',
       SCHEDULED: '尚未生效',
@@ -134,14 +134,21 @@ export default {
     step: '请按 {{step}} 的间隔填写',
   },
   aiUpgrade: {
-    trialTitle: '今日免费轻量小迹体验已用完',
-    trialDescription:
-      'Free 账号每日可免费体验 {{limit}} 次轻量小迹（含一句话/拍照记餐、动作替代、组间调重与训练复盘）。明天零点将自动重置，或升级会员立即解锁完整额度',
-    deepTitle: '解锁小迹深度顾问与周期规划',
+    quotaTitle: '当前可用小迹积分已用完',
+    quotaDescription:
+      '明天登录可继续领取每日赠送积分（7 天有效，不设上限），也可升级方案解锁更高月度额度或自带模型渠道',
+    byokTitle: '开放第三方模型渠道',
+    byokDescription:
+      '自定义第三方 API Key 渠道属于 Plus 或 Direct 永久直连方案权益。普通用户推荐使用包含官方算力、开箱即用的 Go 或 Plus',
+    deepTitle: '解锁更多小迹积分与渠道能力',
     deepDescription:
-      '多轮深度对话、周期训练编排与自定义模型连接属于 Go / Plus 会员权益。Free 账号仍可每日免费体验 3 次饮食与训练现场的轻量小迹。',
-    benefitsGo: 'Go：每月 500 积分 · 轻量小迹每次仅扣 1 积分 · 开放小迹侧栏对话与周期排课',
-    benefitsPlus: 'Plus：每月 3000 积分 · 独享 BYOK 自定义双模型路由',
+      '升级 Go 或 Plus 获取充足的月度与每日小迹积分；熟悉 API Key 配置的用户也可选择 Direct 直连永久版。',
+    benefitsGo:
+      'Go（¥6 / 月）：每月 3,000 积分 + 每日 15 积分（7 天有效），覆盖周计划定制与日常记餐',
+    benefitsPlus:
+      'Plus（¥18 / 月）：每月 10,000 积分 + 每日 50 积分（7 天有效），开放第三方渠道自由切换',
+    benefitsDirect:
+      'Direct（¥38 / 永久）：永久开放第三方渠道，无积分限制（不含官方算力，需自行配置 API Key）',
     dismiss: '稍后再说',
     upgrade: '查看会员方案',
   },

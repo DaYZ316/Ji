@@ -1,17 +1,18 @@
 # AI 接入
 
-## 会员 AI 权益、双层路由与月度积分（2026-11-19；M4.2 更新）
+## 会员 AI 权益、双层路由与 FEFO 双池积分（2026-11-28 更新）
 
-- 会员等级沿用数据中的 `FREE / MEMBER / PREMIUM`，界面统一显示为 Free / Go / Plus。权益由后端按当前订阅与账号角色判定，前端名称和按钮状态不作为授权依据。
-- **双层工作负载计费与主渠道统一（V41 / V45）**：内部划分 `FAST_STRUCTURED`（结构化轻量请求：`meal-parse`、`meal-refine`、`exercise-substitutes`、`set-adjustment`、`workout-recap`）与 `DEEP_AGENT`（深度推理与重编排：对话 Agent、`program-draft` 周期草案、旧规划会话）。两者统一跟随用户当前选中的主渠道与模型（官方当前激活渠道 / 内置服务或 Plus BYOK 主连接）；2026-11-27（V45）已移除独立的「设为轻量」渠道覆盖选择。
-- **Free 每日免费轻量体验（默认 3 次/日）**：Free 账户不开放 `DEEP_AGENT` 与自定义渠道（对应请求返回 403 `AI_PLAN_REQUIRED`），但每日在 `Asia/Shanghai` 窗口内拥有固定次数的 `FAST_STRUCTURED` 免费体验额度（由 `ai_daily_usage.fast_calls` 统计，默认 `AI_FREE_FAST_DAILY_LIMIT=3`，支持管理员覆盖与关闭）；超出当日体验次数返回 429 `AI_FREE_TRIAL_EXCEEDED` 并由前端 `AiUpgradeDialog` 引导升级。管理员账号保留例外，便于维护官方渠道。
-- **Go**：仅使用官方「小迹官方 AI」，不能新增、编辑、切换或调用自带密钥连接，相关请求返回 403 `AI_PLAN_REQUIRES_PLUS`。每月获得官方积分，默认 500 分。
-- **Plus**：开放现有自定义渠道（BYOK）与更多官方积分，默认每月 3000 分。自定义渠道消耗用户自己的服务商额度，不计入迹的官方积分。
-- **计价规则**：`FAST_STRUCTURED` 轻量请求官方渠道固定每次 **1 积分**（请求开始前占位，无论输出长短不再追加扣费）；`DEEP_AGENT` 按上游返回的 Token 折算：`积分 = max(1, ceil((输入 Token × 输入倍率 + 输出 Token × 输出倍率) / 1000))`，默认输入 1 分/K、输出 2 分/K、每次至少 1 分。请求开始前先占 1 分，响应后按实际 Token 补差；上游未返回 Token 或请求失败时仍保留已占的 1 分，不估算也不退款。BYOK 与 Free 免费体验不扣积分。
-- 官方来源的已用积分按订阅窗口汇总 `ai_daily_usage.points`（V36）。并发占额在用户锁内完成；窗口末次请求后可能短暂略超预算，之后的新请求返回 429 `AI_QUOTA_EXCEEDED`。原有 `AI_LIMIT_*` 每日次数限制继续保留为可选的运维上限，默认空值不限额，不替代产品积分。
-- `GET /api/v1/ai/settings` 的 `plan` 与 `GET /api/v1/ai/plan` 返回等级、`aiEnabled`、`fastAiEnabled`、`freeFastDailyLimit`、`freeFastUsedToday`、`freeFastRemainingToday`、`byokEnabled`、`admin`、月度积分、已用积分及窗口起止。账号 AI 设置页展示当前方案、剩余积分与重置时间，Go/Plus 可查看并切换当前主渠道（轻量与深度请求共用）；Free 可见今日轻量体验剩余次数及升级说明。
-- 小迹任务与旧规划会话在创建前也检查方案，避免先建任务再异步失败；已发出的上游请求沿用请求开始时的判定。管理员官方渠道的模型发现与连接测试继续计入用量，但不受积分拦截。
-- 配置：`AI_POINTS_GO_MONTHLY`、`AI_POINTS_PLUS_MONTHLY`、`AI_POINTS_INPUT_PER_1K`、`AI_POINTS_OUTPUT_PER_1K`、`AI_POINTS_MIN_REQUEST`。积分与窗口由后端计算，不新增前端可写字段、支付或购买入口。
+- 会员等级沿用数据中的 `FREE / MEMBER / PREMIUM / DIRECT`，界面统一显示为 `Free / Go / Plus / Direct`。权益由后端按当前订阅与账号角色判定，前端名称和按钮状态不作为授权依据。
+- **双层工作负载与主渠道统一（V41 / V45）**：内部划分 `FAST_STRUCTURED`（结构化轻量请求：`meal-parse`、`meal-refine`、`exercise-substitutes`、`set-adjustment`、`workout-recap`）与 `DEEP_AGENT`（深度推理与重编排：对话 Agent、`program-draft` 周期草案、旧规划会话）。两者统一跟随用户当前选中的主渠道与模型（官方当前激活渠道 / 内置服务或 Plus / Direct BYOK 主连接）；2026-11-27（V45）已移除独立的「设为轻量」渠道覆盖选择。
+- **Free（¥0 参考）**：开放全部 `FAST_STRUCTURED` 与 `DEEP_AGENT` 官方 AI 能力，不开放自定义渠道（对应请求返回 403 `AI_PLAN_REQUIRES_PLUS`）。注册后首次活跃懒发放一次性 **500 体验积分**（`FREE_WELCOME`，永久有效，不随 90 天清理回收），并按 `Asia/Shanghai` 自然日发放 **5 积分/日**（`DAILY_BONUS`，默认滚动 7 天有效，全功能通用、无余额封顶）。
+- **Go（`MEMBER`，¥6/月参考）**：仅使用官方「小迹官方 AI」，不能新增、编辑、切换或调用自带密钥连接，相关请求返回 403 `AI_PLAN_REQUIRES_PLUS`。每月获得 **3,000 积分**（订阅月有效）+ **15 积分/日**（滚动 7 天有效，无余额封顶）。
+- **Plus（`PREMIUM`，¥18/月参考）**：开放现有自定义渠道（BYOK）与更多官方积分，每月 **10,000 积分**（订阅月有效）+ **50 积分/日**（滚动 7 天有效，无余额封顶）。自定义渠道消耗用户自己的服务商额度，不计入迹的官方积分。
+- **Direct（`DIRECT`，¥38 永久买断参考）**：永久开放第三方渠道（BYOK），**取消积分制度并关闭官方渠道**。后端拒绝 `BUILTIN` 选择或调用（返回 403 `AI_BYOK_ONLY`）；未配置个人连接时提前返回 400 `AI_BYOK_CONNECTION_REQUIRED`，新增首条连接自动激活，删除最后一条连接不再回落为 `BUILTIN`。管理员账号保留双通道与不限积分维护例外。
+- **FEFO 积分批次账本与计价规则（V46）**：所有发放记录存入 `ai_point_grant`（按 `(user_id, grant_key)` 幂等；同日升级自动补差当日赠送额度；撤销订阅或降级立即停用原订阅月批次）。扣费按 **FEFO（先到期先扣）** 顺序依次扣除：`DAILY_BONUS`（7 天滚动）→ `SUBSCRIPTION_MONTHLY`（当期订阅月）→ `FREE_WELCOME`（永久）。`FAST_STRUCTURED` 轻量请求官方渠道固定每次 **1 积分**；`DEEP_AGENT` 按上游返回的 Token 折算：`积分 = max(1, ceil((输入 Token × 输入倍率 + 输出 Token × 输出倍率) / 1000))`，默认输入 1 分/K、输出 2 分/K、每次至少 1 分。请求开始前在用户锁内检查总可用积分 ≥ 预占分并先占 1 分，响应后按实际 Token 补差（超出剩余积分时扣至 0 不变负，下一次请求返回 429 `AI_QUOTA_EXCEEDED`）；上游未返回 Token 或请求失败时仍保留已占的 1 分，不估算也不退款。BYOK 与管理员不扣积分。
+- 当日官方来源调用次数、Token 与实耗积分继续按日汇总 `ai_daily_usage`；`ai_point_grant` 仅由定时清理任务分批删除已过期超过 90 天的历史批次（`expires_at IS NOT NULL`），永久 `FREE_WELCOME` 行永不清理。原有 `AI_LIMIT_*` 每日次数限制（含 `AI_LIMIT_DIRECT_*`）继续保留为可选运维上限，默认空值不限额。
+- `GET /api/v1/ai/settings` 的 `plan` 与 `GET /api/v1/ai/plan` 返回等级、`aiEnabled`、`officialEnabled`、`byokEnabled`、`usesPoints`、`admin`、`totalPoints`、`baseRemainingPoints`、`baseTotalPoints`、`dailyRemainingPoints`、`dailyGrantPoints`、`dailyTtlDays`、`nextDailyExpiryAt`、月度基准与窗口起止（兼容旧字段并附带双池明细）。
+- 小迹任务与旧规划会话在创建前先经 `AiService.requireUse` 检查渠道就绪状态（如 Direct 缺少个人连接则直接阻断），避免先建任务再异步失败；已发出的上游请求沿用请求开始时的判定。管理员官方渠道的模型发现与连接测试继续计入用量，但不受积分拦截。
+- 配置：`AI_POINTS_FREE_WELCOME`（500）、`AI_POINTS_FREE_DAILY`（5）、`AI_POINTS_GO_MONTHLY`（3000）、`AI_POINTS_GO_DAILY`（15）、`AI_POINTS_PLUS_MONTHLY`（10000）、`AI_POINTS_PLUS_DAILY`（50）、`AI_POINTS_DAILY_TTL_DAYS`（7）、`AI_POINTS_INPUT_PER_1K`、`AI_POINTS_OUTPUT_PER_1K`、`AI_POINTS_MIN_REQUEST`、`AI_POINTS_FAST_FIXED`。积分与窗口由后端计算，不新增前端可写字段、支付或购买入口。
 - 定向检查见[积分方案记录](verification/2026-11-19-ai-membership-points.md)；真实订阅开通、页面体验与迁移执行仍待验收。
 
 ## 官方渠道管理（2026-11-17）

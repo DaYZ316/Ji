@@ -105,6 +105,8 @@ export default {
   channelLoading: '正在读取渠道',
   channelSwitching: '正在切换渠道',
   channelUnavailable: '渠道暂不可用',
+  channelDirectMissing: '未配置第三方渠道',
+  channelDirectSetup: '前往配置',
   privacy:
     '小迹会读取你的训练资料、相关记录与已确认记忆，发送给当前选择的模型；对话长期保存，可随时删除',
   empty: '今天有什么想交给小迹',
@@ -413,8 +415,10 @@ export default {
     lowHint: '渠道额度偏低',
     refresh: '刷新渠道额度',
     pointsCompact: '{{remaining}} 积分',
-    pointsTooltip: '本月剩余 {{remaining}} / {{total}} 积分',
-    pointsTooltipWithReset: '本月剩余 {{remaining}} / {{total}} 积分，重置于 {{date}}',
+    pointsTooltip:
+      '总可用 {{remaining}} 积分（基础 {{base}} + 每日赠送 {{daily}}，每日赠送 {{days}} 天有效优先消耗）',
+    pointsTooltipWithReset:
+      '总可用 {{remaining}} 积分（本月 {{base}} + 每日赠送 {{daily}}，每日赠送 {{days}} 天有效优先消耗），月度重置于 {{date}}',
     unlimited: '不限积分',
     adminUnlimited: '管理员账号不受会员积分限制',
     balance: '账户可用余额',

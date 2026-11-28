@@ -459,9 +459,9 @@ export function NutritionPage() {
       }
     } catch (error: unknown) {
       if (controller.signal.aborted) return
-      if (error instanceof ApiError && error.code === 'AI_FREE_TRIAL_EXCEEDED') {
+      if (error instanceof ApiError && error.code === 'AI_QUOTA_EXCEEDED') {
         jio.refreshPlan?.()
-        jio.openUpgradeDialog?.('free_trial_exceeded')
+        jio.openUpgradeDialog?.('quota_exceeded')
         return
       }
       setActionError(describeError(error))
@@ -500,9 +500,9 @@ export function NutritionPage() {
       return true
     } catch (error: unknown) {
       if (controller.signal.aborted) return false
-      if (error instanceof ApiError && error.code === 'AI_FREE_TRIAL_EXCEEDED') {
+      if (error instanceof ApiError && error.code === 'AI_QUOTA_EXCEEDED') {
         jio.refreshPlan?.()
-        jio.openUpgradeDialog?.('free_trial_exceeded')
+        jio.openUpgradeDialog?.('quota_exceeded')
         return false
       }
       setActionError(describeError(error))
@@ -1372,16 +1372,6 @@ export function NutritionPage() {
                 <MealComposer
                   key={composerKey}
                   aiEnabled={jio.fastAiEnabled ?? jio.aiEnabled}
-                  freeTrialLimit={
-                    jio.plan && jio.plan.tier === 'FREE' && !jio.plan.admin
-                      ? jio.plan.freeDailyFastLimit
-                      : undefined
-                  }
-                  freeTrialRemaining={
-                    jio.plan && jio.plan.tier === 'FREE' && !jio.plan.admin
-                      ? Math.max(0, jio.plan.freeDailyFastLimit - jio.plan.freeDailyFastUsed)
-                      : undefined
-                  }
                   busy={parseStage !== 'idle'}
                   parseStage={parseStage}
                   autoLog={autoLog}

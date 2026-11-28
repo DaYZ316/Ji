@@ -14,7 +14,7 @@ export type User = {
   onboardingStep: OnboardingStep
   locale?: 'zh-CN' | 'en-US' | null
 }
-export type Tier = 'FREE' | 'MEMBER' | 'PREMIUM'
+export type Tier = 'FREE' | 'MEMBER' | 'PREMIUM' | 'DIRECT'
 export type Membership = {
   tier: Tier
   status: 'NONE' | 'SCHEDULED' | 'ACTIVE' | 'EXPIRED' | 'REVOKED'

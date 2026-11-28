@@ -69,6 +69,7 @@ import static org.mockito.Mockito.when;
     "AI_BUILTIN_ENABLED=true", "AI_BUILTIN_BASE_URL=https://example.com/v1",
     "AI_BUILTIN_API_KEY=inline-test-secret", "AI_BUILTIN_MODEL=inline-model",
     "AI_LIMIT_MEMBER_BUILTIN=100", "AI_LIMIT_PREMIUM_BUILTIN=100",
+    "AI_POINTS_FREE_WELCOME=2", "AI_POINTS_FREE_DAILY=1",
     "AI_POINTS_GO_MONTHLY=100", "AI_POINTS_PLUS_MONTHLY=200"
 })
 class AiInlineTests extends InfrastructureTestSupport {
@@ -145,7 +146,7 @@ class AiInlineTests extends InfrastructureTestSupport {
     }
 
     @Test
-    void unauthenticatedRequestsAreRejectedAndFreeUsersGetDailyFastTrials() throws Exception {
+    void unauthenticatedRequestsAreRejectedAndFreeUsersSpendPoints() throws Exception {
         UUID free = createUser(MembershipTier.FREE);
         UUID workoutId = UUID.randomUUID();
         UUID exerciseId = UUID.randomUUID();
@@ -159,7 +160,7 @@ class AiInlineTests extends InfrastructureTestSupport {
         assertEquals(401, post(null, "/ai/inline/set-adjustment", adjBody).statusCode());
         assertEquals(401, post(null, "/ai/inline/workout-recap", recapBody).statusCode());
 
-        // Free user is no longer blocked at plan-gate on inline fast endpoints; missing workout returns 404.
+        // Free user is allowed on inline fast endpoints; missing workout returns 404.
         assertEquals(404, post(free, "/ai/inline/exercise-substitutes", subBody).statusCode());
         assertEquals(404, post(free, "/ai/inline/set-adjustment", adjBody).statusCode());
         assertEquals(404, post(free, "/ai/inline/workout-recap", recapBody).statusCode());
@@ -167,7 +168,7 @@ class AiInlineTests extends InfrastructureTestSupport {
         verifyNoInteractions(upstream);
         assertEquals(0L, aiTaskCountForUser(free));
 
-        // Real workout allows 3 fast inline calls per day for Free and returns 429 on the 4th.
+        // Real workout allows 3 fast inline calls (2 welcome + 1 daily points) for Free and returns 429 on the 4th.
         var chest = createExercise(free, "Free卧推", Muscle.CHEST, Equipment.BARBELL, RecordType.WEIGHT_REPS);
         var alt = createExercise(free, "Free哑铃卧推", Muscle.CHEST, Equipment.DUMBBELL, RecordType.WEIGHT_REPS);
         var session = startWorkout(free, chest, new Values(8, new BigDecimal("60"), null, null), 2,
@@ -183,7 +184,7 @@ class AiInlineTests extends InfrastructureTestSupport {
         }
         var limited = post(free, "/ai/inline/exercise-substitutes", req);
         assertEquals(429, limited.statusCode());
-        assertEquals("AI_FREE_TRIAL_EXCEEDED", json(limited).get("code").asString());
+        assertEquals("AI_QUOTA_EXCEEDED", json(limited).get("code").asString());
     }
 
     @Test
@@ -778,9 +779,14 @@ class AiInlineTests extends InfrastructureTestSupport {
     }
 
     @Test
-    void programDraftRoutesThroughDeepAgentAndBlocksFreeTier() throws Exception {
+    void programDraftRoutesThroughDeepAgentForFreeDirectAndPlus() throws Exception {
         UUID free = createUser(MembershipTier.FREE);
+        UUID direct = createUser(MembershipTier.DIRECT);
         UUID plus = createUser(MembershipTier.PREMIUM);
+        Detail freeBench = exercises.save(free, null, new Input(
+            "平板卧推", "Flat Bench Press", List.of(), List.of(Muscle.CHEST), List.of(Muscle.TRICEPS),
+            List.of(Equipment.BARBELL), Category.STRENGTH, RecordType.WEIGHT_REPS,
+            "控制下放", null, null, null));
         Detail bench = exercises.save(plus, null, new Input(
             "平板卧推", "Flat Bench Press", List.of(), List.of(Muscle.CHEST), List.of(Muscle.TRICEPS),
             List.of(Equipment.BARBELL), Category.STRENGTH, RecordType.WEIGHT_REPS,
@@ -794,19 +800,25 @@ class AiInlineTests extends InfrastructureTestSupport {
             "focusMuscles", List.of("CHEST"),
             "instruction", "每周两次推练优先胸肌");
 
-        // Free tier without BYOK must hit DEEP_AGENT upgrade gate (403 AI_PLAN_REQUIRED).
-        var freeResp = post(free, "/ai/inline/program-draft", req);
-        assertEquals(403, freeResp.statusCode(), freeResp.body());
-        assertEquals("AI_PLAN_REQUIRED", json(freeResp).get("code").asString());
+        // Direct without a configured BYOK connection fails fast before upstream.
+        var directResp = post(direct, "/ai/inline/program-draft", req);
+        assertEquals(400, directResp.statusCode(), directResp.body());
+        assertEquals("AI_BYOK_CONNECTION_REQUIRED", json(directResp).get("code").asString());
         verifyNoInteractions(upstream);
 
-        // Plus member gets structured schedule draft + real exercise hydration + 4-week RIR progression curve.
-        String aiJson = """
+        String draftTemplate = """
             {"scheduleName":"上肢推拉四天周计划","notes":"聚焦胸肌容量","rationale":"兼顾力量渐进与末周减载","plans":[{"key":"push-a","name":"推日 A","notes":"主项卧推","exercises":[{"exerciseId":"%s","sets":4,"reps":8,"weight":60,"restSeconds":120,"notes":"控制离心"}]}],"days":[{"dayOfWeek":1,"dayType":"TRAINING","planKey":"push-a","label":"推日 A"},{"dayOfWeek":2,"dayType":"REST","planKey":null,"label":"休息"},{"dayOfWeek":3,"dayType":"REST","planKey":null,"label":"休息"},{"dayOfWeek":4,"dayType":"TRAINING","planKey":"push-a","label":"推日 B"},{"dayOfWeek":5,"dayType":"REST","planKey":null,"label":"休息"},{"dayOfWeek":6,"dayType":"REST","planKey":null,"label":"休息"},{"dayOfWeek":7,"dayType":"REST","planKey":null,"label":"休息"}]}
-            """.formatted(bench.id());
-        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
-            .thenReturn(new AiUpstream.Completion(aiJson, 120L, 90L));
+            """;
 
+        // Free user with welcome/daily points can also run DEEP_AGENT program-draft.
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion(draftTemplate.formatted(freeBench.id()), 120L, 90L));
+        var freeResp = post(free, "/ai/inline/program-draft", req);
+        assertEquals(200, freeResp.statusCode(), freeResp.body());
+
+        // Plus member gets structured schedule draft + real exercise hydration + 4-week RIR progression curve.
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion(draftTemplate.formatted(bench.id()), 120L, 90L));
         var plusResp = post(plus, "/ai/inline/program-draft", req);
         assertEquals(200, plusResp.statusCode(), plusResp.body());
         var body = json(plusResp);

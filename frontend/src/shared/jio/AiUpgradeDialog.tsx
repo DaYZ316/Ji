@@ -13,11 +13,10 @@ import styles from './AiUpgradeDialog.module.css'
 type AiUpgradeDialogProps = {
   open: boolean
   reason: AiUpgradeReason
-  freeLimit: number
   onClose: () => void
 }
 
-export function AiUpgradeDialog({ open, reason, freeLimit, onClose }: AiUpgradeDialogProps) {
+export function AiUpgradeDialog({ open, reason, onClose }: AiUpgradeDialogProps) {
   const { t } = useTranslation('common')
   const navigate = useNavigate()
   const dialog = useRef<HTMLDialogElement>(null)
@@ -59,7 +58,18 @@ export function AiUpgradeDialog({ open, reason, freeLimit, onClose }: AiUpgradeD
 
   if (typeof document === 'undefined' || !open) return null
 
-  const isTrial = reason === 'free_trial_exceeded'
+  const title =
+    reason === 'quota_exceeded'
+      ? t(($) => $.aiUpgrade.quotaTitle)
+      : reason === 'byok_required'
+        ? t(($) => $.aiUpgrade.byokTitle)
+        : t(($) => $.aiUpgrade.deepTitle)
+  const description =
+    reason === 'quota_exceeded'
+      ? t(($) => $.aiUpgrade.quotaDescription)
+      : reason === 'byok_required'
+        ? t(($) => $.aiUpgrade.byokDescription)
+        : t(($) => $.aiUpgrade.deepDescription)
 
   return createPortal(
     <dialog
@@ -84,7 +94,7 @@ export function AiUpgradeDialog({ open, reason, freeLimit, onClose }: AiUpgradeD
       <div className={styles.topBar}>
         <div className={styles.identity}>
           <JioIcon state="idle" className={styles.mark} />
-          <span className={styles.tierBadge}>Go / Plus</span>
+          <span className={styles.tierBadge}>Go / Plus / Direct</span>
         </div>
         <button
           type="button"
@@ -97,12 +107,10 @@ export function AiUpgradeDialog({ open, reason, freeLimit, onClose }: AiUpgradeD
       </div>
 
       <h2 id={titleId} className={styles.title}>
-        {isTrial ? t(($) => $.aiUpgrade.trialTitle) : t(($) => $.aiUpgrade.deepTitle)}
+        {title}
       </h2>
       <p id={descriptionId} className={styles.description}>
-        {isTrial
-          ? t(($) => $.aiUpgrade.trialDescription, { limit: Math.max(1, freeLimit) })
-          : t(($) => $.aiUpgrade.deepDescription)}
+        {description}
       </p>
 
       <ol className={styles.specList}>
@@ -117,6 +125,12 @@ export function AiUpgradeDialog({ open, reason, freeLimit, onClose }: AiUpgradeD
             02
           </span>
           <span className={styles.specText}>{t(($) => $.aiUpgrade.benefitsPlus)}</span>
+        </li>
+        <li className={styles.specRow}>
+          <span className={styles.specIndex} aria-hidden="true">
+            03
+          </span>
+          <span className={styles.specText}>{t(($) => $.aiUpgrade.benefitsDirect)}</span>
         </li>
       </ol>
 

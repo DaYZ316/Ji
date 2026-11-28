@@ -2973,23 +2973,3 @@
 .composerManualAction {
   flex: none;
 }
-
-.freeTrialBadge {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  padding: var(--space-1) var(--space-2-5);
-  border-radius: var(--radius-label);
-  background: var(--brand-soft);
-  color: var(--brand-ink);
-  font-size: var(--font-id);
-  font-weight: var(--weight-medium);
-  line-height: 1.25;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.freeTrialBadge[data-depleted='true'] {
-  background: var(--raised);
-  color: var(--muted);
-}

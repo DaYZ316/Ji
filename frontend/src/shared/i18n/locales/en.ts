@@ -1,6 +1,6 @@
 export default {
   membership: {
-    tiers: { FREE: 'Free', MEMBER: 'Go', PREMIUM: 'Plus' },
+    tiers: { FREE: 'Free', MEMBER: 'Go', PREMIUM: 'Plus', DIRECT: 'Direct' },
     statuses: {
       NONE: 'No subscription',
       SCHEDULED: 'Scheduled',
@@ -134,14 +134,19 @@ export default {
     step: 'Use increments of {{step}}',
   },
   aiUpgrade: {
-    trialTitle: 'Today’s free light Jio trials are used up',
-    trialDescription:
-      'Free accounts get {{limit}} light Jio calls per day (meal scanning, exercise substitutes, set adjustments, and workout recaps). Trials reset at midnight, or upgrade for full access.',
-    deepTitle: 'Unlock Jio deep coaching & cycle planning',
+    quotaTitle: 'Available Jio credits used up',
+    quotaDescription:
+      'Come back tomorrow to claim your daily bonus credits (7-day validity, no balance cap), or upgrade for larger monthly allowances and custom channels.',
+    byokTitle: 'Unlock custom third-party channels',
+    byokDescription:
+      'Custom API Key connections are available on Plus or permanent Direct plans. Most users will find Go or Plus easiest out of the box.',
+    deepTitle: 'Get more Jio credits & channel options',
     deepDescription:
-      'Multi-turn coaching, periodized program building, and custom model connections require Go or Plus. Free accounts can still try light Jio 3 times a day in nutrition and live workouts.',
-    benefitsGo: 'Go: 500 credits/mo · 1 credit per light call · Jio chat & cycle planning',
-    benefitsPlus: 'Plus: 3,000 credits/mo · Dual fast/deep BYOK model routing',
+      'Upgrade to Go or Plus for generous monthly and daily Jio credits, or choose permanent Direct if you prefer managing your own API keys.',
+    benefitsGo: 'Go (¥6/mo): 3,000 monthly + 15 daily credits (7-day TTL) for weekly plans & meals',
+    benefitsPlus: 'Plus (¥18/mo): 10,000 monthly + 50 daily credits (7-day TTL) + BYOK channels',
+    benefitsDirect:
+      'Direct (¥38 permanent): Permanent BYOK access with no points limit (no official credits; API key setup required)',
     dismiss: 'Maybe later',
     upgrade: 'View plans',
   },

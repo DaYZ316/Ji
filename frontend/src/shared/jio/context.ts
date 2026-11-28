@@ -3,7 +3,7 @@ import type { AiPlan } from '@/shared/account/aiPlan'
 
 export type JioContextRef = { workoutId?: string; planId?: string }
 export type JioActivity = 'idle' | 'thinking' | 'streaming'
-export type AiUpgradeReason = 'free_trial_exceeded' | 'deep_required'
+export type AiUpgradeReason = 'quota_exceeded' | 'byok_required' | 'deep_required'
 /** A message prepared outside the panel; request keeps repeated starts from reusing old text. */
 export type JioPrompt = { message: string; request: number }
 export type JioState = {

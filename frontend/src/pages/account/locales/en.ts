@@ -193,7 +193,7 @@ export default {
   },
   membership: {
     title: 'Membership',
-    description: 'Your current membership, clearly explained',
+    description: 'Your current membership and Jio credit plans, clearly explained',
     current: 'Current membership',
     currentNote: 'The membership currently active on your account',
     role: 'Account role',
@@ -202,14 +202,57 @@ export default {
     starts: 'Starts',
     expires: 'Expires',
     noExpiry: 'No expiration date',
-    levels: 'Membership levels',
+    permanent: 'Permanent',
+    levels: 'Membership plans',
     levelsNote:
-      'Free has no Jio. Go includes official Jio monthly credits. Plus adds custom channels and more official credits',
-    freeNote: 'No Jio usage included',
-    memberNote: 'Go: official Jio with monthly credits',
-    premiumNote: 'Plus: custom channels and more official Jio credits',
+      'Free, Go, and Plus share the unified official Jio credit system (daily bonus credits last 7 days, spent first, with no balance cap). Direct is a permanent BYOK-only pass with no points system.',
     currentLabel: 'Current level',
     unavailable: 'Paid subscriptions are not available yet',
     account: 'View profile',
+    tiers: {
+      FREE: {
+        price: '¥0',
+        cycle: 'Free trial',
+        summary: 'Try full Jio planning and daily meal tracking out of the box',
+        points: [
+          'One-time 500 welcome credits (never expire, enough for at least 1 complete training plan)',
+          '5 daily bonus credits (valid 7 days, uncapped, usable across all features)',
+          '1 credit per light task; official Jio only (no custom channels)',
+        ],
+      },
+      MEMBER: {
+        price: '¥6',
+        cycle: '1 month',
+        summary: 'Affordable monthly plan covering ~7 training plans or full AI weekly planning',
+        points: [
+          '3,000 official credits per subscription month',
+          '15 daily bonus credits (valid 7 days, spent first, uncapped)',
+          '1 credit per light task, ready out of the box; no custom channels',
+        ],
+      },
+      PREMIUM: {
+        price: '¥18',
+        cycle: '1 month',
+        summary: 'Built for frequent periodized planning with both official Jio and BYOK channels',
+        points: [
+          '10,000 official credits per subscription month',
+          '50 daily bonus credits (valid 7 days, spent first, uncapped)',
+          'Custom BYOK channels enabled; using your own keys consumes zero official credits',
+        ],
+      },
+      DIRECT: {
+        price: '¥38',
+        cycle: 'Permanent',
+        summary:
+          'One-time permanent BYOK pass with no points system and unlimited self-hosted routing',
+        points: [
+          'Permanent custom third-party model channels (BYOK) with no monthly fee or Jio credits',
+          'Official Jio channel is disabled; all requests route directly through your configured providers',
+        ],
+        cautionTitle: 'Setup notice',
+        cautionBody:
+          'Direct includes no official compute or credits. You must purchase API access from a third-party provider and configure the API key, endpoint URL, and model yourself. Most users should choose Go or Plus for instant out-of-the-box access.',
+      },
+    },
   },
 } as const

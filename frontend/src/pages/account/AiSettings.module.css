@@ -144,6 +144,12 @@
   line-height: var(--leading-body);
 }
 
+.emptyAction {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
 .unavailable {
   color: var(--muted);
   font-size: var(--font-small);

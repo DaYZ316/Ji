@@ -365,6 +365,12 @@ class AccountFlowTests extends InfrastructureTestSupport {
         assertEquals("PREMIUM", json(premium).get("membership").get("tier").asString());
         assertEquals(expiresAt.toString(), json(premium).get("membership").get("expiresAt").asString());
 
+        var direct = admin.request("PUT", path, Map.of("tier", "DIRECT"), true);
+        assertEquals(200, direct.statusCode());
+        assertEquals("DIRECT", json(direct).get("membership").get("tier").asString());
+        assertEquals("ACTIVE", json(direct).get("membership").get("status").asString());
+        assertTrue(json(direct).get("membership").get("expiresAt").isNull());
+
         var free = admin.request("PUT", path, Map.of("tier", "FREE"), true);
         assertEquals(200, free.statusCode());
         assertEquals("FREE", json(free).get("membership").get("tier").asString());

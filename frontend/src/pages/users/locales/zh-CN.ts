@@ -44,8 +44,12 @@ export default {
   saving: '正在更新账号状态',
   protected: '管理员账号通过受控命令维护，此处仅展示信息',
   membershipChange: '调整会员等级',
-  membershipChangeNote: '修改后立即生效；已有订阅的有效到期时间会保留，Free 会撤销当前订阅',
-  membershipFreeNote: '切换到 Free 将撤销当前会员订阅，并停止对应的小迹权益。',
+  membershipChangeNote:
+    '修改后立即生效；切换为 Go / Plus 时保留未到期的原订阅时间，Direct 始终永久有效，Free 会撤销当前订阅',
+  membershipFreeNote:
+    '切换到 Free 将撤销当前付费订阅，账号回到 Free 体验档（含一次性 500 体验积分与每日 5 积分）。',
+  membershipDirectNote:
+    '切换到 Direct 将设为永久有效，取消官方小迹与积分制度，仅开放自定义第三方渠道（需用户自行配置 API Key）。',
   membershipSave: '保存会员等级',
   membershipSaving: '正在更新会员等级',
 } as const

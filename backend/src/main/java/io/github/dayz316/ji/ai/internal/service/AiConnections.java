@@ -96,16 +96,33 @@ public class AiConnections {
     public Settings settings(UUID user) {
         var s = selections.selectOne(new QueryWrapper<AiSelection>().eq("user_id", user));
         var builtin = official.builtin();
+        boolean officialAllowed = access.canUseOfficial(user);
         boolean byokAllowed = access.canByok(user);
-        var selection = s == null ? new Selection(Source.BUILTIN, null)
-            : new Selection(s.source == 0 ? Source.BUILTIN : Source.BYOK, s.connectionId);
+        List<Connection> saved = byokAllowed
+            ? connections.selectList(new QueryWrapper<AiConnection>().eq("user_id", user)
+                .orderByAsc("created_at")).stream().map(this::view).toList()
+            : List.of();
+        Selection selection;
         if (!byokAllowed) {
             selection = new Selection(Source.BUILTIN, null);
+        } else if (!officialAllowed) {
+            boolean hasSelectedConnection = s != null && s.source == Source.BYOK.code()
+                && s.connectionId != null
+                && saved.stream().anyMatch(item -> item.id().equals(s.connectionId));
+            if (hasSelectedConnection) {
+                selection = new Selection(Source.BYOK, s.connectionId);
+            } else if (!saved.isEmpty()) {
+                selection = new Selection(Source.BYOK, saved.getFirst().id());
+            } else {
+                selection = new Selection(Source.BYOK, null);
+            }
+        } else {
+            selection = s == null ? new Selection(Source.BUILTIN, null)
+                : new Selection(s.source == 0 ? Source.BUILTIN : Source.BYOK, s.connectionId);
         }
         return new Settings(selection,
             new Builtin(builtin.enabled(), builtin.name(), builtin.model()),
-            byokAllowed ? connections.selectList(new QueryWrapper<AiConnection>().eq("user_id", user)
-                .orderByAsc("created_at")).stream().map(this::view).toList() : List.of(),
+            saved,
             AiPresets.all().stream().map(p -> new Preset(p.id(), p.provider(), p.name(), p.baseUrl(), p.protocol(), p.catalogUrl())).toList(),
             null);
     }
@@ -169,6 +186,19 @@ public class AiConnections {
             }
             if (id == null) {
                 connections.insert(c);
+                if (!access.canUseOfficial(user)) {
+                    var current = selections.selectOne(new QueryWrapper<AiSelection>().eq("user_id", user));
+                    if (current == null) {
+                        var row = new AiSelection();
+                        row.userId = user;
+                        row.source = Source.BYOK.code();
+                        row.connectionId = c.id;
+                        selections.insert(row);
+                    } else if (current.source == Source.BUILTIN.code() || current.connectionId == null) {
+                        selections.update(null, new UpdateWrapper<AiSelection>().eq("user_id", user)
+                            .set("source", Source.BYOK.code()).set("connection_id", c.id));
+                    }
+                }
             } else {
                 connections.update(c, new UpdateWrapper<AiConnection>().eq("user_id", user).eq("id", id)
                     .set(changed, "checked_at", null).set(changed, "checked_model", null).set(changed, "check_duration_ms", null)
@@ -205,8 +235,22 @@ public class AiConnections {
         tx.executeWithoutResult(status -> {
             users.lockExisting(user);
             owned(user, id);
-            selections.update(null, new UpdateWrapper<AiSelection>().eq("user_id", user).eq("connection_id", id)
-                .set("source", 0).set("connection_id", null));
+            if (!access.canUseOfficial(user)) {
+                var current = selections.selectOne(new QueryWrapper<AiSelection>().eq("user_id", user));
+                if (current != null && id.equals(current.connectionId)) {
+                    var replacement = connections.selectOne(new QueryWrapper<AiConnection>()
+                        .eq("user_id", user).ne("id", id).orderByAsc("created_at").last("LIMIT 1"));
+                    if (replacement != null) {
+                        selections.update(null, new UpdateWrapper<AiSelection>().eq("user_id", user)
+                            .set("source", Source.BYOK.code()).set("connection_id", replacement.id));
+                    } else {
+                        selections.delete(new QueryWrapper<AiSelection>().eq("user_id", user));
+                    }
+                }
+            } else {
+                selections.update(null, new UpdateWrapper<AiSelection>().eq("user_id", user).eq("connection_id", id)
+                    .set("source", 0).set("connection_id", null));
+            }
             connectionUsage.update(null, new UpdateWrapper<AiConnectionUsage>()
                 .eq("user_id", user).eq("connection_id", id).set("deleted", true));
             connections.delete(new QueryWrapper<AiConnection>().eq("user_id", user).eq("id", id));
@@ -214,7 +258,9 @@ public class AiConnections {
     }
 
     public void select(UUID user, Selection selection) {
-        if (selection.source() == Source.BYOK) {
+        if (selection.source() == Source.BUILTIN) {
+            access.requireOfficial(user);
+        } else {
             access.requireByok(user);
         }
         tx.executeWithoutResult(status -> {
@@ -240,6 +286,7 @@ public class AiConnections {
 
     public Resolved resolve(UUID user, Target target) {
         if (target.source() == Source.BUILTIN) {
+            access.requireOfficial(user);
             if (target.connectionId() != null) {
                 throw problem(400, "AI_INVALID");
             }
@@ -257,6 +304,9 @@ public class AiConnections {
                 catalogUrl(endpoint(base), override), !override.isEmpty(), null);
         }
         access.requireByok(user);
+        if (target.connectionId() == null) {
+            throw problem(400, "AI_BYOK_CONNECTION_REQUIRED");
+        }
         var c = owned(user, target.connectionId());
         try {
             return new Resolved(AiPresets.apiBaseUrl(c.baseUrl),

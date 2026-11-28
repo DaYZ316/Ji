@@ -48,9 +48,11 @@ export default {
     'Administrator accounts are managed through controlled commands and are read-only here',
   membershipChange: 'Change membership level',
   membershipChangeNote:
-    'Changes apply immediately. An active expiry is preserved; Free revokes the current subscription',
+    'Changes apply immediately. Active expiry dates stay on Go/Plus; Direct is always permanent, and Free revokes the active subscription',
   membershipFreeNote:
-    'Switching to Free revokes the current subscription and stops its Jio benefits.',
+    'Switching to Free revokes the current paid subscription and returns the account to Free (500 one-time welcome credits + 5 daily credits).',
+  membershipDirectNote:
+    'Switching to Direct grants permanent access, disables official Jio credits, and enables custom third-party channels only (user must configure their own API key).',
   membershipSave: 'Save membership level',
   membershipSaving: 'Updating membership level…',
 } as const

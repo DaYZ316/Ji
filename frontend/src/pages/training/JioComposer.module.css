@@ -147,6 +147,28 @@
   text-overflow: ellipsis;
 }
 
+.channelSetupLink {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-button);
+  background: var(--raised);
+  color: var(--brand-ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.channelSetupLink:is(:hover, :focus-visible) {
+  background: var(--brand-soft);
+  color: var(--primary);
+}
+
 .action {
   flex: none;
 }
@@ -197,7 +219,8 @@
     flex-wrap: wrap;
   }
 
-  .options .channel > button[role='combobox'] {
+  .options .channel > button[role='combobox'],
+  .channelSetupLink {
     min-height: 44px;
     height: 44px;
   }
@@ -212,7 +235,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .composer {
+  .composer,
+  .channelSetupLink {
     transition: none;
   }
 

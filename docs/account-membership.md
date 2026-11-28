@@ -4,7 +4,7 @@
 
 用户名密码注册、登录、GitHub OAuth 登录、自动续期、退出、个人信息与修改密码。管理员身份、用户列表、详情与普通用户启停管理。普通用户、会员、高级会员等级判断及订阅历史。
 GitHub 接入已实现，OAuth App 已注册并保存线上 / 本地两条精确回调，本机后端凭据已配置。2026-10-28 Render 云端凭据与线上回调已配置，部署后平台列表已显示 GitHub，实际 GitHub 登录仍待用户验收。
-页面不提供找回密码、支付、计费周期或价格；会员 AI 权益已按 Free / Go / Plus 接入，规则见[AI 接入](ai.md#会员-ai-权益与月度积分2026-11-19)。
+页面不提供找回密码或在线支付开通流程；会员展示已覆盖 Free / Go / Plus / Direct 四档参考定价与权益说明，AI 积分与渠道规则见[AI 接入](ai.md#会员-ai-权益双层路由与-fefo-双池积分2026-11-28-更新)。
 训练和饮食尚未实现。实现及验证状态见[路线图](roadmap.md)。
 
 ## 账号与认证协议
@@ -91,12 +91,14 @@ GitHub 接入已实现，OAuth App 已注册并保存线上 / 本地两条精确
 
 ## 会员规则与数据
 
-FREE（界面显示 Free）＜MEMBER（Go）＜PREMIUM（Plus），Plus 包含 Go 资格，会员不等于管理员。
-新用户没有订阅。会员模块内部 MembershipService 保留 current、hasAtLeast、require。跨模块读取使用 api 中的 MembershipQueries，不能直接访问内部服务或仓储。
-当前 AI 权益：Free 不可使用 AI；Go 仅可用官方 AI 并按订阅月获得积分；Plus 另开放自定义渠道与更多官方积分，详见[AI 接入](ai.md#会员-ai-权益与月度积分2026-11-19)。
-会员等级只决定权益，账号角色（USER / ADMIN）独立；管理员维护 AI 官方渠道时保留例外，不代表拥有 Plus 订阅。
-公开 MembershipView 与 MembershipStatus 提供稳定的状态类型，HTTP 字段和值保持不变。目录与依赖约束见[架构约定](architecture.md)。
-没有面向普通用户的开通或等级修改 HTTP 接口，不能使用前端等级作为授权依据。
+## 会员规则与数据
+
+- `FREE`（Free）＜ `MEMBER`（Go）＜ `PREMIUM`（Plus）为积分递进路线（Plus 包含 Go 资格）；`DIRECT`（Direct）为**平行的永久第三方直连路线**，`MembershipTier.includes` 仅包含自身与 `FREE`，不包含 `MEMBER` 或 `PREMIUM`。会员不等于管理员。
+- 新用户没有订阅，按 Free 计算。会员模块内部 `MembershipService` 保留 `current`、`hasAtLeast`、`require`。跨模块读取使用 `api` 中的 `MembershipQueries`，不能直接访问内部服务或仓储。
+- 当前 AI 权益（2026-11-28 四档重构）：Free（¥0 参考）含一次性 500 体验积分与每日 5 积分（7 天有效）；Go（¥6/月参考）含每月 3,000 积分与每日 15 积分，仅官方渠道；Plus（¥18/月参考）含每月 10,000 积分、每日 50 积分并开放自定义渠道；Direct（¥38 永久参考）永久开放自定义渠道，取消官方积分并停用官方渠道，详见[AI 接入](ai.md#会员-ai-权益双层路由与-fefo-双池积分2026-11-28-更新)。
+- 会员等级只决定权益，账号角色（USER / ADMIN）独立；管理员维护 AI 官方渠道时保留例外，不代表拥有 Plus / Direct 订阅。
+- 公开 `MembershipView` 与 `MembershipStatus` 提供稳定的状态类型，HTTP 字段和值保持不变。目录与依赖约束见[架构约定](architecture.md)。
+- 没有面向普通用户的开通或等级修改 HTTP 接口，不能使用前端等级作为授权依据。
 
 订阅记录包含用户、等级、起止时间、撤销时间、创建时间、开通原因与撤销原因，保留历史。
 数据库外键、等级与时间约束，以及未撤销记录的部分唯一索引保证每个用户最多一条当前记录。
@@ -138,12 +140,12 @@ GET /api/v1/admin/users/{id} 返回 user（账号信息及 latestStatusChange）
 
 本期不提供角色、删除、找回密码和管理员重置密码的网页写操作；会员等级可由管理员在用户详情修改。
 
-### 管理员调整会员等级（2026-11-19）
+### 管理员调整会员等级（2026-11-19；2026-11-28 更新）
 
-- `PUT /api/v1/admin/users/{id}/membership` 接收 `{tier: FREE|MEMBER|PREMIUM}`，仅 ADMIN 可调用，保留 CSRF 校验，返回与详情接口相同的 `user` 与 `membership`。角色、状态与会员等级独立，调整等级不改变账号启停或管理员身份。
-- FREE 撤销当前 ACTIVE / SCHEDULED 订阅；NONE、EXPIRED 或 REVOKED 已按 Free 计算，不新增记录。MEMBER / PREMIUM 立即生效并新建订阅；当前订阅已 ACTIVE 且等级相同时直接返回，不重复写入历史；SCHEDULED 的相同等级会立即生效。
-- 变更等级时保留原订阅仍在有效期内的 `expiresAt`，不延长或缩短已购期限；原订阅已到期或撤销时新订阅不继承旧期限。FREE 不写入 FREE 订阅行，继续以撤销记录保存历史。
-- 变更原因为 `管理员调整会员等级（操作者 <UUID>）`，写入订阅或撤销原因；不新增操作者字段、表或迁移。用户详情页提供 Free / Go / Plus 选择与保存按钮，切换到 Free 时提示将撤销订阅并停止 AI 权益；用户列表不提供行内修改。
+- `PUT /api/v1/admin/users/{id}/membership` 接收 `{tier: FREE|MEMBER|PREMIUM|DIRECT}`，仅 ADMIN 可调用，保留 CSRF 校验，返回与详情接口相同的 `user` 与 `membership`。角色、状态与会员等级独立，调整等级不改变账号启停或管理员身份。
+- `FREE` 撤销当前 ACTIVE / SCHEDULED 订阅；NONE、EXPIRED 或 REVOKED 已按 Free 计算，不新增记录。`MEMBER` / `PREMIUM` / `DIRECT` 立即生效并新建订阅；当前订阅已 ACTIVE 且等级相同时直接返回，不重复写入历史；SCHEDULED 的相同等级会立即生效。
+- 切换到 `MEMBER` / `PREMIUM` 时保留原订阅仍在有效期内的 `expiresAt`，不延长或缩短已购期限；切换到 `DIRECT` 时强制清空 `expiresAt`（永久有效）；原订阅已到期或撤销时新订阅不继承旧期限。FREE 不写入 FREE 订阅行，继续以撤销记录保存历史。
+- 变更原因为 `管理员调整会员等级（操作者 <UUID>）`，写入订阅或撤销原因；不新增操作者字段、表或迁移。用户详情页提供 Free / Go / Plus / Direct 选择与保存按钮，切换到 Free 或 Direct 时展示对应影响提示；用户列表不提供行内修改。
 
 ## 个人资料与身体档案
 

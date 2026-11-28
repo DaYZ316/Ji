@@ -16,7 +16,7 @@ import styles from './Profile.module.css'
 import workspace from './AccountWorkspace.module.css'
 
 const dayLength = 86400000
-const tierLevel: Record<Tier, number> = { FREE: 1, MEMBER: 2, PREMIUM: 3 }
+const tierLevel: Record<Tier, number> = { FREE: 1, MEMBER: 2, PREMIUM: 3, DIRECT: 4 }
 
 // Calendar days in the viewer's time zone, counting the registration day as day one.
 function joinedDays(createdAt: string) {

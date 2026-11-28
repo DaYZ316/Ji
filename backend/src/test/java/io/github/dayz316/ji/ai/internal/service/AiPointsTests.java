@@ -11,13 +11,37 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AiPointsTests {
-    private static final AiProperties.Points POINTS = new AiProperties.Points(500, 3000, 1, 2, 1, 1, 3);
+    private static final AiProperties.Points POINTS = new AiProperties.Points(
+        500, 5, 3000, 15, 10000, 50, 7, 1, 2, 1, 1);
 
     private static MembershipView active(Instant startsAt) {
         return new MembershipView(MembershipTier.MEMBER, MembershipStatus.ACTIVE, MembershipTier.MEMBER, startsAt, null);
+    }
+
+    @Test
+    void tierInclusionTreatsDirectAsParallelPermanentTrack() {
+        assertTrue(MembershipTier.FREE.includes(MembershipTier.FREE));
+        assertFalse(MembershipTier.FREE.includes(MembershipTier.MEMBER));
+        assertFalse(MembershipTier.FREE.includes(MembershipTier.DIRECT));
+
+        assertTrue(MembershipTier.MEMBER.includes(MembershipTier.FREE));
+        assertTrue(MembershipTier.MEMBER.includes(MembershipTier.MEMBER));
+        assertFalse(MembershipTier.MEMBER.includes(MembershipTier.PREMIUM));
+        assertFalse(MembershipTier.MEMBER.includes(MembershipTier.DIRECT));
+
+        assertTrue(MembershipTier.PREMIUM.includes(MembershipTier.MEMBER));
+        assertTrue(MembershipTier.PREMIUM.includes(MembershipTier.PREMIUM));
+        assertFalse(MembershipTier.PREMIUM.includes(MembershipTier.DIRECT));
+
+        assertTrue(MembershipTier.DIRECT.includes(MembershipTier.DIRECT));
+        assertTrue(MembershipTier.DIRECT.includes(MembershipTier.FREE));
+        assertFalse(MembershipTier.DIRECT.includes(MembershipTier.MEMBER));
+        assertFalse(MembershipTier.DIRECT.includes(MembershipTier.PREMIUM));
     }
 
     @Test

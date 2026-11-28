@@ -39,15 +39,27 @@ public class AiAccess {
     }
 
     public boolean canUse(UUID user) {
-        return admin(user) || tier(user) != MembershipTier.FREE;
+        return true;
     }
 
-    public boolean canUseFast(UUID user, int freeDailyFastLimit) {
-        return canUse(user) || freeDailyFastLimit > 0;
+    public boolean canUseFast(UUID user) {
+        return true;
+    }
+
+    public boolean canUseOfficial(UUID user) {
+        return admin(user) || tier(user) != MembershipTier.DIRECT;
+    }
+
+    public boolean usesPoints(UUID user) {
+        return !admin(user) && tier(user) != MembershipTier.DIRECT;
     }
 
     public boolean canByok(UUID user) {
-        return admin(user) || tier(user) == MembershipTier.PREMIUM;
+        if (admin(user)) {
+            return true;
+        }
+        MembershipTier tier = tier(user);
+        return tier == MembershipTier.PREMIUM || tier == MembershipTier.DIRECT;
     }
 
     public void requireUse(UUID user) {
@@ -56,21 +68,14 @@ public class AiAccess {
         }
     }
 
-    public void requireFast(UUID user, int freeDailyFastLimit) {
-        if (!canUseFast(user, freeDailyFastLimit)) {
-            throw problem(403, "AI_PLAN_REQUIRED");
+    public void requireOfficial(UUID user) {
+        if (!canUseOfficial(user)) {
+            throw problem(403, "AI_BYOK_ONLY");
         }
     }
 
     public void requireByok(UUID user) {
-        var view = current(user);
-        if (admin(user)) {
-            return;
-        }
-        if (view.tier() == MembershipTier.FREE) {
-            throw problem(403, "AI_PLAN_REQUIRED");
-        }
-        if (view.tier() != MembershipTier.PREMIUM) {
+        if (!canByok(user)) {
             throw problem(403, "AI_PLAN_REQUIRES_PLUS");
         }
     }

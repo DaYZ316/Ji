@@ -110,6 +110,8 @@ export default {
   channelLoading: 'Loading channels',
   channelSwitching: 'Switching channel',
   channelUnavailable: 'Channel unavailable',
+  channelDirectMissing: 'No custom channel',
+  channelDirectSetup: 'Configure',
   privacy:
     'Jio reads your training profile, relevant records, and confirmed memories and sends them to the selected model; chats are saved until you delete them',
   empty: 'What can Jio help you with today',
@@ -438,8 +440,10 @@ export default {
     lowHint: 'Channel quota is low',
     refresh: 'Refresh channel quota',
     pointsCompact: '{{remaining}} credits',
-    pointsTooltip: '{{remaining}} of {{total}} monthly credits remaining',
-    pointsTooltipWithReset: '{{remaining}} of {{total}} monthly credits remaining, resets {{date}}',
+    pointsTooltip:
+      '{{remaining}} available ({{base}} base + {{daily}} daily bonus, {{days}}-day TTL used first)',
+    pointsTooltipWithReset:
+      '{{remaining}} available ({{base}} monthly + {{daily}} daily bonus, {{days}}-day TTL used first), resets {{date}}',
     unlimited: 'Unlimited',
     adminUnlimited: 'Administrator accounts are not limited by membership credits',
     balance: 'Available balance',

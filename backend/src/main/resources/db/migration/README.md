@@ -249,3 +249,7 @@ V43 新增 `training_mesocycle`（4–8 周、`ACTIVE=0 / COMPLETED=1 / ARCHIVED
 ## 移除 AI 独立轻量渠道选择（V45）
 
 V45 从 `ai_official_selection` 删除 `fast_channel_id` 及其外键/配置约束，并从 `ai_selection` 删除 `fast_source`、`fast_connection_id` 及其约束，使 `FAST_STRUCTURED` 轻量请求统一跟随主渠道；`ai_daily_usage.fast_attempts` 与 `ai_connection_usage.request_kind`（含 `4`）保持不变。均设 5 秒锁等待与 30 秒语句超时；业务规则见[AI 接入](../../../../../../docs/ai.md)。
+
+## 四档会员与积分批次账本（V46）
+
+V46 将 `membership_subscription_tier_code_check` 放宽为 `tier >= 1 AND tier <= 3`（纳入 `DIRECT=3` 永久直连方案），并新增 `ai_point_grant` 表承担 Free / Go / Plus 的 FEFO 积分批次账本（`FREE_WELCOME=0`、`SUBSCRIPTION_MONTHLY=1`、`DAILY_BONUS=2`）；`ai_daily_usage` 原有字段保持不变以兼容滚动发布与日统计。设 5 秒锁等待与 30 秒语句超时；表结构见[数据库规范](../../../../../../docs/database-standards.md#四档会员与积分批次账本v46)，业务规则见[AI 接入](../../../../../../docs/ai.md#会员-ai-权益双层路由与-fefo-双池积分2026-11-28-更新)。

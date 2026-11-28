@@ -131,9 +131,13 @@ public class MembershipService implements MembershipQueries, MembershipAdministr
             return current;
         }
         var now = clock.instant();
-        boolean keepExpiry = (current.status() == MembershipStatus.ACTIVE || current.status() == MembershipStatus.SCHEDULED)
-            && current.expiresAt() != null && current.expiresAt().isAfter(now);
-        grant(userId, tier, now, keepExpiry ? current.expiresAt() : null, reason);
+        Instant nextExpiry = null;
+        if (tier != MembershipTier.DIRECT) {
+            boolean keepExpiry = (current.status() == MembershipStatus.ACTIVE || current.status() == MembershipStatus.SCHEDULED)
+                && current.expiresAt() != null && current.expiresAt().isAfter(now);
+            nextExpiry = keepExpiry ? current.expiresAt() : null;
+        }
+        grant(userId, tier, now, nextExpiry, reason);
         return current(userId);
     }
 

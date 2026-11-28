@@ -173,12 +173,7 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
         </Suspense>
       )}
       {userId && upgradeReason && (
-        <AiUpgradeDialog
-          open
-          reason={upgradeReason}
-          freeLimit={plan?.freeDailyFastLimit ?? 3}
-          onClose={() => setUpgradeReason(null)}
-        />
+        <AiUpgradeDialog open reason={upgradeReason} onClose={() => setUpgradeReason(null)} />
       )}
     </JioContext.Provider>
   )

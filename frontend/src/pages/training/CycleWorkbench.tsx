@@ -127,7 +127,7 @@ export function CycleWorkbench() {
 
   async function handleGenerate() {
     if (generating || activating) return
-    if (!jio.aiEnabled && jio.openUpgradeDialog) {
+    if (jio.plan && !jio.aiEnabled && jio.openUpgradeDialog) {
       jio.openUpgradeDialog('deep_required')
       return
     }
@@ -145,14 +145,19 @@ export function CycleWorkbench() {
       activateAttempt.current = null
       jio.refreshPlan?.()
     } catch (reason: unknown) {
-      if (
-        reason instanceof ApiError &&
-        reason.status === 403 &&
-        (reason.code === 'AI_PLAN_REQUIRED' || reason.code === 'AI_DEEP_PLAN_REQUIRED') &&
-        jio.openUpgradeDialog
-      ) {
-        jio.openUpgradeDialog('deep_required')
-        return
+      if (reason instanceof ApiError && jio.openUpgradeDialog) {
+        if (reason.code === 'AI_QUOTA_EXCEEDED') {
+          jio.refreshPlan?.()
+          jio.openUpgradeDialog('quota_exceeded')
+          return
+        }
+        if (
+          reason.status === 403 &&
+          (reason.code === 'AI_PLAN_REQUIRED' || reason.code === 'AI_DEEP_PLAN_REQUIRED')
+        ) {
+          jio.openUpgradeDialog('deep_required')
+          return
+        }
       }
       setError(describeError(reason))
     } finally {
@@ -406,7 +411,7 @@ export function CycleWorkbench() {
           </FloatingField>
         </div>
 
-        {!jio.aiEnabled && (
+        {jio.plan && !jio.aiEnabled && (
           <p className={styles.upgradeHint}>{t(($) => $.weekly.cycleWorkbench.deepUpgradeHint)}</p>
         )}
       </div>

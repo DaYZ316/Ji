@@ -26,12 +26,7 @@ function matches(path: string | undefined, to: string, end = false) {
 }
 
 export function AccountMenu() {
-  const {
-    open: jioOpen,
-    displayMode: jioDisplayMode,
-    setToolbarHost,
-    plan,
-  } = useJio()
+  const { open: jioOpen, displayMode: jioDisplayMode, setToolbarHost, plan } = useJio()
   const { user, error } = useCurrentUser()
   const { t } = useTranslation('common')
   const location = useLocation()
@@ -70,7 +65,8 @@ export function AccountMenu() {
   const logoutDescriptionId = useId()
   const displayName = user?.nickname || user?.username || ''
   const isAdmin = user?.role === 'ADMIN'
-  const isPaidTier = !isAdmin && (plan?.tier === 'MEMBER' || plan?.tier === 'PREMIUM')
+  const isPaidTier =
+    !isAdmin && (plan?.tier === 'MEMBER' || plan?.tier === 'PREMIUM' || plan?.tier === 'DIRECT')
   const identityBadge = isAdmin
     ? t(($) => $.header.admin)
     : plan

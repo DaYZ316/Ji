@@ -286,21 +286,23 @@ public record AiProperties(
         }
     }
 
-    public record Limits(Tier free, Tier member, Tier premium, Long builtinGlobal) {
+    public record Limits(Tier free, Tier member, Tier premium, Tier direct, Long builtinGlobal) {
         public Limits {
             free = free == null ? Tier.defaults() : free;
             member = member == null ? Tier.defaults() : member;
             premium = premium == null ? Tier.defaults() : premium;
+            direct = direct == null ? Tier.defaults() : direct;
         }
 
         static Limits defaults() {
-            return new Limits(null, null, null, null);
+            return new Limits(null, null, null, null, null);
         }
 
         void validate() {
             free.validate("AI_LIMIT_FREE");
             member.validate("AI_LIMIT_MEMBER");
             premium.validate("AI_LIMIT_PREMIUM");
+            direct.validate("AI_LIMIT_DIRECT");
             if (builtinGlobal != null && builtinGlobal < 0) {
                 throw new IllegalStateException("AI_LIMIT_BUILTIN_GLOBAL must be zero or positive");
             }
@@ -309,17 +311,33 @@ public record AiProperties(
 
     /**
      * Product AI credits. Only the official channel consumes points; custom channels keep using
-     * the user's own provider billing. Amounts are monthly and reset on the subscription month.
+     * the user's own provider billing. Grants live in {@code ai_point_grant} and are consumed in
+     * FEFO order without any balance cap.
      */
-    public record Points(long goMonthly, long plusMonthly, long inputPer1k, long outputPer1k, long minPerRequest,
-                         long fastFixedPoints, int freeDailyFastLimit) {
+    public record Points(
+        long freeWelcome,
+        long freeDaily,
+        long goMonthly,
+        long goDaily,
+        long plusMonthly,
+        long plusDaily,
+        int dailyTtlDays,
+        long inputPer1k,
+        long outputPer1k,
+        long minPerRequest,
+        long fastFixedPoints
+    ) {
         static Points defaults() {
-            return new Points(500, 3000, 1, 2, 1, 1, 3);
+            return new Points(500, 5, 3000, 15, 10000, 50, 7, 1, 2, 1, 1);
         }
 
         void validate() {
-            if (goMonthly < 0 || plusMonthly < 0) {
-                throw new IllegalStateException("AI_POINTS_*_MONTHLY must be zero or positive");
+            if (freeWelcome < 0 || freeDaily < 0 || goMonthly < 0 || goDaily < 0
+                || plusMonthly < 0 || plusDaily < 0) {
+                throw new IllegalStateException("AI_POINTS_* grants must be zero or positive");
+            }
+            if (dailyTtlDays < 1) {
+                throw new IllegalStateException("AI_POINTS_DAILY_TTL_DAYS must be at least 1");
             }
             if (inputPer1k < 0 || outputPer1k < 0) {
                 throw new IllegalStateException("AI_POINTS_*_PER_1K must be zero or positive");
@@ -329,9 +347,6 @@ public record AiProperties(
             }
             if (fastFixedPoints < 1) {
                 throw new IllegalStateException("AI_POINTS_FAST_FIXED must be at least 1");
-            }
-            if (freeDailyFastLimit < 0) {
-                throw new IllegalStateException("AI_FREE_DAILY_FAST_LIMIT must be zero or positive");
             }
         }
     }

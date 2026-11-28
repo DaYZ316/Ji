@@ -7,9 +7,11 @@ import io.github.dayz316.ji.ai.internal.config.AiProperties;
 import io.github.dayz316.ji.ai.internal.entity.AiConnectionUsage;
 import io.github.dayz316.ji.ai.internal.entity.AiDailyBudget;
 import io.github.dayz316.ji.ai.internal.entity.AiDailyUsage;
+import io.github.dayz316.ji.ai.internal.entity.AiPointGrant;
 import io.github.dayz316.ji.ai.internal.mapper.AiConnectionUsageMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiDailyBudgetMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiDailyUsageMapper;
+import io.github.dayz316.ji.ai.internal.mapper.AiPointGrantMapper;
 import io.github.dayz316.ji.ai.internal.service.AiModels.Plan;
 import io.github.dayz316.ji.ai.internal.service.AiModels.RequestKind;
 import io.github.dayz316.ji.ai.internal.service.AiModels.Source;
@@ -28,22 +30,30 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
 
 /**
- * Daily AI quota resolution, short reservation transactions and usage reads. A failed, timed-out
- * or interrupted actual call still keeps its reserved attempt, matching the existing billing rule.
+ * Daily AI quota resolution, FEFO grant ledger reservations, and usage reads. A failed,
+ * timed-out, or interrupted actual call still keeps its reserved attempt, matching the existing
+ * billing rule.
  */
 @Service
 public class AiQuotaLedger {
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
+    private static final String WELCOME_GRANT_KEY = "welcome";
     private final AiDailyUsageMapper usage;
     private final AiDailyBudgetMapper budgets;
     private final AiConnectionUsageMapper details;
+    private final AiPointGrantMapper grants;
     private final UserDirectory users;
     private final MembershipQueries membership;
     private final AiLimits limits;
@@ -53,11 +63,13 @@ public class AiQuotaLedger {
     private final TransactionTemplate tx;
 
     public AiQuotaLedger(AiDailyUsageMapper usage, AiDailyBudgetMapper budgets, AiConnectionUsageMapper details,
-                         UserDirectory users, MembershipQueries membership, AiLimits limits, AiProperties properties,
-                         AiAccess access, Clock clock, PlatformTransactionManager manager) {
+                         AiPointGrantMapper grants, UserDirectory users, MembershipQueries membership,
+                         AiLimits limits, AiProperties properties, AiAccess access, Clock clock,
+                         PlatformTransactionManager manager) {
         this.usage = usage;
         this.budgets = budgets;
         this.details = details;
+        this.grants = grants;
         this.users = users;
         this.membership = membership;
         this.limits = limits;
@@ -73,6 +85,7 @@ public class AiQuotaLedger {
 
     public LocalDate reserve(UUID user, Source source, UsageTarget target, AiModels.Workload workload) {
         LocalDate date = today();
+        Instant now = clock.instant();
         boolean fast = workload == AiModels.Workload.FAST_STRUCTURED;
         Long globalLimit = source == Source.BUILTIN ? limits.builtinGlobal() : null;
         if (source == Source.BUILTIN) {
@@ -100,7 +113,7 @@ public class AiQuotaLedger {
             users.lockExisting(user);
             var view = access.current(user);
             boolean admin = access.admin(user);
-            requirePlan(view, source, admin, fast);
+            requirePlan(view, source, admin);
             Long userLimit = limits.limit(user, view.tier(), source);
             var row = usage.selectOne(usageQuery(user, source, date));
             long attempts = row == null ? 0 : row.attempts;
@@ -108,18 +121,11 @@ public class AiQuotaLedger {
             if (userLimit != null && attempts >= userLimit) {
                 throw problem(429, "AI_QUOTA_EXCEEDED");
             }
-            long charge;
-            if (!admin && view.tier() == MembershipTier.FREE) {
-                int freeLimit = properties.points().freeDailyFastLimit();
-                if (fastAttempts >= freeLimit) {
-                    throw problem(429, "AI_FREE_TRIAL_EXCEEDED");
-                }
-                charge = 0L;
-            } else {
-                charge = source == Source.BUILTIN
-                    ? (fast ? properties.points().fastFixedPoints() : properties.points().minPerRequest())
-                    : 0L;
-                requirePoints(user, view, admin, source, charge, date);
+            long charge = 0L;
+            if (!admin && source == Source.BUILTIN && view.tier() != MembershipTier.DIRECT) {
+                ensureGrantsLocked(user, view, date, now);
+                charge = fast ? properties.points().fastFixedPoints() : properties.points().minPerRequest();
+                deductFefo(user, view, date, now, charge, true);
             }
             if (row == null) {
                 row = new AiDailyUsage();
@@ -146,38 +152,158 @@ public class AiQuotaLedger {
         return date;
     }
 
-    private void requirePlan(MembershipView view, Source source, boolean admin, boolean fast) {
+    private void requirePlan(MembershipView view, Source source, boolean admin) {
         if (admin) {
             return;
         }
-        if (view.tier() == MembershipTier.FREE) {
-            if (!fast) {
-                throw problem(403, "AI_PLAN_REQUIRED");
-            }
-            if (source == Source.BYOK) {
-                throw problem(403, "AI_PLAN_REQUIRES_PLUS");
-            }
-            if (properties.points().freeDailyFastLimit() <= 0) {
-                throw problem(403, "AI_PLAN_REQUIRED");
-            }
-            return;
+        if (source == Source.BUILTIN && view.tier() == MembershipTier.DIRECT) {
+            throw problem(403, "AI_BYOK_ONLY");
         }
-        if (source == Source.BYOK && view.tier() != MembershipTier.PREMIUM) {
+        if (source == Source.BYOK && view.tier() != MembershipTier.PREMIUM && view.tier() != MembershipTier.DIRECT) {
             throw problem(403, "AI_PLAN_REQUIRES_PLUS");
         }
     }
 
-    private void requirePoints(UUID user, MembershipView view, boolean admin, Source source, long charge, LocalDate date) {
-        if (admin || source != Source.BUILTIN) {
+    private void ensureGrantsLocked(UUID user, MembershipView view, LocalDate today, Instant now) {
+        if (view.tier() == MembershipTier.DIRECT) {
             return;
         }
-        var window = pointsWindow(view, date);
-        if (window == null) {
-            throw problem(403, "AI_PLAN_REQUIRED");
+        if (view.tier() == MembershipTier.FREE && properties.points().freeWelcome() > 0) {
+            if (grants.selectOne(grantByKeyQuery(user, WELCOME_GRANT_KEY)) == null) {
+                insertGrant(user, AiPointGrant.TYPE_FREE_WELCOME, WELCOME_GRANT_KEY,
+                    properties.points().freeWelcome(), now, null, now);
+            }
         }
-        long budget = monthlyPoints(view.tier());
-        if (usedPoints(user, window) + charge > budget) {
-            throw problem(429, "AI_QUOTA_EXCEEDED");
+        if (view.tier() == MembershipTier.MEMBER || view.tier() == MembershipTier.PREMIUM) {
+            var window = pointsWindow(view, today);
+            long monthly = monthlyPoints(view.tier());
+            if (window != null && monthly > 0) {
+                String monthlyKey = monthlyKey(view.tier(), window.start());
+                if (grants.selectOne(grantByKeyQuery(user, monthlyKey)) == null) {
+                    insertGrant(user, AiPointGrant.TYPE_SUBSCRIPTION_MONTHLY, monthlyKey, monthly,
+                        window.start().atStartOfDay(ZONE).toInstant(),
+                        window.end().atStartOfDay(ZONE).toInstant(), now);
+                }
+            }
+        }
+        long daily = dailyPoints(view.tier());
+        if (daily > 0) {
+            String dailyKey = dailyKey(today);
+            var existing = grants.selectOne(grantByKeyQuery(user, dailyKey));
+            if (existing == null) {
+                Instant effectiveAt = today.atStartOfDay(ZONE).toInstant();
+                Instant expiresAt = today.plusDays(properties.points().dailyTtlDays()).atStartOfDay(ZONE).toInstant();
+                insertGrant(user, AiPointGrant.TYPE_DAILY_BONUS, dailyKey, daily, effectiveAt, expiresAt, now);
+            } else if (existing.amount < daily) {
+                long delta = daily - existing.amount;
+                grants.update(null, new UpdateWrapper<AiPointGrant>().eq("id", existing.id)
+                    .set("amount", existing.amount + delta)
+                    .set("remaining", existing.remaining + delta));
+            }
+        }
+    }
+
+    private boolean needsGrantSync(UUID user, MembershipView view, LocalDate today) {
+        if (view.tier() == MembershipTier.DIRECT) {
+            return false;
+        }
+        List<String> expectedKeys = new ArrayList<>(3);
+        if (view.tier() == MembershipTier.FREE && properties.points().freeWelcome() > 0) {
+            expectedKeys.add(WELCOME_GRANT_KEY);
+        }
+        if (view.tier() == MembershipTier.MEMBER || view.tier() == MembershipTier.PREMIUM) {
+            var window = pointsWindow(view, today);
+            if (window != null && monthlyPoints(view.tier()) > 0) {
+                expectedKeys.add(monthlyKey(view.tier(), window.start()));
+            }
+        }
+        long expectedDaily = dailyPoints(view.tier());
+        String dailyKey = expectedDaily > 0 ? dailyKey(today) : null;
+        if (dailyKey != null) {
+            expectedKeys.add(dailyKey);
+        }
+        if (expectedKeys.isEmpty()) {
+            return false;
+        }
+        var found = grants.selectList(new QueryWrapper<AiPointGrant>().eq("user_id", user).in("grant_key", expectedKeys));
+        Map<String, AiPointGrant> byKey = new HashMap<>(found.size());
+        for (var grant : found) {
+            byKey.put(grant.grantKey, grant);
+        }
+        for (String key : expectedKeys) {
+            if (!byKey.containsKey(key)) {
+                return true;
+            }
+        }
+        if (dailyKey != null) {
+            var dailyGrant = byKey.get(dailyKey);
+            return dailyGrant != null && dailyGrant.amount < expectedDaily;
+        }
+        return false;
+    }
+
+    private void insertGrant(UUID user, int grantType, String grantKey, long amount,
+                             Instant effectiveAt, Instant expiresAt, Instant now) {
+        var grant = new AiPointGrant();
+        grant.id = UUID.randomUUID();
+        grant.userId = user;
+        grant.grantType = grantType;
+        grant.grantKey = grantKey;
+        grant.amount = amount;
+        grant.remaining = amount;
+        grant.effectiveAt = effectiveAt;
+        grant.expiresAt = expiresAt;
+        grant.createdAt = now;
+        grants.insert(grant);
+    }
+
+    private List<AiPointGrant> activeGrants(UUID user, MembershipView view, LocalDate today, Instant now) {
+        var rows = grants.selectList(new QueryWrapper<AiPointGrant>()
+            .eq("user_id", user)
+            .gt("remaining", 0L)
+            .le("effective_at", now)
+            .and(w -> w.isNull("expires_at").or().gt("expires_at", now)));
+        String activeMonthlyKey = null;
+        if (view.status() == MembershipStatus.ACTIVE
+            && (view.tier() == MembershipTier.MEMBER || view.tier() == MembershipTier.PREMIUM)) {
+            var window = pointsWindow(view, today);
+            if (window != null) {
+                activeMonthlyKey = monthlyKey(view.tier(), window.start());
+            }
+        }
+        String expectedMonthlyKey = activeMonthlyKey;
+        return rows.stream()
+            .filter(g -> g.grantType != AiPointGrant.TYPE_SUBSCRIPTION_MONTHLY
+                || (expectedMonthlyKey != null && expectedMonthlyKey.equals(g.grantKey)))
+            .sorted(Comparator.comparing((AiPointGrant g) -> g.expiresAt, Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(g -> g.createdAt)
+                .thenComparing(g -> g.id))
+            .toList();
+    }
+
+    private void deductFefo(UUID user, MembershipView view, LocalDate today, Instant now,
+                            long pointsToDeduct, boolean requireFullBalance) {
+        if (pointsToDeduct <= 0) {
+            return;
+        }
+        var active = activeGrants(user, view, today, now);
+        if (requireFullBalance) {
+            long available = active.stream().mapToLong(g -> g.remaining).sum();
+            if (available < pointsToDeduct) {
+                throw problem(429, "AI_QUOTA_EXCEEDED");
+            }
+        }
+        long remainingToDeduct = pointsToDeduct;
+        for (var grant : active) {
+            if (remainingToDeduct <= 0) {
+                break;
+            }
+            long take = Math.min(grant.remaining, remainingToDeduct);
+            if (take > 0) {
+                grants.update(null, new UpdateWrapper<AiPointGrant>().eq("id", grant.id)
+                    .set("remaining", grant.remaining - take));
+                remainingToDeduct -= take;
+            }
         }
     }
 
@@ -211,43 +337,133 @@ public class AiQuotaLedger {
         return Math.max(config.minPerRequest(), points);
     }
 
-    private long usedPoints(UUID user, PointsWindow window) {
-        var rows = usage.selectList(new QueryWrapper<AiDailyUsage>().eq("user_id", user)
-            .eq("source", Source.BUILTIN.code()).ge("usage_date", window.start()).lt("usage_date", window.end()));
-        return rows.stream().mapToLong(row -> row.points == null ? 0 : row.points).sum();
-    }
-
     private long monthlyPoints(MembershipTier tier) {
         return switch (tier) {
-            case FREE -> 0L;
+            case FREE, DIRECT -> 0L;
             case MEMBER -> properties.points().goMonthly();
             case PREMIUM -> properties.points().plusMonthly();
         };
     }
 
+    private long dailyPoints(MembershipTier tier) {
+        return switch (tier) {
+            case FREE -> properties.points().freeDaily();
+            case MEMBER -> properties.points().goDaily();
+            case PREMIUM -> properties.points().plusDaily();
+            case DIRECT -> 0L;
+        };
+    }
+
+    private static String monthlyKey(MembershipTier tier, LocalDate windowStart) {
+        return "monthly:" + tier.name() + ":" + windowStart;
+    }
+
+    private static String dailyKey(LocalDate date) {
+        return "daily:" + date;
+    }
+
     /**
-     * The current entitlement plus the official-channel credit window. Reads the database each
-     * time; no tier or role is cached between requests.
+     * The current entitlement and official-channel credit balances. Lazily syncs active-day
+     * grants only when a missing or upgraded grant needs to be recorded.
      */
     public Plan plan(UUID user) {
         var view = access.current(user);
         boolean admin = access.admin(user);
-        boolean aiEnabled = admin || view.tier() != MembershipTier.FREE;
-        boolean byokEnabled = admin || view.tier() == MembershipTier.PREMIUM;
-        Long monthlyPoints = aiEnabled && !admin ? monthlyPoints(view.tier()) : null;
         LocalDate date = today();
-        var window = aiEnabled ? pointsWindow(view, date) : null;
-        long used = window == null ? 0 : usedPoints(user, window);
-        int freeLimit = properties.points().freeDailyFastLimit();
-        var todayBuiltin = usage.selectOne(usageQuery(user, Source.BUILTIN, date));
-        int freeUsed = todayBuiltin == null || todayBuiltin.fastAttempts == null
-            ? 0
-            : (int) Math.min(Integer.MAX_VALUE, todayBuiltin.fastAttempts);
-        boolean fastAiEnabled = aiEnabled || freeLimit > 0;
-        return new Plan(view.tier(), aiEnabled, byokEnabled, admin, monthlyPoints, used,
-            window == null ? null : window.start().atStartOfDay(ZONE).toInstant(),
-            window == null ? null : window.end().atStartOfDay(ZONE).toInstant(),
-            fastAiEnabled, freeLimit, freeUsed, resetAt(date), properties.points().fastFixedPoints());
+        Instant now = clock.instant();
+        if (!admin && needsGrantSync(user, view, date)) {
+            tx.executeWithoutResult(s -> {
+                users.lockExisting(user);
+                var lockedView = access.current(user);
+                if (!access.admin(user) && lockedView.tier() != MembershipTier.DIRECT) {
+                    ensureGrantsLocked(user, lockedView, date, now);
+                }
+            });
+            view = access.current(user);
+            admin = access.admin(user);
+        }
+        boolean officialEnabled = admin || view.tier() != MembershipTier.DIRECT;
+        boolean byokEnabled = admin || view.tier() == MembershipTier.PREMIUM || view.tier() == MembershipTier.DIRECT;
+        boolean usesPoints = !admin && view.tier() != MembershipTier.DIRECT;
+        int dailyTtlDays = properties.points().dailyTtlDays();
+
+        Long totalPoints = null;
+        Long baseRemainingPoints = null;
+        Long baseTotalPoints = null;
+        long dailyRemainingPoints = 0L;
+        long dailyGrantPoints = 0L;
+        Instant nextDailyExpiryAt = null;
+        Long monthlyPoints = null;
+        long usedPoints = 0L;
+        Instant periodStart = null;
+        Instant periodEnd = null;
+
+        if (usesPoints) {
+            var active = activeGrants(user, view, date, now);
+            dailyRemainingPoints = active.stream()
+                .filter(g -> g.grantType == AiPointGrant.TYPE_DAILY_BONUS)
+                .mapToLong(g -> g.remaining)
+                .sum();
+            nextDailyExpiryAt = active.stream()
+                .filter(g -> g.grantType == AiPointGrant.TYPE_DAILY_BONUS)
+                .map(g -> g.expiresAt)
+                .filter(Objects::nonNull)
+                .min(Comparator.naturalOrder())
+                .orElse(null);
+            long welcomeRemaining = active.stream()
+                .filter(g -> g.grantType == AiPointGrant.TYPE_FREE_WELCOME)
+                .mapToLong(g -> g.remaining)
+                .sum();
+            long monthlyRemaining = active.stream()
+                .filter(g -> g.grantType == AiPointGrant.TYPE_SUBSCRIPTION_MONTHLY)
+                .mapToLong(g -> g.remaining)
+                .sum();
+            dailyGrantPoints = dailyPoints(view.tier());
+            if (view.tier() == MembershipTier.FREE) {
+                long welcomeTotal = properties.points().freeWelcome();
+                baseRemainingPoints = welcomeRemaining;
+                baseTotalPoints = welcomeTotal;
+                monthlyPoints = welcomeTotal;
+                usedPoints = Math.max(0L, welcomeTotal - welcomeRemaining);
+            } else {
+                long tierMonthly = monthlyPoints(view.tier());
+                var window = pointsWindow(view, date);
+                if (window != null) {
+                    periodStart = window.start().atStartOfDay(ZONE).toInstant();
+                    periodEnd = window.end().atStartOfDay(ZONE).toInstant();
+                }
+                baseRemainingPoints = monthlyRemaining + welcomeRemaining;
+                baseTotalPoints = Math.max(tierMonthly, baseRemainingPoints);
+                monthlyPoints = tierMonthly;
+                usedPoints = Math.max(0L, tierMonthly - monthlyRemaining);
+            }
+            totalPoints = baseRemainingPoints + dailyRemainingPoints;
+        }
+
+        return new Plan(
+            view.tier(),
+            true,
+            officialEnabled,
+            byokEnabled,
+            usesPoints,
+            admin,
+            totalPoints,
+            baseRemainingPoints,
+            baseTotalPoints,
+            dailyRemainingPoints,
+            dailyGrantPoints,
+            dailyTtlDays,
+            nextDailyExpiryAt,
+            monthlyPoints,
+            usedPoints,
+            periodStart,
+            periodEnd,
+            true,
+            0,
+            0,
+            resetAt(date),
+            properties.points().fastFixedPoints()
+        );
     }
 
     public void finish(UUID user, Source source, LocalDate date, boolean ok, Long input, Long output, UsageTarget target) {
@@ -256,8 +472,23 @@ public class AiQuotaLedger {
 
     public void finish(UUID user, Source source, LocalDate date, boolean ok, Long input, Long output,
                        UsageTarget target, AiModels.Workload workload) {
+        Instant now = clock.instant();
+        LocalDate currentToday = today();
         tx.executeWithoutResult(s -> {
             users.lockExisting(user);
+            long extraPoints = 0L;
+            if (source == Source.BUILTIN && workload == AiModels.Workload.DEEP_AGENT) {
+                long extra = pointsCost(input, output, properties.points()) - properties.points().minPerRequest();
+                if (extra > 0) {
+                    extraPoints = extra;
+                    if (!access.admin(user)) {
+                        var view = access.current(user);
+                        if (view.tier() != MembershipTier.DIRECT) {
+                            deductFefo(user, view, currentToday, now, extra, false);
+                        }
+                    }
+                }
+            }
             var row = usage.selectOne(usageQuery(user, source, date));
             if (row != null) {
                 var update = new UpdateWrapper<AiDailyUsage>().eq("user_id", user).eq("source", source.code()).eq("usage_date", date)
@@ -268,11 +499,8 @@ public class AiQuotaLedger {
                 if (output != null) {
                     update.set("output_tokens", (row.outputTokens == null ? 0 : row.outputTokens) + output);
                 }
-                if (source == Source.BUILTIN && workload == AiModels.Workload.DEEP_AGENT) {
-                    long extra = pointsCost(input, output, properties.points()) - properties.points().minPerRequest();
-                    if (extra > 0) {
-                        update.set("points", (row.points == null ? 0 : row.points) + extra);
-                    }
+                if (extraPoints > 0) {
+                    update.set("points", (row.points == null ? 0 : row.points) + extraPoints);
                 }
                 usage.update(null, update);
             }
@@ -358,6 +586,7 @@ public class AiQuotaLedger {
 
     public void cleanup() {
         LocalDate cutoff = today().minusDays(90);
+        Instant grantCutoff = cutoff.atStartOfDay(ZONE).toInstant();
         tx.executeWithoutResult(s -> {
             var rows = usage.selectList(new QueryWrapper<AiDailyUsage>().lt("usage_date", cutoff).last("LIMIT 500 FOR UPDATE SKIP LOCKED"));
             for (var row : rows) {
@@ -372,11 +601,12 @@ public class AiQuotaLedger {
             for (var row : days) {
                 budgets.delete(new QueryWrapper<AiDailyBudget>().eq("usage_date", row.usageDate));
             }
+            var expiredGrants = grants.selectList(new QueryWrapper<AiPointGrant>()
+                .isNotNull("expires_at").lt("expires_at", grantCutoff).last("LIMIT 500 FOR UPDATE SKIP LOCKED"));
+            for (var row : expiredGrants) {
+                grants.delete(new QueryWrapper<AiPointGrant>().eq("id", row.id));
+            }
         });
-    }
-
-    public int freeDailyFastLimit() {
-        return properties.points().freeDailyFastLimit();
     }
 
     public LocalDate today() {
@@ -393,6 +623,10 @@ public class AiQuotaLedger {
 
     private QueryWrapper<AiDailyUsage> usageQuery(java.util.UUID user, Source source, LocalDate date) {
         return new QueryWrapper<AiDailyUsage>().eq("user_id", user).eq("source", source.code()).eq("usage_date", date);
+    }
+
+    private QueryWrapper<AiPointGrant> grantByKeyQuery(UUID user, String grantKey) {
+        return new QueryWrapper<AiPointGrant>().eq("user_id", user).eq("grant_key", grantKey);
     }
 
     /**

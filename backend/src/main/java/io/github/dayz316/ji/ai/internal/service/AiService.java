@@ -86,10 +86,14 @@ public class AiService {
     }
 
     /**
-     * Fails fast for accounts without AI access so queued work is not created and then denied.
+     * Fails fast for accounts without AI access or Direct accounts missing a custom connection so
+     * queued work is not created and then denied.
      */
     public void requireUse(UUID user) {
         access.requireUse(user);
+        if (!access.canUseOfficial(user) && connections.selectedTarget(user).connectionId() == null) {
+            throw problem(400, "AI_BYOK_CONNECTION_REQUIRED");
+        }
     }
 
     public Connection save(UUID user, UUID id, Input input) {
@@ -112,16 +116,12 @@ public class AiService {
     }
 
     public Target selectedTarget(UUID user) {
-        access.requireUse(user);
+        requireUse(user);
         return connections.selectedTarget(user);
     }
 
     public Target selectedTarget(UUID user, Workload workload) {
-        if (workload == Workload.FAST_STRUCTURED) {
-            access.requireFast(user, ledger.freeDailyFastLimit());
-        } else {
-            access.requireUse(user);
-        }
+        requireUse(user);
         return connections.selectedTarget(user);
     }
 

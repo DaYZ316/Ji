@@ -25,7 +25,7 @@ import { AdminOnly } from './AdminOnly'
 import { changeUserMembership, changeUserStatus, getUserDetail, type UserDetail } from './api'
 import styles from './UsersPage.module.css'
 
-const tiers: readonly Tier[] = ['FREE', 'MEMBER', 'PREMIUM']
+const tiers: readonly Tier[] = ['FREE', 'MEMBER', 'PREMIUM', 'DIRECT']
 
 export function UserDetailPage() {
   const { id = '' } = useParams()
@@ -224,6 +224,9 @@ function Detail({ id }: { id: string }) {
               />
               {tier === 'FREE' && data.membership.tier !== 'FREE' && (
                 <p className={styles.membershipNote}>{t(($) => $.membershipFreeNote)}</p>
+              )}
+              {tier === 'DIRECT' && data.membership.tier !== 'DIRECT' && (
+                <p className={styles.membershipNote}>{t(($) => $.membershipDirectNote)}</p>
               )}
               <div className={styles.actions}>
                 <LoadingButton

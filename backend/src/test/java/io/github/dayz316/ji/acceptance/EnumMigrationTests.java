@@ -37,7 +37,7 @@ class EnumMigrationTests extends InfrastructureTestSupport {
         assertCodes(io.github.dayz316.ji.identity.internal.entity.UserProfile.Gender.class, "MALE FEMALE OTHER");
         assertCodes(io.github.dayz316.ji.identity.internal.entity.OAuthFlow.Purpose.class, "LOGIN BIND PASSWORD_SETUP");
         assertCodes(io.github.dayz316.ji.identity.internal.entity.OAuthFlow.Stage.class, "AUTHORIZING EXCHANGING PENDING");
-        assertCodes(io.github.dayz316.ji.membership.api.MembershipTier.class, "FREE MEMBER PREMIUM");
+        assertCodes(io.github.dayz316.ji.membership.api.MembershipTier.class, "FREE MEMBER PREMIUM DIRECT");
         assertCodes(io.github.dayz316.ji.training.api.ExerciseModels.Origin.class, "SYSTEM CUSTOM");
         assertCodes(io.github.dayz316.ji.training.api.ExerciseModels.Status.class, "DRAFT ACTIVE ARCHIVED");
         assertCodes(io.github.dayz316.ji.training.api.ExerciseModels.Category.class, "STRENGTH CARDIO WARMUP MOBILITY STRETCHING");

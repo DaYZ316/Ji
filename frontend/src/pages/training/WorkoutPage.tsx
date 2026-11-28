@@ -1259,10 +1259,10 @@ function Workout({ initial }: { initial: Session }) {
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
-        if (error instanceof ApiError && error.code === 'AI_FREE_TRIAL_EXCEEDED') {
+        if (error instanceof ApiError && error.code === 'AI_QUOTA_EXCEEDED') {
           setSubstituteTargetId(null)
           jio.refreshPlan?.()
-          jio.openUpgradeDialog?.('free_trial_exceeded')
+          jio.openUpgradeDialog?.('quota_exceeded')
           return
         }
         const desc = describeError(error)

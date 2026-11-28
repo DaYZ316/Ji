@@ -69,7 +69,7 @@ function OfficialPointsBadge({ userId }: { userId: string }) {
     )
   }
 
-  if (plan.monthlyPoints === null) {
+  if (plan.admin) {
     return (
       <Tooltip content={t(($) => $.quota.adminUnlimited)}>
         <span className={styles.points} tabIndex={0}>
@@ -79,21 +79,33 @@ function OfficialPointsBadge({ userId }: { userId: string }) {
     )
   }
 
-  const remaining = Math.max(0, plan.monthlyPoints - plan.usedPoints)
+  if (!plan.usesPoints) {
+    return null
+  }
+
+  const remaining = plan.totalPoints ?? 0
+  const baseRemaining = plan.baseRemainingPoints ?? 0
+  const baseTotal = plan.baseTotalPoints ?? 0
+  const dailyRemaining = plan.dailyRemainingPoints
   const exhausted = remaining <= 0
-  const low = !exhausted && plan.monthlyPoints > 0 && remaining / plan.monthlyPoints <= 0.2
+  const low = !exhausted && baseTotal > 0 && remaining / baseTotal <= 0.2
   const locale = getLocale()
   const formattedRemaining = formatNumber(remaining, locale)
-  const formattedTotal = formatNumber(plan.monthlyPoints, locale)
+  const formattedBase = formatNumber(baseRemaining, locale)
+  const formattedDaily = formatNumber(dailyRemaining, locale)
   const tooltip = plan.periodEnd
     ? t(($) => $.quota.pointsTooltipWithReset, {
         remaining: formattedRemaining,
-        total: formattedTotal,
+        base: formattedBase,
+        daily: formattedDaily,
+        days: plan.dailyTtlDays,
         date: date(plan.periodEnd),
       })
     : t(($) => $.quota.pointsTooltip, {
         remaining: formattedRemaining,
-        total: formattedTotal,
+        base: formattedBase,
+        daily: formattedDaily,
+        days: plan.dailyTtlDays,
       })
 
   return (

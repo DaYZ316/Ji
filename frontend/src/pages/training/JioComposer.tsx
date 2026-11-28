@@ -7,8 +7,10 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { describeError, requestJson } from '@/shared/api/client'
 import { useCurrentUser } from '@/shared/auth/currentUser'
+import { useJio } from '@/shared/jio/context'
 import { Button } from '@/shared/ui/Button'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { useToast } from '@/shared/ui/toast/toastContext'
@@ -53,6 +55,7 @@ export function JioComposer({
   const { t } = useTranslation('jio')
   const toast = useToast()
   const { user } = useCurrentUser()
+  const { plan } = useJio()
   const userId = user?.id ?? ''
   const settings = useSyncExternalStore(subscribeAiChannels, () => readAiChannels(userId))
   const [settledUser, setSettledUser] = useState('')
@@ -89,17 +92,28 @@ export function JioComposer({
     }
   }, [toast, userId])
 
+  const officialAllowed = plan ? plan.officialEnabled : true
   const channel = settings
     ? settings.selection.source === 'BYOK'
-      ? settings.selection.connectionId
-      : 'BUILTIN'
+      ? (settings.selection.connectionId ?? '')
+      : officialAllowed
+        ? 'BUILTIN'
+        : ''
     : ''
   const selectedConnection =
     channel && channel !== 'BUILTIN'
       ? settings?.connections.find((connection) => connection.id === channel)
       : undefined
   const officialLabel = t(($) => $.channelBuiltin)
-  const selectedModel = channel === 'BUILTIN' ? officialLabel : selectedConnection?.model
+  const directMissingConnection = Boolean(
+    settings && !officialAllowed && settings.connections.length === 0,
+  )
+  const selectedModel =
+    channel === 'BUILTIN'
+      ? officialLabel
+      : directMissingConnection
+        ? t(($) => $.channelDirectMissing)
+        : selectedConnection?.model
   const channelLoading = Boolean(userId) && !settings && settledUser !== userId
   const channelBusy = channelLoading || switching
   const channelLabel = channelBusy ? '' : (selectedModel ?? t(($) => $.channelUnavailable))
@@ -171,41 +185,53 @@ export function JioComposer({
             {settings && !switching && (
               <JioQuotaIndicator
                 userId={userId}
-                source={settings.selection.source}
+                source={
+                  !officialAllowed && settings.selection.source === 'BUILTIN'
+                    ? 'BYOK'
+                    : settings.selection.source
+                }
                 connection={selectedConnection}
                 disabled={disabled || busy || !!stopping}
               />
             )}
-            <SearchSelect
-              className={styles.channel}
-              popupClassName={styles.channelMenu}
-              selectedLabel={channelLabel}
-              aria-label={t(($) => $.channel)}
-              value={switching ? '' : (channel ?? '')}
-              loading={channelBusy}
-              loadingStyle="shimmer"
-              loadingLabel={switching ? t(($) => $.channelSwitching) : t(($) => $.channelLoading)}
-              disabled={disabled || busy || !!stopping || switching || !settings}
-              onChange={(event) => void chooseChannel(event.target.value)}
-            >
-              {(!settings || switching) && <option value="" disabled />}
-              {settings && (
-                <>
-                  <option value="BUILTIN" disabled={!settings.builtin.enabled}>
-                    {officialLabel}
-                  </option>
-                  {settings.connections.map((connection) => (
-                    <option
-                      key={connection.id}
-                      value={connection.id}
-                      disabled={!connection.keySaved}
-                    >
-                      {connection.name + ' · ' + connection.model}
-                    </option>
-                  ))}
-                </>
-              )}
-            </SearchSelect>
+            {directMissingConnection ? (
+              <Link className={styles.channelSetupLink} to="/account/ai/connections/new">
+                {t(($) => $.channelDirectMissing)} · {t(($) => $.channelDirectSetup)}
+              </Link>
+            ) : (
+              <SearchSelect
+                className={styles.channel}
+                popupClassName={styles.channelMenu}
+                selectedLabel={channelLabel}
+                aria-label={t(($) => $.channel)}
+                value={switching ? '' : (channel ?? '')}
+                loading={channelBusy}
+                loadingStyle="shimmer"
+                loadingLabel={switching ? t(($) => $.channelSwitching) : t(($) => $.channelLoading)}
+                disabled={disabled || busy || !!stopping || switching || !settings}
+                onChange={(event) => void chooseChannel(event.target.value)}
+              >
+                {(!settings || switching) && <option value="" disabled />}
+                {settings && (
+                  <>
+                    {officialAllowed && (
+                      <option value="BUILTIN" disabled={!settings.builtin.enabled}>
+                        {officialLabel}
+                      </option>
+                    )}
+                    {settings.connections.map((connection) => (
+                      <option
+                        key={connection.id}
+                        value={connection.id}
+                        disabled={!connection.keySaved}
+                      >
+                        {connection.name + ' · ' + connection.model}
+                      </option>
+                    ))}
+                  </>
+                )}
+              </SearchSelect>
+            )}
           </div>
         </div>
         <div className={styles.actions}>

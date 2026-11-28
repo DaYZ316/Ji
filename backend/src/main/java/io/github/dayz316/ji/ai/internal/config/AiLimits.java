@@ -106,6 +106,7 @@ public class AiLimits {
             case FREE -> defaults.free();
             case MEMBER -> defaults.member();
             case PREMIUM -> defaults.premium();
+            case DIRECT -> defaults.direct();
         };
     }
 }
