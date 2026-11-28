@@ -1,9 +1,30 @@
+@property --button-fill-progress {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --button-fill-color {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
 .button[data-button-motion] {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   --button-current-min-width: var(--button-min-width-md);
   --button-current-max-width: var(--button-max-width-md);
+}
+
+.button[data-button-motion]:not(
+    [data-button-motion='fade'],
+    :disabled,
+    [aria-disabled='true'],
+    [aria-busy='true']
+  ) {
+  background: transparent;
 }
 
 :where(.button[data-button-motion]) {
@@ -182,30 +203,53 @@
 }
 
 .button[data-button-motion]::before {
+  --button-fill-progress: 0;
+  --button-fill-color: var(--button-hover-background);
+
   content: '';
   position: absolute;
   z-index: -1;
   inset: 0;
   border-radius: inherit;
-  background: var(--button-hover-background);
-  clip-path: circle(0 at var(--button-hover-x, 50%) var(--button-hover-y, 50%));
+  background-image: radial-gradient(
+    circle farthest-corner at var(--button-hover-x, 50%) var(--button-hover-y, 50%),
+    var(--button-fill-color) calc(var(--button-fill-progress) * (100% + 2px) - 1px),
+    var(--motion-button-background, var(--button-background))
+      calc(var(--button-fill-progress) * (100% + 2px))
+  );
+  clip-path: none;
   pointer-events: none;
   transition:
-    clip-path var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
+    --button-fill-progress var(--motion-feedback) var(--ease-out),
+    --button-fill-color var(--motion-feedback) var(--ease-out);
 }
 
 .button[data-button-motion='rise']::before {
-  clip-path: inset(100% 0 0);
+  background-image: linear-gradient(
+    to top,
+    var(--button-fill-color) calc(var(--button-fill-progress) * 100%),
+    var(--motion-button-background, var(--button-background))
+      calc(var(--button-fill-progress) * 100%)
+  );
 }
 
 .button[data-button-motion='sweep']::before {
-  clip-path: inset(0 100% 0 0);
+  background-image: linear-gradient(
+    to right,
+    var(--button-fill-color) calc(var(--button-fill-progress) * 100%),
+    var(--motion-button-background, var(--button-background))
+      calc(var(--button-fill-progress) * 100%)
+  );
 }
 
 .button[data-button-motion='drop']::before,
 .button[data-button-motion]:has([data-add-icon])::before {
-  clip-path: inset(0 0 100% 0);
+  background-image: linear-gradient(
+    to bottom,
+    var(--button-fill-color) calc(var(--button-fill-progress) * 100%),
+    var(--motion-button-background, var(--button-background))
+      calc(var(--button-fill-progress) * 100%)
+  );
 }
 
 .button[data-button-motion='fade'] {
@@ -225,10 +269,17 @@
     :focus-visible,
     :active
   ) {
-  background: var(--motion-button-background, var(--button-background));
   border-color: var(--button-hover-border-color, var(--button-hover-background));
   color: var(--button-hover-foreground);
   text-decoration: none;
+}
+
+.button[data-button-motion='fade']:not(:disabled, [aria-disabled='true'], [aria-busy='true']):is(
+    :hover,
+    :focus-visible,
+    :active
+  ) {
+  background: var(--motion-button-background, var(--button-background));
 }
 
 .button[data-button-motion]:not(:disabled, [aria-disabled='true'], [aria-busy='true']):active {
@@ -241,20 +292,7 @@
     :focus-visible,
     :active
   )::before {
-  clip-path: circle(150% at var(--button-hover-x, 50%) var(--button-hover-y, 50%));
-}
-
-.button:is(
-    [data-button-motion='rise'],
-    [data-button-motion='sweep'],
-    [data-button-motion='drop'],
-    :has([data-add-icon])
-  ):not(:disabled, [aria-disabled='true'], [aria-busy='true']):is(
-    :hover,
-    :focus-visible,
-    :active
-  )::before {
-  clip-path: inset(0);
+  --button-fill-progress: 1;
 }
 
 .button[data-button-motion]:not(
@@ -262,7 +300,7 @@
     [aria-disabled='true'],
     [aria-busy='true']
   ):active::before {
-  background: var(--button-active-background);
+  --button-fill-color: var(--button-active-background);
 }
 
 .button[data-button-motion]:is(:disabled, [aria-disabled='true']):not([aria-busy='true']) {
@@ -278,53 +316,14 @@
   border-color: transparent;
 }
 
-/* The spread ends on the button edge; switching the button's own background to the fill colour
-   when it completes keeps the anti-aliased rim from showing the previous background through. */
-.button[data-button-motion]:not(
-    [data-button-motion='fade'],
-    :disabled,
-    [aria-disabled='true'],
-    [aria-busy='true']
-  ):is(:hover, :focus-visible, :active) {
-  animation: buttonSpreadBase var(--motion-feedback) step-end forwards;
-}
-
 .button[data-button-motion]:is(:disabled, [aria-disabled='true'], [aria-busy='true'])::before {
-  clip-path: circle(0);
+  content: none;
   transition: none;
-}
-
-@keyframes buttonSpreadBase {
-  from {
-    background-color: var(--motion-button-background, var(--button-background));
-  }
-
-  to {
-    background-color: var(--button-hover-background);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .button[data-button-motion],
   .button[data-button-motion]::before {
     transition: none;
-  }
-
-  .button[data-button-motion]:not(
-      [data-button-motion='fade'],
-      :disabled,
-      [aria-disabled='true'],
-      [aria-busy='true']
-    ):is(:hover, :focus-visible, :active) {
-    background: var(--button-hover-background);
-  }
-
-  .button[data-button-motion]:not(
-      [data-button-motion='fade'],
-      :disabled,
-      [aria-disabled='true'],
-      [aria-busy='true']
-    ):active {
-    background: var(--button-active-background);
   }
 }

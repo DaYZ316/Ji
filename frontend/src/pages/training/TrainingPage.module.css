@@ -187,7 +187,6 @@
   --plan-highlight-foreground: var(--button-hover-foreground);
   --plan-highlight-accent: var(--on-primary);
   --plan-highlight-pressed: var(--button-active-background);
-  --plan-highlight-opacity: 1;
 }
 
 .planLink,
@@ -323,10 +322,6 @@
   scale: calc(0.86 + 0.14 * var(--plan-actions-expanded));
 }
 
-:is(.listStart, .moreButton)[data-button-motion]::before {
-  opacity: var(--plan-highlight-opacity, 0);
-}
-
 /* 收合时两枚圆钮叠在胶囊末端，间距展开后各自露出。 */
 .listStart {
   margin-inline-end: calc((var(--plan-actions-expanded) - 1) * var(--plan-action-step));
@@ -377,7 +372,7 @@
 
 /* 菜单接管焦点或操作忙碌时，沿用共享扩散层保持展开高亮。 */
 .moreButton[data-button-motion][aria-expanded='true']:not(:disabled)::before {
-  clip-path: circle(150% at var(--button-hover-x, 50%) var(--button-hover-y, 50%));
+  --button-fill-progress: 1;
 }
 
 .moreButton[aria-disabled='true']:not([aria-expanded='true']) {

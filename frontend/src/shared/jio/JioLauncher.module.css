@@ -18,7 +18,7 @@
 }
 
 .launcher[aria-expanded='true'][data-button-motion]::before {
-  clip-path: circle(150% at var(--button-hover-x, 50%) var(--button-hover-y, 50%));
+  --button-fill-progress: 1;
 }
 
 .launcher:focus-visible {

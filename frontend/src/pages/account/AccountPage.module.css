@@ -293,6 +293,7 @@
 
 .preferenceChoice {
   --button-height: var(--header-control-size);
+  --motion-button-background: var(--raised);
 
   width: var(--header-control-size);
   min-height: var(--header-control-size);
@@ -312,6 +313,7 @@
 }
 
 .preferenceChoice[aria-pressed='true'] {
+  --motion-button-background: var(--button-background);
   --circle-ink: color-mix(
     in srgb,
     var(--button-foreground) calc((1 - var(--circle-ratio, 0)) * 100%),
@@ -322,8 +324,15 @@
 }
 
 .preferenceChoice[aria-pressed='true']:is(:hover, :focus-visible, :active) {
-  background: var(--button-background);
   color: var(--circle-ink, var(--button-hover-foreground));
+}
+
+.preferenceChoice[aria-pressed='true']:not([data-button-motion]):is(
+    :hover,
+    :focus-visible,
+    :active
+  ) {
+  background: var(--button-background);
 }
 
 :global(:root[data-theme='dark']) .preferenceChoice[aria-pressed='true'] {
