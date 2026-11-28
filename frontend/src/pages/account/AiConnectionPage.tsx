@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { describeError, requestJson } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
+import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { BackLink } from '@/shared/ui/BackLink'
 import { Button, ButtonLink } from '@/shared/ui/Button'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
@@ -15,6 +16,7 @@ import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
+import { tierName } from '@/shared/account/labels'
 import { formatNumber } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import { date } from '@/shared/lib/date'
@@ -523,12 +525,84 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
             <ConnectionSkeleton label={t(($) => $.loading)} />
           )
         ) : !official && settings.plan && !settings.plan.byokEnabled ? (
-          <div className={styles.hint}>
-            <p>{settings.plan.aiEnabled ? text(($) => $.plusOnly) : text(($) => $.planRequired)}</p>
-            <ButtonLink to="/membership" width="auto">
-              {text(($) => $.viewPlans)}
-            </ButtonLink>
-          </div>
+          <section className={styles.gate} aria-labelledby="ai-connection-gate-title">
+            <div className={styles.gateTop}>
+              <div className={styles.gateIdentity}>
+                <span className={styles.gateIcon} aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <circle cx="8.5" cy="14.5" r="4" />
+                    <circle className={styles.gateIconAccent} cx="8.5" cy="14.5" r="1.4" />
+                    <path d="M11.4 11.6 19.5 3.5M16.5 6.5l2.5 2.5M14 9l2 2" />
+                  </svg>
+                </span>
+                <span className={styles.gateBadge}>{text(($) => $.gate.badge)}</span>
+              </div>
+              {settings.plan.tier && (
+                <span className={styles.gateCurrent}>
+                  {text(($) => $.gate.current, { tier: tierName(settings.plan.tier) })}
+                </span>
+              )}
+            </div>
+
+            <div className={styles.gateIntro}>
+              <h2 id="ai-connection-gate-title">{text(($) => $.gate.title)}</h2>
+              <p>
+                {settings.plan.tier && (settings.plan.officialEnabled || settings.plan.aiEnabled)
+                  ? text(($) => $.gate.officialDescription, { tier: tierName(settings.plan.tier) })
+                  : text(($) => $.gate.fallbackDescription)}
+              </p>
+            </div>
+
+            <ol className={styles.gatePlans} aria-label={text(($) => $.gate.plansAria)}>
+              <li className={styles.gatePlan}>
+                <div className={styles.gatePlanHead}>
+                  <div className={styles.gatePlanTitle}>
+                    <span className={styles.gatePlanIndex} aria-hidden="true">
+                      01
+                    </span>
+                    <h3>{text(($) => $.gate.plus.name)}</h3>
+                  </div>
+                  <div className={styles.gatePlanPricing}>
+                    <strong className={styles.gatePlanPrice}>
+                      {text(($) => $.gate.plus.price)}
+                    </strong>
+                    <span className={styles.gatePlanCycle}>{text(($) => $.gate.plus.cycle)}</span>
+                  </div>
+                </div>
+                <p>{text(($) => $.gate.plus.summary)}</p>
+              </li>
+              <li className={styles.gatePlan}>
+                <div className={styles.gatePlanHead}>
+                  <div className={styles.gatePlanTitle}>
+                    <span className={styles.gatePlanIndex} aria-hidden="true">
+                      02
+                    </span>
+                    <h3>{text(($) => $.gate.direct.name)}</h3>
+                  </div>
+                  <div className={styles.gatePlanPricing}>
+                    <strong className={styles.gatePlanPrice}>
+                      {text(($) => $.gate.direct.price)}
+                    </strong>
+                    <span className={styles.gatePlanCycle}>{text(($) => $.gate.direct.cycle)}</span>
+                  </div>
+                </div>
+                <p>{text(($) => $.gate.direct.summary)}</p>
+              </li>
+            </ol>
+
+            <footer className={styles.gateFooter}>
+              <p className={styles.gateNote}>
+                {settings.plan.officialEnabled || settings.plan.aiEnabled
+                  ? text(($) => $.gate.officialNote)
+                  : text(($) => $.gate.fallbackNote)}
+              </p>
+              <div className={styles.gateActions}>
+                <ButtonLink to="/membership" width="auto">
+                  <ArrowButtonContent direction="right" label={text(($) => $.viewPlans)} />
+                </ButtonLink>
+              </div>
+            </footer>
+          </section>
         ) : missing ? (
           <LoadingState label={t(($) => $.loading)} layout="block" />
         ) : (

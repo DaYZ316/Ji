@@ -534,6 +534,215 @@
   display: none;
 }
 
+.gate {
+  display: grid;
+  gap: var(--space-6);
+  width: min(100%, 46rem);
+  min-width: 0;
+  margin-inline: auto;
+  padding: var(--panel-padding);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  animation: gateEnter var(--motion-move) var(--ease-out) backwards;
+}
+
+.gateTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.gateIdentity {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.gateIcon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-control);
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.gateIcon svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentcolor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gateIconAccent {
+  fill: var(--primary);
+  stroke: none;
+}
+
+.gateBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-label);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
+  font-size: var(--font-id);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.gateCurrent {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+}
+
+.gateIntro {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.gateIntro h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-lead);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
+}
+
+.gateIntro p {
+  max-width: 56ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
+  text-wrap: pretty;
+}
+
+.gatePlans {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  margin: 0;
+  padding: var(--space-5) 0;
+  border-top: var(--stroke-width) solid var(--border);
+  border-bottom: var(--stroke-width) solid var(--border);
+  list-style: none;
+}
+
+.gatePlan {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  min-width: 0;
+}
+
+.gatePlan + .gatePlan {
+  padding-inline-start: var(--space-6);
+  border-inline-start: var(--stroke-width) solid var(--border);
+}
+
+.gatePlanHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.gatePlanTitle {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.gatePlanIndex {
+  display: inline-block;
+  color: var(--primary);
+  font-size: var(--font-small);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  transform: skewX(var(--figure-slant));
+}
+
+.gatePlanTitle h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-heading-small);
+  font-weight: var(--weight-bold);
+}
+
+.gatePlanPricing {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+.gatePlanPrice {
+  display: inline-block;
+  color: var(--ink);
+  font-size: var(--font-heading-small);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transform: skewX(var(--figure-slant));
+}
+
+.gatePlanCycle {
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-medium);
+}
+
+.gatePlan p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
+}
+
+.gateFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.gateNote {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
+}
+
+.gateActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+
+@keyframes gateEnter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-2));
+  }
+}
+
 @media (max-width: 959px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr);
@@ -615,9 +824,44 @@
     padding-block: var(--space-3) max(var(--space-3), env(safe-area-inset-bottom));
     background: var(--surface);
   }
+
+  .gate {
+    gap: var(--space-5);
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .gatePlans {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    padding-block: var(--space-4);
+  }
+
+  .gatePlan + .gatePlan {
+    padding-inline-start: 0;
+    padding-top: var(--space-4);
+    border-inline-start: 0;
+    border-top: var(--stroke-width) solid var(--border);
+  }
+
+  .gateFooter {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .gateActions {
+    margin-inline-start: 0;
+  }
+
+  .gateActions > a {
+    width: 100%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .gate {
+    animation: none;
+  }
+
   .stage,
   .stageContent,
   .disclosure::before,

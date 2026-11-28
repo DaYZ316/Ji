@@ -40,7 +40,29 @@ export default {
     RESPONSES: 'Responses',
     ANTHROPIC_MESSAGES: 'Anthropic Messages',
   },
-  plusOnly: '自定义渠道仅对 Plus 会员开放',
-  planRequired: '小迹需要 Go 或 Plus 会员',
-  viewPlans: '查看会员',
+  viewPlans: '查看会员方案',
+  gate: {
+    badge: 'Plus / Direct',
+    current: '当前 {{tier}}',
+    title: '开放自定义大模型服务',
+    officialDescription:
+      '当前 {{tier}} 方案已包含小迹官方服务，开箱即用；如需接入自有 API Key 与第三方模型渠道，可升级至 Plus 或 Direct',
+    fallbackDescription:
+      '自定义第三方 API Key 渠道属于 Plus 或 Direct 方案权益；日常使用推荐直接选用含官方算力、开箱即用的 Go 或 Plus',
+    plansAria: '支持自定义渠道的会员方案',
+    plus: {
+      name: 'Plus',
+      price: '¥18',
+      cycle: '/ 月',
+      summary: '每月 10,000 官方积分 + 每日 50 积分，支持官方渠道与自有渠道自由切换',
+    },
+    direct: {
+      name: 'Direct',
+      price: '¥38',
+      cycle: '/ 永久',
+      summary: '一次性买断永久直连自有第三方渠道，无迹内积分限制（不含官方算力）',
+    },
+    officialNote: '暂不需要自定义渠道时，可返回直接选用「小迹官方 AI」',
+    fallbackNote: '可在会员页对比各档积分与渠道权益',
+  },
 } as const
