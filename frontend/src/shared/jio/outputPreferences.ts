@@ -56,6 +56,10 @@ export async function saveOutputPreferences(
   return value
 }
 
+export function useAgentPreferences() {
+  return useSyncExternalStore(subscribe, () => current)
+}
+
 export function useOutputPreferences() {
   return useSyncExternalStore(subscribe, () => current?.output ?? defaultOutput)
 }

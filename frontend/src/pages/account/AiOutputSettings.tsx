@@ -7,10 +7,10 @@ import { Switch } from '@/shared/ui/Switch'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { describeError } from '@/shared/api/client'
 import {
-  type AgentPreferences,
   type OutputPreferences,
   refreshAgentPreferences,
   saveOutputPreferences,
+  useAgentPreferences,
 } from '@/shared/jio/outputPreferences'
 import { usePageExitWarning } from '@/shared/lib/usePageExitWarning'
 import styles from './AiOutputSettings.module.css'
@@ -18,13 +18,14 @@ import styles from './AiOutputSettings.module.css'
 export function AiOutputSettings() {
   const { t } = useTranslation('jio')
   const toast = useToast()
-  const [saved, setSaved] = useState<AgentPreferences>()
-  const [draft, setDraft] = useState<OutputPreferences>()
+  const saved = useAgentPreferences()
+  const [optimistic, setOptimistic] = useState<OutputPreferences>()
   const [busy, setBusy] = useState(false)
-  const [loaded, setLoaded] = useState(false)
+  const [loaded, setLoaded] = useState(() => saved !== undefined)
   const [open, setOpen] = useState(false)
   const controller = useRef<AbortController>(undefined)
   const pending = useRef(false)
+  const draft = optimistic ?? saved?.output
   usePageExitWarning(
     busy,
     t(($) => $.outputSettings.saving),
@@ -33,12 +34,6 @@ export function AiOutputSettings() {
     const abort = new AbortController()
     controller.current = abort
     void refreshAgentPreferences(abort.signal)
-      .then((value) => {
-        if (!abort.signal.aborted) {
-          setSaved(value)
-          setDraft(value.output)
-        }
-      })
       .catch((failure: unknown) => {
         if (!abort.signal.aborted)
           toast.showError({ id: 'ai-output-load', error: describeError(failure) })
@@ -54,24 +49,17 @@ export function AiOutputSettings() {
     if (!draft || !saved || !signal || signal.aborted || pending.current) return
     pending.current = true
     const next = { ...draft, [key]: checked }
-    setDraft(next)
+    setOptimistic(next)
     setBusy(true)
     try {
-      const value = await saveOutputPreferences(next, saved.version, signal)
-      if (!signal.aborted) {
-        setSaved(value)
-        setDraft(value.output)
-      }
+      await saveOutputPreferences(next, saved.version, signal)
+      if (!signal.aborted) setOptimistic(undefined)
     } catch (failure) {
       if (!signal.aborted) {
         toast.showError({ id: 'ai-output-save', error: describeError(failure) })
-        setDraft(saved.output)
+        setOptimistic(undefined)
         try {
-          const value = await refreshAgentPreferences(signal)
-          if (!signal.aborted) {
-            setSaved(value)
-            setDraft(value.output)
-          }
+          await refreshAgentPreferences(signal)
         } catch {
           /* 已提示保存失败，读取失败时保持最后确认的设置。 */
         }

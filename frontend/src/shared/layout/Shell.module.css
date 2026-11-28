@@ -97,7 +97,7 @@
 .appBar {
   --jio-header-edge: var(--space-4);
   --jio-header-tools-width: calc(
-    var(--header-control-size) + 108px + 2 * var(--space-1) + var(--space-3)
+    var(--header-control-size) + 144px + 3 * var(--space-1) + var(--space-3)
   );
 
   display: grid;
@@ -511,10 +511,14 @@
 }
 
 .accountJioTools > div > :first-child {
-  --jio-tool-order: 2;
+  --jio-tool-order: 3;
 }
 
 .accountJioTools > div > :nth-child(2) {
+  --jio-tool-order: 2;
+}
+
+.accountJioTools > div > :nth-child(3) {
   --jio-tool-order: 1;
 }
 
@@ -546,7 +550,7 @@
 @media (pointer: coarse) {
   .appBar {
     --jio-header-tools-width: calc(
-      var(--header-control-size) + 132px + 2 * var(--space-1) + var(--space-3)
+      var(--header-control-size) + 176px + 3 * var(--space-1) + var(--space-3)
     );
   }
 
@@ -2135,7 +2139,7 @@
 
   .appBar {
     --header-control-size: 44px;
-    --jio-header-tools-width: calc(132px + var(--space-1) + var(--space-3));
+    --jio-header-tools-width: calc(176px + 2 * var(--space-1) + var(--space-3));
 
     grid-template-columns: auto minmax(0, 1fr) auto;
     column-gap: var(--space-2);

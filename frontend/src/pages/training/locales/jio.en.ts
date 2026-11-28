@@ -74,6 +74,7 @@ export default {
   close: 'Close Jio',
   newTask: 'New chat',
   chatHistory: 'Chat history',
+  settings: 'Settings',
   requestNavigation: 'Request navigation',
   jumpToRequest: 'Jump to request {{number}}',
   titleGenerating: 'Generating chat title',

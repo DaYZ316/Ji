@@ -70,6 +70,7 @@ export default {
   close: '关闭小迹',
   newTask: '新对话',
   chatHistory: '历史会话',
+  settings: '设置',
   requestNavigation: '对话请求导航',
   jumpToRequest: '跳转到第 {{number}} 次请求',
   titleGenerating: '正在生成会话标题',

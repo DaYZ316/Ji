@@ -112,7 +112,9 @@
 }
 
 .historyOrbit,
-.newChatPlus {
+.newChatPlus,
+.settingsGear,
+.settingsCore {
   transform-origin: 16px 16px;
   transition:
     transform var(--motion-move) var(--ease-out),
@@ -129,7 +131,7 @@
     color var(--motion-feedback) var(--ease-out);
 }
 
-.panelButton[aria-pressed='true'] {
+.panelButton:is([aria-pressed='true'], [aria-expanded='true']) {
   --button-foreground: var(--brand-ink);
 
   color: var(--brand-ink);
@@ -149,6 +151,14 @@
 
 .newChatButton:focus-visible .newChatPlus {
   transform: rotate(90deg);
+}
+
+.settingsButton:focus-visible .settingsGear {
+  transform: rotate(30deg);
+}
+
+.settingsButton[aria-expanded='true'] .settingsGear {
+  transform: rotate(60deg);
 }
 
 .expandButton:focus-visible .expandTopLeft {
@@ -180,6 +190,10 @@
     transform: rotate(90deg);
   }
 
+  .settingsButton:not([aria-expanded='true']):hover .settingsGear {
+    transform: rotate(30deg);
+  }
+
   .expandButton:hover .expandTopLeft {
     transform: translate(-1.5px, -1.5px);
   }
@@ -209,9 +223,12 @@
 @media (prefers-reduced-motion: reduce) {
   .panelButton svg,
   .panelButton path,
+  .panelButton circle,
   .historyOrbit,
-  .panelButton:is(:hover, :focus-visible, :active, [aria-pressed='true'])
-    :is(svg, path, .historyOrbit) {
+  .settingsGear,
+  .settingsCore,
+  .panelButton:is(:hover, :focus-visible, :active, [aria-pressed='true'], [aria-expanded='true'])
+    :is(svg, path, circle, .historyOrbit, .settingsGear, .settingsCore) {
     /* Keep color and selection feedback, without moving the icon. */
     transform: none;
     transition: none;
