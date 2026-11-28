@@ -38,6 +38,8 @@ mock.module('react', {
       if (!Object.hasOwn(slots, index)) slots[index] = { current: initial }
       return slots[index]
     },
+    useEffect() {},
+    useLayoutEffect() {},
   },
 })
 mock.module('react-i18next', {

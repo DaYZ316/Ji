@@ -23,10 +23,13 @@ export function useJioEvents(userId: string) {
     const schedule = (delay: number) => {
       clearTimeout(timer)
       if (disposed) return
-      timer = setTimeout(() => {
-        timer = undefined
-        void connect()
-      }, Math.max(0, delay))
+      timer = setTimeout(
+        () => {
+          timer = undefined
+          void connect()
+        },
+        Math.max(0, delay),
+      )
     }
     const connect = async () => {
       if (disposed || running || document.visibilityState === 'hidden' || !navigator.onLine) return

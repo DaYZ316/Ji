@@ -304,9 +304,7 @@ async function waitForPendingRefresh(signal?: AbortSignal | null) {
   const aborted = new Promise<never>((_resolve, reject) => {
     onAbort = () =>
       reject(
-        signal.reason instanceof Error
-          ? signal.reason
-          : new DOMException('Aborted', 'AbortError'),
+        signal.reason instanceof Error ? signal.reason : new DOMException('Aborted', 'AbortError'),
       )
     signal.addEventListener('abort', onAbort, { once: true })
   })

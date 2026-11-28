@@ -389,10 +389,7 @@ test('concurrent authorized requests wait for an in-flight refresh and use the n
   const third = client.requestJson('/api/v1/ai/tasks/2')
   canceled.abort(new DOMException('Aborted', 'AbortError'))
   await assert.rejects(abortedWhileWaiting, (error) => error.name === 'AbortError')
-  assert.equal(
-    calls.filter((call) => call.url.startsWith('/api/v1/ai/tasks/')).length,
-    1,
-  )
+  assert.equal(calls.filter((call) => call.url.startsWith('/api/v1/ai/tasks/')).length, 1)
   finishRefresh()
   const [r1, r2, r3] = await Promise.all([first, second, third])
   assert.equal(r1.ok, true)
@@ -400,11 +397,14 @@ test('concurrent authorized requests wait for an in-flight refresh and use the n
   assert.equal(r3.ok, true)
   assert.equal(calls.filter((call) => call.url.endsWith('/refresh')).length, 1)
   assert.equal(
-    calls.filter((call) => call.auth === 'Bearer access' && call.url.startsWith('/api/v1/ai/')).length,
+    calls.filter((call) => call.auth === 'Bearer access' && call.url.startsWith('/api/v1/ai/'))
+      .length,
     1,
   )
   assert.equal(
-    calls.filter((call) => call.auth === 'Bearer fresh-access' && call.url.startsWith('/api/v1/ai/')).length,
+    calls.filter(
+      (call) => call.auth === 'Bearer fresh-access' && call.url.startsWith('/api/v1/ai/'),
+    ).length,
     3,
   )
 })
