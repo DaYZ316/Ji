@@ -1,3 +1,5 @@
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { useAiPlan } from '@/shared/account/aiPlan'
 import { statusName, tierName } from '@/shared/account/labels'
@@ -11,12 +13,37 @@ import { Accordion } from '@/shared/ui/Accordion'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { BackLink } from '@/shared/ui/BackLink'
 import { Button, ButtonLink } from '@/shared/ui/Button'
+import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { useReveal, useRevealState } from '@/shared/ui/reveal/useReveal'
+import { TextButton } from '@/shared/ui/TextButton'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useAccountData } from './useAccountData'
 import styles from './MembershipPage.module.css'
 
 const ALL_TIERS: readonly Tier[] = ['FREE', 'MEMBER', 'PREMIUM', 'DIRECT']
+
+const SUPPORTED_PROVIDER_KEYS = [
+  'openai',
+  'anthropic',
+  'deepseek',
+  'bailian',
+  'bailianIntl',
+  'siliconflow',
+  'zhipu',
+  'kimi',
+  'kimiIntl',
+  'minimax',
+  'minimaxIntl',
+  'openrouter',
+  'opencodeZen',
+  'opencodeGo',
+] as const
+
+const SUPPORTED_PROTOCOLS = [
+  'OpenAI Chat Completions',
+  'OpenAI Responses',
+  'Anthropic Messages',
+] as const
 
 function FeatureGlyph({ included, className }: { included: boolean; className: string }) {
   return (
@@ -51,6 +78,151 @@ function CautionGlyph() {
   )
 }
 
+function DirectConfirmDialog({
+  open,
+  onClose,
+  onConfirm,
+}: {
+  open: boolean
+  onClose: () => void
+  onConfirm: () => void
+}) {
+  const { t } = useTranslation('account')
+  const { t: aiText } = useTranslation('ai')
+  const dialog = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+  const descriptionId = useId()
+  const [closing, setClosing] = useState(false)
+
+  const finishClose = useCallback(() => {
+    setClosing(false)
+    onClose()
+  }, [onClose])
+
+  const beginClose = useCallback(() => {
+    if (closing) return
+    const reduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) {
+      finishClose()
+      return
+    }
+    setClosing(true)
+  }, [closing, finishClose])
+
+  useEffect(() => {
+    const node = dialog.current
+    if (!node || !open) return
+    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const previousOverflow = document.documentElement.style.overflow
+    document.documentElement.style.overflow = 'hidden'
+    node.showModal()
+    return () => {
+      node.close()
+      document.documentElement.style.overflow = previousOverflow
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true })
+    }
+  }, [open])
+
+  if (typeof document === 'undefined' || !open) return null
+
+  return createPortal(
+    <dialog
+      ref={dialog}
+      className={styles.dialog}
+      data-closing={closing || undefined}
+      aria-labelledby={titleId}
+      aria-describedby={descriptionId}
+      onAnimationEnd={(event) => {
+        if (event.target === dialog.current && closing) {
+          finishClose()
+        }
+      }}
+      onClick={(event) => {
+        if (event.target === dialog.current) beginClose()
+      }}
+      onCancel={(event) => {
+        event.preventDefault()
+        beginClose()
+      }}
+    >
+      <div className={styles.dialogTop}>
+        <div className={styles.dialogIdentity}>
+          <span className={styles.dialogBadge}>{t(($) => $.membership.directDialog.badge)}</span>
+          <span className={styles.dialogPricePill}>
+            {t(($) => $.membership.directDialog.priceBadge)}
+          </span>
+        </div>
+        <button
+          type="button"
+          className={styles.dialogClose}
+          aria-label={t(($) => $.membership.directDialog.close)}
+          onClick={beginClose}
+        >
+          <CloseIcon />
+        </button>
+      </div>
+
+      <h2 id={titleId} className={styles.dialogTitle}>
+        {t(($) => $.membership.directDialog.title)}
+      </h2>
+
+      <div id={descriptionId} className={styles.dialogNotice}>
+        <CautionGlyph />
+        <p>{t(($) => $.membership.directDialog.description)}</p>
+      </div>
+
+      <div className={styles.dialogSection}>
+        <p className={styles.dialogSectionLabel}>
+          {t(($) => $.membership.directDialog.channelsLabel)}
+        </p>
+        <ul className={styles.channelList}>
+          {SUPPORTED_PROVIDER_KEYS.map((key) => (
+            <li key={key}>{aiText(($) => $.providerNames[key])}</li>
+          ))}
+          <li className={styles.channelCustom}>
+            {t(($) => $.membership.directDialog.customChannel)}
+          </li>
+        </ul>
+      </div>
+
+      <div className={styles.dialogSection}>
+        <p className={styles.dialogSectionLabel}>
+          {t(($) => $.membership.directDialog.protocolsLabel)}
+        </p>
+        <ul className={styles.protocolList}>
+          {SUPPORTED_PROTOCOLS.map((protocol) => (
+            <li key={protocol}>{protocol}</li>
+          ))}
+        </ul>
+      </div>
+
+      <div className={styles.dialogActions}>
+        <TextButton autoFocus onClick={beginClose}>
+          {t(($) => $.membership.directDialog.cancel)}
+        </TextButton>
+        <Button
+          variant="accent"
+          width="auto"
+          onClick={() => {
+            setClosing(false)
+            onClose()
+            onConfirm()
+          }}
+        >
+          <ArrowButtonContent
+            direction="right"
+            label={t(($) => $.membership.directDialog.confirm)}
+          />
+        </Button>
+      </div>
+    </dialog>,
+    document.body,
+  )
+}
+
 export function MembershipPage() {
   const { t } = useTranslation('account')
   const { t: commonText } = useTranslation('common')
@@ -58,6 +230,7 @@ export function MembershipPage() {
   const toast = useToast()
   const { data } = useAccountData()
   const plan = useAiPlan(data?.user.id)
+  const [directDialogOpen, setDirectDialogOpen] = useState(false)
 
   const { ref: gridRef, revealed: gridRevealed } = useRevealState<HTMLUListElement>()
   const comparisonReveal = useReveal<HTMLElement>()
@@ -72,7 +245,7 @@ export function MembershipPage() {
     })
   }
 
-  const tiers = [
+  const officialTiers = [
     {
       tier: 'FREE' as const,
       recommended: false,
@@ -115,25 +288,82 @@ export function MembershipPage() {
       features: t(($) => $.membership.tiers.PREMIUM.features, { returnObjects: true }),
       actionLabel: t(($) => $.membership.selectPlus),
     },
-    {
-      tier: 'DIRECT' as const,
-      recommended: false,
-      tag: t(($) => $.membership.tiers.DIRECT.tag),
-      price: t(($) => $.membership.tiers.DIRECT.price),
-      cycle: t(($) => $.membership.tiers.DIRECT.cycle),
-      summary: t(($) => $.membership.tiers.DIRECT.summary),
-      primaryQuota: t(($) => $.membership.tiers.DIRECT.primaryQuota),
-      primaryQuotaLabel: t(($) => $.membership.tiers.DIRECT.primaryQuotaLabel),
-      dailyQuota: t(($) => $.membership.tiers.DIRECT.dailyQuota),
-      dailyQuotaLabel: t(($) => $.membership.tiers.DIRECT.dailyQuotaLabel),
-      features: t(($) => $.membership.tiers.DIRECT.features, { returnObjects: true }),
-      actionLabel: t(($) => $.membership.selectDirect),
-    },
   ]
+
+  const directTier = {
+    tier: 'DIRECT' as const,
+    tag: t(($) => $.membership.tiers.DIRECT.tag),
+    price: t(($) => $.membership.tiers.DIRECT.price),
+    cycle: t(($) => $.membership.tiers.DIRECT.cycle),
+    summary: t(($) => $.membership.tiers.DIRECT.summary),
+    features: t(($) => $.membership.tiers.DIRECT.features, { returnObjects: true }),
+    actionLabel: t(($) => $.membership.selectDirect),
+  }
 
   const comparisonRows = t(($) => $.membership.comparison.rows, { returnObjects: true })
   const faqItems = t(($) => $.membership.faq.items, { returnObjects: true })
   const activeTier = data?.membership.tier
+
+  function renderCurrentFooter(tier: Tier) {
+    if (activeTier !== tier || !data) return null
+    const showStatusLine =
+      data.user.role === 'ADMIN' ||
+      Boolean(data.membership.expiresAt) ||
+      tier === 'DIRECT' ||
+      (data.membership.status !== 'ACTIVE' && data.membership.status !== 'NONE')
+
+    return (
+      <div className={styles.cardFooter}>
+        <div className={styles.currentMeta}>
+          {plan && (
+            <p className={styles.currentMetaPrimary}>
+              {plan.admin
+                ? t(($) => $.membership.adminChannelValue)
+                : !plan.usesPoints
+                  ? t(($) => $.membership.directChannelValue)
+                  : t(($) => $.membership.cardLiveCredits, {
+                      total: formatNumber(plan.totalPoints ?? 0, locale),
+                    })}
+            </p>
+          )}
+          {plan && !plan.admin && plan.usesPoints && (
+            <p className={styles.currentMetaSub}>
+              {plan.tier === 'FREE'
+                ? t(($) => $.membership.pointsBreakdownWelcome, {
+                    base: formatNumber(plan.baseRemainingPoints ?? 0, locale),
+                    daily: formatNumber(plan.dailyRemainingPoints, locale),
+                  })
+                : t(($) => $.membership.pointsBreakdownMonthly, {
+                    base: formatNumber(plan.baseRemainingPoints ?? 0, locale),
+                    daily: formatNumber(plan.dailyRemainingPoints, locale),
+                  })}
+            </p>
+          )}
+          {showStatusLine && (
+            <p className={styles.currentMetaLine}>
+              {data.user.role === 'ADMIN' && (
+                <span className={styles.adminPill}>{commonText(($) => $.header.admin)}</span>
+              )}
+              {data.membership.status !== 'ACTIVE' && data.membership.status !== 'NONE' && (
+                <span>{statusName(data.membership.status)}</span>
+              )}
+              {data.membership.expiresAt ? (
+                <span>
+                  {t(($) => $.membership.expires, {
+                    date: date(data.membership.expiresAt),
+                  })}
+                </span>
+              ) : tier === 'DIRECT' ? (
+                <span>{t(($) => $.membership.permanent)}</span>
+              ) : null}
+            </p>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  const isDirectCurrent = activeTier === 'DIRECT'
 
   return (
     <Shell wide>
@@ -151,16 +381,8 @@ export function MembershipPage() {
 
         <section className={styles.section} aria-label={t(($) => $.membership.plansAria)}>
           <ul ref={gridRef} className={styles.tierGrid} data-revealed={gridRevealed || undefined}>
-            {tiers.map((item, index) => {
+            {officialTiers.map((item, index) => {
               const isCurrent = activeTier === item.tier
-              const showStatusLine =
-                isCurrent &&
-                data &&
-                (data.user.role === 'ADMIN' ||
-                  Boolean(data.membership.expiresAt) ||
-                  item.tier === 'DIRECT' ||
-                  (data.membership.status !== 'ACTIVE' && data.membership.status !== 'NONE'))
-
               return (
                 <li
                   key={item.tier}
@@ -185,11 +407,6 @@ export function MembershipPage() {
                           {t(($) => $.membership.recommended)}
                         </span>
                       )}
-                      {item.tier === 'DIRECT' && !isCurrent && (
-                        <span className={styles.parallelPill}>
-                          {t(($) => $.membership.parallelBadge)}
-                        </span>
-                      )}
                     </div>
                   </div>
 
@@ -203,18 +420,9 @@ export function MembershipPage() {
 
                   <div className={styles.cardAction}>
                     {isCurrent ? (
-                      item.tier === 'DIRECT' ? (
-                        <ButtonLink variant="primary" width="full" to="/account#ai">
-                          <ArrowButtonContent
-                            direction="right"
-                            label={t(($) => $.membership.configureChannels)}
-                          />
-                        </ButtonLink>
-                      ) : (
-                        <Button variant="secondary" width="full" disabled>
-                          {t(($) => $.membership.currentAction)}
-                        </Button>
-                      )
+                      <Button variant="secondary" width="full" disabled>
+                        {t(($) => $.membership.currentAction)}
+                      </Button>
                     ) : item.tier === 'FREE' ? (
                       <Button variant="secondary" width="full" disabled>
                         {item.actionLabel}
@@ -250,75 +458,78 @@ export function MembershipPage() {
                     ))}
                   </ul>
 
-                  {(isCurrent || item.tier === 'DIRECT') && (
-                    <div className={styles.cardFooter}>
-                      {isCurrent && data && (
-                        <div className={styles.currentMeta}>
-                          {plan && (
-                            <p className={styles.currentMetaPrimary}>
-                              {plan.admin
-                                ? t(($) => $.membership.adminChannelValue)
-                                : !plan.usesPoints
-                                  ? t(($) => $.membership.directChannelValue)
-                                  : t(($) => $.membership.cardLiveCredits, {
-                                      total: formatNumber(plan.totalPoints ?? 0, locale),
-                                    })}
-                            </p>
-                          )}
-                          {plan && !plan.admin && plan.usesPoints && (
-                            <p className={styles.currentMetaSub}>
-                              {plan.tier === 'FREE'
-                                ? t(($) => $.membership.pointsBreakdownWelcome, {
-                                    base: formatNumber(plan.baseRemainingPoints ?? 0, locale),
-                                    daily: formatNumber(plan.dailyRemainingPoints, locale),
-                                  })
-                                : t(($) => $.membership.pointsBreakdownMonthly, {
-                                    base: formatNumber(plan.baseRemainingPoints ?? 0, locale),
-                                    daily: formatNumber(plan.dailyRemainingPoints, locale),
-                                  })}
-                            </p>
-                          )}
-                          {showStatusLine && (
-                            <p className={styles.currentMetaLine}>
-                              {data.user.role === 'ADMIN' && (
-                                <span className={styles.adminPill}>
-                                  {commonText(($) => $.header.admin)}
-                                </span>
-                              )}
-                              {data.membership.status !== 'ACTIVE' &&
-                                data.membership.status !== 'NONE' && (
-                                  <span>{statusName(data.membership.status)}</span>
-                                )}
-                              {data.membership.expiresAt ? (
-                                <span>
-                                  {t(($) => $.membership.expires, {
-                                    date: date(data.membership.expiresAt),
-                                  })}
-                                </span>
-                              ) : item.tier === 'DIRECT' ? (
-                                <span>{t(($) => $.membership.permanent)}</span>
-                              ) : null}
-                            </p>
-                          )}
-                        </div>
-                      )}
-
-                      {item.tier === 'DIRECT' && (
-                        <div className={styles.directCaution}>
-                          <p className={styles.directCautionTitle}>
-                            <CautionGlyph />
-                            <span>{t(($) => $.membership.tiers.DIRECT.cautionTitle)}</span>
-                          </p>
-                          <p className={styles.directCautionBody}>
-                            {t(($) => $.membership.tiers.DIRECT.cautionBody)}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  {renderCurrentFooter(item.tier)}
                 </li>
               )
             })}
+
+            <li
+              className={styles.tierCard}
+              data-index="3"
+              data-current={isDirectCurrent || undefined}
+            >
+              <div className={styles.cardTop}>
+                <div className={styles.cardTitleGroup}>
+                  <h2>{tierName('DIRECT')}</h2>
+                  <span className={styles.tierTag}>{directTier.tag}</span>
+                </div>
+                <div className={styles.badgeCluster}>
+                  {isDirectCurrent ? (
+                    <span className={styles.currentPill}>
+                      {t(($) => $.membership.currentLabel)}
+                    </span>
+                  ) : (
+                    <span className={styles.parallelPill}>
+                      {t(($) => $.membership.parallelBadge)}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className={styles.priceBlock}>
+                <div className={styles.priceLine}>
+                  <strong className={styles.priceValue}>{directTier.price}</strong>
+                  <span className={styles.priceCycle}>{directTier.cycle}</span>
+                </div>
+                <p className={styles.cardSummary}>{directTier.summary}</p>
+              </div>
+
+              <div className={styles.cardAction}>
+                {isDirectCurrent ? (
+                  <ButtonLink variant="primary" width="full" to="/account#ai">
+                    <ArrowButtonContent
+                      direction="right"
+                      label={t(($) => $.membership.configureChannels)}
+                    />
+                  </ButtonLink>
+                ) : (
+                  <Button variant="primary" width="full" onClick={() => setDirectDialogOpen(true)}>
+                    <ArrowButtonContent direction="right" label={directTier.actionLabel} />
+                  </Button>
+                )}
+              </div>
+
+              <div className={styles.directCaution}>
+                <p className={styles.directCautionTitle}>
+                  <CautionGlyph />
+                  <span>{t(($) => $.membership.tiers.DIRECT.cautionTitle)}</span>
+                </p>
+                <p className={styles.directCautionBody}>
+                  {t(($) => $.membership.tiers.DIRECT.cautionBody)}
+                </p>
+              </div>
+
+              <ul className={styles.featureList}>
+                {directTier.features.map((feature) => (
+                  <li key={feature.label} data-excluded={!feature.included || undefined}>
+                    <FeatureGlyph included={feature.included} className={styles.featureIcon} />
+                    <span>{feature.label}</span>
+                  </li>
+                ))}
+              </ul>
+
+              {renderCurrentFooter('DIRECT')}
+            </li>
           </ul>
 
           <p className={styles.referenceNote}>{t(($) => $.membership.referenceNote)}</p>
@@ -408,6 +619,12 @@ export function MembershipPage() {
           />
         </section>
       </div>
+
+      <DirectConfirmDialog
+        open={directDialogOpen}
+        onClose={() => setDirectDialogOpen(false)}
+        onConfirm={notifyUnavailable}
+      />
     </Shell>
   )
 }

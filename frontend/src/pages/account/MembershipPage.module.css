@@ -327,7 +327,7 @@
   align-items: center;
   gap: var(--space-2);
   color: var(--button-hover-foreground);
-  font-size: var(--font-id);
+  font-size: var(--font-small);
   font-weight: var(--weight-semibold);
   line-height: 1.35;
 }
@@ -511,6 +511,212 @@
   border-top: var(--stroke-width) solid var(--border-strong);
 }
 
+/* Direct confirm dialog */
+.dialog {
+  width: min(36rem, calc(100vw - var(--space-8)));
+  max-height: calc(100svh - var(--space-8));
+  margin: auto;
+  padding: var(--space-6);
+  overflow-y: auto;
+  border: var(--stroke-width) solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: start;
+  transform-origin: center;
+  animation: dialogIn var(--motion-move) var(--ease-out) both;
+}
+
+.dialog::backdrop {
+  background: var(--backdrop);
+  animation: backdropIn var(--motion-move) var(--ease-out) both;
+}
+
+.dialog[data-closing='true'] {
+  animation: dialogOut var(--motion-press) var(--ease-out) both;
+}
+
+.dialog[data-closing='true']::backdrop {
+  animation: backdropOut var(--motion-press) var(--ease-out) both;
+}
+
+.dialogTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.dialogIdentity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dialogBadge,
+.dialogPricePill {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-2-5);
+  border-radius: var(--radius-label);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
+}
+
+.dialogBadge {
+  background: var(--primary);
+  color: var(--button-hover-foreground);
+}
+
+.dialogPricePill {
+  background: var(--raised);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.dialogClose {
+  display: inline-grid;
+  place-items: center;
+  width: var(--space-8);
+  height: var(--space-8);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-circle);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.dialogClose:hover,
+.dialogClose:focus-visible {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+  transform: none;
+}
+
+.dialogClose:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--focus-offset);
+}
+
+.dialogClose svg {
+  width: var(--space-4);
+  height: var(--space-4);
+}
+
+.dialogTitle {
+  margin: 0 0 var(--space-4);
+  color: var(--ink);
+  font-size: var(--font-lead);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
+}
+
+.dialogNotice {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2-5);
+  margin-bottom: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
+}
+
+.dialogNotice .cautionIcon {
+  margin-top: 3px;
+}
+
+.dialogNotice p {
+  margin: 0;
+  color: var(--button-hover-foreground);
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
+}
+
+.dialogSection {
+  display: grid;
+  gap: var(--space-2-5);
+  margin-bottom: var(--space-5);
+}
+
+.dialogSectionLabel {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+}
+
+.channelList,
+.protocolList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.channelList li,
+.protocolList li {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--ink);
+  font-size: var(--font-id);
+  font-weight: var(--weight-medium);
+  line-height: 1.4;
+}
+
+.channelList .channelCustom {
+  border: var(--stroke-width) solid var(--border-strong);
+  background: var(--surface);
+}
+
+.dialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+@keyframes dialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-2)) scale(0.98);
+  }
+}
+
+@keyframes dialogOut {
+  to {
+    opacity: 0;
+    transform: translateY(var(--space-1)) scale(0.98);
+  }
+}
+
+@keyframes backdropIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes backdropOut {
+  to {
+    opacity: 0;
+  }
+}
+
 @media (max-width: 1199px) {
   .tierGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -547,11 +753,25 @@
   .quotaStrip {
     padding: var(--space-3);
   }
+
+  .dialog {
+    padding: var(--space-5);
+  }
+
+  .dialogActions {
+    display: grid;
+    justify-content: stretch;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tierCard,
-  .comparisonTable tbody tr {
+  .comparisonTable tbody tr,
+  .dialog,
+  .dialog::backdrop,
+  .dialog[data-closing='true'],
+  .dialog[data-closing='true']::backdrop,
+  .dialogClose {
     animation: none;
     transition: none;
   }

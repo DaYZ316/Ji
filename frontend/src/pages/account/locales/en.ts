@@ -290,10 +290,6 @@ export default {
         price: '¥38',
         cycle: '/ once',
         summary: 'One-time permanent BYOK pass with no monthly fee or credit limits',
-        primaryQuota: 'BYOK',
-        primaryQuotaLabel: 'Custom channels',
-        dailyQuota: 'None',
-        dailyQuotaLabel: 'Credit limit',
         features: [
           {
             label:
@@ -314,6 +310,19 @@ export default {
         cautionBody:
           'Direct includes no official compute or credits; configure your own API key, endpoint, and model, or choose Go / Plus for instant access',
       },
+    },
+    directDialog: {
+      badge: 'Direct · Permanent BYOK',
+      priceBadge: '¥38 / once',
+      close: 'Close dialog',
+      title: 'Are you familiar with configuring third-party AI APIs',
+      description:
+        'Direct includes no official Jio compute or credits; after activation you must purchase API credits from a provider and configure your API key, endpoint URL, protocol, and default model in settings',
+      channelsLabel: 'Supported built-in presets and custom routing',
+      customChannel: 'Custom provider (any compatible endpoint)',
+      protocolsLabel: 'Supported protocols',
+      cancel: 'Not really, check Go / Plus',
+      confirm: 'Yes, continue to subscribe',
     },
     comparison: {
       title: 'Plan comparison',

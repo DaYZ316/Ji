@@ -402,10 +402,6 @@ export default {
         price: '¥38',
         cycle: '/ 永久',
         summary: '一次性买断自有模型直连资格，无月费与积分限制',
-        primaryQuota: 'BYOK',
-        primaryQuotaLabel: '自有模型渠道',
-        dailyQuota: '无限制',
-        dailyQuotaLabel: '迹内积分限制',
         features: [
           { label: '永久开放自定义第三方模型渠道（BYOK），无月费、无迹内积分限制', included: true },
           { label: '适合已有稳定 API Key、希望长期自主托管模型连接的开发者', included: true },
@@ -418,6 +414,19 @@ export default {
         cautionBody:
           'Direct 不含官方算力与积分，需自行充值并配置 API Key、接口地址与模型；日常使用推荐 Go 或 Plus',
       },
+    },
+    directDialog: {
+      badge: 'Direct · 永久直连',
+      priceBadge: '¥38 / 永久',
+      close: '关闭确认框',
+      title: '你熟悉第三方 AI 接口的配置与使用吗',
+      description:
+        'Direct 不包含小迹官方算力与积分；开通后需自行向第三方服务商购买额度，并在设置中填写 API Key、接口地址、协议与默认模型',
+      channelsLabel: '当前已支持的内置渠道与自定义接入',
+      customChannel: '自定义服务商（兼容任意同协议地址）',
+      protocolsLabel: '兼容接口协议',
+      cancel: '我不太熟悉，先看看 Go / Plus',
+      confirm: '我熟悉配置，继续开通',
     },
     comparison: {
       title: '权益细项对照',
