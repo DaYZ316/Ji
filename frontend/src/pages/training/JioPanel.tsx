@@ -358,7 +358,6 @@ export function JioPanel() {
             width="compact"
             motion="fade"
             aria-label={t(($) => $.settings)}
-            aria-haspopup="region"
             aria-expanded={settingsOpen}
             aria-controls="jio-output-settings"
             onClick={() => setSettingsOpen((old) => !old)}
@@ -404,7 +403,10 @@ export function JioPanel() {
               aria-hidden="true"
             >
               <path className={styles.expandTopLeft} d="M12 6H6v6" />
-              <path className={`${styles.panelIconAccent} ${styles.expandTopRight}`} d="M20 6h6v6" />
+              <path
+                className={`${styles.panelIconAccent} ${styles.expandTopRight}`}
+                d="M20 6h6v6"
+              />
               <path className={styles.expandBottomRight} d="M26 20v6h-6" />
               <path
                 className={`${styles.panelIconAccent} ${styles.expandBottomLeft}`}
