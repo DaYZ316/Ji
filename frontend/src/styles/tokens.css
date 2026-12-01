@@ -5,6 +5,10 @@
   --rhythm-line: #8793a1;
   --rhythm-ink: var(--ink);
   --rhythm-muted: var(--muted);
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--ji-safe-top, 0px));
+  --safe-right: max(env(safe-area-inset-right, 0px), var(--ji-safe-right, 0px));
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--ji-safe-bottom, 0px));
+  --safe-left: max(env(safe-area-inset-left, 0px), var(--ji-safe-left, 0px));
   color-scheme: light;
   --ground: #f7f8fa;
   --surface: #fff;

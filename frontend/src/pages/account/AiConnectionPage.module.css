@@ -821,7 +821,7 @@
     z-index: 1;
     bottom: var(--mobile-keyboard-inset, 0);
     gap: var(--space-3);
-    padding-block: var(--space-3) max(var(--space-3), env(safe-area-inset-bottom));
+    padding-block: var(--space-3) max(var(--space-3), var(--safe-bottom));
     background: var(--surface);
   }
 

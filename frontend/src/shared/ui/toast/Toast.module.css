@@ -8,14 +8,11 @@
   flex-direction: column;
   gap: var(--space-3);
   width: max-content;
-  max-width: min(
-    100%,
-    calc(560px + var(--toast-edge) + max(var(--toast-edge), env(safe-area-inset-right)))
-  );
+  max-width: min(100%, calc(560px + var(--toast-edge) + max(var(--toast-edge), var(--safe-right))));
   max-height: 100dvh;
   margin: 0;
-  padding: var(--toast-edge) max(var(--toast-edge), env(safe-area-inset-right))
-    calc(var(--toast-edge) + env(safe-area-inset-bottom)) var(--toast-edge);
+  padding: var(--toast-edge) max(var(--toast-edge), var(--safe-right))
+    calc(var(--toast-edge) + var(--safe-bottom)) var(--toast-edge);
   border: 0;
   background: transparent;
   color: inherit;
@@ -140,7 +137,7 @@
     width: 100%;
     max-width: calc(360px + var(--toast-edge) * 2);
     margin-inline: auto;
-    padding-left: max(var(--toast-edge), env(safe-area-inset-left));
+    padding-left: max(var(--toast-edge), var(--safe-left));
   }
 
   .toast {
@@ -157,7 +154,7 @@
     width: 100%;
     max-width: calc(360px + var(--toast-edge) * 2);
     margin-inline: auto;
-    padding-left: max(var(--toast-edge), env(safe-area-inset-left));
+    padding-left: max(var(--toast-edge), var(--safe-left));
   }
 
   :global(body:has([data-app-layout])) .toast {

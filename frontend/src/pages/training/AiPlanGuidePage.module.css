@@ -5,7 +5,9 @@
   grid-template-rows: auto 1fr;
   column-gap: clamp(3rem, 7vw, 7rem);
   min-height: 100svh;
-  padding: calc(var(--header-height) + var(--space-6)) var(--public-page-gutter) var(--space-12);
+  padding: calc(var(--header-height) + var(--space-6) + var(--safe-top))
+    max(var(--public-page-gutter), var(--safe-right)) calc(var(--space-12) + var(--safe-bottom))
+    max(var(--public-page-gutter), var(--safe-left));
   background: var(--ground);
   color: var(--ink);
 }
@@ -32,7 +34,8 @@
   gap: var(--space-6);
   min-height: var(--header-height);
   margin: 0;
-  padding: var(--space-6) var(--public-page-gutter);
+  padding: calc(var(--space-6) + var(--safe-top)) max(var(--public-page-gutter), var(--safe-right))
+    var(--space-6) max(var(--public-page-gutter), var(--safe-left));
   background: transparent;
   overflow-x: clip;
   pointer-events: none;

@@ -7,16 +7,13 @@ import android.app.AlarmManager;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
-import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
-import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
@@ -60,8 +57,10 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
+import java.util.Locale;
+
 /**
- * 单 Activity 的 WebView 壳：应用内加载已部署网页，不跳转外部浏览器。
+ * 单 Activity 的 WebView 壳：全屏沉浸式加载已部署网页，状态栏与底部手势条透明悬浮于页面之上。
  */
 public class MainActivity extends ComponentActivity {
 
@@ -73,7 +72,7 @@ public class MainActivity extends ComponentActivity {
     private static final long SPLASH_EXIT_DURATION_MS = 180L;
     private static final int REST_ALARM_REQUEST_CODE = 1001;
     private static final int REST_NOTIFICATION_ID = RestTimerReceiver.REST_NOTIFICATION_ID;
-    // 同步网页主题及顶/底边缘实际背景色，避免不同页面或吸底操作栏与系统安全边带产生色差。
+    // 同步网页主题及顶/底边缘实际背景色，自动决定透明状态栏与手势条图标明暗并保持窗口/多任务卡片底色一致。
     private static final String THEME_SYNC_SCRIPT =
             "(function(){"
                     + "var toHex=function(c){"
@@ -135,7 +134,7 @@ public class MainActivity extends ComponentActivity {
     private final Runnable splashTimeoutRunnable = this::markFirstContentReady;
     private volatile boolean firstContentReady;
 
-    private InsetBackgroundFrameLayout root;
+    private FrameLayout root;
     private WebView webView;
     private View errorView;
     private ImageView errorLogo;
@@ -143,6 +142,11 @@ public class MainActivity extends ComponentActivity {
     private TextView errorHint;
     private Button errorRetryButton;
     private String pageTheme;
+    private int safeTopPx;
+    private int safeRightPx;
+    private int safeBottomPx;
+    private int safeLeftPx;
+    private int effectiveBottomPx;
     private boolean notificationPermissionRequested;
     private final ActivityResultLauncher<String> notificationPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {});
@@ -161,7 +165,7 @@ public class MainActivity extends ComponentActivity {
         }
         boolean initialDark = isEffectiveDarkTheme();
 
-        root = new InsetBackgroundFrameLayout(this);
+        root = new FrameLayout(this);
 
         webView = new WebView(this);
         root.addView(webView, new FrameLayout.LayoutParams(
@@ -174,12 +178,20 @@ public class MainActivity extends ComponentActivity {
 
         setContentView(root);
         ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
-            // 包含状态栏、导航/手势栏、刘海/挖孔与曲面瀑布屏安全区及输入法，
-            // 外围弧度/安全边带由 Window 与 root 按页面顶/底实际底色统一铺满。
-            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
-                    | WindowInsetsCompat.Type.displayCutout()
-                    | WindowInsetsCompat.Type.ime());
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            // WebView 全屏铺满至状态栏、挖孔/曲面角与底部手势条背后，不再由外壳填充固定色块；
+            // 外层仅在软键盘弹出时避让输入法高度，同时将实测安全区通过 CSS 变量注入网页。
+            Insets safe = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout());
+            Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+            safeTopPx = safe.top;
+            safeRightPx = safe.right;
+            safeBottomPx = safe.bottom;
+            safeLeftPx = safe.left;
+            effectiveBottomPx = ime.bottom > 0 ? 0 : safe.bottom;
+
+            view.setPadding(0, 0, 0, ime.bottom);
+            applyErrorViewInsets();
+            injectSafeAreaInsets();
             return WindowInsetsCompat.CONSUMED;
         });
 
@@ -207,6 +219,40 @@ public class MainActivity extends ComponentActivity {
         } else {
             markFirstContentReady();
         }
+    }
+
+    private void applyErrorViewInsets() {
+        if (errorView == null) {
+            return;
+        }
+        int basePad = dp(32);
+        errorView.setPadding(
+                basePad + safeLeftPx,
+                basePad + safeTopPx,
+                basePad + safeRightPx,
+                basePad + effectiveBottomPx);
+    }
+
+    private void injectSafeAreaInsets() {
+        if (webView == null) {
+            return;
+        }
+        float density = getResources().getDisplayMetrics().density;
+        if (density <= 0f) {
+            density = 1f;
+        }
+        String script = String.format(
+                Locale.US,
+                "(function(){var s=document.documentElement&&document.documentElement.style;if(!s)return;"
+                        + "s.setProperty('--ji-safe-top','%.2fpx');"
+                        + "s.setProperty('--ji-safe-right','%.2fpx');"
+                        + "s.setProperty('--ji-safe-bottom','%.2fpx');"
+                        + "s.setProperty('--ji-safe-left','%.2fpx');})();",
+                safeTopPx / density,
+                safeRightPx / density,
+                effectiveBottomPx / density,
+                safeLeftPx / density);
+        webView.evaluateJavascript(script, null);
     }
 
     private void configureSplashScreen(SplashScreen splashScreen) {
@@ -311,11 +357,13 @@ public class MainActivity extends ComponentActivity {
 
             @Override
             public void onPageCommitVisible(WebView view, String url) {
+                injectSafeAreaInsets();
                 markFirstContentReady();
             }
 
             @Override
             public void onPageFinished(WebView view, String url) {
+                injectSafeAreaInsets();
                 markFirstContentReady();
                 webView.evaluateJavascript(THEME_SYNC_SCRIPT, null);
             }
@@ -331,7 +379,7 @@ public class MainActivity extends ComponentActivity {
     }
 
     /**
-     * 网页通过 data-theme 与顶/底实际渲染底色报告外观；壳层据此统一窗口、弧度边带与系统栏颜色。
+     * 网页通过 data-theme 与顶/底实际渲染底色报告外观；壳层据此更新系统栏图标明暗与窗口底色。
      */
     private final class ThemeBridge {
         @JavascriptInterface
@@ -559,7 +607,7 @@ public class MainActivity extends ComponentActivity {
     private void applyShellTheme(boolean dark, int baseColor, int topColor, int bottomColor) {
         getWindow().setBackgroundDrawable(new ColorDrawable(baseColor));
         getWindow().getDecorView().setBackgroundColor(baseColor);
-        root.setEdgeColors(baseColor, topColor, bottomColor);
+        root.setBackgroundColor(baseColor);
         webView.setBackgroundColor(baseColor);
         styleErrorView(dark, baseColor);
         boolean lightStatusBar = ColorUtils.calculateLuminance(topColor) >= 0.5;
@@ -727,50 +775,5 @@ public class MainActivity extends ComponentActivity {
             webView = null;
         }
         super.onDestroy();
-    }
-
-    /**
-     * 为系统栏、异形屏及底部手势/弧度安全区分别绘制与页面顶部和底部边缘一致的背景色。
-     */
-    private static final class InsetBackgroundFrameLayout extends FrameLayout {
-        private final Paint edgePaint = new Paint();
-        private int baseColor;
-        private int topEdgeColor;
-        private int bottomEdgeColor;
-
-        InsetBackgroundFrameLayout(Context context) {
-            super(context);
-            setWillNotDraw(false);
-        }
-
-        void setEdgeColors(int baseColor, int topEdgeColor, int bottomEdgeColor) {
-            if (this.baseColor == baseColor
-                    && this.topEdgeColor == topEdgeColor
-                    && this.bottomEdgeColor == bottomEdgeColor) {
-                return;
-            }
-            this.baseColor = baseColor;
-            this.topEdgeColor = topEdgeColor;
-            this.bottomEdgeColor = bottomEdgeColor;
-            setBackgroundColor(baseColor);
-            invalidate();
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas);
-            int width = getWidth();
-            int height = getHeight();
-            int top = getPaddingTop();
-            if (top > 0 && topEdgeColor != baseColor) {
-                edgePaint.setColor(topEdgeColor);
-                canvas.drawRect(0, 0, width, top, edgePaint);
-            }
-            int bottom = getPaddingBottom();
-            if (bottom > 0 && bottomEdgeColor != baseColor) {
-                edgePaint.setColor(bottomEdgeColor);
-                canvas.drawRect(0, height - bottom, width, height, edgePaint);
-            }
-        }
     }
 }

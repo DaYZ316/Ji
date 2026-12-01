@@ -731,9 +731,7 @@
     display: grid;
     gap: var(--space-1);
     min-width: 0;
-    max-height: calc(
-      100dvh - var(--header-height) - 64px - env(safe-area-inset-bottom) - var(--space-8)
-    );
+    max-height: calc(100dvh - var(--header-height) - 64px - var(--safe-bottom) - var(--space-8));
     overflow-y: auto;
     overscroll-behavior-y: contain;
   }

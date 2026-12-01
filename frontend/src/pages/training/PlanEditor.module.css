@@ -1050,7 +1050,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3);
     margin-top: var(--space-4);
-    padding-block: var(--space-3) max(var(--space-3), env(safe-area-inset-bottom));
+    padding-block: var(--space-3) max(var(--space-3), var(--safe-bottom));
     border-top: 1px solid var(--border);
     background: var(--ground);
   }

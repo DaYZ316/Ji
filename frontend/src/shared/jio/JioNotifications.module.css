@@ -848,12 +848,9 @@
   .panel {
     position: fixed;
     top: calc(var(--header-height) + var(--space-2));
-    right: max(var(--space-3), env(safe-area-inset-right));
-    width: min(
-      408px,
-      calc(100vw - 2 * var(--space-3) - env(safe-area-inset-left) - env(safe-area-inset-right))
-    );
-    max-height: calc(100dvh - var(--header-height) - 80px - env(safe-area-inset-bottom));
+    right: max(var(--space-3), var(--safe-right));
+    width: min(408px, calc(100vw - 2 * var(--space-3) - var(--safe-left) - var(--safe-right)));
+    max-height: calc(100dvh - var(--header-height) - 80px - var(--safe-bottom));
   }
 
   .heading {
