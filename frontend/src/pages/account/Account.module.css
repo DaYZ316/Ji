@@ -163,7 +163,7 @@
   min-width: 0;
   padding: calc(var(--space-16) + var(--space-8)) var(--public-page-gutter)
     calc(var(--space-12) + var(--space-16));
-  background: var(--surface);
+  background: var(--ground);
 }
 
 .authContent {

@@ -7,13 +7,16 @@ import android.app.AlarmManager;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
@@ -49,6 +52,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 import androidx.core.graphics.Insets;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.ViewCompat;
@@ -69,26 +73,69 @@ public class MainActivity extends ComponentActivity {
     private static final long SPLASH_EXIT_DURATION_MS = 180L;
     private static final int REST_ALARM_REQUEST_CODE = 1001;
     private static final int REST_NOTIFICATION_ID = RestTimerReceiver.REST_NOTIFICATION_ID;
-    // 网页主题可能与系统深色模式不同（站内可单独选择），壳层按网页实际主题取色。
+    // 同步网页主题及顶/底边缘实际背景色，避免不同页面或吸底操作栏与系统安全边带产生色差。
     private static final String THEME_SYNC_SCRIPT =
             "(function(){"
-                    + "var send=function(){"
-                    + "try{window." + THEME_BRIDGE
-                    + ".applyTheme(document.documentElement.dataset.theme||'');}catch(e){}"
+                    + "var toHex=function(c){"
+                    + "if(!c)return '';"
+                    + "var m=c.match(/^rgba?\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)(?:\\s*,\\s*([\\d.]+))?\\s*\\)$/);"
+                    + "if(!m)return '';"
+                    + "var a=m[4]===undefined?1:parseFloat(m[4]);"
+                    + "if(!(a>=0.95))return '';"
+                    + "var p=function(v){return ('0'+Math.max(0,Math.min(255,parseInt(v,10))).toString(16)).slice(-2);};"
+                    + "return '#'+p(m[1])+p(m[2])+p(m[3]);"
                     + "};"
+                    + "var sample=function(x,y,fb){"
+                    + "var el=document.elementFromPoint(x,y);"
+                    + "while(el&&el.nodeType===1){"
+                    + "var h=toHex(getComputedStyle(el).backgroundColor);"
+                    + "if(h)return h;"
+                    + "el=el.parentElement;"
+                    + "}"
+                    + "return fb;"
+                    + "};"
+                    + "var send=function(){"
+                    + "try{"
+                    + "var theme=document.documentElement.dataset.theme||'';"
+                    + "var rootHex=toHex(getComputedStyle(document.documentElement).backgroundColor);"
+                    + "var w=window.innerWidth||0,h=window.innerHeight||0;"
+                    + "var topHex=(w>4&&h>4)?sample(2,2,rootHex):rootHex;"
+                    + "var bottomHex=(w>4&&h>4)?sample(2,h-2,rootHex):rootHex;"
+                    + "var b=window." + THEME_BRIDGE + ";"
+                    + "if(b&&b.applyAppearance){b.applyAppearance(theme,rootHex,topHex,bottomHex);}"
+                    + "else if(b&&b.applyTheme){b.applyTheme(theme);}"
+                    + "}catch(e){}"
+                    + "};"
+                    + "var scheduled=false;"
+                    + "var schedule=function(){"
+                    + "if(scheduled)return;"
+                    + "scheduled=true;"
+                    + "requestAnimationFrame(function(){scheduled=false;send();});"
+                    + "};"
+                    + "var scheduleNav=function(){schedule();setTimeout(send,120);setTimeout(send,360);};"
                     + "if(!window.__jiThemeObserver){"
-                    + "window.__jiThemeObserver=new MutationObserver(send);"
+                    + "window.__jiThemeObserver=new MutationObserver(scheduleNav);"
                     + "window.__jiThemeObserver.observe(document.documentElement,"
                     + "{attributes:true,attributeFilter:['data-theme']});"
+                    + "var rootEl=document.getElementById('root');"
+                    + "if(rootEl){"
+                    + "window.__jiRootObserver=new MutationObserver(scheduleNav);"
+                    + "window.__jiRootObserver.observe(rootEl,{childList:true});"
                     + "}"
-                    + "send();"
+                    + "var wrap=function(fn){return function(){var r=fn.apply(this,arguments);scheduleNav();return r;};};"
+                    + "history.pushState=wrap(history.pushState);"
+                    + "history.replaceState=wrap(history.replaceState);"
+                    + "window.addEventListener('popstate',scheduleNav);"
+                    + "window.addEventListener('resize',schedule);"
+                    + "}"
+                    + "scheduleNav();"
                     + "})();";
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Runnable splashTimeoutRunnable = this::markFirstContentReady;
     private volatile boolean firstContentReady;
 
-    private FrameLayout root;
+    private InsetBackgroundFrameLayout root;
     private WebView webView;
     private View errorView;
     private ImageView errorLogo;
@@ -114,7 +161,7 @@ public class MainActivity extends ComponentActivity {
         }
         boolean initialDark = isEffectiveDarkTheme();
 
-        root = new FrameLayout(this);
+        root = new InsetBackgroundFrameLayout(this);
 
         webView = new WebView(this);
         root.addView(webView, new FrameLayout.LayoutParams(
@@ -128,7 +175,7 @@ public class MainActivity extends ComponentActivity {
         setContentView(root);
         ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
             // 包含状态栏、导航/手势栏、刘海/挖孔与曲面瀑布屏安全区及输入法，
-            // 外围弧度/安全边带由 Window 与 root 以当前主题底色统一铺满。
+            // 外围弧度/安全边带由 Window 与 root 按页面顶/底实际底色统一铺满。
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout()
                     | WindowInsetsCompat.Type.ime());
@@ -284,14 +331,23 @@ public class MainActivity extends ComponentActivity {
     }
 
     /**
-     * 网页通过 data-theme 报告当前主题；壳层据此统一窗口、弧度边带与系统栏颜色。
+     * 网页通过 data-theme 与顶/底实际渲染底色报告外观；壳层据此统一窗口、弧度边带与系统栏颜色。
      */
     private final class ThemeBridge {
         @JavascriptInterface
         public void applyTheme(String theme) {
             runOnUiThread(() -> {
                 if (isAppPage()) {
-                    applyPageTheme(theme);
+                    applyPageAppearance(theme, null, null, null);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void applyAppearance(String theme, String baseHex, String topHex, String bottomHex) {
+            runOnUiThread(() -> {
+                if (isAppPage()) {
+                    applyPageAppearance(theme, baseHex, topHex, bottomHex);
                 }
             });
         }
@@ -476,27 +532,51 @@ public class MainActivity extends ComponentActivity {
         return isSystemNightMode();
     }
 
-    private void applyPageTheme(String theme) {
-        if (!"light".equals(theme) && !"dark".equals(theme)) {
+    private void applyPageAppearance(
+            String theme, String baseHex, String topHex, String bottomHex) {
+        boolean dark;
+        if ("light".equals(theme) || "dark".equals(theme)) {
+            pageTheme = theme;
+            savePageTheme(theme);
+            dark = "dark".equals(theme);
+        } else {
             pageTheme = null;
             savePageTheme(null);
-            applyShellTheme(isSystemNightMode());
-            return;
+            dark = isSystemNightMode();
         }
-        pageTheme = theme;
-        savePageTheme(theme);
-        applyShellTheme("dark".equals(theme));
+        int fallback = getColor(dark ? R.color.pageBackgroundDark : R.color.pageBackgroundLight);
+        int baseColor = parseOpaqueColor(baseHex, fallback);
+        int topColor = parseOpaqueColor(topHex, baseColor);
+        int bottomColor = parseOpaqueColor(bottomHex, baseColor);
+        applyShellTheme(dark, baseColor, topColor, bottomColor);
     }
 
     private void applyShellTheme(boolean dark) {
         int background = getColor(dark ? R.color.pageBackgroundDark : R.color.pageBackgroundLight);
-        getWindow().setBackgroundDrawable(new ColorDrawable(background));
-        getWindow().getDecorView().setBackgroundColor(background);
-        root.setBackgroundColor(background);
-        webView.setBackgroundColor(background);
-        styleErrorView(dark, background);
-        setLightSystemBarIcons(!dark);
-        updateTaskDescription(background);
+        applyShellTheme(dark, background, background, background);
+    }
+
+    private void applyShellTheme(boolean dark, int baseColor, int topColor, int bottomColor) {
+        getWindow().setBackgroundDrawable(new ColorDrawable(baseColor));
+        getWindow().getDecorView().setBackgroundColor(baseColor);
+        root.setEdgeColors(baseColor, topColor, bottomColor);
+        webView.setBackgroundColor(baseColor);
+        styleErrorView(dark, baseColor);
+        boolean lightStatusBar = ColorUtils.calculateLuminance(topColor) >= 0.5;
+        boolean lightNavBar = ColorUtils.calculateLuminance(bottomColor) >= 0.5;
+        setSystemBarIcons(lightStatusBar, lightNavBar);
+        updateTaskDescription(topColor);
+    }
+
+    private static int parseOpaqueColor(String hex, int fallback) {
+        if (hex == null || hex.length() != 7 || hex.charAt(0) != '#') {
+            return fallback;
+        }
+        try {
+            return Color.parseColor(hex) | 0xFF000000;
+        } catch (IllegalArgumentException ignored) {
+            return fallback;
+        }
     }
 
     @SuppressWarnings("deprecation")
@@ -613,11 +693,11 @@ public class MainActivity extends ComponentActivity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    private void setLightSystemBarIcons(boolean light) {
+    private void setSystemBarIcons(boolean lightStatusBars, boolean lightNavigationBars) {
         WindowInsetsControllerCompat controller =
                 WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        controller.setAppearanceLightStatusBars(light);
-        controller.setAppearanceLightNavigationBars(light);
+        controller.setAppearanceLightStatusBars(lightStatusBars);
+        controller.setAppearanceLightNavigationBars(lightNavigationBars);
     }
 
     @Override
@@ -647,5 +727,50 @@ public class MainActivity extends ComponentActivity {
             webView = null;
         }
         super.onDestroy();
+    }
+
+    /**
+     * 为系统栏、异形屏及底部手势/弧度安全区分别绘制与页面顶部和底部边缘一致的背景色。
+     */
+    private static final class InsetBackgroundFrameLayout extends FrameLayout {
+        private final Paint edgePaint = new Paint();
+        private int baseColor;
+        private int topEdgeColor;
+        private int bottomEdgeColor;
+
+        InsetBackgroundFrameLayout(Context context) {
+            super(context);
+            setWillNotDraw(false);
+        }
+
+        void setEdgeColors(int baseColor, int topEdgeColor, int bottomEdgeColor) {
+            if (this.baseColor == baseColor
+                    && this.topEdgeColor == topEdgeColor
+                    && this.bottomEdgeColor == bottomEdgeColor) {
+                return;
+            }
+            this.baseColor = baseColor;
+            this.topEdgeColor = topEdgeColor;
+            this.bottomEdgeColor = bottomEdgeColor;
+            setBackgroundColor(baseColor);
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            int width = getWidth();
+            int height = getHeight();
+            int top = getPaddingTop();
+            if (top > 0 && topEdgeColor != baseColor) {
+                edgePaint.setColor(topEdgeColor);
+                canvas.drawRect(0, 0, width, top, edgePaint);
+            }
+            int bottom = getPaddingBottom();
+            if (bottom > 0 && bottomEdgeColor != baseColor) {
+                edgePaint.setColor(bottomEdgeColor);
+                canvas.drawRect(0, height - bottom, width, height, edgePaint);
+            }
+        }
     }
 }

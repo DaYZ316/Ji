@@ -13,6 +13,11 @@ on:
         description: 已有 Release 标签，例如 v0.4.1
         required: true
         type: string
+      ref:
+        description: 可选构建分支或提交（留空默认检出目标标签）
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -38,7 +43,7 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/tags/${{ inputs.tag }}
+          ref: ${{ inputs.ref != '' && inputs.ref || format('refs/tags/{0}', inputs.tag) }}
           fetch-depth: 1
 
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
