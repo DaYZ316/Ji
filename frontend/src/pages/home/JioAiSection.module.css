@@ -84,7 +84,6 @@
   min-width: 0;
   gap: clamp(28px, 4.5vw, 60px);
   align-items: center;
-  animation: stageReveal var(--motion-move) var(--ease-out) backwards;
 }
 
 .narrativeCol {
@@ -970,7 +969,6 @@
   min-width: 0;
   padding-top: var(--space-6);
   border-top: var(--stroke-width) solid var(--border);
-  animation: stageReveal var(--motion-move) var(--ease-out) backwards;
 }
 
 .specCell {
@@ -1001,12 +999,254 @@
 @keyframes stageReveal {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    translate: 0 10px;
   }
 
   to {
     opacity: 1;
-    transform: translateY(0);
+    translate: 0 0;
+  }
+}
+
+@keyframes jioRise {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes jioMonolithIn {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+    scale: 0.985;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes jioIconPop {
+  from {
+    opacity: 0;
+    scale: 0.6;
+    rotate: -45deg;
+  }
+
+  to {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+
+@keyframes jioTitleLift {
+  0% {
+    opacity: 0;
+    translate: 0 14px;
+    clip-path: inset(-0.18em -0.18em 100% -0.18em);
+  }
+
+  35% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 1;
+    translate: 0 0;
+    clip-path: inset(-0.18em -0.18em -0.18em -0.18em);
+  }
+}
+
+@keyframes jioBarRise {
+  from {
+    scale: 1 0;
+  }
+
+  to {
+    scale: 1 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Centered Apple-style header entrance */
+  .headerBlock:not([data-revealed='true']) .brandRow,
+  .headerBlock:not([data-revealed='true']) .description {
+    opacity: 0;
+  }
+
+  .headerBlock[data-revealed='true'] .brandRow {
+    animation: jioRise 460ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .headerBlock[data-revealed='true'] .jioAvatar {
+    animation: jioIconPop 600ms cubic-bezier(0.22, 1.24, 0.36, 1) 40ms backwards;
+  }
+
+  .headerBlock[data-revealed='true'] .description {
+    animation: jioRise 540ms cubic-bezier(0.16, 1, 0.3, 1) 260ms backwards;
+  }
+
+  /* Scenario segmented switcher entrance */
+  .switcherWrap:not([data-revealed='true']) {
+    opacity: 0;
+  }
+
+  .switcherWrap[data-revealed='true'] {
+    animation: jioRise 480ms cubic-bezier(0.16, 1, 0.3, 1) 80ms backwards;
+  }
+
+  /* Monumental stage & per-scenario choreography */
+  .monolith:not([data-revealed='true']) {
+    opacity: 0;
+  }
+
+  .monolith:not([data-revealed='true']) .barFill {
+    scale: 1 0;
+  }
+
+  .monolith[data-revealed='true'] {
+    animation: jioMonolithIn 600ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .monolith[data-revealed='true'] .stageMain {
+    animation: stageReveal 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .monolith[data-revealed='true'] .scenarioTitle {
+    animation: jioTitleLift 520ms cubic-bezier(0.16, 1, 0.3, 1) 60ms backwards;
+  }
+
+  .monolith[data-revealed='true'] .scenarioLead {
+    animation: jioRise 480ms cubic-bezier(0.16, 1, 0.3, 1) 140ms backwards;
+  }
+
+  .monolith[data-revealed='true'] .footnote {
+    animation: jioRise 480ms cubic-bezier(0.16, 1, 0.3, 1) 210ms backwards;
+  }
+
+  .monolith[data-revealed='true'] .visualCanvas {
+    animation: jioRise 500ms cubic-bezier(0.16, 1, 0.3, 1) 100ms backwards;
+  }
+
+  /* Scenario 1: 7-day cadence bars wave up Mon -> Sun */
+  .monolith[data-revealed='true'] :where(.barFill) {
+    transform-origin: center bottom;
+    animation: jioBarRise 580ms cubic-bezier(0.22, 1.14, 0.36, 1) backwards;
+  }
+
+  .monolith[data-revealed='true'] .dayColumn:nth-child(1) .barFill {
+    animation-delay: 140ms;
+  }
+
+  .monolith[data-revealed='true'] .dayColumn:nth-child(2) .barFill {
+    animation-delay: 185ms;
+  }
+
+  .monolith[data-revealed='true'] .dayColumn:nth-child(3) .barFill {
+    animation-delay: 230ms;
+  }
+
+  .monolith[data-revealed='true'] .dayColumn:nth-child(4) .barFill {
+    animation-delay: 275ms;
+  }
+
+  .monolith[data-revealed='true'] .dayColumn:nth-child(5) .barFill {
+    animation-delay: 320ms;
+  }
+
+  .monolith[data-revealed='true'] .dayColumn:nth-child(6) .barFill {
+    animation-delay: 365ms;
+  }
+
+  .monolith[data-revealed='true'] .dayColumn:nth-child(7) .barFill {
+    animation-delay: 410ms;
+  }
+
+  /* Scenario 2: Meal ingredient cascade */
+  .monolith[data-revealed='true'] :where(.ingredientRow) {
+    animation: stageReveal 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .monolith[data-revealed='true'] .ingredientRow:nth-child(1) {
+    animation-delay: 100ms;
+  }
+
+  .monolith[data-revealed='true'] .ingredientRow:nth-child(2) {
+    animation-delay: 165ms;
+  }
+
+  .monolith[data-revealed='true'] .ingredientRow:nth-child(3) {
+    animation-delay: 230ms;
+  }
+
+  /* Scenario 3: Workout nudge & swap options cascade */
+  .monolith[data-revealed='true'] .workoutStack {
+    animation: stageReveal 380ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .monolith[data-revealed='true'] :where(.setPreviewRow, .swapOptionBtn) {
+    animation: stageReveal 400ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .monolith[data-revealed='true'] .setPreviewRow:nth-child(1),
+  .monolith[data-revealed='true'] .swapOptionBtn:nth-child(1) {
+    animation-delay: 80ms;
+  }
+
+  .monolith[data-revealed='true'] .setPreviewRow:nth-child(2),
+  .monolith[data-revealed='true'] .swapOptionBtn:nth-child(2) {
+    animation-delay: 145ms;
+  }
+
+  .monolith[data-revealed='true'] .swapOptionBtn:nth-child(3) {
+    animation-delay: 210ms;
+  }
+
+  .monolith[data-revealed='true'] .nudgeBanner {
+    animation: jioRise 460ms cubic-bezier(0.16, 1, 0.3, 1) 180ms backwards;
+  }
+
+  /* Scenario 4: Recap card & memory rows cascade */
+  .monolith[data-revealed='true'] :where(.memoryRowBtn) {
+    animation: stageReveal 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .monolith[data-revealed='true'] .memoryRowBtn:nth-child(1) {
+    animation-delay: 120ms;
+  }
+
+  .monolith[data-revealed='true'] .memoryRowBtn:nth-child(2) {
+    animation-delay: 185ms;
+  }
+
+  .monolith[data-revealed='true'] .memoryRowBtn:nth-child(3) {
+    animation-delay: 250ms;
+  }
+
+  /* Bottom 3-column spec runway cascade */
+  .monolith[data-revealed='true'] :where(.specCell) {
+    animation: jioRise 480ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .monolith[data-revealed='true'] .specCell:nth-child(1) {
+    animation-delay: 120ms;
+  }
+
+  .monolith[data-revealed='true'] .specCell:nth-child(2) {
+    animation-delay: 200ms;
+  }
+
+  .monolith[data-revealed='true'] .specCell:nth-child(3) {
+    animation-delay: 280ms;
   }
 }
 
@@ -1110,11 +1350,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stageMain,
-  .specRunway {
-    animation: none;
-  }
-
   .barFill {
     transition: none;
   }

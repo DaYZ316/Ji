@@ -4,10 +4,10 @@ import { WeightTrendChart } from '@/shared/nutrition/WeightTrendChart'
 import type { WeightTrendInputPoint } from '@/shared/nutrition/weightTrend'
 import { E1rmTrendChart } from '@/shared/training/E1rmTrendChart'
 import { formatMetricValue, type E1rmTrendPoint } from '@/shared/training/e1rm'
-import { AnimatedNumber } from '@/shared/ui/AnimatedNumber'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
-import { useReveal } from '@/shared/ui/reveal/useReveal'
+import { RollingNumber, SplitHeading } from './HomeMotion'
 import styles from './NutritionProgressSection.module.css'
+import { useHomeReveal } from './useHomeReveal'
 
 type TrainingLoad = 'none' | 'moderate' | 'high'
 type OilTier = 'light' | 'normal' | 'heavy'
@@ -78,13 +78,16 @@ const CALIPER_TICKS = Array.from({ length: 25 }, (_, i) => i)
 
 export function NutritionProgressSection() {
   const { t } = useTranslation('home')
-  const headerReveal = useReveal<HTMLDivElement>()
+  const headerReveal = useHomeReveal<HTMLDivElement>()
+  const nutritionReveal = useHomeReveal<HTMLElement>()
+  const progressReveal = useHomeReveal<HTMLElement>()
 
   const [trainingLoad, setTrainingLoad] = useState<TrainingLoad>('moderate')
   const [oilTier, setOilTier] = useState<OilTier>('normal')
   const [progressTab, setProgressTab] = useState<ProgressTab>('e1rm')
   const [windowRange, setWindowRange] = useState<WindowRange>('90')
 
+  const ringTipRef = useRef<SVGGElement>(null)
   const proteinFillRef = useRef<HTMLSpanElement>(null)
   const carbsFillRef = useRef<HTMLSpanElement>(null)
   const fatFillRef = useRef<HTMLSpanElement>(null)
@@ -108,20 +111,31 @@ export function NutritionProgressSection() {
   const consumedFat = Math.round((34 + mealFat) * 10) / 10
 
   const ringRatio = Math.min(1, consumedKcal / targetKcal)
-  const ringOffset = RING_CIRCUMFERENCE * (1 - ringRatio)
-  const tipAngle = -Math.PI / 2 + ringRatio * Math.PI * 2
-  const tipX = 76 + RING_RADIUS * Math.cos(tipAngle)
-  const tipY = 76 + RING_RADIUS * Math.sin(tipAngle)
+  const displayedRingRatio = nutritionReveal.revealed ? ringRatio : 0
+  const ringOffset = RING_CIRCUMFERENCE * (1 - displayedRingRatio)
 
   const proteinPct = Math.min(100, Math.round((consumedProtein / targetProtein) * 100))
   const carbsPct = Math.min(100, Math.round((consumedCarbs / targetCarbs) * 100))
   const fatPct = Math.min(100, Math.round((consumedFat / targetFat) * 100))
 
   useEffect(() => {
-    proteinFillRef.current?.style.setProperty('--macro-pct', `${proteinPct}%`)
-    carbsFillRef.current?.style.setProperty('--macro-pct', `${carbsPct}%`)
-    fatFillRef.current?.style.setProperty('--macro-pct', `${fatPct}%`)
-  }, [proteinPct, carbsPct, fatPct])
+    ringTipRef.current?.style.setProperty('--ring-tip-deg', `${displayedRingRatio * 360}deg`)
+  }, [displayedRingRatio])
+
+  useEffect(() => {
+    proteinFillRef.current?.style.setProperty(
+      '--macro-pct',
+      nutritionReveal.revealed ? `${proteinPct}%` : '0%',
+    )
+    carbsFillRef.current?.style.setProperty(
+      '--macro-pct',
+      nutritionReveal.revealed ? `${carbsPct}%` : '0%',
+    )
+    fatFillRef.current?.style.setProperty(
+      '--macro-pct',
+      nutritionReveal.revealed ? `${fatPct}%` : '0%',
+    )
+  }, [proteinPct, carbsPct, fatPct, nutritionReveal.revealed])
 
   const activeSeries = e1rmSeries[windowRange]
   const bestWeight = Math.max(...activeSeries.map((p) => p.weight ?? 0))
@@ -131,15 +145,26 @@ export function NutritionProgressSection() {
   return (
     <section id="nutrition" className={styles.section} aria-labelledby="nutrition-title">
       <div className={styles.inner}>
-        <div ref={headerReveal} className={styles.sectionHeader}>
+        <div
+          ref={headerReveal.ref}
+          className={styles.sectionHeader}
+          data-revealed={headerReveal.revealed ? 'true' : undefined}
+        >
           <div className={styles.headerCopy}>
             <span className={styles.eyebrow}>
               <span className={styles.eyebrowDot} aria-hidden="true" />
               {t(($) => $.nutrition.eyebrow)}
             </span>
-            <h2 id="nutrition-title" className={styles.heading}>
-              {t(($) => $.nutrition.title)}
-            </h2>
+            <SplitHeading
+              as="h2"
+              id="nutrition-title"
+              className={styles.heading}
+              active={headerReveal.revealed}
+              baseDelay={70}
+              stepMs={26}
+              maxSpanMs={460}
+              segments={[{ text: t(($) => $.nutrition.title) }]}
+            />
             <p className={styles.description}>{t(($) => $.nutrition.description)}</p>
           </div>
           <span className={styles.caption}>{t(($) => $.previewLabel)}</span>
@@ -147,7 +172,12 @@ export function NutritionProgressSection() {
 
         <div className={styles.stageGrid}>
           {/* Left: Nutrition + Training-Day Bonus + Oil Tier Lab */}
-          <article className={styles.nutritionPanel} aria-labelledby="nutrition-console-title">
+          <article
+            ref={nutritionReveal.ref}
+            className={styles.nutritionPanel}
+            aria-labelledby="nutrition-console-title"
+            data-revealed={nutritionReveal.revealed ? 'true' : undefined}
+          >
             <div className={styles.panelTop}>
               <h3 id="nutrition-console-title" className={styles.panelTitle}>
                 {t(($) => $.nutrition.calorieTitle)}
@@ -200,15 +230,29 @@ export function NutritionProgressSection() {
                     strokeDashoffset={ringOffset}
                     transform="rotate(-90 76 76)"
                   />
-                  <circle cx={tipX} cy={tipY} r="4" fill="var(--surface)" />
+                  <g ref={ringTipRef} className={styles.ringTipGroup}>
+                    <circle className={styles.ringTipDot} cx="76" cy={76 - RING_RADIUS} r="4" />
+                  </g>
                 </svg>
                 <div className={styles.ringCenter}>
                   <span className={styles.ringLabel}>{t(($) => $.nutrition.consumedLabel)}</span>
                   <span className={`${styles.figure} ${styles.ringValue}`}>
-                    <AnimatedNumber value={consumedKcal} duration={360} fromZero={false} />
+                    <RollingNumber
+                      value={consumedKcal}
+                      active={nutritionReveal.revealed}
+                      delay={160}
+                      duration={920}
+                    />
                   </span>
                   <span className={styles.ringLabel}>
-                    / {targetKcal} <span className={styles.unit}>kcal</span>
+                    /{' '}
+                    <RollingNumber
+                      value={targetKcal}
+                      active={nutritionReveal.revealed}
+                      delay={240}
+                      duration={840}
+                    />{' '}
+                    <span className={styles.unit}>kcal</span>
                   </span>
                 </div>
               </div>
@@ -218,7 +262,13 @@ export function NutritionProgressSection() {
                   <div className={styles.macroText}>
                     <span>{t(($) => $.nutrition.protein)}</span>
                     <span>
-                      {consumedProtein} / {targetProtein} g
+                      <RollingNumber
+                        value={consumedProtein}
+                        active={nutritionReveal.revealed}
+                        delay={180}
+                        duration={820}
+                      />{' '}
+                      / {targetProtein} g
                     </span>
                   </div>
                   <div className={styles.macroTrack}>
@@ -229,7 +279,13 @@ export function NutritionProgressSection() {
                   <div className={styles.macroText}>
                     <span>{t(($) => $.nutrition.carbs)}</span>
                     <span>
-                      {consumedCarbs} / {targetCarbs} g
+                      <RollingNumber
+                        value={consumedCarbs}
+                        active={nutritionReveal.revealed}
+                        delay={260}
+                        duration={820}
+                      />{' '}
+                      / {targetCarbs} g
                     </span>
                   </div>
                   <div className={styles.macroTrack}>
@@ -240,7 +296,14 @@ export function NutritionProgressSection() {
                   <div className={styles.macroText}>
                     <span>{t(($) => $.nutrition.fat)}</span>
                     <span>
-                      {consumedFat} / {targetFat} g
+                      <RollingNumber
+                        value={consumedFat}
+                        decimals={1}
+                        active={nutritionReveal.revealed}
+                        delay={340}
+                        duration={820}
+                      />{' '}
+                      / {targetFat} g
                     </span>
                   </div>
                   <div className={styles.macroTrack}>
@@ -286,11 +349,12 @@ export function NutritionProgressSection() {
                     <span className={styles.mealStatLabel}>{t(($) => $.nutrition.fat)}</span>
                     <span>
                       <span className={`${styles.figure} ${styles.mealStatVal}`}>
-                        <AnimatedNumber
+                        <RollingNumber
                           value={mealFat}
                           decimals={1}
-                          duration={300}
-                          fromZero={false}
+                          active={nutritionReveal.revealed}
+                          delay={320}
+                          duration={860}
                         />
                       </span>
                       <span className={styles.unit}>g</span>
@@ -300,7 +364,12 @@ export function NutritionProgressSection() {
                     <span className={styles.mealStatLabel}>{t(($) => $.nutrition.calories)}</span>
                     <span>
                       <span className={`${styles.figure} ${styles.mealStatVal}`}>
-                        <AnimatedNumber value={mealKcal} duration={300} fromZero={false} />
+                        <RollingNumber
+                          value={mealKcal}
+                          active={nutritionReveal.revealed}
+                          delay={390}
+                          duration={880}
+                        />
                       </span>
                       <span className={styles.unit}>kcal</span>
                     </span>
@@ -311,7 +380,12 @@ export function NutritionProgressSection() {
           </article>
 
           {/* Right: Progress Hub (e1RM + Weight EMA & Adaptive TDEE) */}
-          <article className={styles.progressPanel} aria-labelledby="progress-console-title">
+          <article
+            ref={progressReveal.ref}
+            className={styles.progressPanel}
+            aria-labelledby="progress-console-title"
+            data-revealed={progressReveal.revealed ? 'true' : undefined}
+          >
             <div className={styles.panelTop}>
               <h3 id="progress-console-title" className={styles.panelTitle}>
                 {t(($) => $.nutrition.progressTitle)}
@@ -330,7 +404,7 @@ export function NutritionProgressSection() {
               </div>
             </div>
 
-            <div className={styles.progressBody}>
+            <div key={progressTab} className={styles.progressBody}>
               {progressTab === 'e1rm' ? (
                 <>
                   <div className={styles.chartControls}>
@@ -371,11 +445,12 @@ export function NutritionProgressSection() {
                       <dt>{t(($) => $.nutrition.e1rmBestWeight)}</dt>
                       <dd>
                         <strong className={`${styles.figure} ${styles.readoutMain}`}>
-                          <AnimatedNumber
+                          <RollingNumber
                             value={bestWeight}
                             decimals={1}
-                            duration={320}
-                            fromZero={false}
+                            active={progressReveal.revealed}
+                            delay={220}
+                            duration={860}
                             format={formatMetricValue}
                           />
                         </strong>
@@ -386,11 +461,12 @@ export function NutritionProgressSection() {
                       <dt>{t(($) => $.nutrition.e1rmBestVolume)}</dt>
                       <dd>
                         <strong className={`${styles.figure} ${styles.readoutMain}`}>
-                          <AnimatedNumber
+                          <RollingNumber
                             value={bestSetVolume}
                             decimals={1}
-                            duration={320}
-                            fromZero={false}
+                            active={progressReveal.revealed}
+                            delay={295}
+                            duration={860}
                             format={formatMetricValue}
                           />
                         </strong>
@@ -401,7 +477,12 @@ export function NutritionProgressSection() {
                       <dt>{t(($) => $.nutrition.e1rmEffectiveSets)}</dt>
                       <dd>
                         <strong className={`${styles.figure} ${styles.readoutMain}`}>
-                          <AnimatedNumber value={effectiveSets} duration={320} fromZero={false} />
+                          <RollingNumber
+                            value={effectiveSets}
+                            active={progressReveal.revealed}
+                            delay={370}
+                            duration={860}
+                          />
                         </strong>
                         <span className={styles.unit}>{t(($) => $.nutrition.setsUnit)}</span>
                       </dd>
@@ -466,7 +547,12 @@ export function NutritionProgressSection() {
 
                     <p className={styles.tdeeHeroFigure}>
                       <strong className={`${styles.figure} ${styles.tdeeValue}`}>
-                        <AnimatedNumber value={2540} duration={480} />
+                        <RollingNumber
+                          value={2540}
+                          active={progressReveal.revealed}
+                          delay={140}
+                          duration={920}
+                        />
                       </strong>
                       <span className={styles.unit}>kcal</span>
                     </p>
@@ -525,7 +611,16 @@ export function NutritionProgressSection() {
                       </div>
                       <div>
                         <dt>{t(($) => $.nutrition.tdeeDiffLabel)}</dt>
-                        <dd className={styles.tdeeDiffVal}>+160 kcal</dd>
+                        <dd className={styles.tdeeDiffVal}>
+                          +
+                          <RollingNumber
+                            value={160}
+                            active={progressReveal.revealed}
+                            delay={280}
+                            duration={820}
+                          />{' '}
+                          kcal
+                        </dd>
                       </div>
                       <div>
                         <dt>{t(($) => $.nutrition.weeklyReportLabel)}</dt>

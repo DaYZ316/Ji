@@ -4,24 +4,28 @@ import { Link } from 'react-router'
 import { getLocale } from '@/shared/i18n/i18n'
 import { Shell } from '@/shared/layout/Shell'
 import { Accordion } from '@/shared/ui/Accordion'
-import { AnimatedNumber } from '@/shared/ui/AnimatedNumber'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { Brand } from '@/shared/ui/Brand'
 import { ButtonLink } from '@/shared/ui/Button'
 import { TextButtonAnchor } from '@/shared/ui/TextButton'
-import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { ExerciseShowcase } from './ExerciseShowcase'
 import { FinishPulseCanvas } from './FinishPulseCanvas'
 import { HeroKineticCanvas } from './HeroKineticCanvas'
+import { RollingNumber, SplitHeading } from './HomeMotion'
 import styles from './HomePage.module.css'
 import { JioAiSection } from './JioAiSection'
 import { NutritionProgressSection } from './NutritionProgressSection'
 import { TrainingLiveStage } from './TrainingLiveStage'
+import { useHomeReveal } from './useHomeReveal'
 
 export function HomePage() {
   const { t } = useTranslation('home')
-  const headingReveal = useReveal<HTMLDivElement>()
+  const heroReveal = useHomeReveal<HTMLDivElement>({ margin: '0px' })
+  const marqueeReveal = useHomeReveal<HTMLDivElement>({ margin: '0px' })
+  const faqReveal = useHomeReveal<HTMLElement>()
+  const ctaReveal = useHomeReveal<HTMLDivElement>()
+  const footerReveal = useHomeReveal<HTMLDivElement>({ margin: '0px' })
   const heroStageRef = useRef<HTMLElement>(null)
   const finishStageRef = useRef<HTMLElement>(null)
   const [heroCtaBoosted, setHeroCtaBoosted] = useState(false)
@@ -39,7 +43,11 @@ export function HomePage() {
   ] as const
 
   const footer = (
-    <div className={styles.footer}>
+    <div
+      ref={footerReveal.ref}
+      className={styles.footer}
+      data-revealed={footerReveal.revealed ? 'true' : undefined}
+    >
       <div className={styles.footerTop}>
         <div className={styles.footerBrand}>
           <Brand />
@@ -76,15 +84,29 @@ export function HomePage() {
           activeMetric={activeMetric}
           metricAnchorRefs={metricAnchorRefs}
         />
-        <div className={styles.heroInner}>
-          <div ref={headingReveal} className={styles.heading}>
-            <h1 id="home-title">
-              {t(($) => $.hero.titleFirst)}
-              <br />
-              {t(($) => $.hero.titleSecondBefore)}
-              <span className={styles.titleKeyword}>{t(($) => $.hero.titleKeyword)}</span>
-              {t(($) => $.hero.titleSecondAfter)}
-            </h1>
+        <div
+          ref={heroReveal.ref}
+          className={styles.heroInner}
+          data-revealed={heroReveal.revealed ? 'true' : undefined}
+        >
+          <div className={styles.heading}>
+            <SplitHeading
+              as="h1"
+              id="home-title"
+              active={heroReveal.revealed}
+              stepMs={46}
+              maxSpanMs={540}
+              segments={[
+                { text: t(($) => $.hero.titleFirst), breakAfter: true },
+                { text: t(($) => $.hero.titleSecondBefore) },
+                {
+                  text: t(($) => $.hero.titleKeyword),
+                  className: styles.titleKeyword,
+                  emphasis: true,
+                },
+                { text: t(($) => $.hero.titleSecondAfter) },
+              ]}
+            />
             <p className={styles.heroDescription}>{t(($) => $.hero.description)}</p>
             <div className={styles.heroActions}>
               <ButtonLink
@@ -107,17 +129,49 @@ export function HomePage() {
           <div className={styles.kpiStrip} data-has-active={activeMetric >= 0 || undefined}>
             {[
               {
-                value: <AnimatedNumber value={876} duration={640} />,
+                value: (
+                  <RollingNumber
+                    value={876}
+                    active={heroReveal.revealed}
+                    delay={560}
+                    duration={980}
+                  />
+                ),
                 unit: t(($) => $.hero.unitExercises),
                 label: t(($) => $.hero.kpiExercises),
               },
               {
-                value: '4–8',
+                value: (
+                  <span className={styles.kpiRange}>
+                    <RollingNumber
+                      value={4}
+                      active={heroReveal.revealed}
+                      delay={650}
+                      duration={760}
+                      spin={false}
+                    />
+                    <span className={styles.kpiRangeSep}>–</span>
+                    <RollingNumber
+                      value={8}
+                      active={heroReveal.revealed}
+                      delay={730}
+                      duration={860}
+                      spin={false}
+                    />
+                  </span>
+                ),
                 unit: t(($) => $.hero.unitMesocycle),
                 label: t(($) => $.hero.kpiMesocycle),
               },
               {
-                value: <AnimatedNumber value={28} duration={560} />,
+                value: (
+                  <RollingNumber
+                    value={28}
+                    active={heroReveal.revealed}
+                    delay={740}
+                    duration={920}
+                  />
+                ),
                 unit: t(($) => $.hero.unitTdee),
                 label: t(($) => $.hero.kpiTdee),
               },
@@ -157,7 +211,11 @@ export function HomePage() {
         </div>
       </section>
 
-      <div className={styles.marqueeBand}>
+      <div
+        ref={marqueeReveal.ref}
+        className={styles.marqueeBand}
+        data-revealed={marqueeReveal.revealed ? 'true' : undefined}
+      >
         <div className={styles.marqueeTrack}>
           <div className={styles.marqueeGroup}>
             {marqueeItems.map((item) => (
@@ -185,22 +243,48 @@ export function HomePage() {
       <NutritionProgressSection />
       <JioAiSection />
 
-      <section id="faq" className={styles.faq} aria-labelledby="faq-title">
+      <section
+        ref={faqReveal.ref}
+        id="faq"
+        className={styles.faq}
+        aria-labelledby="faq-title"
+        data-revealed={faqReveal.revealed ? 'true' : undefined}
+      >
         <div className={styles.faqHeader}>
-          <h2 id="faq-title">{t(($) => $.faq.title)}</h2>
+          <SplitHeading
+            as="h2"
+            id="faq-title"
+            active={faqReveal.revealed}
+            stepMs={42}
+            maxSpanMs={320}
+            segments={[{ text: t(($) => $.faq.title) }]}
+          />
         </div>
-        <Accordion items={faqItems} defaultOpenIds={['q1']} size="lg" />
+        <div className={styles.faqAccordion}>
+          <Accordion items={faqItems} defaultOpenIds={['q1']} size="lg" />
+        </div>
       </section>
 
       <section ref={finishStageRef} className={styles.cta} aria-labelledby="cta-title">
         <FinishPulseCanvas stageRef={finishStageRef} boosted={finishCtaBoosted} />
-        <div className={styles.ctaInner}>
+        <div
+          ref={ctaReveal.ref}
+          className={styles.ctaInner}
+          data-revealed={ctaReveal.revealed ? 'true' : undefined}
+        >
           <span className={styles.ctaEyebrow}>{t(($) => $.cta.eyebrow)}</span>
-          <h2 id="cta-title">
-            {t(($) => $.cta.titleFirst)}
-            <br />
-            {t(($) => $.cta.titleSecond)}
-          </h2>
+          <SplitHeading
+            as="h2"
+            id="cta-title"
+            active={ctaReveal.revealed}
+            baseDelay={90}
+            stepMs={44}
+            maxSpanMs={460}
+            segments={[
+              { text: t(($) => $.cta.titleFirst), breakAfter: true },
+              { text: t(($) => $.cta.titleSecond) },
+            ]}
+          />
           <p className={styles.ctaLead}>{t(($) => $.cta.description)}</p>
           <div className={styles.ctaActions}>
             <ButtonLink

@@ -59,12 +59,22 @@
 }
 
 .statsStrip {
+  position: relative;
   display: flex;
   min-width: 0;
   gap: var(--space-6);
   align-items: baseline;
-  border-left: var(--stroke-width) solid var(--border-strong);
   padding-left: var(--space-6);
+}
+
+.statsStrip::before {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: var(--stroke-width);
+  background: var(--border-strong);
+  transform-origin: top center;
+  content: '';
 }
 
 .statItem {
@@ -252,14 +262,229 @@
   font-size: var(--font-id);
 }
 
+@keyframes exerciseRise {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes exerciseSlideX {
+  from {
+    opacity: 0;
+    translate: -10px 0;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes exerciseDotPop {
+  from {
+    opacity: 0;
+    scale: 0;
+  }
+
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes exerciseDividerDraw {
+  from {
+    scale: 1 0;
+  }
+
+  to {
+    scale: 1 1;
+  }
+}
+
+@keyframes exerciseCardIn {
+  from {
+    opacity: 0;
+    translate: 0 22px;
+    scale: 0.97;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes exercisePhotoSettle {
+  from {
+    scale: 1.06;
+  }
+
+  to {
+    scale: 1;
+  }
+}
+
+@keyframes exercisePhaseSweep {
+  from {
+    scale: 0 1;
+  }
+
+  to {
+    scale: 1 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Header and 876 stat entrance */
+  .header:not([data-revealed='true']) .eyebrow,
+  .header:not([data-revealed='true']) .description,
+  .header:not([data-revealed='true']) .statItem {
+    opacity: 0;
+  }
+
+  .header:not([data-revealed='true']) .statsStrip::before {
+    scale: 1 0;
+  }
+
+  .header[data-revealed='true'] .eyebrow {
+    animation: exerciseSlideX 460ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .header[data-revealed='true'] .eyebrowDot {
+    animation: exerciseDotPop 440ms cubic-bezier(0.22, 1.24, 0.36, 1) 60ms backwards;
+  }
+
+  .header[data-revealed='true'] .description {
+    animation: exerciseRise 540ms cubic-bezier(0.16, 1, 0.3, 1) 260ms backwards;
+  }
+
+  .header[data-revealed='true'] .statsStrip::before {
+    animation: exerciseDividerDraw 540ms cubic-bezier(0.16, 1, 0.3, 1) 140ms backwards;
+  }
+
+  .header[data-revealed='true'] .statItem {
+    animation: exerciseRise 520ms cubic-bezier(0.16, 1, 0.3, 1) 180ms backwards;
+  }
+
+  /* Filter toolbar entrance */
+  .toolbar:not([data-revealed='true']) {
+    opacity: 0;
+  }
+
+  .toolbar[data-revealed='true'] {
+    animation: exerciseRise 480ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  /* 6-card staggered showcase cascade */
+  .grid:not([data-revealed='true']) .card {
+    opacity: 0;
+  }
+
+  .grid[data-revealed='true'] :where(.card) {
+    animation: exerciseCardIn 540ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .grid[data-revealed='true'] .card:nth-child(1) {
+    animation-delay: 0ms;
+  }
+
+  .grid[data-revealed='true'] .card:nth-child(2) {
+    animation-delay: 70ms;
+  }
+
+  .grid[data-revealed='true'] .card:nth-child(3) {
+    animation-delay: 140ms;
+  }
+
+  .grid[data-revealed='true'] .card:nth-child(4) {
+    animation-delay: 210ms;
+  }
+
+  .grid[data-revealed='true'] .card:nth-child(5) {
+    animation-delay: 280ms;
+  }
+
+  .grid[data-revealed='true'] .card:nth-child(6) {
+    animation-delay: 350ms;
+  }
+
+  .grid[data-revealed='true'] :where(.frameImg) {
+    animation: exercisePhotoSettle 700ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .grid[data-revealed='true'] .card:nth-child(1) .frameImg {
+    animation-delay: 40ms;
+  }
+
+  .grid[data-revealed='true'] .card:nth-child(2) .frameImg {
+    animation-delay: 110ms;
+  }
+
+  .grid[data-revealed='true'] .card:nth-child(3) .frameImg {
+    animation-delay: 180ms;
+  }
+
+  .grid[data-revealed='true'] .card:nth-child(4) .frameImg {
+    animation-delay: 250ms;
+  }
+
+  .grid[data-revealed='true'] .card:nth-child(5) .frameImg {
+    animation-delay: 320ms;
+  }
+
+  .grid[data-revealed='true'] .card:nth-child(6) .frameImg {
+    animation-delay: 390ms;
+  }
+
+  .grid[data-revealed='true'] :where(.phaseLine) {
+    transform-origin: left center;
+    animation: exercisePhaseSweep 480ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .grid[data-revealed='true'] .card:nth-child(1) .phaseLine {
+    animation-delay: 160ms;
+  }
+
+  .grid[data-revealed='true'] .card:nth-child(2) .phaseLine {
+    animation-delay: 230ms;
+  }
+
+  .grid[data-revealed='true'] .card:nth-child(3) .phaseLine {
+    animation-delay: 300ms;
+  }
+
+  .grid[data-revealed='true'] .card:nth-child(4) .phaseLine {
+    animation-delay: 370ms;
+  }
+
+  .grid[data-revealed='true'] .card:nth-child(5) .phaseLine {
+    animation-delay: 440ms;
+  }
+
+  .grid[data-revealed='true'] .card:nth-child(6) .phaseLine {
+    animation-delay: 510ms;
+  }
+}
+
 @media (max-width: 1023px) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .statsStrip {
-    border-left: 0;
     padding-left: 0;
+  }
+
+  .statsStrip::before {
+    display: none;
   }
 }
 

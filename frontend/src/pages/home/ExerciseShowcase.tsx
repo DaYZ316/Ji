@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
-import { useReveal } from '@/shared/ui/reveal/useReveal'
 import styles from './ExerciseShowcase.module.css'
+import { RollingNumber, SplitHeading } from './HomeMotion'
+import { useHomeReveal } from './useHomeReveal'
 
 type Category = 'all' | 'push' | 'pull' | 'legs'
 
@@ -54,7 +55,9 @@ const demos: readonly ExerciseDemo[] = [
 
 export function ExerciseShowcase() {
   const { t } = useTranslation('home')
-  const headerReveal = useReveal<HTMLDivElement>()
+  const headerReveal = useHomeReveal<HTMLDivElement>()
+  const toolbarReveal = useHomeReveal<HTMLDivElement>()
+  const gridReveal = useHomeReveal<HTMLDivElement>()
   const [category, setCategory] = useState<Category>('all')
   const [poses, setPoses] = useState<Record<string, 0 | 1>>({})
 
@@ -67,21 +70,39 @@ export function ExerciseShowcase() {
   return (
     <section id="exercises" className={styles.section} aria-labelledby="exercises-title">
       <div className={styles.inner}>
-        <div ref={headerReveal} className={styles.header}>
+        <div
+          ref={headerReveal.ref}
+          className={styles.header}
+          data-revealed={headerReveal.revealed ? 'true' : undefined}
+        >
           <div className={styles.headerCopy}>
             <span className={styles.eyebrow}>
               <span className={styles.eyebrowDot} aria-hidden="true" />
               {t(($) => $.exercises.eyebrow)}
             </span>
-            <h2 id="exercises-title" className={styles.heading}>
-              {t(($) => $.exercises.title)}
-            </h2>
+            <SplitHeading
+              as="h2"
+              id="exercises-title"
+              className={styles.heading}
+              active={headerReveal.revealed}
+              baseDelay={70}
+              stepMs={30}
+              maxSpanMs={450}
+              segments={[{ text: t(($) => $.exercises.title) }]}
+            />
             <p className={styles.description}>{t(($) => $.exercises.description)}</p>
           </div>
           <div className={styles.statsStrip}>
             <div className={styles.statItem}>
               <span>
-                <span className={styles.statFigure}>876</span>
+                <span className={styles.statFigure}>
+                  <RollingNumber
+                    value={876}
+                    active={headerReveal.revealed}
+                    delay={220}
+                    duration={960}
+                  />
+                </span>
                 <span className={styles.statUnit}>{t(($) => $.exercises.countUnit)}</span>
               </span>
               <span className={styles.statLabel}>{t(($) => $.exercises.totalLabel)}</span>
@@ -89,7 +110,11 @@ export function ExerciseShowcase() {
           </div>
         </div>
 
-        <div className={styles.toolbar}>
+        <div
+          ref={toolbarReveal.ref}
+          className={styles.toolbar}
+          data-revealed={toolbarReveal.revealed ? 'true' : undefined}
+        >
           <div className={styles.filterControl}>
             <SegmentedControl
               label={t(($) => $.exercises.filterLabel)}
@@ -109,14 +134,18 @@ export function ExerciseShowcase() {
           </div>
         </div>
 
-        <div className={styles.grid}>
+        <div
+          ref={gridReveal.ref}
+          className={styles.grid}
+          data-revealed={gridReveal.revealed ? 'true' : undefined}
+        >
           {visibleDemos.map((item) => {
             const pose = poses[item.id] ?? 0
             const name = t(($) => $.exercises.items[item.id].name)
             const muscle = t(($) => $.exercises.items[item.id].muscle)
             const type = t(($) => $.exercises.items[item.id].recordType)
             return (
-              <article key={item.id} className={styles.card}>
+              <article key={`${category}-${item.id}`} className={styles.card}>
                 <div className={styles.mediaStage} data-pose={pose}>
                   <img
                     className={styles.frameImg}

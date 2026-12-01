@@ -210,7 +210,20 @@
   stroke: var(--primary);
   stroke-width: 10;
   stroke-linecap: round;
-  transition: stroke-dashoffset var(--motion-resize) var(--ease-out);
+  transition: stroke-dashoffset 760ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ringTipGroup {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  transform: rotate(var(--ring-tip-deg, 0deg));
+  transition:
+    transform 760ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity var(--motion-move) var(--ease-out);
+}
+
+.ringTipDot {
+  fill: var(--surface);
 }
 
 .ringCenter {
@@ -622,6 +635,224 @@
   color: var(--brand-ink);
 }
 
+@keyframes nutritionRise {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes nutritionPanelIn {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+    scale: 0.985;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes nutritionSlideX {
+  from {
+    opacity: 0;
+    translate: -10px 0;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes nutritionDotPop {
+  from {
+    opacity: 0;
+    scale: 0;
+  }
+
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes nutritionGrowX {
+  from {
+    scale: 0 1;
+  }
+
+  to {
+    scale: 1 1;
+  }
+}
+
+@keyframes nutritionGrowY {
+  from {
+    scale: 1 0;
+  }
+
+  to {
+    scale: 1 1;
+  }
+}
+
+@keyframes nutritionTicksIn {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Section header entrance */
+  .sectionHeader:not([data-revealed='true']) .eyebrow,
+  .sectionHeader:not([data-revealed='true']) .description,
+  .sectionHeader:not([data-revealed='true']) .caption {
+    opacity: 0;
+  }
+
+  .sectionHeader[data-revealed='true'] .eyebrow {
+    animation: nutritionSlideX 460ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .sectionHeader[data-revealed='true'] .eyebrowDot {
+    animation: nutritionDotPop 440ms cubic-bezier(0.22, 1.24, 0.36, 1) 60ms backwards;
+  }
+
+  .sectionHeader[data-revealed='true'] .description {
+    animation: nutritionRise 540ms cubic-bezier(0.16, 1, 0.3, 1) 260ms backwards;
+  }
+
+  .sectionHeader[data-revealed='true'] .caption {
+    animation: nutritionRise 480ms cubic-bezier(0.16, 1, 0.3, 1) 220ms backwards;
+  }
+
+  /* Nutrition left panel */
+  .nutritionPanel:not([data-revealed='true']) {
+    opacity: 0;
+  }
+
+  .nutritionPanel:not([data-revealed='true']) .ringTipGroup,
+  .nutritionPanel:not([data-revealed='true']) .oilLab {
+    opacity: 0;
+  }
+
+  .nutritionPanel[data-revealed='true'] {
+    animation: nutritionPanelIn 580ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .nutritionPanel[data-revealed='true'] .ringTicks {
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+    animation: nutritionTicksIn 600ms cubic-bezier(0.16, 1, 0.3, 1) 80ms backwards;
+  }
+
+  .nutritionPanel .macroRow:nth-child(1) .macroFill {
+    transition-delay: 80ms;
+  }
+
+  .nutritionPanel .macroRow:nth-child(2) .macroFill {
+    transition-delay: 150ms;
+  }
+
+  .nutritionPanel .macroRow:nth-child(3) .macroFill {
+    transition-delay: 220ms;
+  }
+
+  .nutritionPanel[data-revealed='true'] .oilLab {
+    animation: nutritionRise 520ms cubic-bezier(0.16, 1, 0.3, 1) 240ms backwards;
+  }
+
+  /* Progress right panel */
+  .progressPanel:not([data-revealed='true']) {
+    opacity: 0;
+  }
+
+  .progressPanel[data-revealed='true'] {
+    animation: nutritionPanelIn 580ms cubic-bezier(0.16, 1, 0.3, 1) 100ms backwards;
+  }
+
+  .progressPanel[data-revealed='true'] .progressBody {
+    animation: nutritionRise 440ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .progressPanel[data-revealed='true'] :where(.trendHighlights > div) {
+    animation: nutritionRise 480ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .progressPanel[data-revealed='true'] .trendHighlights > div:nth-child(1) {
+    animation-delay: 180ms;
+  }
+
+  .progressPanel[data-revealed='true'] .trendHighlights > div:nth-child(2) {
+    animation-delay: 255ms;
+  }
+
+  .progressPanel[data-revealed='true'] .trendHighlights > div:nth-child(3) {
+    animation-delay: 330ms;
+  }
+
+  .progressPanel[data-revealed='true'] :where(.signalBarActive) {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: nutritionGrowY 460ms cubic-bezier(0.22, 1.24, 0.36, 1) backwards;
+  }
+
+  .progressPanel[data-revealed='true'] .signalBarActive:nth-child(1) {
+    animation-delay: 100ms;
+  }
+
+  .progressPanel[data-revealed='true'] .signalBarActive:nth-child(2) {
+    animation-delay: 170ms;
+  }
+
+  .progressPanel[data-revealed='true'] .signalBarActive:nth-child(3) {
+    animation-delay: 240ms;
+  }
+
+  .progressPanel[data-revealed='true'] .scaleCalibrationSpan {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: nutritionGrowX 600ms cubic-bezier(0.16, 1, 0.3, 1) 200ms backwards;
+  }
+
+  .progressPanel[data-revealed='true'] .scaleTdeeNeedle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: nutritionGrowY 420ms cubic-bezier(0.22, 1.24, 0.36, 1) 420ms backwards;
+  }
+
+  .progressPanel[data-revealed='true'] :where(.tdeeSpecs > div) {
+    animation: nutritionRise 480ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .progressPanel[data-revealed='true'] .tdeeSpecs > div:nth-child(1) {
+    animation-delay: 220ms;
+  }
+
+  .progressPanel[data-revealed='true'] .tdeeSpecs > div:nth-child(2) {
+    animation-delay: 295ms;
+  }
+
+  .progressPanel[data-revealed='true'] .tdeeSpecs > div:nth-child(3) {
+    animation-delay: 370ms;
+  }
+}
+
 @media (max-width: 1023px) {
   .stageGrid {
     grid-template-columns: minmax(0, 1fr);
@@ -693,6 +924,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ringArc,
+  .ringTipGroup,
   .macroFill {
     transition: none;
   }

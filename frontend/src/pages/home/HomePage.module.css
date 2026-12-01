@@ -156,6 +156,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+.kpiRange {
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.kpiRangeSep {
+  margin-inline: 0.02em;
+}
+
 .kpiUnit {
   color: var(--primary);
   font-size: clamp(15px, 1.3vw, 18px);
@@ -437,8 +446,248 @@
   from {
     transform: translateX(0);
   }
+
   to {
     transform: translateX(-50%);
+  }
+}
+
+@keyframes homeRise {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes homeLiftScale {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.96;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes kpiUnitPop {
+  from {
+    opacity: 0;
+    translate: -4px 4px;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes kpiCorePop {
+  from {
+    opacity: 0;
+    scale: 0;
+  }
+
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes kpiWingExpand {
+  from {
+    opacity: 0;
+    scale: 0 1;
+  }
+
+  to {
+    opacity: 1;
+    scale: 1 1;
+  }
+}
+
+@keyframes marqueeWipe {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes eyebrowSettle {
+  from {
+    opacity: 0;
+    letter-spacing: 0.16em;
+    translate: 0 8px;
+  }
+
+  to {
+    opacity: 1;
+    letter-spacing: 0.06em;
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Hero staged entrance */
+  .heroInner:not([data-revealed='true']) .heroDescription,
+  .heroInner:not([data-revealed='true']) .heroActions,
+  .heroInner:not([data-revealed='true']) .kpiAnchor,
+  .heroInner:not([data-revealed='true']) .kpiUnit,
+  .heroInner:not([data-revealed='true']) .kpiMarkerCore,
+  .heroInner:not([data-revealed='true']) .kpiMarker::before,
+  .heroInner:not([data-revealed='true']) .kpiMarker::after {
+    opacity: 0;
+  }
+
+  .heroInner[data-revealed='true'] .heroDescription {
+    animation: homeRise 560ms cubic-bezier(0.16, 1, 0.3, 1) 280ms backwards;
+  }
+
+  .heroInner[data-revealed='true'] .heroActions {
+    animation: homeLiftScale 520ms cubic-bezier(0.16, 1, 0.3, 1) 400ms backwards;
+  }
+
+  .heroInner[data-revealed='true'] :where(.kpiAnchor) {
+    animation: homeRise 560ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .heroInner[data-revealed='true'] .kpiAnchor:nth-child(1) {
+    animation-delay: 500ms;
+  }
+
+  .heroInner[data-revealed='true'] .kpiAnchor:nth-child(2) {
+    animation-delay: 590ms;
+  }
+
+  .heroInner[data-revealed='true'] .kpiAnchor:nth-child(3) {
+    animation-delay: 680ms;
+  }
+
+  .heroInner[data-revealed='true'] :where(.kpiUnit) {
+    animation: kpiUnitPop 460ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .heroInner[data-revealed='true'] .kpiAnchor:nth-child(1) .kpiUnit {
+    animation-delay: 720ms;
+  }
+
+  .heroInner[data-revealed='true'] .kpiAnchor:nth-child(2) .kpiUnit {
+    animation-delay: 810ms;
+  }
+
+  .heroInner[data-revealed='true'] .kpiAnchor:nth-child(3) .kpiUnit {
+    animation-delay: 900ms;
+  }
+
+  .heroInner[data-revealed='true'] :where(.kpiMarkerCore) {
+    animation: kpiCorePop 480ms cubic-bezier(0.22, 1.24, 0.36, 1) backwards;
+  }
+
+  .heroInner[data-revealed='true'] .kpiAnchor:nth-child(1) .kpiMarkerCore {
+    animation-delay: 640ms;
+  }
+
+  .heroInner[data-revealed='true'] .kpiAnchor:nth-child(2) .kpiMarkerCore {
+    animation-delay: 730ms;
+  }
+
+  .heroInner[data-revealed='true'] .kpiAnchor:nth-child(3) .kpiMarkerCore {
+    animation-delay: 820ms;
+  }
+
+  .heroInner[data-revealed='true'] :where(.kpiMarker::before, .kpiMarker::after) {
+    animation: kpiWingExpand 540ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .heroInner[data-revealed='true'] .kpiAnchor:nth-child(1) .kpiMarker::before,
+  .heroInner[data-revealed='true'] .kpiAnchor:nth-child(1) .kpiMarker::after {
+    animation-delay: 720ms;
+  }
+
+  .heroInner[data-revealed='true'] .kpiAnchor:nth-child(2) .kpiMarker::before,
+  .heroInner[data-revealed='true'] .kpiAnchor:nth-child(2) .kpiMarker::after {
+    animation-delay: 810ms;
+  }
+
+  .heroInner[data-revealed='true'] .kpiAnchor:nth-child(3) .kpiMarker::before,
+  .heroInner[data-revealed='true'] .kpiAnchor:nth-child(3) .kpiMarker::after {
+    animation-delay: 900ms;
+  }
+
+  /* Marquee curtain reveal */
+  .marqueeBand:not([data-revealed='true']) {
+    opacity: 0;
+  }
+
+  .marqueeBand[data-revealed='true'] {
+    animation: marqueeWipe 720ms cubic-bezier(0.16, 1, 0.3, 1) 120ms backwards;
+  }
+
+  /* FAQ section reveal */
+  .faq:not([data-revealed='true']) .faqAccordion {
+    opacity: 0;
+  }
+
+  .faq[data-revealed='true'] .faqAccordion {
+    animation: homeRise 560ms cubic-bezier(0.16, 1, 0.3, 1) 180ms backwards;
+  }
+
+  /* Closing finish-line CTA reveal */
+  .ctaInner:not([data-revealed='true']) .ctaEyebrow,
+  .ctaInner:not([data-revealed='true']) .ctaLead,
+  .ctaInner:not([data-revealed='true']) .ctaActions {
+    opacity: 0;
+  }
+
+  .ctaInner[data-revealed='true'] .ctaEyebrow {
+    animation: eyebrowSettle 540ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .ctaInner[data-revealed='true'] .ctaLead {
+    animation: homeRise 540ms cubic-bezier(0.16, 1, 0.3, 1) 340ms backwards;
+  }
+
+  .ctaInner[data-revealed='true'] .ctaActions {
+    animation: homeLiftScale 520ms cubic-bezier(0.16, 1, 0.3, 1) 460ms backwards;
+  }
+
+  /* Footer staggered columns */
+  .footer:not([data-revealed='true']) .footerTop > *,
+  .footer:not([data-revealed='true']) .footerBottom {
+    opacity: 0;
+  }
+
+  .footer[data-revealed='true'] :where(.footerTop > *) {
+    animation: homeRise 500ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .footer[data-revealed='true'] .footerTop > *:nth-child(1) {
+    animation-delay: 0ms;
+  }
+
+  .footer[data-revealed='true'] .footerTop > *:nth-child(2) {
+    animation-delay: 75ms;
+  }
+
+  .footer[data-revealed='true'] .footerTop > *:nth-child(3) {
+    animation-delay: 150ms;
+  }
+
+  .footer[data-revealed='true'] .footerBottom {
+    animation: homeRise 480ms cubic-bezier(0.16, 1, 0.3, 1) 220ms backwards;
   }
 }
 

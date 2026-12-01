@@ -77,13 +77,23 @@
 }
 
 .steps {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   min-width: 0;
   list-style: none;
   padding: 0;
   margin: 0;
-  border-top: var(--stroke-width) solid var(--border-strong);
+}
+
+.steps::before {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  height: var(--stroke-width);
+  background: var(--border-strong);
+  transform-origin: left center;
+  content: '';
 }
 
 .steps li {
@@ -1033,6 +1043,329 @@
   color: var(--brand-ink);
   font-variant-numeric: tabular-nums;
   overflow-wrap: break-word;
+}
+
+@keyframes trainingRise {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes trainingConsoleIn {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+    scale: 0.985;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes trainingSlideX {
+  from {
+    opacity: 0;
+    translate: -10px 0;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes trainingDotPop {
+  from {
+    opacity: 0;
+    scale: 0;
+  }
+
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes trainingTagPop {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.92;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes trainingLineDrawX {
+  from {
+    scale: 0 1;
+  }
+
+  to {
+    scale: 1 1;
+  }
+}
+
+@keyframes trainingLineDrawY {
+  from {
+    scale: 1 0;
+  }
+
+  to {
+    scale: 1 1;
+  }
+}
+
+@keyframes stepFigureRoll {
+  0% {
+    opacity: 0;
+    translate: 0 0.62em;
+    clip-path: inset(-0.18em -0.25em 100% -0.25em);
+  }
+
+  35% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 1;
+    translate: 0 0;
+    clip-path: inset(-0.18em -0.25em -0.18em -0.25em);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Copy column entrance */
+  .copyColumn:not([data-revealed='true']) .eyebrow,
+  .copyColumn:not([data-revealed='true']) .description,
+  .copyColumn:not([data-revealed='true']) .featureTag {
+    opacity: 0;
+  }
+
+  .copyColumn[data-revealed='true'] .eyebrow {
+    animation: trainingSlideX 460ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .copyColumn[data-revealed='true'] .eyebrowDot {
+    animation: trainingDotPop 440ms cubic-bezier(0.22, 1.24, 0.36, 1) 60ms backwards;
+  }
+
+  .copyColumn[data-revealed='true'] .description {
+    animation: trainingRise 540ms cubic-bezier(0.16, 1, 0.3, 1) 280ms backwards;
+  }
+
+  .copyColumn[data-revealed='true'] :where(.featureTag) {
+    animation: trainingTagPop 460ms cubic-bezier(0.22, 1.18, 0.36, 1) backwards;
+  }
+
+  .copyColumn[data-revealed='true'] .featureTag:nth-child(1) {
+    animation-delay: 360ms;
+  }
+
+  .copyColumn[data-revealed='true'] .featureTag:nth-child(2) {
+    animation-delay: 425ms;
+  }
+
+  .copyColumn[data-revealed='true'] .featureTag:nth-child(3) {
+    animation-delay: 490ms;
+  }
+
+  /* Interactive console entrance */
+  .consoleWrap:not([data-revealed='true']) .captionRow,
+  .consoleWrap:not([data-revealed='true']) .console,
+  .consoleWrap:not([data-revealed='true']) .setRow {
+    opacity: 0;
+  }
+
+  .consoleWrap[data-revealed='true'] .captionRow {
+    animation: trainingRise 440ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .consoleWrap[data-revealed='true'] .console {
+    animation: trainingConsoleIn 580ms cubic-bezier(0.16, 1, 0.3, 1) 70ms backwards;
+  }
+
+  .consoleWrap[data-revealed='true'] :where(.setRow) {
+    animation: trainingRise 460ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .consoleWrap[data-revealed='true'] .setRow:nth-child(1) {
+    animation-delay: 190ms;
+  }
+
+  .consoleWrap[data-revealed='true'] .setRow:nth-child(2) {
+    animation-delay: 250ms;
+  }
+
+  .consoleWrap[data-revealed='true'] .setRow:nth-child(3) {
+    animation-delay: 310ms;
+  }
+
+  .consoleWrap[data-revealed='true'] .setRow:nth-child(4) {
+    animation-delay: 370ms;
+  }
+
+  .consoleWrap[data-revealed='true'] .setRow[data-status='active']::before {
+    transform-origin: top center;
+    animation: trainingLineDrawY 440ms cubic-bezier(0.16, 1, 0.3, 1) 390ms backwards;
+  }
+
+  /* 01-03 runway steps entrance */
+  .steps:not([data-revealed='true'])::before {
+    scale: 0 1;
+  }
+
+  .steps:not([data-revealed='true']) .stepNumber,
+  .steps:not([data-revealed='true']) h3,
+  .steps:not([data-revealed='true']) p {
+    opacity: 0;
+  }
+
+  .steps[data-revealed='true']::before {
+    animation: trainingLineDrawX 700ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .steps[data-revealed='true'] :where(.stepNumber) {
+    animation: stepFigureRoll 620ms cubic-bezier(0.22, 1.2, 0.36, 1) backwards;
+  }
+
+  .steps[data-revealed='true'] li:nth-child(1) .stepNumber {
+    animation-delay: 90ms;
+  }
+
+  .steps[data-revealed='true'] li:nth-child(2) .stepNumber {
+    animation-delay: 185ms;
+  }
+
+  .steps[data-revealed='true'] li:nth-child(3) .stepNumber {
+    animation-delay: 280ms;
+  }
+
+  .steps[data-revealed='true'] :where(h3, p) {
+    animation: trainingRise 500ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .steps[data-revealed='true'] li:nth-child(1) h3 {
+    animation-delay: 160ms;
+  }
+
+  .steps[data-revealed='true'] li:nth-child(1) p {
+    animation-delay: 210ms;
+  }
+
+  .steps[data-revealed='true'] li:nth-child(2) h3 {
+    animation-delay: 255ms;
+  }
+
+  .steps[data-revealed='true'] li:nth-child(2) p {
+    animation-delay: 305ms;
+  }
+
+  .steps[data-revealed='true'] li:nth-child(3) h3 {
+    animation-delay: 350ms;
+  }
+
+  .steps[data-revealed='true'] li:nth-child(3) p {
+    animation-delay: 400ms;
+  }
+
+  /* Weekly cadence panel & staggered 7-day pillars */
+  .weekPanel:not([data-revealed='true']) {
+    opacity: 0;
+  }
+
+  .weekPanel:not([data-revealed='true']) .weekBars .dayCard .pillar {
+    transform: scaleY(0);
+  }
+
+  .weekPanel:not([data-revealed='true']) .dayName,
+  .weekPanel:not([data-revealed='true']) .dayFocus,
+  .weekPanel:not([data-revealed='true']) .daySets {
+    opacity: 0;
+  }
+
+  .weekPanel[data-revealed='true'] {
+    animation: trainingConsoleIn 560ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .weekPanel .pillar {
+    transition:
+      transform 620ms cubic-bezier(0.22, 1.12, 0.36, 1),
+      background-color var(--motion-feedback) var(--ease-out);
+  }
+
+  .weekPanel .dayCard:nth-child(1) .pillar {
+    transition-delay: 40ms;
+  }
+
+  .weekPanel .dayCard:nth-child(2) .pillar {
+    transition-delay: 85ms;
+  }
+
+  .weekPanel .dayCard:nth-child(3) .pillar {
+    transition-delay: 130ms;
+  }
+
+  .weekPanel .dayCard:nth-child(4) .pillar {
+    transition-delay: 175ms;
+  }
+
+  .weekPanel .dayCard:nth-child(5) .pillar {
+    transition-delay: 220ms;
+  }
+
+  .weekPanel .dayCard:nth-child(6) .pillar {
+    transition-delay: 265ms;
+  }
+
+  .weekPanel .dayCard:nth-child(7) .pillar {
+    transition-delay: 310ms;
+  }
+
+  .weekPanel[data-revealed='true'] :where(.dayName, .dayFocus, .daySets) {
+    animation: trainingRise 440ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .weekPanel[data-revealed='true'] .dayCard:nth-child(1) :is(.dayName, .dayFocus, .daySets) {
+    animation-delay: 140ms;
+  }
+
+  .weekPanel[data-revealed='true'] .dayCard:nth-child(2) :is(.dayName, .dayFocus, .daySets) {
+    animation-delay: 185ms;
+  }
+
+  .weekPanel[data-revealed='true'] .dayCard:nth-child(3) :is(.dayName, .dayFocus, .daySets) {
+    animation-delay: 230ms;
+  }
+
+  .weekPanel[data-revealed='true'] .dayCard:nth-child(4) :is(.dayName, .dayFocus, .daySets) {
+    animation-delay: 275ms;
+  }
+
+  .weekPanel[data-revealed='true'] .dayCard:nth-child(5) :is(.dayName, .dayFocus, .daySets) {
+    animation-delay: 320ms;
+  }
+
+  .weekPanel[data-revealed='true'] .dayCard:nth-child(6) :is(.dayName, .dayFocus, .daySets) {
+    animation-delay: 365ms;
+  }
+
+  .weekPanel[data-revealed='true'] .dayCard:nth-child(7) :is(.dayName, .dayFocus, .daySets) {
+    animation-delay: 410ms;
+  }
 }
 
 @media (max-width: 1023px) {

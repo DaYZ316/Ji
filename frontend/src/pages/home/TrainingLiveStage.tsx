@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AnimatedNumber } from '@/shared/ui/AnimatedNumber'
 import { Button } from '@/shared/ui/Button'
 import { NumberField } from '@/shared/ui/NumberField'
 import { TextButton } from '@/shared/ui/TextButton'
-import { useReveal } from '@/shared/ui/reveal/useReveal'
+import { RollingNumber, SplitHeading } from './HomeMotion'
 import styles from './TrainingLiveStage.module.css'
+import { useHomeReveal } from './useHomeReveal'
 
 type SetKind = 'WARMUP' | 'NORMAL' | 'DROP' | 'FAILURE'
 
@@ -79,8 +79,10 @@ const weekPlan = [
 
 export function TrainingLiveStage() {
   const { t } = useTranslation('home')
-  const copyReveal = useReveal<HTMLDivElement>()
-  const stepsReveal = useReveal<HTMLOListElement>()
+  const copyReveal = useHomeReveal<HTMLDivElement>()
+  const consoleReveal = useHomeReveal<HTMLDivElement>()
+  const stepsReveal = useHomeReveal<HTMLOListElement>()
+  const weekReveal = useHomeReveal<HTMLDivElement>()
   const progressFillRef = useRef<HTMLSpanElement>(null)
 
   const [swappedExercise, setSwappedExercise] = useState(false)
@@ -96,8 +98,11 @@ export function TrainingLiveStage() {
   const progressPct = Math.round((completedCount / sets.length) * 100)
 
   useEffect(() => {
-    progressFillRef.current?.style.setProperty('--sim-progress', `${progressPct}%`)
-  }, [progressPct])
+    progressFillRef.current?.style.setProperty(
+      '--sim-progress',
+      consoleReveal.revealed ? `${progressPct}%` : '0%',
+    )
+  }, [progressPct, consoleReveal.revealed])
 
   useEffect(() => {
     if (restSeconds <= 0) return
@@ -193,16 +198,28 @@ export function TrainingLiveStage() {
     <section id="training" className={styles.section} aria-labelledby="training-title">
       <div className={styles.inner}>
         <div className={styles.topGrid}>
-          <div ref={copyReveal} className={styles.copyColumn}>
+          <div
+            ref={copyReveal.ref}
+            className={styles.copyColumn}
+            data-revealed={copyReveal.revealed ? 'true' : undefined}
+          >
             <span className={styles.eyebrow}>
               <span className={styles.eyebrowDot} aria-hidden="true" />
               {t(($) => $.training.eyebrow)}
             </span>
-            <h2 id="training-title" className={styles.heading}>
-              {t(($) => $.training.titleFirst)}
-              <br />
-              {t(($) => $.training.titleSecond)}
-            </h2>
+            <SplitHeading
+              as="h2"
+              id="training-title"
+              className={styles.heading}
+              active={copyReveal.revealed}
+              baseDelay={80}
+              stepMs={32}
+              maxSpanMs={460}
+              segments={[
+                { text: t(($) => $.training.titleFirst), breakAfter: true },
+                { text: t(($) => $.training.titleSecond) },
+              ]}
+            />
             <p className={styles.description}>{t(($) => $.training.description)}</p>
             <div className={styles.featureTags}>
               <span className={styles.featureTag}>{t(($) => $.training.tags.queue)}</span>
@@ -211,7 +228,11 @@ export function TrainingLiveStage() {
             </div>
           </div>
 
-          <div className={styles.consoleWrap}>
+          <div
+            ref={consoleReveal.ref}
+            className={styles.consoleWrap}
+            data-revealed={consoleReveal.revealed ? 'true' : undefined}
+          >
             <div className={styles.captionRow}>
               <span className={styles.caption}>{t(($) => $.previewLabel)}</span>
               <TextButton size="sm" onClick={handleReset}>
@@ -277,7 +298,12 @@ export function TrainingLiveStage() {
                     <span className={styles.metricLabel}>{t(($) => $.training.volumeLabel)}</span>
                     <span className={styles.metricValue}>
                       <span className={`${styles.figure} ${styles.metricFigure}`}>
-                        <AnimatedNumber value={effectiveVolume} duration={320} fromZero={false} />
+                        <RollingNumber
+                          value={effectiveVolume}
+                          active={consoleReveal.revealed}
+                          delay={200}
+                          duration={860}
+                        />
                       </span>
                       <span className={styles.unit}>kg</span>
                     </span>
@@ -286,11 +312,12 @@ export function TrainingLiveStage() {
                     <span className={styles.metricLabel}>{t(($) => $.training.e1rmLabel)}</span>
                     <span className={styles.metricValue}>
                       <span className={`${styles.figure} ${styles.metricFigure}`}>
-                        <AnimatedNumber
+                        <RollingNumber
                           value={bestE1rm}
                           decimals={1}
-                          duration={320}
-                          fromZero={false}
+                          active={consoleReveal.revealed}
+                          delay={290}
+                          duration={860}
                         />
                       </span>
                       <span className={styles.unit}>kg</span>
@@ -618,7 +645,11 @@ export function TrainingLiveStage() {
           </div>
         </div>
 
-        <ol ref={stepsReveal} className={styles.steps}>
+        <ol
+          ref={stepsReveal.ref}
+          className={styles.steps}
+          data-revealed={stepsReveal.revealed ? 'true' : undefined}
+        >
           <li>
             <span className={styles.stepNumber} aria-hidden="true">
               01
@@ -642,7 +673,11 @@ export function TrainingLiveStage() {
           </li>
         </ol>
 
-        <div className={styles.weekPanel}>
+        <div
+          ref={weekReveal.ref}
+          className={styles.weekPanel}
+          data-revealed={weekReveal.revealed ? 'true' : undefined}
+        >
           <div className={styles.weekHeader}>
             <div className={styles.weekTitleGroup}>
               <h3 className={styles.weekTitle}>{t(($) => $.training.weekTitle)}</h3>
