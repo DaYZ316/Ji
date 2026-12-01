@@ -49,8 +49,10 @@
 .main.fullWidth,
 .footer.customFooter {
   --page-gutter: var(--public-page-gutter);
+  min-width: 0;
   max-width: none;
   padding: 0;
+  overflow-x: clip;
 }
 
 .skip {

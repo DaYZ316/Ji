@@ -1,4 +1,5 @@
 .section {
+  overflow-x: clip;
   padding: clamp(64px, 7vw, 112px) var(--page-gutter);
   background: var(--raised);
   scroll-margin-top: calc(var(--header-height) + var(--space-4));
@@ -8,6 +9,8 @@
   max-width: var(--layout-wide);
   margin-inline: auto;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: clamp(28px, 4vw, 48px);
 }
 
@@ -15,14 +18,16 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
+  min-width: 0;
   gap: var(--space-6);
   flex-wrap: wrap;
 }
 
 .headerCopy {
   display: grid;
+  min-width: 0;
   gap: var(--space-4);
-  max-width: 640px;
+  max-width: min(640px, 100%);
 }
 
 .eyebrow {
@@ -61,6 +66,7 @@
 .stageGrid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  min-width: 0;
   gap: var(--layout-gap);
   align-items: stretch;
 }
@@ -71,6 +77,7 @@
   border-radius: var(--radius-panel);
   padding: var(--space-6);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
   align-content: start;
   min-width: 0;
@@ -104,6 +111,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  min-width: 0;
   gap: var(--space-3);
   flex-wrap: wrap;
 }
@@ -115,6 +123,7 @@
 .pillGroup {
   display: flex;
   flex-wrap: wrap;
+  min-width: 0;
   gap: var(--space-2);
 }
 
@@ -238,17 +247,22 @@
 
 .macroList {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: var(--space-3);
 }
 
 .macroRow {
   display: grid;
+  min-width: 0;
   gap: var(--space-1);
 }
 
 .macroText {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
   font-size: var(--font-id);
 }
 
@@ -282,6 +296,8 @@
 /* Chinese meal oil-tier lossless lab */
 .oilLab {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: var(--space-4);
   padding-top: var(--space-5);
   border-top: var(--stroke-width) solid var(--border);
@@ -291,6 +307,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  min-width: 0;
   gap: var(--space-3);
   flex-wrap: wrap;
 }
@@ -304,6 +321,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  min-width: 0;
   gap: var(--space-4);
   flex-wrap: wrap;
   padding: var(--space-4);
@@ -313,6 +331,7 @@
 
 .mealMeta {
   display: grid;
+  min-width: 0;
   gap: var(--space-1);
 }
 
@@ -327,7 +346,8 @@
 
 .mealNumbers {
   display: flex;
-  gap: var(--space-5);
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
   align-items: baseline;
 }
 
@@ -355,17 +375,19 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  min-width: 0;
   gap: var(--space-3);
   flex-wrap: wrap;
 }
 
 .chartStack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   min-width: 0;
 }
 
-.embeddedChart {
+.progressBody .embeddedChart {
   --chart-dot-surface: var(--surface);
 
   padding: 0;
@@ -385,6 +407,7 @@
 .trendHighlights {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-width: 0;
   gap: var(--space-3);
   margin: auto 0 0;
   padding-top: var(--space-4);
@@ -407,6 +430,7 @@
 
 .trendHighlights dd {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-1);
   margin: var(--space-1) 0 0;
@@ -415,6 +439,8 @@
 /* Adaptive TDEE scale */
 .tdeeSection {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: var(--space-3);
   margin-top: auto;
   padding-top: var(--space-4);
@@ -425,6 +451,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  min-width: 0;
   gap: var(--space-2);
   flex-wrap: wrap;
 }
@@ -476,6 +503,8 @@
 
 .scaleBlock {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: var(--space-2);
 }
 
@@ -560,6 +589,7 @@
 .tdeeSpecs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-width: 0;
   gap: var(--space-3);
   margin: 0;
   padding-top: var(--space-3);
@@ -594,28 +624,54 @@
 
 @media (max-width: 1023px) {
   .stageGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 639px) {
   .nutritionPanel,
   .progressPanel {
-    padding: var(--space-5);
+    padding: var(--space-4);
+  }
+
+  .tabSwitch {
+    width: 100%;
+  }
+
+  .tabSwitch > div[class] {
+    --segment-min-width: 0%;
+  }
+
+  .tabSwitch > div[class] > div[class] {
+    --segment-padding: var(--space-3);
   }
 
   .energyStage {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
+    padding: var(--space-4);
   }
 
   .macroList {
     width: 100%;
   }
 
+  .mealCard {
+    padding: var(--space-3);
+  }
+
+  .mealStat {
+    justify-items: start;
+  }
+
   .trendHighlights,
   .tdeeSpecs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .trendHighlights > div:nth-child(2),
+  .tdeeSpecs > div:nth-child(2) {
+    padding-inline-start: var(--space-3);
   }
 
   .trendHighlights > div:nth-child(3),

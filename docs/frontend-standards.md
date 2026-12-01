@@ -103,6 +103,7 @@ frontend/src/
 - 公共动画规则用 animation 简写、再由逐项规则覆盖 animation-delay 等长属性时，公共选择器列表用 `:where()` 而非 `:is()`。
   `:is()` 取列表中最高优先级，会让公共简写压过逐项长属性，使延迟归零（2026-11-04 头像菜单退出登录与身份行因此失去错拍入场）。
 - 保留现有媒体查询写法。Stylelint 关闭与 Prettier 重叠的空行规则、对组件变体易误报的降序优先级检查及强制缩写，不强制重排声明。
+- 单列 `display: grid`（隐式 `auto` 轨道）与响应式切回单列时的 `grid-template-columns: 1fr`（等价 `minmax(auto, 1fr)`）都会按子项 `min-content` 撑宽容器；当内部包含 `SegmentedControl`（自然宽度由 `max-content` 决定且依赖真实父宽触发 `data-compact`）或 `white-space: nowrap` 行时，会把手机端整页撑出横向溢出。页面与卡片的主网格及移动端单列媒体查询应显式写 `grid-template-columns: minmax(0, 1fr)` 与 `min-width: 0`，避免仅靠外层裁切掩盖问题（2026-11-30 宣传页手机端过宽排查）。
 - 修改样式须核对深浅主题、320px 手机至桌面、键盘焦点、触摸、减少动态及已有页头交互；不要将本次结构整理变为视觉重设计。
 
 ## 格式与检查

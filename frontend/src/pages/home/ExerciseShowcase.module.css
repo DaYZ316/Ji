@@ -1,4 +1,5 @@
 .section {
+  overflow-x: clip;
   padding: clamp(64px, 7vw, 112px) var(--page-gutter);
   background: var(--ground);
   scroll-margin-top: calc(var(--header-height) + var(--space-4));
@@ -8,6 +9,8 @@
   max-width: var(--layout-wide);
   margin-inline: auto;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: clamp(28px, 4vw, 48px);
 }
 
@@ -15,14 +18,16 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
+  min-width: 0;
   gap: var(--space-6);
   flex-wrap: wrap;
 }
 
 .headerCopy {
   display: grid;
+  min-width: 0;
   gap: var(--space-4);
-  max-width: 620px;
+  max-width: min(620px, 100%);
 }
 
 .eyebrow {
@@ -55,6 +60,7 @@
 
 .statsStrip {
   display: flex;
+  min-width: 0;
   gap: var(--space-6);
   align-items: baseline;
   border-left: var(--stroke-width) solid var(--border-strong);
@@ -91,13 +97,24 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  min-width: 0;
   gap: var(--space-4);
   flex-wrap: wrap;
+}
+
+.filterControl {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.filterControl > div[class] {
+  margin-bottom: 0;
 }
 
 .recordPills {
   display: flex;
   flex-wrap: wrap;
+  min-width: 0;
   gap: var(--space-2);
 }
 
@@ -112,12 +129,15 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-width: 0;
   gap: var(--space-5);
 }
 
 .card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr;
+  min-width: 0;
   background: var(--surface);
   border-radius: var(--radius-panel);
   overflow: hidden;
@@ -203,6 +223,8 @@
 .cardBody {
   padding: var(--space-5);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: var(--space-3);
   align-content: space-between;
 }
@@ -211,6 +233,7 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  min-width: 0;
   gap: var(--space-3);
 }
 
@@ -220,8 +243,9 @@
 
 .specRow {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-3);
   padding-top: var(--space-3);
   border-top: var(--stroke-width) solid var(--border);
   color: var(--muted);
@@ -240,8 +264,24 @@
 }
 
 @media (max-width: 639px) {
+  .filterControl {
+    width: 100%;
+  }
+
+  .filterControl > div[class] {
+    --segment-min-width: 0%;
+  }
+
+  .filterControl > div[class] > div[class] {
+    --segment-padding: var(--space-3);
+  }
+
   .grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cardBody {
+    padding: var(--space-4);
   }
 }
 

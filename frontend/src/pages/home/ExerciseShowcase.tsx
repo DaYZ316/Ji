@@ -90,18 +90,20 @@ export function ExerciseShowcase() {
         </div>
 
         <div className={styles.toolbar}>
-          <SegmentedControl
-            label={t(($) => $.exercises.filterLabel)}
-            variant="option"
-            value={category}
-            onChange={(value) => setCategory(value as Category)}
-            options={[
-              { value: 'all', label: t(($) => $.exercises.filters.all) },
-              { value: 'push', label: t(($) => $.exercises.filters.push) },
-              { value: 'pull', label: t(($) => $.exercises.filters.pull) },
-              { value: 'legs', label: t(($) => $.exercises.filters.legs) },
-            ]}
-          />
+          <div className={styles.filterControl}>
+            <SegmentedControl
+              label={t(($) => $.exercises.filterLabel)}
+              variant="option"
+              value={category}
+              onChange={(value) => setCategory(value as Category)}
+              options={[
+                { value: 'all', label: t(($) => $.exercises.filters.all) },
+                { value: 'push', label: t(($) => $.exercises.filters.push) },
+                { value: 'pull', label: t(($) => $.exercises.filters.pull) },
+                { value: 'legs', label: t(($) => $.exercises.filters.legs) },
+              ]}
+            />
+          </div>
           <div className={styles.recordPills}>
             <span className={styles.recordPill}>{t(($) => $.exercises.recordTag)}</span>
           </div>
