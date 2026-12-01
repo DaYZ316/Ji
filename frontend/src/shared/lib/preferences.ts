@@ -39,6 +39,8 @@ function applyTheme() {
   document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
     meta.content = ground
   })
+  const shell = (window as Window & { JiShell?: { applyTheme?: (theme: string) => void } }).JiShell
+  shell?.applyTheme?.(preferences.theme)
 }
 
 function publish() {

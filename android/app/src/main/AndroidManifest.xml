@@ -11,9 +11,15 @@
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/appName"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
+
+        <!-- 兼容超长比例曲面/全面屏设备，防止旧版 OEM 兼容模式在上下弧度区域强加黑边。 -->
+        <meta-data
+            android:name="android.max_aspect"
+            android:value="2.8" />
 
         <receiver
             android:name=".RestTimerReceiver"
@@ -23,6 +29,8 @@
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
             android:exported="true"
+            android:resizeableActivity="true"
+            android:theme="@style/Theme.Ji.Splash"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

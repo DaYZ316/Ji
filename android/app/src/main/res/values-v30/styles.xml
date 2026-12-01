@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Base.V30.AppTheme" parent="Base.V29.AppTheme">
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+    </style>
+
+    <style name="AppTheme" parent="Base.V30.AppTheme" />
+
+    <style name="Base.V30.Theme.Ji.Splash" parent="Base.V29.Theme.Ji.Splash">
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+    </style>
+
+    <style name="Theme.Ji.Splash" parent="Base.V30.Theme.Ji.Splash" />
+</resources>

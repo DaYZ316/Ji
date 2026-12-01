@@ -434,8 +434,9 @@ UP。更新环境变量后要创建新部署，Render 的 Restart service
 - 包名 `app.ji.training`；debug 包带 `.dev` 后缀，可与旧安装包共存。版本名取根目录 `VERSION`，`versionCode` 从 3 递增；最低 Android 7.0（API 24），`compileSdk` / `targetSdk` 36。
 - 启动地址默认 `https://frontend-rho-hazel-40.vercel.app/training`，构建时可用 `-Pji.startUrl=...` 覆盖；debug 包允许明文，模拟器可指向 `http://10.0.2.2:5173`。
 - 页面内的 http / https 链接始终留在应用内；`mailto:`、`tel:` 等交给系统处理。返回键先回退网页历史，再退出应用。
-- WebView 自身的系统滚动条在 `configureWebView()` 中关闭（`setVerticalScrollBarEnabled(false)` / `setHorizontalScrollBarEnabled(false)`）：这一层由系统绘制，网页 CSS 无法隐藏，改版或更换壳时需保留。网页覆盖滚动条在手机端不显示，规则见[视觉设计](visual-design.md#全局滚动条)。
-- 壳层底色与系统栏图标跟随网页 `data-theme`，不按系统深色模式取色：页面加载后注入 `MutationObserver`，通过 `JiShell` 桥把网页主题回报给 `MainActivity`，边带使用 `pageBackgroundLight` / `pageBackgroundDark`。站内单独选择浅色主题而系统处于深色时，状态栏与手势条仍与网页底色一致；修改网页主题底色时同步这两个颜色。
+- WebView 自身的系统滚动条与过度滚动光晕在 `configureWebView()` 中关闭（`setVerticalScrollBarEnabled(false)`、`setHorizontalScrollBarEnabled(false)`、`setOverScrollMode(OVER_SCROLL_NEVER)`），同时锁定 `textZoom = 100`：这些属于系统绘制层，网页 CSS 无法去除，改版或更换壳时需保留。网页覆盖滚动条在手机端不显示，规则见[视觉设计](visual-design.md#全局滚动条)。
+- 壳层底色、弧度/异形屏边带、多任务卡片与系统栏图标统一跟随网页 `data-theme`，并关闭 Android 10+ 系统栏对比度遮罩与 OEM 强制深色反色：通过 `values-v27`/`v28`/`v29`/`v30` 与 `MainActivity` 声明全屏延伸（`LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS` / `shortEdges`、`enforceNavigationBarContrast=false`、`forceDarkAllowed=false`），同时由前端 `preferences.ts` 首帧直通 + `MutationObserver` 兜底经 `JiShell` 回报主题，持久化到 `SharedPreferences` 并同步更新 `Window`、`DecorView`、`root`、`WebView` 与原生错误页底色（`pageBackgroundLight` `#F7F8FA` / `pageBackgroundDark` `#0F1115`）；修改网页主题底色时同步更新颜色资源。
+- 启动样式与图标封装：接入 `androidx.core:core-splashscreen`，冷启动显示与网页 `--ground` 一致的纯色底与双主题居中矢量 Logo（`ic_splash_logo`），保持至 WebView 首帧可见（最长 1800ms 兜底）后 180ms 轻淡出（减少动态时直接退出）；桌面图标提供 Android 8+ Adaptive Icon（`ic_launcher_foreground` / `ic_launcher_monochrome` 配纯净 `#F7F8FA` 底色 `icLauncherBackground`）与纯净重绘的旧版方形/圆形 mipmap 及 `store_icon.png`；组间休息通知使用透明底单色矢量 `ic_stat_ji`。
 - 登录沿用网页现有的 CSRF、访问令牌与刷新 Cookie。Google 会拒绝在 WebView 内完成 OAuth，需要 Google 登录时应使用外部浏览器；用户名密码与 GitHub 流程不受此限制。
 - 工具链位于仓库外 `~/.ji-android`（JDK 17、Android SDK 36）。签名密钥 `~/.ji-android/ji-release.keystore` 与密码文件同目录，均不提交。
 

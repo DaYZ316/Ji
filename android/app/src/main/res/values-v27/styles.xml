@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Base.V27.AppTheme" parent="Base.AppTheme">
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <style name="AppTheme" parent="Base.V27.AppTheme" />
+
+    <style name="Base.V27.Theme.Ji.Splash" parent="Base.Theme.Ji.Splash">
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <style name="Theme.Ji.Splash" parent="Base.V27.Theme.Ji.Splash" />
+</resources>

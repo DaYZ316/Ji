@@ -4,4 +4,17 @@
     <!-- 网页底色：壳层按网页当前主题取色，不跟随系统深色模式。 -->
     <color name="pageBackgroundLight">#F7F8FA</color>
     <color name="pageBackgroundDark">#0F1115</color>
+
+    <!-- 图标与品牌语义色，对齐 docs/brand.md 与 frontend/src/styles/tokens.css -->
+    <color name="icLauncherBackground">#F7F8FA</color>
+    <color name="brandPrimary">#FF6B3D</color>
+    <color name="brandPrimaryPressed">#E5542A</color>
+    <color name="brandDot">#FF683B</color>
+
+    <color name="inkLight">#191C20</color>
+    <color name="inkDark">#F7F8FA</color>
+    <color name="mutedLight">#5D6672</color>
+    <color name="mutedDark">#C2CAD3</color>
+    <color name="surfaceLight">#FFFFFF</color>
+    <color name="splashLogoInk">#191C20</color>
 </resources>

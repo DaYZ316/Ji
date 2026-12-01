@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Base.V28.AppTheme" parent="Base.V27.AppTheme">
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+
+    <style name="AppTheme" parent="Base.V28.AppTheme" />
+
+    <style name="Base.V28.Theme.Ji.Splash" parent="Base.V27.Theme.Ji.Splash">
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+
+    <style name="Theme.Ji.Splash" parent="Base.V28.Theme.Ji.Splash" />
+</resources>

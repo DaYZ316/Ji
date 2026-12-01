@@ -74,7 +74,8 @@ public class RestTimerReceiver extends BroadcastReceiver {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.mipmap.ic_launcher)
+                .setSmallIcon(R.drawable.ic_stat_ji)
+                .setColor(ContextCompat.getColor(context, R.color.brandPrimary))
                 .setContentTitle(title)
                 .setContentText(context.getString(R.string.restTimerNotificationBody))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
