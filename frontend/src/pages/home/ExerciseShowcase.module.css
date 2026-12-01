@@ -273,7 +273,14 @@
   }
 
   .filterControl > div[class] > div[class] {
-    --segment-padding: var(--space-3);
+    --segment-padding: var(--space-2-5);
+    grid-auto-columns: auto;
+    width: 100%;
+    min-width: max-content;
+  }
+
+  .filterControl > div[class] > div[class] button {
+    font-size: var(--font-id);
   }
 
   .grid {

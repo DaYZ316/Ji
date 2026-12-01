@@ -2155,6 +2155,20 @@
     padding-bottom: var(--space-2);
   }
 
+  .publicHeader {
+    --header-height: calc(64px + var(--safe-top));
+
+    max-width: 100%;
+  }
+
+  .publicHeader .publicBar {
+    min-height: var(--header-height);
+    padding-top: calc(var(--space-2) + var(--safe-top));
+    padding-inline: max(var(--page-gutter), var(--safe-left))
+      max(var(--page-gutter), var(--safe-right));
+    padding-bottom: var(--space-2);
+  }
+
   .publicHeader .publicActions .languageButton,
   .publicHeader .publicActions .themeButton {
     display: none;
