@@ -4,6 +4,25 @@
 
 后续变更在准备发布时整理到对应版本。
 
+## [0.4.1] - 2026-11-30
+
+### Android 外壳封装与图标提纯
+
+- 异形屏与曲面弧度屏背景统一：新增 `values-v27`/`v28`/`v29`/`v30` 样式继承链并在 `MainActivity` 启用 `displayCutout` 全屏延伸（API 30+ `always` / API 28–29 `shortEdges`），关闭 Android 10+ 导航栏/状态栏强制对比度遮罩与 OEM 强制深色反色，声明 `resizeableActivity` 与 `max_aspect=2.8`；网页主题同步至 `Window`、`DecorView`、`root`、`WebView`、原生错误页与多任务卡片，并持久化上次网页主题及通过前端 `preferences.ts` 首帧直通回报。
+- Logo 背景提纯与图标规范：以标准矢量 `ji-logo-light.svg` 重新生成 100% 纯净雾面白 `#F7F8FA` 底的全套安卓图标与前端站点 PNG 图标（`icon-192.png`、`icon-512.png`、`apple-touch-icon.png`），消除原有内层白框色差；补齐 Android 8+ Adaptive Icon（含前景、纯色底、Android 13+ 单色主题图标与圆形图标），并将组间休息通知小图标改为透明底单色矢量 `ic_stat_ji`。
+- 冷启动与原生样式封装：接入 `androidx.core:core-splashscreen`，冷启动展示双主题底色与居中矢量 Ji Logo，保持至 WebView 首帧可见（最长 1800ms 兜底）后 180ms 平滑淡出（遵循系统减少动态）；重构断网原生错误页，关闭 WebView 过度滚动光晕并锁定 `textZoom = 100`。
+- `versionCode` 递增至 `6`，版本名读取根目录 `VERSION`（`0.4.1`）。
+
+### 会员、小迹与界面
+
+- 升级四档会员体系与双池积分账本，重排会员方案页为桌面四卡并排，前置 Direct 注意事项并新增订阅前渠道确认弹窗；封装共享折叠手风琴组件。
+- 小迹侧栏页头新增「输出显示」设置下拉，为 Free 用户开放小迹侧栏入口，补充多题询问面板方向性翻页过渡，修复 AI 对话高频轮询、401 并发与 SSE 429 限流问题。
+- 按钮悬停扩散改用单层渐变以消除白边与停顿，修复数字滚轮选择器位置与无计划时首页展示。
+
+### 验证与说明
+
+- 本版本在云端环境已完成图标像素纯度校验与 `app-debug.apk` 编译打包（`versionCode=6`、`versionName=0.4.1-dev`），先行附上可与正式版共存安装的 debug 体验包（`app.ji.training.dev`）；正式签名 Release 包需使用开发者本机签名密钥构建补传，真机曲面边带、冷启动衔接与桌面图标效果待设备验收。
+
 ## [0.4.0] - 2026-11-22
 
 ### 饮食记录与营养目标
