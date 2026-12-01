@@ -47,12 +47,12 @@ set 会同步三个位置；check 只读校验。支持 alpha、beta、rc 等合
 gh workflow run release.yml --repo DaYZ316/Ji --ref main -f version=0.0.1
 ~~~
 
-4. 工作流重新检查这个确切提交，成功后创建带 v 前缀的注释标签及中文 GitHub Release。
+4. 工作流重新检查这个确切提交，成功后创建带 v 前缀的注释标签及中文 GitHub Release，并自动调用[上传 Android 安装包工作流](../.github/workflows/android-release-assets.yml)构建安装包上传到该 Release 的 Assets。
 
 发布只允许 main 上的 workflow_dispatch。检查或构建失败时不进入发布任务，
 更新日志缺失、版本不一致或标签指向其他提交时发布失败。
 已有正式 Release 不覆盖；同一提交已有标签但没有 Release 时允许补建。
 预发布版本标记为 GitHub prerelease。发布任务使用 GitHub 自动提供的 Token，不在仓库保存个人 Token。
-当前 Release 交付源码及发布说明，不代表已有安装包或已部署业务服务。
+Release 的 Assets 统一承载对应版本的 Android 安装包：仓库配置 Android 签名 Secrets（见[开发环境](development.md#android-应用webview-壳)）时自动上传正式签名 `ji-android-<版本>-webview.apk` 与 `.aab`；未配置签名 Secrets 时自动上传可共存安装的 `ji-android-<版本>-dev-webview.apk`。已有 Release 补传或替换安装包可单独手动触发 `android-release-assets.yml` 并传入标签名。
 
 发布记录不可原地改写；新的修复使用新版本。提交规范见[Git 协作](git-workflow.md)。

@@ -1,0 +1,103 @@
+name: 上传 Android 安装包到 Release Assets
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: 已有 Release 标签，例如 v0.4.1
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 已有 Release 标签，例如 v0.4.1
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ji-android-release-assets-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  upload-android-assets:
+    name: 构建并上传 Android 安装包
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: 校验目标 Release 已存在
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_TAG: ${{ inputs.tag }}
+        run: |
+          test -n "$TARGET_TAG"
+          gh release view "$TARGET_TAG" --repo "$GITHUB_REPOSITORY" --json tagName,url
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          fetch-depth: 1
+
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+          cache-dependency-path: android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: 准备 Android SDK 36
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          test -n "$SDK_ROOT"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-36" "build-tools;35.0.0"
+
+      - name: 构建并上传 Android 安装包到 Release Assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_TAG: ${{ inputs.tag }}
+          KEYSTORE_BASE64: ${{ secrets.JI_ANDROID_KEYSTORE_BASE64 }}
+          JI_KEYSTORE_PASSWORD: ${{ secrets.JI_ANDROID_KEYSTORE_PASSWORD }}
+          JI_KEY_ALIAS: ${{ secrets.JI_ANDROID_KEY_ALIAS }}
+          JI_KEY_PASSWORD: ${{ secrets.JI_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ARTIFACT_VERSION="${TARGET_TAG#v}"
+          OUT_DIR="$RUNNER_TEMP/ji-android-assets"
+          mkdir -p "$OUT_DIR"
+
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$JI_KEYSTORE_PASSWORD" ]; then
+            KEYSTORE_FILE="$RUNNER_TEMP/ji-release.keystore"
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+            chmod 600 "$KEYSTORE_FILE"
+            export JI_KEYSTORE_PATH="$KEYSTORE_FILE"
+            export JI_KEY_ALIAS="${JI_KEY_ALIAS:-ji}"
+            export JI_KEY_PASSWORD="${JI_KEY_PASSWORD:-$JI_KEYSTORE_PASSWORD}"
+
+            (cd android && ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon)
+
+            APK_PATH="$OUT_DIR/ji-android-${ARTIFACT_VERSION}-webview.apk"
+            AAB_PATH="$OUT_DIR/ji-android-${ARTIFACT_VERSION}-webview.aab"
+            cp android/app/build/outputs/apk/release/app-release.apk "$APK_PATH"
+            cp android/app/build/outputs/bundle/release/app-release.aab "$AAB_PATH"
+
+            gh release upload "$TARGET_TAG" "$APK_PATH" "$AAB_PATH" \
+              --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            echo "::notice::未配置 JI_ANDROID_KEYSTORE_BASE64 / JI_ANDROID_KEYSTORE_PASSWORD，构建并上传可安装的 debug 体验包（app.ji.training.dev）。"
+            (cd android && ./gradlew :app:assembleDebug --no-daemon)
+
+            APK_PATH="$OUT_DIR/ji-android-${ARTIFACT_VERSION}-dev-webview.apk"
+            cp android/app/build/outputs/apk/debug/app-debug.apk "$APK_PATH"
+
+            gh release upload "$TARGET_TAG" "$APK_PATH" \
+              --repo "$GITHUB_REPOSITORY" --clobber
+          fi
+
+      - name: 清理临时密钥文件
+        if: always()
+        run: rm -f "$RUNNER_TEMP/ji-release.keystore"

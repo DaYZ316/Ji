@@ -465,6 +465,8 @@ export JI_KEY_PASSWORD="$JI_KEYSTORE_PASSWORD"
 ~/.ji-android/android-sdk/platform-tools/adb install -r android/app/build/outputs/apk/release/app-release.apk
 ```
 
+发版安装包统一放到对应 GitHub Release 的 **Assets** 中：[release.yml](../.github/workflows/release.yml) 创建 Release 后会自动调用 [android-release-assets.yml](../.github/workflows/android-release-assets.yml) 构建并上传安装包（也可单独手动触发 `android-release-assets.yml` 为已有标签补传）。若在仓库 Actions Secrets 配置 `JI_ANDROID_KEYSTORE_BASE64`（`base64 -w0 ~/.ji-android/ji-release.keystore`）、`JI_ANDROID_KEYSTORE_PASSWORD`、`JI_ANDROID_KEY_ALIAS`（默认 `ji`）与 `JI_ANDROID_KEY_PASSWORD`，将自动产出正式签名 `apk` / `aab`；未配置时自动产出可共存安装的 `dev` 体验包。
+
 `frontend/public/.well-known/assetlinks.json` 仅保留给已安装的旧 TWA 包；WebView 应用不依赖它。更换签名密钥时仍应同步更新指纹，避免旧包退化为 Custom Tab。真机需验证登录、键盘、状态栏 / 手势条安全区、返回键与锁屏后的计时；这些只在实际设备可用时验证。
 
 ## 停止本地服务

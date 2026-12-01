@@ -58,3 +58,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ inputs.version }}
         run: node scripts/release.mjs
+
+  android-assets:
+    name: 构建并上传 Android 安装包到 Release Assets
+    needs: publish
+    permissions:
+      contents: write
+    uses: ./.github/workflows/android-release-assets.yml
+    with:
+      tag: v${{ inputs.version }}
+    secrets: inherit
