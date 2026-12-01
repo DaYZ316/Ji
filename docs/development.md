@@ -359,7 +359,7 @@ build 和输出目录 dist。
 现有静态文件由 Vercel 提供；其他 /actuator 路径没有后端转发规则。不要另加覆盖 API 的全站转发，也不需要开放后端 CORS。
 
 配置通过 git.deploymentEnabled 的分支规则只允许 main 自动部署（** 为 false，main 为 true）。main 推送触发 Production，其他分支不生成
-Preview；平台同时设置 previewDeploymentsDisabled=true。Vercel 构建与 GitHub CI 独立运行，未设置等待全部 CI 通过的部署门禁。正式版本标签与
+Preview；平台同时设置 previewDeploymentsDisabled=true。Vercel 构建与 GitHub CI 独立运行，未设置等待全部 CI 通过的部署门禁。Vercel Hobby 会校验最新推送提交的 Git 作者邮箱是否关联当前 GitHub 账号；在云端/容器环境（默认作者为机器人或未关联邮箱）提交并需要触发 Vercel 自动部署时，须在当前仓库局部配置（不改全局配置）或单次提交中使用仓库所有者署名（`DaYZ <190088992+DaYZ316@users.noreply.github.com>`），否则自动部署会被跳过。正式版本标签与
 GitHub Release 仍由人工触发，见[版本管理](versioning.md)。
 
 ### Preview Deployment 已关闭
