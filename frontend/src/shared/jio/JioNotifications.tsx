@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { describeError } from '@/shared/api/client'
@@ -139,9 +140,13 @@ function EmptyBellIcon() {
   )
 }
 
-function isWithinOverlay(rootNode: HTMLDivElement | null, target: EventTarget | null) {
+function isWithinOverlay(
+  rootNode: HTMLDivElement | null,
+  panelNode: HTMLElement | null,
+  target: EventTarget | null,
+) {
   if (!(target instanceof Node)) return false
-  if (rootNode?.contains(target)) return true
+  if (rootNode?.contains(target) || panelNode?.contains(target)) return true
   if (target instanceof Element) {
     return Boolean(target.closest('[data-scrollbar-overlay], [data-radix-popper-content-wrapper]'))
   }
@@ -162,6 +167,7 @@ export function JioNotifications() {
   const [failed, setFailed] = useState<{ userId: string; page: number } | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [readingIds, setReadingIds] = useState<string[]>([])
+  const [portalHost, setPortalHost] = useState<HTMLElement | null>(null)
 
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -170,6 +176,11 @@ export function JioNotifications() {
   const prevUnreadRef = useRef(unread)
   const focusFirstOnOpenRef = useRef(false)
   const hasCachedRef = useRef(false)
+
+  const setRootNode = useCallback((node: HTMLDivElement | null) => {
+    root.current = node
+    setPortalHost(node?.closest('header') ?? null)
+  }, [])
 
   const currentData = user && cache?.userId === user.id ? cache.pages[page] : undefined
   const totalPages = user && cache?.userId === user.id ? cache.totalPages : 0
@@ -250,18 +261,24 @@ export function JioNotifications() {
 
   // Anchor the panel transform-origin and top signal crown directly to the bell center.
   useLayoutEffect(() => {
-    if (!open) return
+    if (!open || !portalHost) return
+    const rootNode = root.current
     const button = trigger.current
     const tray = panel.current
     if (!button || !tray) return
 
     const syncOrigin = () => {
+      const width = tray.offsetWidth
+      if (!width) return
       const buttonRect = button.getBoundingClientRect()
-      const trayRect = tray.getBoundingClientRect()
-      if (!trayRect.width) return
+      const offsetParent = tray.offsetParent
+      const trayLeft =
+        offsetParent instanceof HTMLElement
+          ? offsetParent.getBoundingClientRect().left + offsetParent.clientLeft + tray.offsetLeft
+          : tray.offsetLeft
       const originX = Math.max(
         24,
-        Math.min(buttonRect.left + buttonRect.width / 2 - trayRect.left, trayRect.width - 24),
+        Math.min(buttonRect.left + buttonRect.width / 2 - trayLeft, width - 24),
       )
       tray.style.setProperty('--notice-origin-x', `${originX}px`)
     }
@@ -270,12 +287,17 @@ export function JioNotifications() {
     const observer = new ResizeObserver(syncOrigin)
     observer.observe(button)
     observer.observe(tray)
+    const onRootTransitionEnd = (event: TransitionEvent) => {
+      if (event.target === rootNode && event.propertyName === 'translate') syncOrigin()
+    }
+    rootNode?.addEventListener('transitionend', onRootTransitionEnd)
     window.addEventListener('resize', syncOrigin)
     return () => {
       observer.disconnect()
+      rootNode?.removeEventListener('transitionend', onRootTransitionEnd)
       window.removeEventListener('resize', syncOrigin)
     }
-  }, [open])
+  }, [open, portalHost])
 
   // Reset scroll position to top when paging.
   useEffect(() => {
@@ -297,7 +319,7 @@ export function JioNotifications() {
   useEffect(() => {
     if (!open) return
     const outside = (event: PointerEvent) => {
-      if (!isWithinOverlay(root.current, event.target)) closePanel()
+      if (!isWithinOverlay(root.current, panel.current, event.target)) closePanel()
     }
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
@@ -372,7 +394,7 @@ export function JioNotifications() {
 
   const handleRootBlur = (event: FocusEvent<HTMLDivElement>) => {
     if (!open) return
-    if (!isWithinOverlay(event.currentTarget, event.relatedTarget)) closePanel()
+    if (!isWithinOverlay(event.currentTarget, panel.current, event.relatedTarget)) closePanel()
   }
 
   const handlePanelKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
@@ -400,10 +422,250 @@ export function JioNotifications() {
   const totalCount = currentData?.totalElements ?? 0
   const totalBadgeText = totalCount > 99 ? '99+' : String(totalCount)
 
+  const panelNode = (
+    <section
+      ref={panel}
+      className={styles.panel}
+      id="jio-notifications"
+      aria-label={t(($) => $.notifications)}
+      hidden={!open}
+      inert={!open || jio.open}
+      data-refreshing={refreshing || undefined}
+      onKeyDown={handlePanelKeyDown}
+    >
+      <header className={styles.heading}>
+        <div className={styles.headingMain}>
+          <HeaderSignalIcon />
+          <h2>{t(($) => $.notifications)}</h2>
+        </div>
+        <div className={styles.headingActions}>
+          {unread > 0 ? (
+            <span
+              className={styles.unreadPill}
+              aria-label={t(($) => $.unreadCount, { count: unread })}
+            >
+              <span className={styles.unreadFigure}>{badgeText}</span>
+              <span className={styles.unreadLabel}>{t(($) => $.unreadShort)}</span>
+            </span>
+          ) : (
+            totalCount > 0 && (
+              <span className={styles.totalPill} aria-hidden="true">
+                <span className={styles.unreadFigure}>{totalBadgeText}</span>
+              </span>
+            )
+          )}
+          <Button
+            variant="ghost"
+            shape="circle"
+            size="sm"
+            className={styles.closeButton}
+            aria-label={t(($) => $.closeNotifications)}
+            onClick={() => {
+              closePanel()
+              trigger.current?.focus({ preventScroll: true })
+            }}
+          >
+            <CloseIcon />
+          </Button>
+        </div>
+      </header>
+      <div ref={body} className={styles.body}>
+        <LoadingRegion
+          pending={pending}
+          refreshing={refreshing}
+          label={t(($) => $.loadingNotices)}
+          fallback={
+            <ol className={styles.list} aria-hidden="true">
+              {[0, 1, 2].map((item) => (
+                <li className={styles.item} key={item}>
+                  <div className={styles.itemHeading}>
+                    <span className={styles.skeletonIcon}>
+                      <Skeleton shape="circle" />
+                    </span>
+                    <div className={styles.skeletonTitle}>
+                      <Skeleton />
+                    </div>
+                    <div className={styles.skeletonTime}>
+                      <Skeleton />
+                    </div>
+                  </div>
+                  <div className={styles.skeletonSummary}>
+                    <Skeleton />
+                    <Skeleton />
+                  </div>
+                </li>
+              ))}
+            </ol>
+          }
+        >
+          {(!currentData && hasFailed) || (currentData && !currentData.items.length) ? (
+            <div className={styles.empty}>
+              <EmptyBellIcon />
+              <p>{t(($) => $.noNotifications)}</p>
+            </div>
+          ) : currentData ? (
+            <ol className={styles.list} key={page} data-page-dir={pageDir || undefined}>
+              {currentData.items.map((notice) => {
+                const separator = getLocale() === 'zh-CN' ? '、' : ', '
+                const completedList = notice.content.completed.map(
+                  (name) => names[name] ?? t(($) => $.applied),
+                )
+                const visibleChips = completedList.slice(0, 2)
+                const extraCount = Math.max(0, completedList.length - 2)
+                const completedTooltip = completedList.join(separator)
+                const knownOutcome =
+                  notice.outcome === 'COMPLETED' ||
+                  notice.outcome === 'PARTIAL' ||
+                  notice.outcome === 'FAILED'
+                const title = knownOutcome
+                  ? t(($) => $.noticeTitles[notice.outcome])
+                  : notice.content.title
+                const summary = !knownOutcome
+                  ? notice.content.summary
+                  : notice.outcome === 'COMPLETED'
+                    ? t(($) => $.noticeSummaries.completed)
+                    : notice.content.completed.length === 0
+                      ? t(($) => $.noticeSummaries.noneCompleted)
+                      : notice.content.remaining.length === 0
+                        ? t(($) => $.noticeSummaries.replyIncomplete)
+                        : t(($) => $.noticeSummaries.partial)
+                const isReading = readingIds.includes(notice.id)
+                const titleId = 'jio-notice-title-' + notice.id
+                const summaryId = 'jio-notice-summary-' + notice.id
+                const showTitleTooltip = title.length > 16
+                const showChipsTooltip = extraCount > 0 || completedTooltip.length > 14
+
+                const titleElement = (
+                  <p
+                    className={styles.title}
+                    id={titleId}
+                    tabIndex={notice.taskId ? undefined : 0}
+                    data-notice-focus={notice.taskId ? undefined : ''}
+                  >
+                    {title}
+                  </p>
+                )
+
+                const chipsElement = (
+                  <span className={styles.chips} tabIndex={showChipsTooltip ? 0 : undefined}>
+                    {visibleChips.map((chipLabel, index) => (
+                      <span className={styles.chip} key={`${chipLabel}-${index}`}>
+                        {chipLabel}
+                      </span>
+                    ))}
+                    {extraCount > 0 && <span className={styles.chipExtra}>+{extraCount}</span>}
+                  </span>
+                )
+
+                return (
+                  <li
+                    className={styles.item}
+                    key={notice.id}
+                    data-unread={!notice.readAt || undefined}
+                    data-outcome={knownOutcome ? notice.outcome : 'INFO'}
+                    data-clickable={Boolean(notice.taskId) || undefined}
+                  >
+                    {notice.taskId && (
+                      <button
+                        type="button"
+                        className={styles.itemOpen}
+                        data-notice-focus=""
+                        aria-labelledby={titleId}
+                        aria-describedby={summaryId}
+                        onClick={() => openNotice(notice)}
+                      />
+                    )}
+                    <div className={styles.itemHeading}>
+                      <span className={styles.outcome} aria-hidden="true">
+                        <NoticeOutcomeIcon outcome={knownOutcome ? notice.outcome : undefined} />
+                      </span>
+                      {showTitleTooltip ? (
+                        <Tooltip content={title}>{titleElement}</Tooltip>
+                      ) : (
+                        titleElement
+                      )}
+                      <div className={styles.itemMeta}>
+                        <time className={styles.time} dateTime={notice.createdAt}>
+                          {formatDate(notice.createdAt, getLocale(), {
+                            month: 'numeric',
+                            day: 'numeric',
+                            hour: 'numeric',
+                            minute: 'numeric',
+                          })}
+                        </time>
+                        {notice.taskId && (
+                          <span className={styles.arrow} aria-hidden="true">
+                            <NoticeArrowIcon />
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <p className={styles.summary} id={summaryId}>
+                      {summary}
+                    </p>
+                    {(completedList.length > 0 || !notice.taskId || !notice.readAt) && (
+                      <div className={styles.itemFooter}>
+                        {(completedList.length > 0 || !notice.taskId) && (
+                          <div className={styles.itemFooterMain}>
+                            {completedList.length > 0 &&
+                              (showChipsTooltip ? (
+                                <Tooltip content={completedTooltip}>{chipsElement}</Tooltip>
+                              ) : (
+                                chipsElement
+                              ))}
+                            {!notice.taskId && (
+                              <span className={styles.deleted}>
+                                {t(($) => $.deletedConversation)}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        {!notice.readAt && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            width="compact"
+                            className={styles.readAction}
+                            disabled={isReading}
+                            aria-busy={isReading || undefined}
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              void markAsRead(notice)
+                            }}
+                          >
+                            <NoticeCheckIcon />
+                            <span>{t(($) => $.read)}</span>
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
+            </ol>
+          ) : null}
+        </LoadingRegion>
+      </div>
+      {totalPages > 1 && (
+        <Pagination
+          className={styles.pages}
+          page={page}
+          totalPages={totalPages}
+          onPageChange={(nextPage) => {
+            setPageDir(nextPage > page ? 'next' : 'prev')
+            setPage(nextPage)
+          }}
+          disabled={pending}
+          label={t(($) => $.notifications)}
+        />
+      )}
+    </section>
+  )
+
   return (
     <div
       className={styles.root}
-      ref={root}
+      ref={setRootNode}
       inert={jio.open}
       aria-hidden={jio.open || undefined}
       onBlur={handleRootBlur}
@@ -415,7 +677,7 @@ export function JioNotifications() {
         className={styles.trigger}
         aria-label={unread ? t(($) => $.unreadCount, { count: unread }) : t(($) => $.notifications)}
         aria-expanded={open}
-        aria-controls="jio-notifications"
+        aria-controls={portalHost ? 'jio-notifications' : undefined}
         data-unread={unread > 0 || undefined}
         onClick={() => {
           if (open) closePanel()
@@ -456,239 +718,7 @@ export function JioNotifications() {
           {badgeText}
         </span>
       </Button>
-      <section
-        ref={panel}
-        className={styles.panel}
-        id="jio-notifications"
-        aria-label={t(($) => $.notifications)}
-        hidden={!open}
-        inert={!open}
-        data-refreshing={refreshing || undefined}
-        onKeyDown={handlePanelKeyDown}
-      >
-        <header className={styles.heading}>
-          <div className={styles.headingMain}>
-            <HeaderSignalIcon />
-            <h2>{t(($) => $.notifications)}</h2>
-          </div>
-          <div className={styles.headingActions}>
-            {unread > 0 ? (
-              <span
-                className={styles.unreadPill}
-                aria-label={t(($) => $.unreadCount, { count: unread })}
-              >
-                <span className={styles.unreadFigure}>{badgeText}</span>
-                <span className={styles.unreadLabel}>{t(($) => $.unreadShort)}</span>
-              </span>
-            ) : (
-              totalCount > 0 && (
-                <span className={styles.totalPill} aria-hidden="true">
-                  <span className={styles.unreadFigure}>{totalBadgeText}</span>
-                </span>
-              )
-            )}
-            <Button
-              variant="ghost"
-              shape="circle"
-              size="sm"
-              className={styles.closeButton}
-              aria-label={t(($) => $.closeNotifications)}
-              onClick={() => {
-                closePanel()
-                trigger.current?.focus({ preventScroll: true })
-              }}
-            >
-              <CloseIcon />
-            </Button>
-          </div>
-        </header>
-        <div ref={body} className={styles.body}>
-          <LoadingRegion
-            pending={pending}
-            refreshing={refreshing}
-            label={t(($) => $.loadingNotices)}
-            fallback={
-              <ol className={styles.list} aria-hidden="true">
-                {[0, 1, 2].map((item) => (
-                  <li className={styles.item} key={item}>
-                    <div className={styles.itemHeading}>
-                      <span className={styles.skeletonIcon}>
-                        <Skeleton shape="circle" />
-                      </span>
-                      <div className={styles.skeletonTitle}>
-                        <Skeleton />
-                      </div>
-                      <div className={styles.skeletonTime}>
-                        <Skeleton />
-                      </div>
-                    </div>
-                    <div className={styles.skeletonSummary}>
-                      <Skeleton />
-                      <Skeleton />
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            }
-          >
-            {(!currentData && hasFailed) || (currentData && !currentData.items.length) ? (
-              <div className={styles.empty}>
-                <EmptyBellIcon />
-                <p>{t(($) => $.noNotifications)}</p>
-              </div>
-            ) : currentData ? (
-              <ol className={styles.list} key={page} data-page-dir={pageDir || undefined}>
-                {currentData.items.map((notice) => {
-                  const separator = getLocale() === 'zh-CN' ? '、' : ', '
-                  const completedList = notice.content.completed.map(
-                    (name) => names[name] ?? t(($) => $.applied),
-                  )
-                  const visibleChips = completedList.slice(0, 2)
-                  const extraCount = Math.max(0, completedList.length - 2)
-                  const completedTooltip = completedList.join(separator)
-                  const knownOutcome =
-                    notice.outcome === 'COMPLETED' ||
-                    notice.outcome === 'PARTIAL' ||
-                    notice.outcome === 'FAILED'
-                  const title = knownOutcome
-                    ? t(($) => $.noticeTitles[notice.outcome])
-                    : notice.content.title
-                  const summary = !knownOutcome
-                    ? notice.content.summary
-                    : notice.outcome === 'COMPLETED'
-                      ? t(($) => $.noticeSummaries.completed)
-                      : notice.content.completed.length === 0
-                        ? t(($) => $.noticeSummaries.noneCompleted)
-                        : notice.content.remaining.length === 0
-                          ? t(($) => $.noticeSummaries.replyIncomplete)
-                          : t(($) => $.noticeSummaries.partial)
-                  const isReading = readingIds.includes(notice.id)
-                  const titleId = 'jio-notice-title-' + notice.id
-                  const summaryId = 'jio-notice-summary-' + notice.id
-                  const showTitleTooltip = title.length > 16
-                  const showChipsTooltip = extraCount > 0 || completedTooltip.length > 14
-
-                  const titleElement = (
-                    <p
-                      className={styles.title}
-                      id={titleId}
-                      tabIndex={notice.taskId ? undefined : 0}
-                      data-notice-focus={notice.taskId ? undefined : ''}
-                    >
-                      {title}
-                    </p>
-                  )
-
-                  const chipsElement = (
-                    <span className={styles.chips} tabIndex={showChipsTooltip ? 0 : undefined}>
-                      {visibleChips.map((chipLabel, index) => (
-                        <span className={styles.chip} key={`${chipLabel}-${index}`}>
-                          {chipLabel}
-                        </span>
-                      ))}
-                      {extraCount > 0 && <span className={styles.chipExtra}>+{extraCount}</span>}
-                    </span>
-                  )
-
-                  return (
-                    <li
-                      className={styles.item}
-                      key={notice.id}
-                      data-unread={!notice.readAt || undefined}
-                      data-outcome={knownOutcome ? notice.outcome : 'INFO'}
-                      data-clickable={Boolean(notice.taskId) || undefined}
-                    >
-                      {notice.taskId && (
-                        <button
-                          type="button"
-                          className={styles.itemOpen}
-                          data-notice-focus=""
-                          aria-labelledby={titleId}
-                          aria-describedby={summaryId}
-                          onClick={() => openNotice(notice)}
-                        />
-                      )}
-                      <div className={styles.itemHeading}>
-                        <span className={styles.outcome} aria-hidden="true">
-                          <NoticeOutcomeIcon outcome={knownOutcome ? notice.outcome : undefined} />
-                        </span>
-                        {showTitleTooltip ? (
-                          <Tooltip content={title}>{titleElement}</Tooltip>
-                        ) : (
-                          titleElement
-                        )}
-                        <div className={styles.itemMeta}>
-                          <time className={styles.time} dateTime={notice.createdAt}>
-                            {formatDate(notice.createdAt, getLocale(), {
-                              month: 'numeric',
-                              day: 'numeric',
-                              hour: 'numeric',
-                              minute: 'numeric',
-                            })}
-                          </time>
-                          {notice.taskId && (
-                            <span className={styles.arrow} aria-hidden="true">
-                              <NoticeArrowIcon />
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <p className={styles.summary} id={summaryId}>
-                        {summary}
-                      </p>
-                      {(completedList.length > 0 || !notice.taskId || !notice.readAt) && (
-                        <div className={styles.itemFooter}>
-                          {completedList.length > 0 &&
-                            (showChipsTooltip ? (
-                              <Tooltip content={completedTooltip}>{chipsElement}</Tooltip>
-                            ) : (
-                              chipsElement
-                            ))}
-                          {!notice.taskId && (
-                            <span className={styles.deleted}>
-                              {t(($) => $.deletedConversation)}
-                            </span>
-                          )}
-                          {!notice.readAt && (
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              width="compact"
-                              className={styles.readAction}
-                              disabled={isReading}
-                              aria-busy={isReading || undefined}
-                              onClick={(event) => {
-                                event.stopPropagation()
-                                void markAsRead(notice)
-                              }}
-                            >
-                              <NoticeCheckIcon />
-                              <span>{t(($) => $.read)}</span>
-                            </Button>
-                          )}
-                        </div>
-                      )}
-                    </li>
-                  )
-                })}
-              </ol>
-            ) : null}
-          </LoadingRegion>
-        </div>
-        {totalPages > 1 && (
-          <Pagination
-            className={styles.pages}
-            page={page}
-            totalPages={totalPages}
-            onPageChange={(nextPage) => {
-              setPageDir(nextPage > page ? 'next' : 'prev')
-              setPage(nextPage)
-            }}
-            disabled={pending}
-            label={t(($) => $.notifications)}
-          />
-        )}
-      </section>
+      {portalHost && createPortal(panelNode, portalHost)}
     </div>
   )
 }
