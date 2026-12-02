@@ -6,6 +6,7 @@ import { E1rmTrendChart } from '@/shared/training/E1rmTrendChart'
 import { formatMetricValue, type E1rmTrendPoint } from '@/shared/training/e1rm'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { RollingNumber, SplitHeading } from './HomeMotion'
+import { HomeSegment } from './HomeSegment'
 import styles from './NutritionProgressSection.module.css'
 import { useHomeReveal } from './useHomeReveal'
 
@@ -71,9 +72,8 @@ const weightPoints: readonly WeightTrendInputPoint[] = [
   { date: '2026-11-25', weightKg: 72.7, trendWeightKg: 73.5 },
 ]
 
-const RING_RADIUS = 56
+const RING_RADIUS = 62
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
-const TICK_ANGLES = Array.from({ length: 36 }, (_, i) => i * 10)
 const CALIPER_TICKS = Array.from({ length: 25 }, (_, i) => i)
 
 export function NutritionProgressSection() {
@@ -87,7 +87,6 @@ export function NutritionProgressSection() {
   const [progressTab, setProgressTab] = useState<ProgressTab>('e1rm')
   const [windowRange, setWindowRange] = useState<WindowRange>('90')
 
-  const ringTipRef = useRef<SVGGElement>(null)
   const proteinFillRef = useRef<HTMLSpanElement>(null)
   const carbsFillRef = useRef<HTMLSpanElement>(null)
   const fatFillRef = useRef<HTMLSpanElement>(null)
@@ -119,10 +118,6 @@ export function NutritionProgressSection() {
   const fatPct = Math.min(100, Math.round((consumedFat / targetFat) * 100))
 
   useEffect(() => {
-    ringTipRef.current?.style.setProperty('--ring-tip-deg', `${displayedRingRatio * 360}deg`)
-  }, [displayedRingRatio])
-
-  useEffect(() => {
     proteinFillRef.current?.style.setProperty(
       '--macro-pct',
       nutritionRevealed ? `${proteinPct}%` : '0%',
@@ -148,10 +143,7 @@ export function NutritionProgressSection() {
           data-revealed={headerRevealed ? 'true' : undefined}
         >
           <div className={styles.headerCopy}>
-            <span className={styles.eyebrow}>
-              <span className={styles.eyebrowDot} aria-hidden="true" />
-              {t(($) => $.nutrition.eyebrow)}
-            </span>
+            <span className={styles.eyebrow}>{t(($) => $.nutrition.eyebrow)}</span>
             <SplitHeading
               as="h2"
               id="nutrition-title"
@@ -179,44 +171,20 @@ export function NutritionProgressSection() {
               <h3 id="nutrition-console-title" className={styles.panelTitle}>
                 {t(($) => $.nutrition.calorieTitle)}
               </h3>
-              <div
-                className={styles.pillGroup}
-                role="group"
-                aria-label={t(($) => $.nutrition.loadLabel)}
-              >
-                {(['none', 'moderate', 'high'] as const).map((tier) => (
-                  <button
-                    key={tier}
-                    type="button"
-                    className={styles.modePill}
-                    aria-pressed={trainingLoad === tier}
-                    onClick={() => setTrainingLoad(tier)}
-                  >
-                    {t(($) => $.nutrition.loads[tier])}
-                  </button>
-                ))}
-              </div>
+              <HomeSegment
+                label={t(($) => $.nutrition.loadLabel)}
+                value={trainingLoad}
+                onChange={setTrainingLoad}
+                options={(['none', 'moderate', 'high'] as const).map((tier) => ({
+                  value: tier,
+                  label: t(($) => $.nutrition.loads[tier]),
+                }))}
+              />
             </div>
 
             <div className={styles.energyStage}>
               <div className={styles.ringWrap}>
                 <svg className={styles.ringSvg} viewBox="0 0 152 152" aria-hidden="true">
-                  <g className={styles.ringTicks}>
-                    {TICK_ANGLES.map((angle) => {
-                      const rad = (angle * Math.PI) / 180
-                      const r1 = 69
-                      const r2 = angle % 30 === 0 ? 74 : 72
-                      return (
-                        <line
-                          key={angle}
-                          x1={76 + r1 * Math.cos(rad)}
-                          y1={76 + r1 * Math.sin(rad)}
-                          x2={76 + r2 * Math.cos(rad)}
-                          y2={76 + r2 * Math.sin(rad)}
-                        />
-                      )
-                    })}
-                  </g>
                   <circle className={styles.ringTrack} cx="76" cy="76" r={RING_RADIUS} />
                   <circle
                     className={styles.ringArc}
@@ -227,9 +195,6 @@ export function NutritionProgressSection() {
                     strokeDashoffset={ringOffset}
                     transform="rotate(-90 76 76)"
                   />
-                  <g ref={ringTipRef} className={styles.ringTipGroup}>
-                    <circle className={styles.ringTipDot} cx="76" cy={76 - RING_RADIUS} r="4" />
-                  </g>
                 </svg>
                 <div className={styles.ringCenter}>
                   <span className={styles.ringLabel}>{t(($) => $.nutrition.consumedLabel)}</span>
@@ -241,7 +206,8 @@ export function NutritionProgressSection() {
                       duration={920}
                     />
                   </span>
-                  <span className={styles.ringLabel}>
+                  <span className={styles.ringTarget}>
+                    /{' '}
                     <RollingNumber
                       value={targetKcal}
                       active={nutritionRevealed}
@@ -303,7 +269,7 @@ export function NutritionProgressSection() {
                     </span>
                   </div>
                   <div className={styles.macroTrack}>
-                    <span ref={fatFillRef} className={styles.macroFill} />
+                    <span ref={fatFillRef} className={styles.macroFill} data-tone="muted" />
                   </div>
                 </div>
               </div>
@@ -312,23 +278,15 @@ export function NutritionProgressSection() {
             <div className={styles.oilLab}>
               <div className={styles.oilHead}>
                 <h4 className={styles.oilTitle}>{t(($) => $.nutrition.oilTitle)}</h4>
-              </div>
-              <div
-                className={styles.pillGroup}
-                role="group"
-                aria-label={t(($) => $.nutrition.oilLabel)}
-              >
-                {(['light', 'normal', 'heavy'] as const).map((tier) => (
-                  <button
-                    key={tier}
-                    type="button"
-                    className={styles.modePill}
-                    aria-pressed={oilTier === tier}
-                    onClick={() => setOilTier(tier)}
-                  >
-                    {t(($) => $.nutrition.oils[tier])}
-                  </button>
-                ))}
+                <HomeSegment
+                  label={t(($) => $.nutrition.oilLabel)}
+                  value={oilTier}
+                  onChange={setOilTier}
+                  options={(['light', 'normal', 'heavy'] as const).map((tier) => ({
+                    value: tier,
+                    label: t(($) => $.nutrition.oils[tier]),
+                  }))}
+                />
               </div>
               <div className={styles.mealCard}>
                 <div className={styles.mealMeta}>
@@ -405,23 +363,15 @@ export function NutritionProgressSection() {
                 <>
                   <div className={styles.chartControls}>
                     <span className={styles.readoutLabel}>{t(($) => $.nutrition.windowLabel)}</span>
-                    <div
-                      className={styles.pillGroup}
-                      role="group"
-                      aria-label={t(($) => $.nutrition.windowLabel)}
-                    >
-                      {(['30', '90', '180'] as const).map((range) => (
-                        <button
-                          key={range}
-                          type="button"
-                          className={styles.modePill}
-                          aria-pressed={windowRange === range}
-                          onClick={() => setWindowRange(range)}
-                        >
-                          {t(($) => $.nutrition.windows[range])}
-                        </button>
-                      ))}
-                    </div>
+                    <HomeSegment
+                      label={t(($) => $.nutrition.windowLabel)}
+                      value={windowRange}
+                      onChange={setWindowRange}
+                      options={(['30', '90', '180'] as const).map((range) => ({
+                        value: range,
+                        label: t(($) => $.nutrition.windows[range]),
+                      }))}
+                    />
                   </div>
 
                   <E1rmTrendChart

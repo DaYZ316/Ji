@@ -1,0 +1,99 @@
+.scroll {
+  display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.track {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-button);
+  background: var(--raised);
+}
+
+.track[data-surface='subtle'] {
+  background: var(--surface);
+}
+
+.thumb {
+  position: absolute;
+  z-index: 0;
+  inset-block: 3px;
+  left: 0;
+  width: var(--seg-width, 0);
+  border-radius: var(--radius-button);
+  background: var(--primary);
+  transform: translateX(var(--seg-left, 0));
+  pointer-events: none;
+}
+
+.track[data-ready='true'] .thumb {
+  transition:
+    transform var(--motion-move) var(--ease-sprint),
+    width var(--motion-move) var(--ease-sprint);
+}
+
+.option {
+  position: relative;
+  z-index: 1;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+  text-transform: none;
+  transform: none;
+  cursor: pointer;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.option:not([aria-pressed='true']):is(:hover, :focus-visible) {
+  background: transparent;
+  border-color: transparent;
+  color: var(--brand-ink);
+}
+
+.option[aria-pressed='true'],
+.option[aria-pressed='true']:is(:hover, :focus-visible) {
+  background: transparent;
+  border-color: transparent;
+  color: var(--button-hover-foreground);
+}
+
+.option[aria-pressed='true'] {
+  cursor: default;
+}
+
+.option:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: 2px;
+}
+
+.option:active {
+  background: transparent;
+  border-color: transparent;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track[data-ready='true'] .thumb,
+  .option {
+    transition: none;
+  }
+}

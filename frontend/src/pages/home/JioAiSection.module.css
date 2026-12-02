@@ -67,7 +67,7 @@
   min-width: 0;
 }
 
-/* Monumental borderless showcase stage */
+/* Two-layer borderless showcase stage: surface monolith + ground canvas */
 .monolith {
   background: var(--surface);
   border-radius: var(--radius-wide);
@@ -145,15 +145,14 @@
   line-height: var(--leading-body);
 }
 
-/* Interactive right-hand Apple product canvas */
+/* Borderless inset ground workspace with 1px runway rules */
 .visualCanvas {
   background: var(--ground);
-  border: var(--stroke-width) solid var(--border);
-  border-radius: var(--radius-large);
-  padding: clamp(22px, 2.6vw, 30px);
+  border-radius: var(--radius-panel);
+  padding: clamp(20px, 2.4vw, 28px);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-5);
+  gap: var(--space-4);
   min-width: 0;
 }
 
@@ -164,7 +163,7 @@
   min-width: 0;
   gap: var(--space-3);
   flex-wrap: wrap;
-  padding-bottom: var(--space-4);
+  padding-bottom: var(--space-3);
   border-bottom: var(--stroke-width) solid var(--border);
 }
 
@@ -196,141 +195,77 @@
   flex-wrap: wrap;
 }
 
-.pillBar {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  width: fit-content;
-  max-width: 100%;
-  padding: 4px;
-  border: var(--stroke-width) solid var(--border);
-  border-radius: var(--radius-label);
-  background: var(--surface);
-}
-
-.mealCard .pillBar {
-  border-color: transparent;
-  background: var(--raised);
-}
-
-.visualCanvas .pillBtn {
-  min-height: 32px;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-label);
-  background: transparent;
-  color: var(--muted);
+.statusText {
+  color: var(--positive);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
-  text-transform: none;
-  transform: none;
-  cursor: pointer;
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
 }
 
-.visualCanvas .pillBtn:not([aria-pressed='true']):is(:hover, :focus-visible) {
-  background: var(--raised);
-  border-color: transparent;
-  color: var(--ink);
+.statusText[data-deload='true'] {
+  color: var(--brand-ink);
 }
 
-.mealCard .pillBtn:not([aria-pressed='true']):is(:hover, :focus-visible) {
-  background: var(--surface);
-  border-color: transparent;
-  color: var(--ink);
-}
-
-.visualCanvas .pillBtn:focus-visible {
-  outline: var(--focus-width) solid var(--primary);
-  outline-offset: 2px;
-}
-
-.visualCanvas .pillBtn:active {
-  background: var(--raised);
-  border-color: transparent;
-  color: var(--ink);
-  transform: scale(var(--press-scale));
-}
-
-.visualCanvas .pillBtn[aria-pressed='true'],
-.visualCanvas .pillBtn[aria-pressed='true']:is(:hover, :focus-visible) {
-  background: var(--primary);
-  border-color: transparent;
-  color: var(--button-hover-foreground);
-}
-
-.visualCanvas .pillBtn[aria-pressed='true']:active {
-  background: var(--primary-pressed);
-  border-color: transparent;
-  color: var(--button-active-foreground);
-  transform: scale(var(--press-scale));
-}
-
-/* Scenario 1: Cycle 7-day board */
+/* Scenario 1: Cycle 7-day horizontal cadence strip + 3-muscle gauges */
 .weekColumns {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   min-width: 0;
-  gap: var(--space-2);
-  padding: var(--space-5) var(--space-3);
-  border-radius: var(--radius-medium);
-  background: var(--surface);
+  padding-top: var(--space-4);
+  border-top: var(--stroke-width) solid var(--border);
 }
 
 .dayColumn {
   display: grid;
   justify-items: center;
   min-width: 0;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-1);
-  border-radius: var(--radius-control);
-  background: transparent;
+  gap: var(--space-1-5, var(--space-1));
+  padding: var(--space-1) var(--space-1-5, var(--space-1));
+}
+
+.dayColumn + .dayColumn {
+  border-left: var(--stroke-width) solid var(--border);
 }
 
 .dayColumn[data-rest='true'] {
-  opacity: 0.55;
+  opacity: 0.56;
 }
 
-.barTrack {
-  position: relative;
-  width: 12px;
-  height: 84px;
-  border-radius: var(--radius-label);
-  background: var(--raised);
-  display: flex;
-  align-items: flex-end;
+.cadenceBarTrack {
+  width: 100%;
+  max-width: 40px;
+  height: 4px;
+  border-radius: var(--radius-button);
+  background: var(--border);
   overflow: hidden;
 }
 
-.barFill {
-  width: 100%;
-  height: 0;
-  border-radius: var(--radius-label);
-  background: var(--primary);
-  transition: height var(--motion-resize) var(--ease-out);
-}
-
-.barFill[data-level='1'] {
-  height: 26%;
-}
-
-.barFill[data-level='2'] {
-  height: 44%;
-}
-
-.barFill[data-level='3'] {
-  height: 64%;
-}
-
-.barFill[data-level='4'] {
-  height: 82%;
-}
-
-.barFill[data-level='5'] {
+.cadenceBarFill {
+  display: block;
+  width: 0%;
   height: 100%;
+  border-radius: var(--radius-button);
+  background: var(--primary);
+  transition: width var(--motion-resize) var(--ease-out);
+}
+
+.cadenceBarFill[data-level='1'] {
+  width: 28%;
+}
+
+.cadenceBarFill[data-level='2'] {
+  width: 46%;
+}
+
+.cadenceBarFill[data-level='3'] {
+  width: 66%;
+}
+
+.cadenceBarFill[data-level='4'] {
+  width: 84%;
+}
+
+.cadenceBarFill[data-level='5'] {
+  width: 100%;
 }
 
 .dayLabel {
@@ -371,15 +306,14 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   min-width: 0;
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius-medium);
-  background: var(--surface);
+  padding-top: var(--space-4);
+  border-top: var(--stroke-width) solid var(--border);
 }
 
 .volumeItem {
   display: grid;
   min-width: 0;
-  gap: 2px;
+  gap: var(--space-1);
   padding-right: var(--space-3);
 }
 
@@ -415,41 +349,46 @@
   text-transform: uppercase;
 }
 
-.statusChip {
-  padding: var(--space-1) var(--space-2-5);
-  border-radius: var(--radius-label);
-  background: var(--positive-bg);
-  color: var(--positive);
-  font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
+.volumeGaugeTrack {
+  position: relative;
+  height: 4px;
+  margin-top: var(--space-1);
+  border-radius: var(--radius-button);
+  background: var(--border);
+  overflow: hidden;
 }
 
-/* Scenario 2: Photo & text meal card */
-.promptBubble {
+.volumeGaugeFill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: var(--gauge-pct, 0%);
+  border-radius: inherit;
+  background: var(--primary);
+  transition: width var(--motion-resize) var(--ease-out);
+}
+
+/* Scenario 2: Photo & text meal recognition */
+.promptRow {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: baseline;
   min-width: 0;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-4);
   flex-wrap: wrap;
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius-medium);
-  background: var(--surface);
 }
 
 .promptText {
-  font-size: var(--font-small);
+  font-size: var(--font-body);
   font-weight: var(--weight-semibold);
+  line-height: var(--leading-lead);
   color: var(--ink);
 }
 
-.privacyChip {
+.privacyNote {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: var(--space-1) var(--space-2-5);
-  border-radius: var(--radius-label);
-  background: var(--positive-bg);
   color: var(--positive);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
@@ -461,23 +400,15 @@
   flex: none;
 }
 
-.mealCard {
-  background: var(--surface);
-  border-radius: var(--radius-medium);
-  padding: var(--space-5);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-width: 0;
-  gap: var(--space-4);
-}
-
-.mealCardTop {
+.mealControls {
   display: flex;
   justify-content: space-between;
   align-items: center;
   min-width: 0;
   gap: var(--space-3);
   flex-wrap: wrap;
+  padding-top: var(--space-4);
+  border-top: var(--stroke-width) solid var(--border);
 }
 
 .confirmLabel {
@@ -547,7 +478,7 @@
   gap: var(--space-3);
   flex-wrap: wrap;
   padding-top: var(--space-4);
-  border-top: var(--stroke-width) solid var(--border);
+  border-top: var(--stroke-width) solid var(--border-strong);
 }
 
 .mealTotalFigure {
@@ -570,13 +501,10 @@
   gap: var(--space-3);
 }
 
-.setListCard {
+.setRows {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  border-radius: var(--radius-medium);
-  background: var(--surface);
-  overflow: hidden;
 }
 
 .setPreviewRow {
@@ -586,17 +514,8 @@
   min-width: 0;
   gap: var(--space-3);
   flex-wrap: wrap;
-  padding: var(--space-4) var(--space-5);
-  border-radius: 0;
-  background: transparent;
-}
-
-.setPreviewRow + .setPreviewRow {
+  padding-block: var(--space-3);
   border-top: var(--stroke-width) solid var(--border);
-}
-
-.setPreviewRow[data-upcoming='true'] {
-  background: var(--raised);
 }
 
 .setPreviewRow[data-upcoming='true'] .setPreviewMeta {
@@ -625,26 +544,22 @@
   color: var(--brand-ink);
 }
 
-.rpeBadge {
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-label);
-  background: var(--warning-bg);
+.rpeText {
   color: var(--warning);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
 }
 
-.nudgeBanner {
+.nudgeRow {
   display: flex;
   justify-content: space-between;
   align-items: center;
   min-width: 0;
   gap: var(--space-4);
   flex-wrap: wrap;
-  padding: var(--space-4) var(--space-5);
-  border: var(--stroke-width) solid var(--border-strong);
-  border-radius: var(--radius-medium);
-  background: var(--surface);
+  padding-top: var(--space-4);
+  border-top: var(--stroke-width) solid var(--border);
 }
 
 .nudgeCopy {
@@ -675,36 +590,6 @@
   font-size: var(--font-small);
 }
 
-.visualCanvas .applyAction {
-  min-height: 36px;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-label);
-  background: var(--button-background);
-  color: var(--button-foreground);
-  font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
-  text-transform: none;
-  transform: none;
-  cursor: pointer;
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out),
-    transform var(--motion-press) var(--ease-out);
-}
-
-.visualCanvas .applyAction:is(:hover, :focus-visible),
-.visualCanvas .applyAction[aria-pressed='true'] {
-  background: var(--primary);
-  color: var(--button-hover-foreground);
-}
-
-.visualCanvas .applyAction:active {
-  background: var(--primary-pressed);
-  color: var(--button-active-foreground);
-  transform: scale(var(--press-scale));
-}
-
 .swapHeading {
   color: var(--muted);
   font-size: var(--font-id);
@@ -715,9 +600,6 @@
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   gap: 0;
-  border-radius: var(--radius-medium);
-  background: var(--surface);
-  overflow: hidden;
 }
 
 .visualCanvas .swapOptionBtn {
@@ -727,9 +609,10 @@
   gap: var(--space-3);
   flex-wrap: wrap;
   width: 100%;
-  min-height: 54px;
-  padding: var(--space-3) var(--space-5);
+  min-height: 52px;
+  padding: var(--space-3) var(--space-4);
   border: 0;
+  border-top: var(--stroke-width) solid var(--border);
   border-radius: 0;
   background: transparent;
   color: var(--ink);
@@ -740,15 +623,12 @@
   transition:
     background-color var(--motion-feedback) var(--ease-out),
     border-color var(--motion-feedback) var(--ease-out),
+    border-radius var(--motion-feedback) var(--ease-out),
     color var(--motion-feedback) var(--ease-out);
 }
 
-.visualCanvas .swapOptionBtn + .swapOptionBtn {
-  border-top: var(--stroke-width) solid var(--border);
-}
-
 .visualCanvas .swapOptionBtn:is(:hover, :focus-visible) {
-  background: var(--raised);
+  background: var(--surface);
   border-color: var(--border);
   color: var(--ink);
 }
@@ -759,7 +639,7 @@
 }
 
 .visualCanvas .swapOptionBtn:active {
-  background: var(--raised);
+  background: var(--surface);
   border-color: var(--border);
   color: var(--ink);
   transform: none;
@@ -767,8 +647,9 @@
 
 .visualCanvas .swapOptionBtn[aria-pressed='true'],
 .visualCanvas .swapOptionBtn[aria-pressed='true']:is(:hover, :focus-visible) {
+  border-top-color: transparent;
+  border-radius: var(--radius-control);
   background: var(--primary);
-  border-color: transparent;
   color: var(--button-hover-foreground);
 }
 
@@ -778,7 +659,6 @@
 
 .visualCanvas .swapOptionBtn[aria-pressed='true']:active {
   background: var(--primary-pressed);
-  border-color: transparent;
   color: var(--button-active-foreground);
 }
 
@@ -802,14 +682,11 @@
 }
 
 /* Scenario 4: Post-workout recap & memory */
-.recapCard {
-  background: var(--surface);
-  border-radius: var(--radius-medium);
-  padding: var(--space-5);
+.recapSection {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .recapTop {
@@ -866,6 +743,8 @@
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: var(--stroke-width) solid var(--border);
 }
 
 .memoryHeading {
@@ -877,63 +756,28 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  gap: 0;
-  border-radius: var(--radius-medium);
-  background: var(--surface);
-  overflow: hidden;
 }
 
-.visualCanvas .memoryRowBtn {
+.memoryRow {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: var(--space-3);
-  width: 100%;
-  min-height: 58px;
-  padding: var(--space-4) var(--space-5);
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--ink);
-  text-align: left;
-  text-transform: none;
-  transform: none;
-  cursor: pointer;
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    border-color var(--motion-feedback) var(--ease-out);
-}
-
-.visualCanvas .memoryRowBtn + .memoryRowBtn {
+  min-width: 0;
+  padding-block: var(--space-3);
   border-top: var(--stroke-width) solid var(--border);
 }
 
-.visualCanvas .memoryRowBtn:is(:hover, :focus-visible) {
-  background: var(--raised);
-  border-color: var(--border);
-  color: var(--ink);
-}
-
-.visualCanvas .memoryRowBtn:focus-visible {
-  outline: var(--focus-width) solid var(--primary);
-  outline-offset: -2px;
-}
-
-.visualCanvas .memoryRowBtn:active {
-  background: var(--raised);
-  border-color: var(--border);
-  color: var(--ink);
-  transform: none;
-}
-
-.memoryText {
+.memoryLabel {
   display: grid;
+  flex: 1;
   gap: 2px;
   min-width: 0;
+  cursor: pointer;
   transition: opacity var(--motion-feedback) var(--ease-out);
 }
 
-.visualCanvas .memoryRowBtn[aria-pressed='false'] .memoryText {
+.memoryLabel[data-enabled='false'] {
   opacity: 0.52;
 }
 
@@ -945,21 +789,7 @@
 
 .memoryValue {
   font-size: var(--font-small);
-}
-
-.memoryState {
-  flex: none;
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-label);
-  background: var(--primary);
-  color: var(--button-hover-foreground);
-  font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
-}
-
-.visualCanvas .memoryRowBtn[aria-pressed='false'] .memoryState {
-  background: var(--raised);
-  color: var(--muted);
+  color: var(--ink);
 }
 
 /* Lower 3-column Apple spec runway */
@@ -999,12 +829,12 @@
 @keyframes jioStageSwitch {
   from {
     opacity: 0;
-    transform: perspective(1100px) rotateX(2.5deg) translateY(14px);
+    translate: 0 10px;
   }
 
   to {
     opacity: 1;
-    transform: perspective(1100px) rotateX(0deg) translateY(0);
+    translate: 0 0;
   }
 }
 
@@ -1035,12 +865,14 @@
 @keyframes jioMonolithIn {
   from {
     opacity: 0;
-    transform: perspective(1400px) rotateX(4deg) translateY(28px) scale(0.982);
+    translate: 0 18px;
+    scale: 0.99;
   }
 
   to {
     opacity: 1;
-    transform: perspective(1400px) rotateX(0deg) translateY(0) scale(1);
+    translate: 0 0;
+    scale: 1;
   }
 }
 
@@ -1076,9 +908,9 @@
   }
 }
 
-@keyframes jioBarRise {
+@keyframes jioBarGrow {
   from {
-    scale: 1 0;
+    scale: 0 1;
   }
 
   to {
@@ -1087,103 +919,98 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Centered Apple-style header entrance */
   .headerBlock:not([data-revealed='true']) .brandRow,
   .headerBlock:not([data-revealed='true']) .description {
     opacity: 0;
   }
 
   .headerBlock[data-revealed='true'] .brandRow {
-    animation: jioRise 460ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation: jioRise 460ms var(--ease-sprint) backwards;
   }
 
   .headerBlock[data-revealed='true'] .jioAvatar {
-    animation: jioIconPop 600ms cubic-bezier(0.22, 1.24, 0.36, 1) 40ms backwards;
+    animation: jioIconPop 600ms var(--ease-spring) 40ms backwards;
   }
 
   .headerBlock[data-revealed='true'] .description {
-    animation: jioRise 540ms cubic-bezier(0.16, 1, 0.3, 1) 260ms backwards;
+    animation: jioRise 540ms var(--ease-sprint) 260ms backwards;
   }
 
-  /* Scenario segmented switcher entrance */
   .switcherWrap:not([data-revealed='true']) {
     opacity: 0;
   }
 
   .switcherWrap[data-revealed='true'] {
-    animation: jioRise 480ms cubic-bezier(0.16, 1, 0.3, 1) 80ms backwards;
+    animation: jioRise 480ms var(--ease-sprint) 80ms backwards;
   }
 
-  /* Monumental stage & per-scenario choreography */
   .monolith:not([data-revealed='true']) {
     opacity: 0;
   }
 
-  .monolith:not([data-revealed='true']) .barFill {
-    scale: 1 0;
+  .monolith:not([data-revealed='true']) .cadenceBarFill {
+    scale: 0 1;
   }
 
   .monolith[data-revealed='true'] {
-    animation: jioMonolithIn 600ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation: jioMonolithIn 560ms var(--ease-sprint) backwards;
   }
 
   .monolith[data-revealed='true'] .stageMain {
-    animation: jioStageSwitch 440ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation: jioStageSwitch 400ms var(--ease-sprint) backwards;
   }
 
   .monolith[data-revealed='true'] .scenarioTitle {
-    animation: jioTitleLift 520ms cubic-bezier(0.16, 1, 0.3, 1) 60ms backwards;
+    animation: jioTitleLift 520ms var(--ease-sprint) 60ms backwards;
   }
 
   .monolith[data-revealed='true'] .scenarioLead {
-    animation: jioRise 480ms cubic-bezier(0.16, 1, 0.3, 1) 140ms backwards;
+    animation: jioRise 480ms var(--ease-sprint) 140ms backwards;
   }
 
   .monolith[data-revealed='true'] .footnote {
-    animation: jioRise 480ms cubic-bezier(0.16, 1, 0.3, 1) 210ms backwards;
+    animation: jioRise 480ms var(--ease-sprint) 210ms backwards;
   }
 
   .monolith[data-revealed='true'] .visualCanvas {
-    animation: jioRise 500ms cubic-bezier(0.16, 1, 0.3, 1) 100ms backwards;
+    animation: jioRise 500ms var(--ease-sprint) 100ms backwards;
   }
 
-  /* Scenario 1: 7-day cadence bars wave up Mon -> Sun */
-  .monolith[data-revealed='true'] :where(.barFill) {
-    transform-origin: center bottom;
-    animation: jioBarRise 580ms cubic-bezier(0.22, 1.14, 0.36, 1) backwards;
+  .monolith[data-revealed='true'] :where(.cadenceBarFill) {
+    transform-origin: left center;
+    animation: jioBarGrow 520ms var(--ease-sprint) backwards;
   }
 
-  .monolith[data-revealed='true'] .dayColumn:nth-child(1) .barFill {
-    animation-delay: 140ms;
+  .monolith[data-revealed='true'] .dayColumn:nth-child(1) .cadenceBarFill {
+    animation-delay: 120ms;
   }
 
-  .monolith[data-revealed='true'] .dayColumn:nth-child(2) .barFill {
-    animation-delay: 185ms;
+  .monolith[data-revealed='true'] .dayColumn:nth-child(2) .cadenceBarFill {
+    animation-delay: 165ms;
   }
 
-  .monolith[data-revealed='true'] .dayColumn:nth-child(3) .barFill {
-    animation-delay: 230ms;
+  .monolith[data-revealed='true'] .dayColumn:nth-child(3) .cadenceBarFill {
+    animation-delay: 210ms;
   }
 
-  .monolith[data-revealed='true'] .dayColumn:nth-child(4) .barFill {
-    animation-delay: 275ms;
+  .monolith[data-revealed='true'] .dayColumn:nth-child(4) .cadenceBarFill {
+    animation-delay: 255ms;
   }
 
-  .monolith[data-revealed='true'] .dayColumn:nth-child(5) .barFill {
-    animation-delay: 320ms;
+  .monolith[data-revealed='true'] .dayColumn:nth-child(5) .cadenceBarFill {
+    animation-delay: 300ms;
   }
 
-  .monolith[data-revealed='true'] .dayColumn:nth-child(6) .barFill {
-    animation-delay: 365ms;
+  .monolith[data-revealed='true'] .dayColumn:nth-child(6) .cadenceBarFill {
+    animation-delay: 345ms;
   }
 
-  .monolith[data-revealed='true'] .dayColumn:nth-child(7) .barFill {
-    animation-delay: 410ms;
+  .monolith[data-revealed='true'] .dayColumn:nth-child(7) .cadenceBarFill {
+    animation-delay: 390ms;
   }
 
-  /* Scenario 2: Meal ingredient cascade */
   .monolith[data-revealed='true'] :where(.ingredientRow) {
-    animation: stageReveal 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation: stageReveal 420ms var(--ease-sprint) backwards;
   }
 
   .monolith[data-revealed='true'] .ingredientRow:nth-child(1) {
@@ -1198,13 +1025,12 @@
     animation-delay: 230ms;
   }
 
-  /* Scenario 3: Workout nudge & swap options cascade */
   .monolith[data-revealed='true'] .workoutStack {
-    animation: stageReveal 380ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation: stageReveal 380ms var(--ease-sprint) backwards;
   }
 
   .monolith[data-revealed='true'] :where(.setPreviewRow, .swapOptionBtn) {
-    animation: stageReveal 400ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation: stageReveal 400ms var(--ease-sprint) backwards;
   }
 
   .monolith[data-revealed='true'] .setPreviewRow:nth-child(1),
@@ -1221,30 +1047,28 @@
     animation-delay: 210ms;
   }
 
-  .monolith[data-revealed='true'] .nudgeBanner {
-    animation: jioRise 460ms cubic-bezier(0.16, 1, 0.3, 1) 180ms backwards;
+  .monolith[data-revealed='true'] .nudgeRow {
+    animation: jioRise 460ms var(--ease-sprint) 180ms backwards;
   }
 
-  /* Scenario 4: Recap card & memory rows cascade */
-  .monolith[data-revealed='true'] :where(.memoryRowBtn) {
-    animation: stageReveal 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  .monolith[data-revealed='true'] :where(.memoryRow) {
+    animation: stageReveal 420ms var(--ease-sprint) backwards;
   }
 
-  .monolith[data-revealed='true'] .memoryRowBtn:nth-child(1) {
+  .monolith[data-revealed='true'] .memoryRow:nth-child(1) {
     animation-delay: 120ms;
   }
 
-  .monolith[data-revealed='true'] .memoryRowBtn:nth-child(2) {
+  .monolith[data-revealed='true'] .memoryRow:nth-child(2) {
     animation-delay: 185ms;
   }
 
-  .monolith[data-revealed='true'] .memoryRowBtn:nth-child(3) {
+  .monolith[data-revealed='true'] .memoryRow:nth-child(3) {
     animation-delay: 250ms;
   }
 
-  /* Bottom 3-column spec runway cascade */
   .monolith[data-revealed='true'] :where(.specCell) {
-    animation: jioRise 480ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation: jioRise 480ms var(--ease-sprint) backwards;
   }
 
   .monolith[data-revealed='true'] .specCell:nth-child(1) {
@@ -1291,26 +1115,16 @@
   }
 
   .visualCanvas {
-    padding: var(--space-3);
+    padding: var(--space-4);
     border-radius: var(--radius-medium);
   }
 
-  .visualCanvas .pillBtn {
-    padding: 0 var(--space-2-5);
-  }
-
   .weekColumns {
-    gap: 2px;
-    padding: var(--space-3) var(--space-1);
+    padding-top: var(--space-3);
   }
 
   .dayColumn {
-    padding: var(--space-1) 0;
-  }
-
-  .barTrack {
-    width: 10px;
-    height: 68px;
+    padding: var(--space-1) 2px;
   }
 
   .dayLabel,
@@ -1322,10 +1136,6 @@
   .dayRir {
     font-size: 10px;
     line-height: 1.2;
-  }
-
-  .volumeStrip {
-    padding: var(--space-3);
   }
 
   .volumeItem {
@@ -1348,19 +1158,15 @@
     padding-left: var(--space-2);
   }
 
-  .promptBubble,
-  .mealCard,
-  .setPreviewRow,
-  .nudgeBanner,
-  .recapCard,
-  .visualCanvas .swapOptionBtn,
-  .visualCanvas .memoryRowBtn {
+  .visualCanvas .swapOptionBtn {
     padding-inline: var(--space-3);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .barFill {
+  .cadenceBarFill,
+  .volumeGaugeFill,
+  .memoryLabel {
     transition: none;
   }
 }

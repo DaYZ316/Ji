@@ -123,10 +123,7 @@ export function ExerciseShowcase() {
           data-revealed={headerRevealed ? 'true' : undefined}
         >
           <div className={styles.headerCopy}>
-            <span className={styles.eyebrow}>
-              <span className={styles.eyebrowDot} aria-hidden="true" />
-              {t(($) => $.exercises.eyebrow)}
-            </span>
+            <span className={styles.eyebrow}>{t(($) => $.exercises.eyebrow)}</span>
             <SplitHeading
               as="h2"
               id="exercises-title"
@@ -237,10 +234,6 @@ export function ExerciseShowcase() {
             </article>
           </div>
 
-          <div className={styles.stageHud} aria-hidden="true">
-            <span className={styles.stageHint}>{t(($) => $.exercises.stageHint)}</span>
-          </div>
-
           <div className={styles.stageNav}>
             <Button
               shape="circle"
@@ -263,6 +256,10 @@ export function ExerciseShowcase() {
               <ArrowIcon direction="right" />
             </Button>
           </div>
+        </div>
+
+        <div className={styles.stageFoot} aria-hidden="true">
+          <span className={styles.stageHint}>{t(($) => $.exercises.stageHint)}</span>
         </div>
       </div>
     </section>

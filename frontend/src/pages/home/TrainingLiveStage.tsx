@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { JioIcon } from '@/shared/jio/JioIcon'
 import { Button } from '@/shared/ui/Button'
 import { NumberField } from '@/shared/ui/NumberField'
 import { TextButton } from '@/shared/ui/TextButton'
@@ -203,10 +204,7 @@ export function TrainingLiveStage() {
             className={styles.copyColumn}
             data-revealed={copyRevealed ? 'true' : undefined}
           >
-            <span className={styles.eyebrow}>
-              <span className={styles.eyebrowDot} aria-hidden="true" />
-              {t(($) => $.training.eyebrow)}
-            </span>
+            <span className={styles.eyebrow}>{t(($) => $.training.eyebrow)}</span>
             <SplitHeading
               as="h2"
               id="training-title"
@@ -263,7 +261,6 @@ export function TrainingLiveStage() {
                           : t(($) => $.training.mainExercise)}
                       </h3>
                       <span className={styles.phaseMeta} data-state={statusState}>
-                        <span className={styles.phaseDot} aria-hidden="true" />
                         {allCompleted
                           ? t(($) => $.training.statusDone)
                           : restSeconds > 0
@@ -282,6 +279,8 @@ export function TrainingLiveStage() {
                         : t(($) => $.training.swapPrompt)}
                     </span>
                     <TextButton
+                      tone="brand"
+                      size="sm"
                       className={styles.substituteAction}
                       aria-pressed={swappedExercise}
                       onClick={handleSwapExercise}
@@ -522,8 +521,9 @@ export function TrainingLiveStage() {
                                       reps: set.prevReps,
                                     })}
                                   </span>
-                                  <button
-                                    type="button"
+                                  <TextButton
+                                    tone="brand"
+                                    size="sm"
                                     className={styles.applyPrevBtn}
                                     onClick={() =>
                                       updateSet(set.id, (p) => ({
@@ -534,7 +534,7 @@ export function TrainingLiveStage() {
                                     }
                                   >
                                     {t(($) => $.training.usePrev)}
-                                  </button>
+                                  </TextButton>
                                 </span>
 
                                 {set.kind !== 'WARMUP' && (
@@ -605,25 +605,14 @@ export function TrainingLiveStage() {
                   <div className={styles.bannerCollapseInner}>
                     <div className={styles.jioNudge}>
                       <span className={styles.jioNudgeText}>
-                        <svg
-                          className={styles.sparkIcon}
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
-                        >
-                          <path d="M12 3v4M12 17v4M4.93 7.93l2.83 2.83M16.24 13.24l2.83 2.83M3 12h4M17 12h4M7.76 13.24l-2.83 2.83M19.07 7.93l-2.83 2.83" />
-                        </svg>
+                        <JioIcon state="idle" active={false} className={styles.jioNudgeIcon} />
                         {t(($) => $.training.jioSuggestion, {
                           weight: swappedExercise ? 32.5 : 82.5,
                         })}
                       </span>
-                      <button type="button" className={styles.jioApplyBtn} onClick={handleApplyJio}>
+                      <Button size="sm" width="compact" onClick={handleApplyJio}>
                         {t(($) => $.training.applySuggestion)}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -636,7 +625,19 @@ export function TrainingLiveStage() {
                 >
                   <div className={styles.bannerCollapseInner}>
                     <div className={styles.doneBanner}>
-                      {t(($) => $.training.doneBanner, { volume: effectiveVolume })}
+                      <svg
+                        className={styles.doneBannerIcon}
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="m5 12.5 4.5 4.5L19 7.5" />
+                      </svg>
+                      <span>{t(($) => $.training.doneBanner, { volume: effectiveVolume })}</span>
                     </div>
                   </div>
                 </div>
@@ -687,19 +688,20 @@ export function TrainingLiveStage() {
                   : t(($) => $.training.weekNormalNote)}
               </p>
             </div>
-            <button
-              type="button"
-              className={styles.deloadToggle}
+            <Button
+              size="sm"
+              width="compact"
+              variant={deloadMode ? 'accent' : 'secondary'}
               aria-pressed={deloadMode}
               onClick={() => setDeloadMode((v) => !v)}
             >
               {deloadMode
                 ? t(($) => $.training.deloadActiveBtn)
                 : t(($) => $.training.deloadIdleBtn)}
-            </button>
+            </Button>
           </div>
           <div className={styles.weekBars} data-deload={deloadMode}>
-            {weekPlan.map((day) => {
+            {weekPlan.map((day, idx) => {
               const setsCount = deloadMode ? day.deloadSets : day.normalSets
               return (
                 <div
@@ -708,18 +710,41 @@ export function TrainingLiveStage() {
                   data-kind={day.load === 'rest' ? 'rest' : 'train'}
                   data-load={day.load}
                 >
+                  <span className={styles.daySets}>
+                    {setsCount > 0 ? (
+                      <span
+                        className={styles.dayCountRow}
+                        aria-label={t(($) => $.training.daySetsCount, { count: setsCount })}
+                      >
+                        <span className={`${styles.figure} ${styles.dayFigure}`} aria-hidden="true">
+                          <RollingNumber
+                            value={setsCount}
+                            active={weekRevealed}
+                            delay={120 + idx * 40}
+                            duration={680}
+                            spin={false}
+                          />
+                        </span>
+                        <span className={styles.dayUnit} aria-hidden="true">
+                          {t(($) => $.nutrition.setsUnit)}
+                        </span>
+                      </span>
+                    ) : (
+                      <span
+                        className={styles.dayRest}
+                        aria-label={t(($) => $.training.dayRestLabel)}
+                      >
+                        —
+                      </span>
+                    )}
+                  </span>
                   <div className={styles.pillarTrack} aria-hidden="true">
                     <span className={styles.pillar} />
                   </div>
-                  <span className={styles.dayName}>{t(($) => $.training.days[day.key])}</span>
                   <span className={styles.dayFocus}>
                     {t(($) => $.training.focuses[day.focusKey])}
                   </span>
-                  <span className={styles.daySets}>
-                    {setsCount > 0
-                      ? t(($) => $.training.daySetsCount, { count: setsCount })
-                      : t(($) => $.training.dayRestLabel)}
-                  </span>
+                  <span className={styles.dayName}>{t(($) => $.training.days[day.key])}</span>
                 </div>
               )
             })}

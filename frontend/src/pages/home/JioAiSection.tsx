@@ -1,8 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { JioIcon } from '@/shared/jio/JioIcon'
+import { Button } from '@/shared/ui/Button'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
+import { Switch } from '@/shared/ui/Switch'
 import { RollingNumber, SplitHeading } from './HomeMotion'
+import { HomeSegment } from './HomeSegment'
 import styles from './JioAiSection.module.css'
 import { useHomeReveal } from './useHomeReveal'
 
@@ -186,27 +189,24 @@ function CycleVisual({ revealed }: { revealed: boolean }) {
   const phases: readonly CyclePhase[] = ['base', 'peak', 'deload']
   const days = cycleDayLevels[phase]
 
+  const chestSets = t(($) => $.jio.visual.cycle.phases[phase].chest)
+  const backSets = t(($) => $.jio.visual.cycle.phases[phase].back)
+  const legsSets = t(($) => $.jio.visual.cycle.phases[phase].legs)
+
   return (
     <div className={styles.visualBody}>
       <div className={styles.controlRow}>
-        <div
-          className={styles.pillBar}
-          role="group"
-          aria-label={t(($) => $.jio.visual.cycle.phaseLabel)}
-        >
-          {phases.map((item) => (
-            <button
-              key={item}
-              type="button"
-              className={styles.pillBtn}
-              aria-pressed={phase === item}
-              onClick={() => setPhase(item)}
-            >
-              {t(($) => $.jio.visual.cycle.phases[item].label)}
-            </button>
-          ))}
-        </div>
-        <span className={styles.statusChip}>
+        <HomeSegment
+          surface="subtle"
+          label={t(($) => $.jio.visual.cycle.phaseLabel)}
+          value={phase}
+          onChange={setPhase}
+          options={phases.map((item) => ({
+            value: item,
+            label: t(($) => $.jio.visual.cycle.phases[item].label),
+          }))}
+        />
+        <span className={styles.statusText} data-deload={phase === 'deload' || undefined}>
           {t(($) => $.jio.visual.cycle.phases[phase].status)}
         </span>
       </div>
@@ -216,8 +216,8 @@ function CycleVisual({ revealed }: { revealed: boolean }) {
           const isRest = level === 0
           return (
             <div key={key} className={styles.dayColumn} data-rest={isRest}>
-              <div className={styles.barTrack} aria-hidden="true">
-                <span className={styles.barFill} data-level={level} />
+              <div className={styles.cadenceBarTrack} aria-hidden="true">
+                <span className={styles.cadenceBarFill} data-level={level} />
               </div>
               <span className={styles.dayLabel}>{t(($) => $.jio.visual.cycle.days[key].day)}</span>
               <span className={styles.dayFocus}>
@@ -232,49 +232,65 @@ function CycleVisual({ revealed }: { revealed: boolean }) {
       </div>
 
       <div className={styles.volumeStrip}>
-        <div className={styles.volumeItem}>
-          <span className={styles.volumeLabel}>{t(($) => $.jio.visual.cycle.muscles.chest)}</span>
-          <span className={styles.volumeReadout}>
-            <span className={styles.sportFigure}>
-              <RollingNumber
-                value={t(($) => $.jio.visual.cycle.phases[phase].chest)}
-                active={revealed}
-                delay={200}
-                duration={840}
-              />
-            </span>
-            <span className={styles.sportUnit}>{t(($) => $.jio.visual.cycle.muscles.unit)}</span>
-          </span>
-        </div>
-        <div className={styles.volumeItem}>
-          <span className={styles.volumeLabel}>{t(($) => $.jio.visual.cycle.muscles.back)}</span>
-          <span className={styles.volumeReadout}>
-            <span className={styles.sportFigure}>
-              <RollingNumber
-                value={t(($) => $.jio.visual.cycle.phases[phase].back)}
-                active={revealed}
-                delay={280}
-                duration={840}
-              />
-            </span>
-            <span className={styles.sportUnit}>{t(($) => $.jio.visual.cycle.muscles.unit)}</span>
-          </span>
-        </div>
-        <div className={styles.volumeItem}>
-          <span className={styles.volumeLabel}>{t(($) => $.jio.visual.cycle.muscles.legs)}</span>
-          <span className={styles.volumeReadout}>
-            <span className={styles.sportFigure}>
-              <RollingNumber
-                value={t(($) => $.jio.visual.cycle.phases[phase].legs)}
-                active={revealed}
-                delay={360}
-                duration={840}
-              />
-            </span>
-            <span className={styles.sportUnit}>{t(($) => $.jio.visual.cycle.muscles.unit)}</span>
-          </span>
-        </div>
+        <MuscleGaugeItem
+          label={t(($) => $.jio.visual.cycle.muscles.chest)}
+          sets={chestSets}
+          unit={t(($) => $.jio.visual.cycle.muscles.unit)}
+          active={revealed}
+          delay={200}
+        />
+        <MuscleGaugeItem
+          label={t(($) => $.jio.visual.cycle.muscles.back)}
+          sets={backSets}
+          unit={t(($) => $.jio.visual.cycle.muscles.unit)}
+          active={revealed}
+          delay={280}
+        />
+        <MuscleGaugeItem
+          label={t(($) => $.jio.visual.cycle.muscles.legs)}
+          sets={legsSets}
+          unit={t(($) => $.jio.visual.cycle.muscles.unit)}
+          active={revealed}
+          delay={360}
+        />
       </div>
+    </div>
+  )
+}
+
+function MuscleGaugeItem({
+  label,
+  sets,
+  unit,
+  active,
+  delay,
+}: {
+  label: string
+  sets: string
+  unit: string
+  active: boolean
+  delay: number
+}) {
+  const fillRef = useRef<HTMLSpanElement>(null)
+  const numericSets = Number(sets)
+  const pct = Number.isFinite(numericSets) ? Math.min(100, Math.round((numericSets / 24) * 100)) : 0
+
+  useEffect(() => {
+    fillRef.current?.style.setProperty('--gauge-pct', active ? `${pct}%` : '0%')
+  }, [pct, active])
+
+  return (
+    <div className={styles.volumeItem}>
+      <span className={styles.volumeLabel}>{label}</span>
+      <span className={styles.volumeReadout}>
+        <span className={styles.sportFigure}>
+          <RollingNumber value={sets} active={active} delay={delay} duration={840} />
+        </span>
+        <span className={styles.sportUnit}>{unit}</span>
+      </span>
+      <span className={styles.volumeGaugeTrack} aria-hidden="true">
+        <span ref={fillRef} className={styles.volumeGaugeFill} />
+      </span>
     </div>
   )
 }
@@ -293,113 +309,104 @@ function MealVisual({ revealed }: { revealed: boolean }) {
 
   return (
     <div className={styles.visualBody}>
-      <div className={styles.promptBubble}>
+      <div className={styles.promptRow}>
         <p className={styles.promptText}>{t(($) => $.jio.visual.meal.promptText)}</p>
-        <span className={styles.privacyChip}>
+        <span className={styles.privacyNote}>
           <ShieldIcon />
           <span>{t(($) => $.jio.visual.meal.privacyTag)}</span>
         </span>
       </div>
 
-      <div className={styles.mealCard}>
-        <div className={styles.mealCardTop}>
-          <div
-            className={styles.pillBar}
-            role="group"
-            aria-label={t(($) => $.jio.visual.meal.oilLabel)}
-          >
-            {oils.map((tier) => (
-              <button
-                key={tier}
-                type="button"
-                className={styles.pillBtn}
-                aria-pressed={oil === tier}
-                onClick={() => setOil(tier)}
-              >
-                {t(($) => $.jio.visual.meal.oils[tier])}
-              </button>
-            ))}
-          </div>
-          <span className={styles.confirmLabel}>{t(($) => $.jio.visual.meal.confirmHint)}</span>
-        </div>
+      <div className={styles.mealControls}>
+        <HomeSegment
+          surface="subtle"
+          label={t(($) => $.jio.visual.meal.oilLabel)}
+          value={oil}
+          onChange={setOil}
+          options={oils.map((tier) => ({
+            value: tier,
+            label: t(($) => $.jio.visual.meal.oils[tier]),
+          }))}
+        />
+        <span className={styles.confirmLabel}>{t(($) => $.jio.visual.meal.confirmHint)}</span>
+      </div>
 
-        <div className={styles.ingredientList}>
-          <div className={styles.ingredientRow}>
-            <div>
-              <span className={styles.ingredientName}>
-                {t(($) => $.jio.visual.meal.items.rice.name)}
-              </span>
-              <span className={styles.ingredientPortion}>
-                {t(($) => $.jio.visual.meal.items.rice.portion)}
-              </span>
-            </div>
-            <span className={styles.ingredientKcal}>
-              <span className={styles.sportFigureSmall}>
-                <RollingNumber
-                  value={t(($) => $.jio.visual.meal.items.rice.kcal)}
-                  active={revealed}
-                  delay={120}
-                  duration={760}
-                />
-              </span>{' '}
-              <span className={styles.unitSmall}>{t(($) => $.jio.visual.meal.kcalUnit)}</span>
+      <div className={styles.ingredientList}>
+        <div className={styles.ingredientRow}>
+          <div>
+            <span className={styles.ingredientName}>
+              {t(($) => $.jio.visual.meal.items.rice.name)}
+            </span>
+            <span className={styles.ingredientPortion}>
+              {t(($) => $.jio.visual.meal.items.rice.portion)}
             </span>
           </div>
-
-          <div className={styles.ingredientRow}>
-            <div>
-              <span className={styles.ingredientName}>
-                {t(($) => $.jio.visual.meal.items.egg.name)}
-              </span>
-              <span className={styles.ingredientPortion}>
-                {t(($) => $.jio.visual.meal.items.egg.portion)}
-              </span>
-            </div>
-            <span className={styles.ingredientKcal}>
-              <span className={styles.sportFigureSmall}>
-                <RollingNumber value={eggKcal} active={revealed} delay={190} duration={780} />
-              </span>{' '}
-              <span className={styles.unitSmall}>{t(($) => $.jio.visual.meal.kcalUnit)}</span>
-            </span>
-          </div>
-
-          <div className={styles.ingredientRow}>
-            <div>
-              <span className={styles.ingredientName}>
-                {t(($) => $.jio.visual.meal.items.chicken.name)}
-              </span>
-              <span className={styles.ingredientPortion}>
-                {t(($) => $.jio.visual.meal.items.chicken.portion)}
-              </span>
-            </div>
-            <span className={styles.ingredientKcal}>
-              <span className={styles.sportFigureSmall}>
-                <RollingNumber
-                  value={t(($) => $.jio.visual.meal.items.chicken.kcal)}
-                  active={revealed}
-                  delay={260}
-                  duration={760}
-                />
-              </span>{' '}
-              <span className={styles.unitSmall}>{t(($) => $.jio.visual.meal.kcalUnit)}</span>
-            </span>
-          </div>
-        </div>
-
-        <div className={styles.mealTotalBar}>
-          <span className={styles.mealTotalFigure}>
-            <span className={styles.sportFigure}>
+          <span className={styles.ingredientKcal}>
+            <span className={styles.sportFigureSmall}>
               <RollingNumber
-                value={t(($) => $.jio.visual.meal.totals[oil])}
+                value={t(($) => $.jio.visual.meal.items.rice.kcal)}
                 active={revealed}
-                delay={280}
-                duration={860}
+                delay={120}
+                duration={760}
               />
-            </span>
-            <span className={styles.sportUnit}>{t(($) => $.jio.visual.meal.kcalUnit)}</span>
+            </span>{' '}
+            <span className={styles.unitSmall}>{t(($) => $.jio.visual.meal.kcalUnit)}</span>
           </span>
-          <span className={styles.mealMacros}>{t(($) => $.jio.visual.meal.macros[oil])}</span>
         </div>
+
+        <div className={styles.ingredientRow}>
+          <div>
+            <span className={styles.ingredientName}>
+              {t(($) => $.jio.visual.meal.items.egg.name)}
+            </span>
+            <span className={styles.ingredientPortion}>
+              {t(($) => $.jio.visual.meal.items.egg.portion)}
+            </span>
+          </div>
+          <span className={styles.ingredientKcal}>
+            <span className={styles.sportFigureSmall}>
+              <RollingNumber value={eggKcal} active={revealed} delay={190} duration={780} />
+            </span>{' '}
+            <span className={styles.unitSmall}>{t(($) => $.jio.visual.meal.kcalUnit)}</span>
+          </span>
+        </div>
+
+        <div className={styles.ingredientRow}>
+          <div>
+            <span className={styles.ingredientName}>
+              {t(($) => $.jio.visual.meal.items.chicken.name)}
+            </span>
+            <span className={styles.ingredientPortion}>
+              {t(($) => $.jio.visual.meal.items.chicken.portion)}
+            </span>
+          </div>
+          <span className={styles.ingredientKcal}>
+            <span className={styles.sportFigureSmall}>
+              <RollingNumber
+                value={t(($) => $.jio.visual.meal.items.chicken.kcal)}
+                active={revealed}
+                delay={260}
+                duration={760}
+              />
+            </span>{' '}
+            <span className={styles.unitSmall}>{t(($) => $.jio.visual.meal.kcalUnit)}</span>
+          </span>
+        </div>
+      </div>
+
+      <div className={styles.mealTotalBar}>
+        <span className={styles.mealTotalFigure}>
+          <span className={styles.sportFigure}>
+            <RollingNumber
+              value={t(($) => $.jio.visual.meal.totals[oil])}
+              active={revealed}
+              delay={280}
+              duration={860}
+            />
+          </span>
+          <span className={styles.sportUnit}>{t(($) => $.jio.visual.meal.kcalUnit)}</span>
+        </span>
+        <span className={styles.mealMacros}>{t(($) => $.jio.visual.meal.macros[oil])}</span>
       </div>
     </div>
   )
@@ -415,32 +422,20 @@ function WorkoutVisual() {
 
   return (
     <div className={styles.visualBody}>
-      <div
-        className={styles.pillBar}
-        role="group"
-        aria-label={t(($) => $.jio.visual.workout.modeLabel)}
-      >
-        <button
-          type="button"
-          className={styles.pillBtn}
-          aria-pressed={mode === 'nudge'}
-          onClick={() => setMode('nudge')}
-        >
-          {t(($) => $.jio.visual.workout.modes.nudge)}
-        </button>
-        <button
-          type="button"
-          className={styles.pillBtn}
-          aria-pressed={mode === 'swap'}
-          onClick={() => setMode('swap')}
-        >
-          {t(($) => $.jio.visual.workout.modes.swap)}
-        </button>
-      </div>
+      <HomeSegment
+        surface="subtle"
+        label={t(($) => $.jio.visual.workout.modeLabel)}
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: 'nudge', label: t(($) => $.jio.visual.workout.modes.nudge) },
+          { value: 'swap', label: t(($) => $.jio.visual.workout.modes.swap) },
+        ]}
+      />
 
       {mode === 'nudge' ? (
         <div key="nudge" className={styles.workoutStack}>
-          <div className={styles.setListCard}>
+          <div className={styles.setRows}>
             <div className={styles.setPreviewRow}>
               <span className={styles.setPreviewMeta}>
                 {t(($) => $.jio.visual.workout.set3Label)}
@@ -449,7 +444,7 @@ function WorkoutVisual() {
                 <span className={styles.setPreviewValue}>
                   {t(($) => $.jio.visual.workout.set3Value)}
                 </span>
-                <span className={styles.rpeBadge}>{t(($) => $.jio.visual.workout.set3Rpe)}</span>
+                <span className={styles.rpeText}>{t(($) => $.jio.visual.workout.set3Rpe)}</span>
               </div>
             </div>
 
@@ -465,7 +460,7 @@ function WorkoutVisual() {
             </div>
           </div>
 
-          <div className={styles.nudgeBanner}>
+          <div className={styles.nudgeRow}>
             <div className={styles.nudgeCopy}>
               <div className={styles.nudgeHeader}>
                 <JioIcon state="idle" active={false} className={styles.nudgeJioIcon} />
@@ -473,16 +468,17 @@ function WorkoutVisual() {
               </div>
               <p className={styles.nudgeText}>{t(($) => $.jio.visual.workout.nudgeText)}</p>
             </div>
-            <button
-              type="button"
-              className={styles.applyAction}
+            <Button
+              size="sm"
+              width="compact"
+              variant={applied ? 'accent' : 'primary'}
               aria-pressed={applied}
               onClick={() => setApplied((prev) => !prev)}
             >
               {applied
                 ? t(($) => $.jio.visual.workout.appliedBtn)
                 : t(($) => $.jio.visual.workout.applyBtn)}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
@@ -517,6 +513,7 @@ function WorkoutVisual() {
 
 function RecapVisual({ revealed }: { revealed: boolean }) {
   const { t } = useTranslation('home')
+  const baseId = useId()
   const [enabledMemories, setEnabledMemories] = useState<Record<MemoryId, boolean>>({
     gear: true,
     joint: true,
@@ -531,7 +528,7 @@ function RecapVisual({ revealed }: { revealed: boolean }) {
 
   return (
     <div className={styles.visualBody}>
-      <div className={styles.recapCard}>
+      <div className={styles.recapSection}>
         <div className={styles.recapTop}>
           <JioIcon state="idle" active={false} className={styles.recapJioIcon} />
           <span className={styles.recapTag}>{t(($) => $.jio.visual.recap.recapTag)}</span>
@@ -586,28 +583,23 @@ function RecapVisual({ revealed }: { revealed: boolean }) {
         <div className={styles.memoryList}>
           {memoryIds.map((id) => {
             const enabled = enabledMemories[id]
+            const switchId = `${baseId}-${id}`
+            const keyLabel = t(($) => $.jio.visual.recap.memories[id].key)
             return (
-              <button
-                key={id}
-                type="button"
-                className={styles.memoryRowBtn}
-                aria-pressed={enabled}
-                onClick={() => toggleMemory(id)}
-              >
-                <span className={styles.memoryText}>
-                  <span className={styles.memoryKey}>
-                    {t(($) => $.jio.visual.recap.memories[id].key)}
-                  </span>
+              <div key={id} className={styles.memoryRow}>
+                <label htmlFor={switchId} className={styles.memoryLabel} data-enabled={enabled}>
+                  <span className={styles.memoryKey}>{keyLabel}</span>
                   <span className={styles.memoryValue}>
                     {t(($) => $.jio.visual.recap.memories[id].value)}
                   </span>
-                </span>
-                <span className={styles.memoryState}>
-                  {enabled
-                    ? t(($) => $.jio.visual.recap.memoryEnabled)
-                    : t(($) => $.jio.visual.recap.memoryPaused)}
-                </span>
-              </button>
+                </label>
+                <Switch
+                  id={switchId}
+                  checked={enabled}
+                  onCheckedChange={() => toggleMemory(id)}
+                  aria-label={keyLabel}
+                />
+              </div>
             )
           })}
         </div>

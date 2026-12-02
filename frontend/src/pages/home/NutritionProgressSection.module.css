@@ -33,17 +33,9 @@
 .eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
   color: var(--brand-ink);
   font-size: var(--font-small);
   font-weight: var(--weight-semibold);
-}
-
-.eyebrowDot {
-  width: var(--status-size);
-  height: var(--status-size);
-  border-radius: var(--radius-circle);
-  background: var(--primary);
 }
 
 .heading {
@@ -78,13 +70,12 @@
   padding: var(--space-6);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
+  gap: var(--space-5);
   align-content: start;
   min-width: 0;
 }
 
 .progressPanel {
-  gap: var(--space-5);
   grid-template-rows: auto minmax(0, 1fr);
   align-content: stretch;
 }
@@ -120,64 +111,14 @@
   font-size: var(--font-section);
 }
 
-.pillGroup {
-  display: flex;
-  flex-wrap: wrap;
-  min-width: 0;
-  gap: var(--space-2);
-}
-
-.modePill {
-  min-height: 36px;
-  padding: 0 var(--space-3);
-  border: var(--stroke-width) solid var(--border-strong);
-  border-radius: var(--radius-label);
-  background: var(--ground);
-  color: var(--ink);
-  font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
-  text-transform: none;
-  cursor: pointer;
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    border-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
-}
-
-.modePill:is(:hover, :focus-visible) {
-  background: var(--ground);
-  border-color: var(--primary);
-  color: var(--brand-ink);
-}
-
-.modePill:active {
-  background: var(--raised);
-  border-color: var(--primary);
-  color: var(--brand-ink);
-}
-
-.modePill[aria-pressed='true'],
-.modePill[aria-pressed='true']:is(:hover, :focus-visible) {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--button-hover-foreground);
-}
-
-.modePill[aria-pressed='true']:active {
-  background: var(--primary-pressed);
-  border-color: var(--primary-pressed);
-  color: var(--button-active-foreground);
-}
-
 /* Energy ring + macro bars */
 .energyStage {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-6);
   align-items: center;
-  padding: var(--space-5);
-  border-radius: var(--radius-control);
-  background: var(--ground);
+  padding-top: var(--space-5);
+  border-top: var(--stroke-width) solid var(--border);
 }
 
 .ringWrap {
@@ -193,49 +134,37 @@
   height: 100%;
 }
 
-.ringTicks {
-  stroke: var(--border-strong);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-}
-
 .ringTrack {
   fill: none;
   stroke: var(--raised);
-  stroke-width: 10;
+  stroke-width: 9;
 }
 
 .ringArc {
   fill: none;
   stroke: var(--primary);
-  stroke-width: 10;
+  stroke-width: 9;
   stroke-linecap: round;
-  transition: stroke-dashoffset 760ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.ringTipGroup {
-  transform-box: view-box;
-  transform-origin: 50% 50%;
-  transform: rotate(var(--ring-tip-deg, 0deg));
-  transition:
-    transform 760ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity var(--motion-move) var(--ease-out);
-}
-
-.ringTipDot {
-  fill: var(--surface);
+  transition: stroke-dashoffset 760ms var(--ease-sprint);
 }
 
 .ringCenter {
   position: absolute;
   display: grid;
   justify-items: center;
+  gap: 2px;
   text-align: center;
 }
 
 .ringLabel {
   color: var(--muted);
   font-size: var(--font-id);
+}
+
+.ringTarget {
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-variant-numeric: tabular-nums;
 }
 
 .figure {
@@ -247,7 +176,8 @@
 }
 
 .ringValue {
-  font-size: var(--font-lead);
+  font-size: clamp(28px, 2.5vw, 34px);
+  line-height: 1.05;
 }
 
 .unit {
@@ -286,7 +216,7 @@
 
 .macroTrack {
   position: relative;
-  height: 6px;
+  height: 5px;
   border-radius: var(--radius-label);
   background: var(--raised);
   overflow: hidden;
@@ -304,6 +234,10 @@
 
 .macroFill[data-tone='accent'] {
   background: var(--primary);
+}
+
+.macroFill[data-tone='muted'] {
+  background: var(--control);
 }
 
 /* Chinese meal oil-tier lossless lab */
@@ -337,9 +271,8 @@
   min-width: 0;
   gap: var(--space-4);
   flex-wrap: wrap;
-  padding: var(--space-4);
-  border-radius: var(--radius-control);
-  background: var(--ground);
+  padding-top: var(--space-4);
+  border-top: var(--stroke-width) solid var(--border);
 }
 
 .mealMeta {
@@ -360,13 +293,18 @@
 .mealNumbers {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3) var(--space-5);
+  gap: var(--space-3) var(--space-4);
   align-items: baseline;
 }
 
 .mealStat {
   display: grid;
   justify-items: end;
+}
+
+.mealStat + .mealStat {
+  padding-left: var(--space-4);
+  border-left: var(--stroke-width) solid var(--border);
 }
 
 .mealStatLabel {
@@ -647,39 +585,29 @@
   }
 }
 
-@keyframes nutritionPanelLeftIn {
+@keyframes nutritionPanelIn {
   from {
     opacity: 0;
-    transform: perspective(1200px) rotateY(3.5deg) rotateX(3deg) translateY(24px) scale(0.985);
+    translate: 0 18px;
+    scale: 0.99;
   }
 
   to {
     opacity: 1;
-    transform: perspective(1200px) rotateY(0deg) rotateX(0deg) translateY(0) scale(1);
-  }
-}
-
-@keyframes nutritionPanelRightIn {
-  from {
-    opacity: 0;
-    transform: perspective(1200px) rotateY(-3.5deg) rotateX(3deg) translateY(24px) scale(0.985);
-  }
-
-  to {
-    opacity: 1;
-    transform: perspective(1200px) rotateY(0deg) rotateX(0deg) translateY(0) scale(1);
+    translate: 0 0;
+    scale: 1;
   }
 }
 
 @keyframes nutritionBodySwitch {
   from {
     opacity: 0;
-    transform: perspective(1000px) rotateX(2.5deg) translateY(14px);
+    translate: 0 10px;
   }
 
   to {
     opacity: 1;
-    transform: perspective(1000px) rotateX(0deg) translateY(0);
+    translate: 0 0;
   }
 }
 
@@ -692,18 +620,6 @@
   to {
     opacity: 1;
     translate: 0 0;
-  }
-}
-
-@keyframes nutritionDotPop {
-  from {
-    opacity: 0;
-    scale: 0;
-  }
-
-  to {
-    opacity: 1;
-    scale: 1;
   }
 }
 
@@ -727,18 +643,6 @@
   }
 }
 
-@keyframes nutritionTicksIn {
-  from {
-    opacity: 0;
-    scale: 0.94;
-  }
-
-  to {
-    opacity: 1;
-    scale: 1;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
   /* Section header entrance */
   .sectionHeader:not([data-revealed='true']) .eyebrow,
@@ -748,19 +652,15 @@
   }
 
   .sectionHeader[data-revealed='true'] .eyebrow {
-    animation: nutritionSlideX 460ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  }
-
-  .sectionHeader[data-revealed='true'] .eyebrowDot {
-    animation: nutritionDotPop 440ms cubic-bezier(0.22, 1.24, 0.36, 1) 60ms backwards;
+    animation: nutritionSlideX 460ms var(--ease-sprint) backwards;
   }
 
   .sectionHeader[data-revealed='true'] .description {
-    animation: nutritionRise 540ms cubic-bezier(0.16, 1, 0.3, 1) 260ms backwards;
+    animation: nutritionRise 540ms var(--ease-sprint) 260ms backwards;
   }
 
   .sectionHeader[data-revealed='true'] .caption {
-    animation: nutritionRise 480ms cubic-bezier(0.16, 1, 0.3, 1) 220ms backwards;
+    animation: nutritionRise 480ms var(--ease-sprint) 220ms backwards;
   }
 
   /* Nutrition left panel */
@@ -768,19 +668,12 @@
     opacity: 0;
   }
 
-  .nutritionPanel:not([data-revealed='true']) .ringTipGroup,
   .nutritionPanel:not([data-revealed='true']) .oilLab {
     opacity: 0;
   }
 
   .nutritionPanel[data-revealed='true'] {
-    animation: nutritionPanelLeftIn 600ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  }
-
-  .nutritionPanel[data-revealed='true'] .ringTicks {
-    transform-box: view-box;
-    transform-origin: 50% 50%;
-    animation: nutritionTicksIn 600ms cubic-bezier(0.16, 1, 0.3, 1) 80ms backwards;
+    animation: nutritionPanelIn 560ms var(--ease-sprint) backwards;
   }
 
   .nutritionPanel .macroRow:nth-child(1) .macroFill {
@@ -796,7 +689,7 @@
   }
 
   .nutritionPanel[data-revealed='true'] .oilLab {
-    animation: nutritionRise 520ms cubic-bezier(0.16, 1, 0.3, 1) 240ms backwards;
+    animation: nutritionRise 520ms var(--ease-sprint) 240ms backwards;
   }
 
   /* Progress right panel */
@@ -805,11 +698,11 @@
   }
 
   .progressPanel[data-revealed='true'] {
-    animation: nutritionPanelRightIn 600ms cubic-bezier(0.16, 1, 0.3, 1) 100ms backwards;
+    animation: nutritionPanelIn 560ms var(--ease-sprint) 100ms backwards;
   }
 
   .progressPanel[data-revealed='true'] .progressBody {
-    animation: nutritionBodySwitch 460ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation: nutritionBodySwitch 400ms var(--ease-sprint) backwards;
   }
 
   .progressPanel[data-revealed='true'] :where(.trendHighlights > div) {
@@ -909,19 +802,18 @@
   .energyStage {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
-    padding: var(--space-4);
   }
 
   .macroList {
     width: 100%;
   }
 
-  .mealCard {
-    padding: var(--space-3);
-  }
-
   .mealStat {
     justify-items: start;
+  }
+
+  .mealStat + .mealStat {
+    padding-left: var(--space-3);
   }
 
   .trendHighlights,
@@ -946,7 +838,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ringArc,
-  .ringTipGroup,
   .macroFill {
     transition: none;
   }
