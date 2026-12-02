@@ -30,6 +30,8 @@ const PHOTO_RATIO = 1.5
 const PHOTO_HEIGHT_FRAC = CARD_W / PHOTO_RATIO / CARD_H
 const PHOTO_BOTTOM_UV = 1 - PHOTO_HEIGHT_FRAC
 const FLOOR_Y = -1.62
+const BADGE_TEX_W = 640
+const BADGE_TEX_H = 120
 
 const cardVertexShader = `
   uniform float uVelocity;
@@ -159,10 +161,16 @@ const cardFragmentShader = `
     float catW = clamp(uBadgeWidth, 0.14, 0.42);
     vec2 catCenter = vec2(pillPadX + catW * 0.5, uPhotoBottom + pillPadY + catH * 0.5);
     float catSdf = roundedBoxSdf(p - catCenter, vec2(catW, catH) * 0.5, catH * 0.5);
-    float catMask = 1.0 - smoothstep(-0.003, 0.003, catSdf);
+    float catMask = 1.0 - smoothstep(-0.0018, 0.0018, catSdf);
     if (catMask > 0.001) {
       vec2 badgeLocal = (p - (catCenter - vec2(catW, catH) * 0.5)) / vec2(catW, catH);
-      vec4 badgeSample = texture2D(uBadgeTex, clamp(badgeLocal, 0.0, 1.0));
+      float pillAspect = catW / catH;
+      float texAspect = 640.0 / 120.0;
+      float sampleU = (badgeLocal.x - 0.5) * (pillAspect / texAspect) + 0.5;
+      vec4 badgeSample = texture2D(
+        uBadgeTex,
+        vec2(clamp(sampleU, 0.0, 1.0), clamp(badgeLocal.y, 0.0, 1.0))
+      );
       vec3 pillFill = mix(uPrimary, badgeSample.rgb, badgeSample.a);
       photo = mix(photo, pillFill, catMask);
     }
@@ -529,56 +537,51 @@ export function ExerciseStageCanvas({
             bCtx.textAlign = 'left'
 
             // Exercise title
-            bCtx.font = `600 60px ${fontFamily}`
+            bCtx.font = `600 58px ${fontFamily}`
             bCtx.fillStyle = rgbToCss(palette.ink)
             const titleText = fitText(bCtx, item.name, w - padX * 2)
-            bCtx.fillText(titleText, padX, 102)
+            bCtx.fillText(titleText, padX, 96)
 
             // Meta line: primary muscle (brand-ink) | equipment (muted)
-            bCtx.font = `600 44px ${fontFamily}`
+            bCtx.font = `600 42px ${fontFamily}`
             const availableMeta = w - padX * 2
             const muscleMaxW = availableMeta * 0.58
             const muscleText = fitText(bCtx, item.muscle, muscleMaxW)
             bCtx.fillStyle = rgbToCss(palette.brandInk)
-            bCtx.fillText(muscleText, padX, 194)
+            bCtx.fillText(muscleText, padX, 182)
 
             const muscleW = bCtx.measureText(muscleText).width
             const dividerX = padX + muscleW + 24
             bCtx.fillStyle = rgbToCss(palette.border)
-            bCtx.fillRect(dividerX, 174, 3.5, 40)
+            bCtx.fillRect(dividerX, 162, 3.5, 38)
 
             const equipX = dividerX + 24
             const equipMaxW = Math.max(40, w - padX - equipX)
-            bCtx.font = `500 44px ${fontFamily}`
+            bCtx.font = `500 42px ${fontFamily}`
             bCtx.fillStyle = rgbToCss(palette.muted)
             const equipText = fitText(bCtx, item.equipment, equipMaxW)
-            bCtx.fillText(equipText, equipX, 194)
+            bCtx.fillText(equipText, equipX, 182)
 
             node.bodyTex.needsUpdate = true
           }
 
-          // Paint category pill text texture & update adaptive pill width uniform
+          // Paint category pill text texture at strict 1:1 aspect ratio
           const pCanvas = node.badgeCanvas
           const pCtx = pCanvas.getContext('2d')
           if (pCtx) {
             const w = pCanvas.width
             const h = pCanvas.height
             pCtx.clearRect(0, 0, w, h)
-            pCtx.font = `600 40px ${fontFamily}`
+            pCtx.font = `600 54px ${fontFamily}`
             const measuredText = pCtx.measureText(item.category).width
             const pillHeight = 0.086
-            // Scale text width into card-aspect space with generous capsule horizontal padding
-            const normalizedTextRatio = Math.min(0.76, (measuredText + 84) / w)
-            const badgeWidth = Math.max(
-              0.145,
-              Math.min(0.38, pillHeight * (w / h) * normalizedTextRatio),
-            )
-            node.mesh.material.uniforms.uBadgeWidth.value = badgeWidth
+            const pillPixW = Math.max(196, Math.min(580, measuredText + 96))
+            node.mesh.material.uniforms.uBadgeWidth.value = pillHeight * (pillPixW / h)
 
             pCtx.fillStyle = rgbToCss(palette.buttonHoverForeground)
             pCtx.textAlign = 'center'
             pCtx.textBaseline = 'middle'
-            pCtx.fillText(item.category, w / 2, h / 2 + 2, w - 56)
+            pCtx.fillText(item.category, w / 2, h / 2 + 2)
             node.badgeTex.needsUpdate = true
           }
         }
@@ -587,15 +590,15 @@ export function ExerciseStageCanvas({
         initialItems.forEach((item, index) => {
           const bodyCanvas = document.createElement('canvas')
           bodyCanvas.width = 1024
-          bodyCanvas.height = 292
+          bodyCanvas.height = 272
           const bodyTex = new Three.CanvasTexture(bodyCanvas)
           bodyTex.colorSpace = Three.SRGBColorSpace
           bodyTex.anisotropy = maxAnisotropy
           texturesToDispose.push(bodyTex)
 
           const badgeCanvas = document.createElement('canvas')
-          badgeCanvas.width = 320
-          badgeCanvas.height = 96
+          badgeCanvas.width = BADGE_TEX_W
+          badgeCanvas.height = BADGE_TEX_H
           const badgeTex = new Three.CanvasTexture(badgeCanvas)
           badgeTex.colorSpace = Three.SRGBColorSpace
           badgeTex.anisotropy = maxAnisotropy
