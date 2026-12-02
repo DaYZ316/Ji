@@ -79,10 +79,10 @@ const weekPlan = [
 
 export function TrainingLiveStage() {
   const { t } = useTranslation('home')
-  const copyReveal = useHomeReveal<HTMLDivElement>()
-  const consoleReveal = useHomeReveal<HTMLDivElement>()
-  const stepsReveal = useHomeReveal<HTMLOListElement>()
-  const weekReveal = useHomeReveal<HTMLDivElement>()
+  const { ref: copyRevealRef, revealed: copyRevealed } = useHomeReveal<HTMLDivElement>()
+  const { ref: consoleRevealRef, revealed: consoleRevealed } = useHomeReveal<HTMLDivElement>()
+  const { ref: stepsRevealRef, revealed: stepsRevealed } = useHomeReveal<HTMLOListElement>()
+  const { ref: weekRevealRef, revealed: weekRevealed } = useHomeReveal<HTMLDivElement>()
   const progressFillRef = useRef<HTMLSpanElement>(null)
 
   const [swappedExercise, setSwappedExercise] = useState(false)
@@ -100,9 +100,9 @@ export function TrainingLiveStage() {
   useEffect(() => {
     progressFillRef.current?.style.setProperty(
       '--sim-progress',
-      consoleReveal.revealed ? `${progressPct}%` : '0%',
+      consoleRevealed ? `${progressPct}%` : '0%',
     )
-  }, [progressPct, consoleReveal.revealed])
+  }, [progressPct, consoleRevealed])
 
   useEffect(() => {
     if (restSeconds <= 0) return
@@ -199,9 +199,9 @@ export function TrainingLiveStage() {
       <div className={styles.inner}>
         <div className={styles.topGrid}>
           <div
-            ref={copyReveal.ref}
+            ref={copyRevealRef}
             className={styles.copyColumn}
-            data-revealed={copyReveal.revealed ? 'true' : undefined}
+            data-revealed={copyRevealed ? 'true' : undefined}
           >
             <span className={styles.eyebrow}>
               <span className={styles.eyebrowDot} aria-hidden="true" />
@@ -211,7 +211,7 @@ export function TrainingLiveStage() {
               as="h2"
               id="training-title"
               className={styles.heading}
-              active={copyReveal.revealed}
+              active={copyRevealed}
               baseDelay={80}
               stepMs={32}
               maxSpanMs={460}
@@ -229,9 +229,9 @@ export function TrainingLiveStage() {
           </div>
 
           <div
-            ref={consoleReveal.ref}
+            ref={consoleRevealRef}
             className={styles.consoleWrap}
-            data-revealed={consoleReveal.revealed ? 'true' : undefined}
+            data-revealed={consoleRevealed ? 'true' : undefined}
           >
             <div className={styles.captionRow}>
               <span className={styles.caption}>{t(($) => $.previewLabel)}</span>
@@ -300,7 +300,7 @@ export function TrainingLiveStage() {
                       <span className={`${styles.figure} ${styles.metricFigure}`}>
                         <RollingNumber
                           value={effectiveVolume}
-                          active={consoleReveal.revealed}
+                          active={consoleRevealed}
                           delay={200}
                           duration={860}
                         />
@@ -315,7 +315,7 @@ export function TrainingLiveStage() {
                         <RollingNumber
                           value={bestE1rm}
                           decimals={1}
-                          active={consoleReveal.revealed}
+                          active={consoleRevealed}
                           delay={290}
                           duration={860}
                         />
@@ -646,9 +646,9 @@ export function TrainingLiveStage() {
         </div>
 
         <ol
-          ref={stepsReveal.ref}
+          ref={stepsRevealRef}
           className={styles.steps}
-          data-revealed={stepsReveal.revealed ? 'true' : undefined}
+          data-revealed={stepsRevealed ? 'true' : undefined}
         >
           <li>
             <span className={styles.stepNumber} aria-hidden="true">
@@ -674,9 +674,9 @@ export function TrainingLiveStage() {
         </ol>
 
         <div
-          ref={weekReveal.ref}
+          ref={weekRevealRef}
           className={styles.weekPanel}
-          data-revealed={weekReveal.revealed ? 'true' : undefined}
+          data-revealed={weekRevealed ? 'true' : undefined}
         >
           <div className={styles.weekHeader}>
             <div className={styles.weekTitleGroup}>

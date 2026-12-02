@@ -78,9 +78,9 @@ const CALIPER_TICKS = Array.from({ length: 25 }, (_, i) => i)
 
 export function NutritionProgressSection() {
   const { t } = useTranslation('home')
-  const headerReveal = useHomeReveal<HTMLDivElement>()
-  const nutritionReveal = useHomeReveal<HTMLElement>()
-  const progressReveal = useHomeReveal<HTMLElement>()
+  const { ref: headerRevealRef, revealed: headerRevealed } = useHomeReveal<HTMLDivElement>()
+  const { ref: nutritionRevealRef, revealed: nutritionRevealed } = useHomeReveal<HTMLElement>()
+  const { ref: progressRevealRef, revealed: progressRevealed } = useHomeReveal<HTMLElement>()
 
   const [trainingLoad, setTrainingLoad] = useState<TrainingLoad>('moderate')
   const [oilTier, setOilTier] = useState<OilTier>('normal')
@@ -111,7 +111,7 @@ export function NutritionProgressSection() {
   const consumedFat = Math.round((34 + mealFat) * 10) / 10
 
   const ringRatio = Math.min(1, consumedKcal / targetKcal)
-  const displayedRingRatio = nutritionReveal.revealed ? ringRatio : 0
+  const displayedRingRatio = nutritionRevealed ? ringRatio : 0
   const ringOffset = RING_CIRCUMFERENCE * (1 - displayedRingRatio)
 
   const proteinPct = Math.min(100, Math.round((consumedProtein / targetProtein) * 100))
@@ -125,17 +125,14 @@ export function NutritionProgressSection() {
   useEffect(() => {
     proteinFillRef.current?.style.setProperty(
       '--macro-pct',
-      nutritionReveal.revealed ? `${proteinPct}%` : '0%',
+      nutritionRevealed ? `${proteinPct}%` : '0%',
     )
     carbsFillRef.current?.style.setProperty(
       '--macro-pct',
-      nutritionReveal.revealed ? `${carbsPct}%` : '0%',
+      nutritionRevealed ? `${carbsPct}%` : '0%',
     )
-    fatFillRef.current?.style.setProperty(
-      '--macro-pct',
-      nutritionReveal.revealed ? `${fatPct}%` : '0%',
-    )
-  }, [proteinPct, carbsPct, fatPct, nutritionReveal.revealed])
+    fatFillRef.current?.style.setProperty('--macro-pct', nutritionRevealed ? `${fatPct}%` : '0%')
+  }, [proteinPct, carbsPct, fatPct, nutritionRevealed])
 
   const activeSeries = e1rmSeries[windowRange]
   const bestWeight = Math.max(...activeSeries.map((p) => p.weight ?? 0))
@@ -146,9 +143,9 @@ export function NutritionProgressSection() {
     <section id="nutrition" className={styles.section} aria-labelledby="nutrition-title">
       <div className={styles.inner}>
         <div
-          ref={headerReveal.ref}
+          ref={headerRevealRef}
           className={styles.sectionHeader}
-          data-revealed={headerReveal.revealed ? 'true' : undefined}
+          data-revealed={headerRevealed ? 'true' : undefined}
         >
           <div className={styles.headerCopy}>
             <span className={styles.eyebrow}>
@@ -159,7 +156,7 @@ export function NutritionProgressSection() {
               as="h2"
               id="nutrition-title"
               className={styles.heading}
-              active={headerReveal.revealed}
+              active={headerRevealed}
               baseDelay={70}
               stepMs={26}
               maxSpanMs={460}
@@ -173,10 +170,10 @@ export function NutritionProgressSection() {
         <div className={styles.stageGrid}>
           {/* Left: Nutrition + Training-Day Bonus + Oil Tier Lab */}
           <article
-            ref={nutritionReveal.ref}
+            ref={nutritionRevealRef}
             className={styles.nutritionPanel}
             aria-labelledby="nutrition-console-title"
-            data-revealed={nutritionReveal.revealed ? 'true' : undefined}
+            data-revealed={nutritionRevealed ? 'true' : undefined}
           >
             <div className={styles.panelTop}>
               <h3 id="nutrition-console-title" className={styles.panelTitle}>
@@ -239,7 +236,7 @@ export function NutritionProgressSection() {
                   <span className={`${styles.figure} ${styles.ringValue}`}>
                     <RollingNumber
                       value={consumedKcal}
-                      active={nutritionReveal.revealed}
+                      active={nutritionRevealed}
                       delay={160}
                       duration={920}
                     />
@@ -248,7 +245,7 @@ export function NutritionProgressSection() {
                     /{' '}
                     <RollingNumber
                       value={targetKcal}
-                      active={nutritionReveal.revealed}
+                      active={nutritionRevealed}
                       delay={240}
                       duration={840}
                     />{' '}
@@ -264,7 +261,7 @@ export function NutritionProgressSection() {
                     <span>
                       <RollingNumber
                         value={consumedProtein}
-                        active={nutritionReveal.revealed}
+                        active={nutritionRevealed}
                         delay={180}
                         duration={820}
                       />{' '}
@@ -281,7 +278,7 @@ export function NutritionProgressSection() {
                     <span>
                       <RollingNumber
                         value={consumedCarbs}
-                        active={nutritionReveal.revealed}
+                        active={nutritionRevealed}
                         delay={260}
                         duration={820}
                       />{' '}
@@ -299,7 +296,7 @@ export function NutritionProgressSection() {
                       <RollingNumber
                         value={consumedFat}
                         decimals={1}
-                        active={nutritionReveal.revealed}
+                        active={nutritionRevealed}
                         delay={340}
                         duration={820}
                       />{' '}
@@ -352,7 +349,7 @@ export function NutritionProgressSection() {
                         <RollingNumber
                           value={mealFat}
                           decimals={1}
-                          active={nutritionReveal.revealed}
+                          active={nutritionRevealed}
                           delay={320}
                           duration={860}
                         />
@@ -366,7 +363,7 @@ export function NutritionProgressSection() {
                       <span className={`${styles.figure} ${styles.mealStatVal}`}>
                         <RollingNumber
                           value={mealKcal}
-                          active={nutritionReveal.revealed}
+                          active={nutritionRevealed}
                           delay={390}
                           duration={880}
                         />
@@ -381,10 +378,10 @@ export function NutritionProgressSection() {
 
           {/* Right: Progress Hub (e1RM + Weight EMA & Adaptive TDEE) */}
           <article
-            ref={progressReveal.ref}
+            ref={progressRevealRef}
             className={styles.progressPanel}
             aria-labelledby="progress-console-title"
-            data-revealed={progressReveal.revealed ? 'true' : undefined}
+            data-revealed={progressRevealed ? 'true' : undefined}
           >
             <div className={styles.panelTop}>
               <h3 id="progress-console-title" className={styles.panelTitle}>
@@ -448,7 +445,7 @@ export function NutritionProgressSection() {
                           <RollingNumber
                             value={bestWeight}
                             decimals={1}
-                            active={progressReveal.revealed}
+                            active={progressRevealed}
                             delay={220}
                             duration={860}
                             format={formatMetricValue}
@@ -464,7 +461,7 @@ export function NutritionProgressSection() {
                           <RollingNumber
                             value={bestSetVolume}
                             decimals={1}
-                            active={progressReveal.revealed}
+                            active={progressRevealed}
                             delay={295}
                             duration={860}
                             format={formatMetricValue}
@@ -479,7 +476,7 @@ export function NutritionProgressSection() {
                         <strong className={`${styles.figure} ${styles.readoutMain}`}>
                           <RollingNumber
                             value={effectiveSets}
-                            active={progressReveal.revealed}
+                            active={progressRevealed}
                             delay={370}
                             duration={860}
                           />
@@ -549,7 +546,7 @@ export function NutritionProgressSection() {
                       <strong className={`${styles.figure} ${styles.tdeeValue}`}>
                         <RollingNumber
                           value={2540}
-                          active={progressReveal.revealed}
+                          active={progressRevealed}
                           delay={140}
                           duration={920}
                         />
@@ -615,7 +612,7 @@ export function NutritionProgressSection() {
                           +
                           <RollingNumber
                             value={160}
-                            active={progressReveal.revealed}
+                            active={progressRevealed}
                             delay={280}
                             duration={820}
                           />{' '}

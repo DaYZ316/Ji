@@ -55,9 +55,9 @@ const demos: readonly ExerciseDemo[] = [
 
 export function ExerciseShowcase() {
   const { t } = useTranslation('home')
-  const headerReveal = useHomeReveal<HTMLDivElement>()
-  const toolbarReveal = useHomeReveal<HTMLDivElement>()
-  const gridReveal = useHomeReveal<HTMLDivElement>()
+  const { ref: headerRevealRef, revealed: headerRevealed } = useHomeReveal<HTMLDivElement>()
+  const { ref: toolbarRevealRef, revealed: toolbarRevealed } = useHomeReveal<HTMLDivElement>()
+  const { ref: gridRevealRef, revealed: gridRevealed } = useHomeReveal<HTMLDivElement>()
   const [category, setCategory] = useState<Category>('all')
   const [poses, setPoses] = useState<Record<string, 0 | 1>>({})
 
@@ -71,9 +71,9 @@ export function ExerciseShowcase() {
     <section id="exercises" className={styles.section} aria-labelledby="exercises-title">
       <div className={styles.inner}>
         <div
-          ref={headerReveal.ref}
+          ref={headerRevealRef}
           className={styles.header}
-          data-revealed={headerReveal.revealed ? 'true' : undefined}
+          data-revealed={headerRevealed ? 'true' : undefined}
         >
           <div className={styles.headerCopy}>
             <span className={styles.eyebrow}>
@@ -84,7 +84,7 @@ export function ExerciseShowcase() {
               as="h2"
               id="exercises-title"
               className={styles.heading}
-              active={headerReveal.revealed}
+              active={headerRevealed}
               baseDelay={70}
               stepMs={30}
               maxSpanMs={450}
@@ -96,12 +96,7 @@ export function ExerciseShowcase() {
             <div className={styles.statItem}>
               <span>
                 <span className={styles.statFigure}>
-                  <RollingNumber
-                    value={876}
-                    active={headerReveal.revealed}
-                    delay={220}
-                    duration={960}
-                  />
+                  <RollingNumber value={876} active={headerRevealed} delay={220} duration={960} />
                 </span>
                 <span className={styles.statUnit}>{t(($) => $.exercises.countUnit)}</span>
               </span>
@@ -111,9 +106,9 @@ export function ExerciseShowcase() {
         </div>
 
         <div
-          ref={toolbarReveal.ref}
+          ref={toolbarRevealRef}
           className={styles.toolbar}
-          data-revealed={toolbarReveal.revealed ? 'true' : undefined}
+          data-revealed={toolbarRevealed ? 'true' : undefined}
         >
           <div className={styles.filterControl}>
             <SegmentedControl
@@ -135,9 +130,9 @@ export function ExerciseShowcase() {
         </div>
 
         <div
-          ref={gridReveal.ref}
+          ref={gridRevealRef}
           className={styles.grid}
-          data-revealed={gridReveal.revealed ? 'true' : undefined}
+          data-revealed={gridRevealed ? 'true' : undefined}
         >
           {visibleDemos.map((item) => {
             const pose = poses[item.id] ?? 0

@@ -53,9 +53,9 @@ const cycleDayLevels: Record<
 
 export function JioAiSection() {
   const { t } = useTranslation('home')
-  const headerReveal = useHomeReveal<HTMLDivElement>()
-  const switcherReveal = useHomeReveal<HTMLDivElement>()
-  const stageReveal = useHomeReveal<HTMLDivElement>()
+  const { ref: headerRevealRef, revealed: headerRevealed } = useHomeReveal<HTMLDivElement>()
+  const { ref: switcherRevealRef, revealed: switcherRevealed } = useHomeReveal<HTMLDivElement>()
+  const { ref: stageRevealRef, revealed: stageRevealed } = useHomeReveal<HTMLDivElement>()
   const [scenario, setScenario] = useState<ScenarioKey>('cycle')
   const [hovering, setHovering] = useState(false)
 
@@ -73,9 +73,9 @@ export function JioAiSection() {
     <section id="jio" className={styles.section} aria-labelledby="jio-title">
       <div className={styles.inner}>
         <div
-          ref={headerReveal.ref}
+          ref={headerRevealRef}
           className={styles.headerBlock}
-          data-revealed={headerReveal.revealed ? 'true' : undefined}
+          data-revealed={headerRevealed ? 'true' : undefined}
         >
           <div className={styles.brandRow}>
             <JioIcon state={hovering ? 'streaming' : 'idle'} className={styles.jioAvatar} />
@@ -85,7 +85,7 @@ export function JioAiSection() {
             as="h2"
             id="jio-title"
             className={styles.heading}
-            active={headerReveal.revealed}
+            active={headerRevealed}
             baseDelay={80}
             stepMs={26}
             maxSpanMs={460}
@@ -95,9 +95,9 @@ export function JioAiSection() {
         </div>
 
         <div
-          ref={switcherReveal.ref}
+          ref={switcherRevealRef}
           className={styles.switcherWrap}
-          data-revealed={switcherReveal.revealed ? 'true' : undefined}
+          data-revealed={switcherRevealed ? 'true' : undefined}
           onPointerEnter={() => setHovering(true)}
           onPointerLeave={() => setHovering(false)}
         >
@@ -111,9 +111,9 @@ export function JioAiSection() {
         </div>
 
         <div
-          ref={stageReveal.ref}
+          ref={stageRevealRef}
           className={styles.monolith}
-          data-revealed={stageReveal.revealed ? 'true' : undefined}
+          data-revealed={stageRevealed ? 'true' : undefined}
           onPointerEnter={() => setHovering(true)}
           onPointerLeave={() => setHovering(false)}
         >
@@ -123,7 +123,7 @@ export function JioAiSection() {
                 <span className={styles.scenarioIndex}>
                   <RollingNumber
                     value={counterText}
-                    active={stageReveal.revealed}
+                    active={stageRevealed}
                     delay={100}
                     duration={680}
                     spin={false}
@@ -147,10 +147,10 @@ export function JioAiSection() {
                 <span className={styles.previewTag}>{t(($) => $.previewLabel)}</span>
               </div>
 
-              {scenario === 'cycle' && <CycleVisual revealed={stageReveal.revealed} />}
-              {scenario === 'meal' && <MealVisual revealed={stageReveal.revealed} />}
+              {scenario === 'cycle' && <CycleVisual revealed={stageRevealed} />}
+              {scenario === 'meal' && <MealVisual revealed={stageRevealed} />}
               {scenario === 'workout' && <WorkoutVisual />}
-              {scenario === 'recap' && <RecapVisual revealed={stageReveal.revealed} />}
+              {scenario === 'recap' && <RecapVisual revealed={stageRevealed} />}
             </div>
           </div>
 
