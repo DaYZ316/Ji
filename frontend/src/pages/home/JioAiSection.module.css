@@ -13,51 +13,13 @@
   min-width: 0;
 }
 
-.headerBlock {
-  width: 100%;
-  max-width: 820px;
-  min-width: 0;
-  margin-inline: auto;
+.sectionHeader {
   margin-bottom: clamp(28px, 3.5vw, 44px);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  text-align: center;
-  gap: var(--space-4);
-}
-
-.brandRow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2-5);
 }
 
 .jioAvatar {
-  width: 34px;
-  height: 34px;
-}
-
-.eyebrow {
-  color: var(--brand-ink);
-  font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
-}
-
-.heading {
-  max-width: 100%;
-  font-size: clamp(30px, 4vw, 54px);
-  font-weight: var(--weight-bold);
-  line-height: 1.14;
-  letter-spacing: var(--tracking-display);
-  text-wrap: balance;
-}
-
-.description {
-  color: var(--muted);
-  font-size: var(--font-heading-small);
-  max-width: min(620px, 100%);
-  line-height: var(--leading-comfortable);
-  text-wrap: balance;
+  width: 28px;
+  height: 28px;
 }
 
 .switcherWrap {
@@ -876,20 +838,6 @@
   }
 }
 
-@keyframes jioIconPop {
-  from {
-    opacity: 0;
-    scale: 0.6;
-    rotate: -45deg;
-  }
-
-  to {
-    opacity: 1;
-    scale: 1;
-    rotate: 0deg;
-  }
-}
-
 @keyframes jioTitleLift {
   0% {
     opacity: 0;
@@ -919,23 +867,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .headerBlock:not([data-revealed='true']) .brandRow,
-  .headerBlock:not([data-revealed='true']) .description {
-    opacity: 0;
-  }
-
-  .headerBlock[data-revealed='true'] .brandRow {
-    animation: jioRise 460ms var(--ease-sprint) backwards;
-  }
-
-  .headerBlock[data-revealed='true'] .jioAvatar {
-    animation: jioIconPop 600ms var(--ease-spring) 40ms backwards;
-  }
-
-  .headerBlock[data-revealed='true'] .description {
-    animation: jioRise 540ms var(--ease-sprint) 260ms backwards;
-  }
-
   .switcherWrap:not([data-revealed='true']) {
     opacity: 0;
   }

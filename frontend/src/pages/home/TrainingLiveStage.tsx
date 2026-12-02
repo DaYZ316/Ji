@@ -4,7 +4,8 @@ import { JioIcon } from '@/shared/jio/JioIcon'
 import { Button } from '@/shared/ui/Button'
 import { NumberField } from '@/shared/ui/NumberField'
 import { TextButton } from '@/shared/ui/TextButton'
-import { RollingNumber, SplitHeading } from './HomeMotion'
+import { RollingNumber } from './HomeMotion'
+import { HomeSectionHeader } from './HomeSectionHeader'
 import styles from './TrainingLiveStage.module.css'
 import { useHomeReveal } from './useHomeReveal'
 
@@ -199,32 +200,26 @@ export function TrainingLiveStage() {
     <section id="training" className={styles.section} aria-labelledby="training-title">
       <div className={styles.inner}>
         <div className={styles.topGrid}>
-          <div
-            ref={copyRevealRef}
-            className={styles.copyColumn}
-            data-revealed={copyRevealed ? 'true' : undefined}
+          <HomeSectionHeader
+            step={1}
+            headerRef={copyRevealRef}
+            revealed={copyRevealed}
+            label={t(($) => $.training.eyebrow)}
+            headingId="training-title"
+            headingStepMs={32}
+            headingMaxSpanMs={460}
+            headingSegments={[
+              { text: t(($) => $.training.titleFirst), breakAfter: true },
+              { text: t(($) => $.training.titleSecond) },
+            ]}
+            description={t(($) => $.training.description)}
           >
-            <span className={styles.eyebrow}>{t(($) => $.training.eyebrow)}</span>
-            <SplitHeading
-              as="h2"
-              id="training-title"
-              className={styles.heading}
-              active={copyRevealed}
-              baseDelay={80}
-              stepMs={32}
-              maxSpanMs={460}
-              segments={[
-                { text: t(($) => $.training.titleFirst), breakAfter: true },
-                { text: t(($) => $.training.titleSecond) },
-              ]}
-            />
-            <p className={styles.description}>{t(($) => $.training.description)}</p>
-            <div className={styles.featureTags}>
+            <div className={styles.featureTags} data-revealed={copyRevealed ? 'true' : undefined}>
               <span className={styles.featureTag}>{t(($) => $.training.tags.queue)}</span>
               <span className={styles.featureTag}>{t(($) => $.training.tags.deload)}</span>
               <span className={styles.featureTag}>{t(($) => $.training.tags.pr)}</span>
             </div>
-          </div>
+          </HomeSectionHeader>
 
           <div
             ref={consoleRevealRef}

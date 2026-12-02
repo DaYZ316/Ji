@@ -2,9 +2,10 @@ import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { Button } from '@/shared/ui/Button'
-import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import styles from './ExerciseShowcase.module.css'
-import { RollingNumber, SplitHeading } from './HomeMotion'
+import { RollingNumber } from './HomeMotion'
+import { HomeSectionHeader } from './HomeSectionHeader'
+import { HomeSegment } from './HomeSegment'
 import { useHomeReveal } from './useHomeReveal'
 
 type Category = 'all' | 'push' | 'pull' | 'legs'
@@ -219,70 +220,62 @@ export function ExerciseShowcase() {
   return (
     <section id="exercises" className={styles.section} aria-labelledby="exercises-title">
       <div className={styles.inner}>
-        <div
-          ref={headerRevealRef}
-          className={styles.header}
-          data-revealed={headerRevealed ? 'true' : undefined}
-        >
-          <div className={styles.headerCopy}>
-            <span className={styles.eyebrow}>{t(($) => $.exercises.eyebrow)}</span>
-            <SplitHeading
-              as="h2"
-              id="exercises-title"
-              className={styles.heading}
-              active={headerRevealed}
-              baseDelay={70}
-              stepMs={30}
-              maxSpanMs={450}
-              segments={[
-                { text: t(($) => $.exercises.titleFirst), breakAfter: true },
-                { text: t(($) => $.exercises.titleSecond) },
-              ]}
-            />
-            <p className={styles.description}>{t(($) => $.exercises.description)}</p>
-          </div>
-
-          <div className={styles.statsStrip}>
-            <div className={styles.statItem}>
-              <span className={styles.statValueRow}>
-                <span className={styles.statFigure}>
-                  <RollingNumber value={876} active={headerRevealed} delay={200} duration={960} />
+        <HomeSectionHeader
+          step={2}
+          headerRef={headerRevealRef}
+          revealed={headerRevealed}
+          label={t(($) => $.exercises.eyebrow)}
+          headingId="exercises-title"
+          headingBaseDelay={70}
+          headingStepMs={30}
+          headingMaxSpanMs={450}
+          headingSegments={[
+            { text: t(($) => $.exercises.titleFirst), breakAfter: true },
+            { text: t(($) => $.exercises.titleSecond) },
+          ]}
+          description={t(($) => $.exercises.description)}
+          aside={
+            <div className={styles.statsStrip}>
+              <div className={styles.statItem}>
+                <span className={styles.statValueRow}>
+                  <span className={styles.statFigure}>
+                    <RollingNumber value={876} active={headerRevealed} delay={200} duration={960} />
+                  </span>
+                  <span className={styles.statUnit}>{t(($) => $.exercises.countUnit)}</span>
                 </span>
-                <span className={styles.statUnit}>{t(($) => $.exercises.countUnit)}</span>
-              </span>
-              <span className={styles.statLabel}>{t(($) => $.exercises.totalLabel)}</span>
-            </div>
-            <div className={styles.statItem}>
-              <span className={styles.statValueRow}>
-                <span className={styles.statFigure}>
-                  <RollingNumber value={5} active={headerRevealed} delay={300} duration={840} />
+                <span className={styles.statLabel}>{t(($) => $.exercises.totalLabel)}</span>
+              </div>
+              <div className={styles.statItem}>
+                <span className={styles.statValueRow}>
+                  <span className={styles.statFigure}>
+                    <RollingNumber value={5} active={headerRevealed} delay={300} duration={840} />
+                  </span>
+                  <span className={styles.statUnit}>{t(($) => $.exercises.modesUnit)}</span>
                 </span>
-                <span className={styles.statUnit}>{t(($) => $.exercises.modesUnit)}</span>
-              </span>
-              <span className={styles.statLabel}>{t(($) => $.exercises.modesLabel)}</span>
+                <span className={styles.statLabel}>{t(($) => $.exercises.modesLabel)}</span>
+              </div>
             </div>
-          </div>
-        </div>
+          }
+        />
 
         <div
           ref={toolbarRevealRef}
           className={styles.toolbar}
           data-revealed={toolbarRevealed ? 'true' : undefined}
         >
-          <div className={styles.filterControl}>
-            <SegmentedControl
-              label={t(($) => $.exercises.filterLabel)}
-              variant="option"
-              value={category}
-              onChange={handleCategoryChange}
-              options={[
-                { value: 'all', label: t(($) => $.exercises.filters.all) },
-                { value: 'push', label: t(($) => $.exercises.filters.push) },
-                { value: 'pull', label: t(($) => $.exercises.filters.pull) },
-                { value: 'legs', label: t(($) => $.exercises.filters.legs) },
-              ]}
-            />
-          </div>
+          <HomeSegment
+            size="md"
+            surface="subtle"
+            label={t(($) => $.exercises.filterLabel)}
+            value={category}
+            onChange={(value) => handleCategoryChange(value)}
+            options={[
+              { value: 'all', label: t(($) => $.exercises.filters.all) },
+              { value: 'push', label: t(($) => $.exercises.filters.push) },
+              { value: 'pull', label: t(($) => $.exercises.filters.pull) },
+              { value: 'legs', label: t(($) => $.exercises.filters.legs) },
+            ]}
+          />
           <span className={styles.previewTag}>{t(($) => $.previewLabel)}</span>
         </div>
 
@@ -387,46 +380,48 @@ export function ExerciseShowcase() {
 
             <div key={activeDemo.id} className={styles.detailCol}>
               <div className={styles.detailTop}>
-                <div className={styles.counterGroup}>
-                  <span className={styles.counterIndex}>
-                    <RollingNumber
-                      value={indexText}
-                      active={stageRevealed}
-                      delay={80}
-                      duration={620}
-                      spin={false}
-                    />
-                  </span>
-                  <span className={styles.counterTotal}>/ {totalText}</span>
+                <div className={styles.tagRow}>
+                  <span className={styles.categoryTag}>{activeCategory}</span>
+                  <span className={styles.recordTag}>{activeRecordMode}</span>
                 </div>
 
-                <div className={styles.navControls}>
-                  <Button
-                    shape="circle"
-                    size="sm"
-                    variant="secondary"
-                    disabled={visibleDemos.length <= 1}
-                    aria-label={t(($) => $.exercises.prevExercise)}
-                    onClick={() => stepActive(-1)}
-                  >
-                    <ArrowIcon direction="left" />
-                  </Button>
-                  <Button
-                    shape="circle"
-                    size="sm"
-                    variant="secondary"
-                    disabled={visibleDemos.length <= 1}
-                    aria-label={t(($) => $.exercises.nextExercise)}
-                    onClick={() => stepActive(1)}
-                  >
-                    <ArrowIcon direction="right" />
-                  </Button>
-                </div>
-              </div>
+                <div className={styles.navCluster}>
+                  <div className={styles.counterGroup}>
+                    <span className={styles.counterIndex}>
+                      <RollingNumber
+                        value={indexText}
+                        active={stageRevealed}
+                        delay={80}
+                        duration={620}
+                        spin={false}
+                      />
+                    </span>
+                    <span className={styles.counterTotal}>/ {totalText}</span>
+                  </div>
 
-              <div className={styles.tagRow}>
-                <span className={styles.categoryTag}>{activeCategory}</span>
-                <span className={styles.recordTag}>{activeRecordMode}</span>
+                  <div className={styles.navControls}>
+                    <Button
+                      shape="circle"
+                      size="sm"
+                      variant="secondary"
+                      disabled={visibleDemos.length <= 1}
+                      aria-label={t(($) => $.exercises.prevExercise)}
+                      onClick={() => stepActive(-1)}
+                    >
+                      <ArrowIcon direction="left" />
+                    </Button>
+                    <Button
+                      shape="circle"
+                      size="sm"
+                      variant="secondary"
+                      disabled={visibleDemos.length <= 1}
+                      aria-label={t(($) => $.exercises.nextExercise)}
+                      onClick={() => stepActive(1)}
+                    >
+                      <ArrowIcon direction="right" />
+                    </Button>
+                  </div>
+                </div>
               </div>
 
               <h3 className={styles.exerciseName}>{activeName}</h3>
@@ -471,7 +466,6 @@ export function ExerciseShowcase() {
 
           <div
             className={styles.roster}
-            data-count={visibleDemos.length}
             role="group"
             aria-label={t(($) => $.exercises.rosterLabel)}
           >

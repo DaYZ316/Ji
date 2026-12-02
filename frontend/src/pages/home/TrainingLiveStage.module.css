@@ -22,35 +22,6 @@
   align-items: start;
 }
 
-.copyColumn {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-width: 0;
-  gap: var(--space-5);
-  align-content: start;
-}
-
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
-  color: var(--brand-ink);
-}
-
-.heading {
-  font-size: clamp(28px, 3vw, 44px);
-  line-height: var(--leading-lead);
-  letter-spacing: var(--tracking-heading);
-  text-wrap: balance;
-}
-
-.description {
-  color: var(--muted);
-  max-width: min(460px, 100%);
-  line-height: var(--leading-comfortable);
-}
-
 .featureTags {
   display: flex;
   flex-wrap: wrap;
@@ -991,18 +962,6 @@
   }
 }
 
-@keyframes trainingSlideX {
-  from {
-    opacity: 0;
-    translate: -10px 0;
-  }
-
-  to {
-    opacity: 1;
-    translate: 0 0;
-  }
-}
-
 @keyframes trainingTagPop {
   from {
     opacity: 0;
@@ -1046,34 +1005,24 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Copy column entrance */
-  .copyColumn:not([data-revealed='true']) .eyebrow,
-  .copyColumn:not([data-revealed='true']) .description,
-  .copyColumn:not([data-revealed='true']) .featureTag {
+  /* Feature tags entrance */
+  .featureTags:not([data-revealed='true']) .featureTag {
     opacity: 0;
   }
 
-  .copyColumn[data-revealed='true'] .eyebrow {
-    animation: trainingSlideX 460ms var(--ease-sprint) backwards;
-  }
-
-  .copyColumn[data-revealed='true'] .description {
-    animation: trainingRise 540ms var(--ease-sprint) 280ms backwards;
-  }
-
-  .copyColumn[data-revealed='true'] :where(.featureTag) {
+  .featureTags[data-revealed='true'] :where(.featureTag) {
     animation: trainingTagPop 460ms var(--ease-spring) backwards;
   }
 
-  .copyColumn[data-revealed='true'] .featureTag:nth-child(1) {
+  .featureTags[data-revealed='true'] .featureTag:nth-child(1) {
     animation-delay: 360ms;
   }
 
-  .copyColumn[data-revealed='true'] .featureTag:nth-child(2) {
+  .featureTags[data-revealed='true'] .featureTag:nth-child(2) {
     animation-delay: 425ms;
   }
 
-  .copyColumn[data-revealed='true'] .featureTag:nth-child(3) {
+  .featureTags[data-revealed='true'] .featureTag:nth-child(3) {
     animation-delay: 490ms;
   }
 

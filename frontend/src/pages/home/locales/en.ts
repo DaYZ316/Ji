@@ -37,7 +37,7 @@ export default {
     ],
   },
   training: {
-    eyebrow: '01 · PLANNING, SET LOGGING & RECAP',
+    eyebrow: 'Planning, set logging & recap',
     titleFirst: 'From weekly cadence,',
     titleSecond: 'to every recorded set.',
     description:
@@ -119,7 +119,7 @@ export default {
     },
   },
   exercises: {
-    eyebrow: '02 · EXERCISE LIBRARY & DUAL-FRAME DEMOS',
+    eyebrow: 'Exercise library & dual-frame demos',
     titleFirst: 'Start frame to peak,',
     titleSecond: 'crystal clear',
     description:
@@ -219,7 +219,7 @@ export default {
     },
   },
   nutrition: {
-    eyebrow: '03 · NUTRITION, OIL CONVERSION & PROGRESS HUB',
+    eyebrow: 'Nutrition, oil conversion & progress hub',
     title: 'Match daily fuel to training load and real metabolic feedback.',
     description:
       'Add training-day calorie and carb bonuses automatically from your session load, switch dining-out oil tiers effortlessly, and calibrate with 28-day adaptive TDEE.',
@@ -289,7 +289,7 @@ export default {
     weeklyReportVal: 'One-tap target apply',
   },
   jio: {
-    eyebrow: '04 · JIO AI ASSISTANT',
+    eyebrow: 'Jio AI assistant',
     title: 'Jio never trains for you — it removes friction when it matters.',
     description:
       'Embedded into cycle planning, mid-workout swaps, photo meal logging, and post-session recaps to remove friction when it matters.',

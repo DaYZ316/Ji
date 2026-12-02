@@ -4,7 +4,8 @@ import { JioIcon } from '@/shared/jio/JioIcon'
 import { Button } from '@/shared/ui/Button'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { Switch } from '@/shared/ui/Switch'
-import { RollingNumber, SplitHeading } from './HomeMotion'
+import { RollingNumber } from './HomeMotion'
+import { HomeSectionHeader } from './HomeSectionHeader'
 import { HomeSegment } from './HomeSegment'
 import styles from './JioAiSection.module.css'
 import { useHomeReveal } from './useHomeReveal'
@@ -75,27 +76,21 @@ export function JioAiSection() {
   return (
     <section id="jio" className={styles.section} aria-labelledby="jio-title">
       <div className={styles.inner}>
-        <div
-          ref={headerRevealRef}
-          className={styles.headerBlock}
-          data-revealed={headerRevealed ? 'true' : undefined}
-        >
-          <div className={styles.brandRow}>
-            <JioIcon state={hovering ? 'streaming' : 'idle'} className={styles.jioAvatar} />
-            <span className={styles.eyebrow}>{t(($) => $.jio.eyebrow)}</span>
-          </div>
-          <SplitHeading
-            as="h2"
-            id="jio-title"
-            className={styles.heading}
-            active={headerRevealed}
-            baseDelay={80}
-            stepMs={26}
-            maxSpanMs={460}
-            segments={[{ text: t(($) => $.jio.title) }]}
-          />
-          <p className={styles.description}>{t(($) => $.jio.description)}</p>
-        </div>
+        <HomeSectionHeader
+          step={4}
+          align="center"
+          size="display"
+          headerRef={headerRevealRef}
+          revealed={headerRevealed}
+          icon={<JioIcon state={hovering ? 'streaming' : 'idle'} className={styles.jioAvatar} />}
+          label={t(($) => $.jio.eyebrow)}
+          headingId="jio-title"
+          headingStepMs={26}
+          headingMaxSpanMs={460}
+          headingSegments={[{ text: t(($) => $.jio.title) }]}
+          description={t(($) => $.jio.description)}
+          className={styles.sectionHeader}
+        />
 
         <div
           ref={switcherRevealRef}

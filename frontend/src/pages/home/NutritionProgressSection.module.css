@@ -14,42 +14,6 @@
   gap: clamp(28px, 4vw, 48px);
 }
 
-.sectionHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  min-width: 0;
-  gap: var(--space-6);
-  flex-wrap: wrap;
-}
-
-.headerCopy {
-  display: grid;
-  min-width: 0;
-  gap: var(--space-4);
-  max-width: min(640px, 100%);
-}
-
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  color: var(--brand-ink);
-  font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
-}
-
-.heading {
-  font-size: clamp(28px, 3vw, 44px);
-  line-height: var(--leading-lead);
-  letter-spacing: var(--tracking-heading);
-  text-wrap: balance;
-}
-
-.description {
-  color: var(--muted);
-  line-height: var(--leading-comfortable);
-}
-
 .caption {
   color: var(--muted);
   font-size: var(--font-small);
@@ -611,18 +575,6 @@
   }
 }
 
-@keyframes nutritionSlideX {
-  from {
-    opacity: 0;
-    translate: -10px 0;
-  }
-
-  to {
-    opacity: 1;
-    translate: 0 0;
-  }
-}
-
 @keyframes nutritionGrowX {
   from {
     scale: 0 1;
@@ -644,25 +596,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Section header entrance */
-  .sectionHeader:not([data-revealed='true']) .eyebrow,
-  .sectionHeader:not([data-revealed='true']) .description,
-  .sectionHeader:not([data-revealed='true']) .caption {
-    opacity: 0;
-  }
-
-  .sectionHeader[data-revealed='true'] .eyebrow {
-    animation: nutritionSlideX 460ms var(--ease-sprint) backwards;
-  }
-
-  .sectionHeader[data-revealed='true'] .description {
-    animation: nutritionRise 540ms var(--ease-sprint) 260ms backwards;
-  }
-
-  .sectionHeader[data-revealed='true'] .caption {
-    animation: nutritionRise 480ms var(--ease-sprint) 220ms backwards;
-  }
-
   /* Nutrition left panel */
   .nutritionPanel:not([data-revealed='true']) {
     opacity: 0;

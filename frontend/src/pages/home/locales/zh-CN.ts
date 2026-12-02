@@ -37,7 +37,7 @@ export default {
     ],
   },
   training: {
-    eyebrow: '01 · 训练计划与逐组记录',
+    eyebrow: '训练计划与逐组记录',
     titleFirst: '从周课表排期，',
     titleSecond: '到每一组的精确落地',
     description:
@@ -116,7 +116,7 @@ export default {
     },
   },
   exercises: {
-    eyebrow: '02 · 动作库与双帧示范',
+    eyebrow: '动作库与双帧示范',
     titleFirst: '一帧起势，',
     titleSecond: '一帧到位',
     description:
@@ -216,7 +216,7 @@ export default {
     },
   },
   nutrition: {
-    eyebrow: '03 · 饮食记录、油量换算与进步中枢',
+    eyebrow: '饮食记录、油量换算与进步中枢',
     title: '让每一餐的热量与每一周的代谢变化，互为证据',
     description:
       '按当日实际训练负荷动态叠加热量与碳水加成，针对中餐堂食提供少油 / 正常 / 重油三档快捷换算；配合 28 天体重趋势与自适应 TDEE，让调整更有依据',
@@ -285,7 +285,7 @@ export default {
     weeklyReportVal: '支持一键写回目标',
   },
   jio: {
-    eyebrow: '04 · 小迹 AI 助手',
+    eyebrow: '小迹 AI 助手',
     title: '小迹不替代你练，只帮你在关键节点少走弯路',
     description:
       '小迹融入周期排课、组间调重、拍照识餐与课后复盘，在关键节点帮你省去繁琐计算与重复整理',

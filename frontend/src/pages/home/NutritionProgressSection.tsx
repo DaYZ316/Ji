@@ -5,7 +5,8 @@ import type { WeightTrendInputPoint } from '@/shared/nutrition/weightTrend'
 import { E1rmTrendChart } from '@/shared/training/E1rmTrendChart'
 import { formatMetricValue, type E1rmTrendPoint } from '@/shared/training/e1rm'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
-import { RollingNumber, SplitHeading } from './HomeMotion'
+import { RollingNumber } from './HomeMotion'
+import { HomeSectionHeader } from './HomeSectionHeader'
 import { HomeSegment } from './HomeSegment'
 import styles from './NutritionProgressSection.module.css'
 import { useHomeReveal } from './useHomeReveal'
@@ -137,27 +138,18 @@ export function NutritionProgressSection() {
   return (
     <section id="nutrition" className={styles.section} aria-labelledby="nutrition-title">
       <div className={styles.inner}>
-        <div
-          ref={headerRevealRef}
-          className={styles.sectionHeader}
-          data-revealed={headerRevealed ? 'true' : undefined}
-        >
-          <div className={styles.headerCopy}>
-            <span className={styles.eyebrow}>{t(($) => $.nutrition.eyebrow)}</span>
-            <SplitHeading
-              as="h2"
-              id="nutrition-title"
-              className={styles.heading}
-              active={headerRevealed}
-              baseDelay={70}
-              stepMs={26}
-              maxSpanMs={460}
-              segments={[{ text: t(($) => $.nutrition.title) }]}
-            />
-            <p className={styles.description}>{t(($) => $.nutrition.description)}</p>
-          </div>
-          <span className={styles.caption}>{t(($) => $.previewLabel)}</span>
-        </div>
+        <HomeSectionHeader
+          step={3}
+          headerRef={headerRevealRef}
+          revealed={headerRevealed}
+          label={t(($) => $.nutrition.eyebrow)}
+          headingId="nutrition-title"
+          headingStepMs={26}
+          headingMaxSpanMs={460}
+          headingSegments={[{ text: t(($) => $.nutrition.title) }]}
+          description={t(($) => $.nutrition.description)}
+          aside={<span className={styles.caption}>{t(($) => $.previewLabel)}</span>}
+        />
 
         <div className={styles.stageGrid}>
           {/* Left: Nutrition + Training-Day Bonus + Oil Tier Lab */}

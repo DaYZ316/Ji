@@ -26,6 +26,20 @@
   background: var(--surface);
 }
 
+.track[data-size='md'] {
+  padding: 4px;
+}
+
+.track[data-size='md'] .thumb {
+  inset-block: 4px;
+}
+
+.track[data-size='md'] .option {
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  font-size: var(--font-small);
+}
+
 .thumb {
   position: absolute;
   z-index: 0;
@@ -89,6 +103,13 @@
   background: transparent;
   border-color: transparent;
   transform: none;
+}
+
+@media (max-width: 639px) {
+  .track[data-size='md'] .option {
+    padding: 0 var(--space-3);
+    font-size: var(--font-id);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

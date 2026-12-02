@@ -12,6 +12,7 @@ export function HomeSegment<T extends string>({
   options,
   onChange,
   surface = 'surface',
+  size = 'sm',
   className,
 }: {
   label: string
@@ -19,6 +20,7 @@ export function HomeSegment<T extends string>({
   options: readonly HomeSegmentOption<T>[]
   onChange: (value: T) => void
   surface?: 'surface' | 'subtle'
+  size?: 'sm' | 'md'
   className?: string
 }) {
   const trackRef = useRef<HTMLDivElement>(null)
@@ -64,7 +66,7 @@ export function HomeSegment<T extends string>({
       role="group"
       aria-label={label}
     >
-      <div ref={trackRef} className={styles.track} data-surface={surface}>
+      <div ref={trackRef} className={styles.track} data-surface={surface} data-size={size}>
         <span ref={thumbRef} className={styles.thumb} aria-hidden="true" />
         {options.map((option) => {
           const active = option.value === value
