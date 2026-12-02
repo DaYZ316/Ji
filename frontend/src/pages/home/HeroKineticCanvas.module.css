@@ -6,6 +6,23 @@
   z-index: 0;
 }
 
+.fallbackGrid {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--border-strong) 55%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 28px 28px;
+  mask-image: radial-gradient(ellipse 84% 72% at 50% 48%, var(--ink) 18%, transparent 88%);
+  opacity: 0.48;
+  transition: opacity var(--motion-resize) var(--ease-out);
+}
+
+.backdropReady .fallbackGrid {
+  opacity: 0;
+}
+
 .canvas {
   position: relative;
   display: block;
@@ -24,15 +41,9 @@
   inset: 0;
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--ground) 56%, transparent) 0%,
-    transparent 14%,
+    color-mix(in srgb, var(--ground) 62%, transparent) 0%,
+    transparent 18%,
     transparent 86%,
     var(--ground) 100%
   );
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .canvas {
-    transition: none;
-  }
 }
