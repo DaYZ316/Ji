@@ -903,14 +903,9 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                       <p className={styles.hint}>{text(($) => $.fetchNote)}</p>
                       <div className={styles.modelStatus} role="status">
                         {discovered &&
-                          (models.length ? (
-                            <>
-                              <span className={styles.statusDot} aria-hidden="true" />
-                              {text(($) => $.found, { count: models.length })}
-                            </>
-                          ) : (
-                            text(($) => $.emptyModels)
-                          ))}
+                          (models.length
+                            ? text(($) => $.found, { count: models.length })
+                            : text(($) => $.emptyModels))}
                       </div>
                       <div className={styles.modelEditor}>
                         <div

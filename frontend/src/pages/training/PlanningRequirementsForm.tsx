@@ -166,7 +166,6 @@ function OptionGroup({
               disabled={disabled}
               onClick={() => onSelect(allowDeselect && selected ? '' : option.value)}
             >
-              <span className={styles.pillDot} aria-hidden="true" />
               <span className={styles.pillLabel}>{option.label}</span>
             </Button>
           )

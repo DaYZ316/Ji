@@ -24,15 +24,15 @@
 }
 
 .bar[data-revealed] .protein {
-  animation: splitFill 480ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: splitFill 480ms var(--ease-sprint) backwards;
 }
 
 .bar[data-revealed] .carbs {
-  animation: splitFill 480ms cubic-bezier(0.16, 1, 0.3, 1) 70ms backwards;
+  animation: splitFill 480ms var(--ease-sprint) 70ms backwards;
 }
 
 .bar[data-revealed] .fat {
-  animation: splitFill 480ms cubic-bezier(0.16, 1, 0.3, 1) 140ms backwards;
+  animation: splitFill 480ms var(--ease-sprint) 140ms backwards;
 }
 
 @keyframes splitFill {

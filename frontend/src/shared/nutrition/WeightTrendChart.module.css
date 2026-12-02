@@ -256,15 +256,15 @@
 }
 
 .chart[data-revealed] .trendLine {
-  animation: weightLineDraw 640ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: weightLineDraw 640ms var(--ease-sprint) backwards;
 }
 
 .chart[data-revealed] .rawDot {
-  animation: weightPointPop 420ms cubic-bezier(0.22, 1.2, 0.36, 1) 200ms backwards;
+  animation: weightPointPop 420ms var(--ease-spring) 200ms backwards;
 }
 
 .chart[data-revealed] .pointGroup[data-visible='true'] .pointDot {
-  animation: weightPointPop 420ms cubic-bezier(0.22, 1.2, 0.36, 1) 240ms backwards;
+  animation: weightPointPop 420ms var(--ease-spring) 240ms backwards;
 }
 
 @keyframes weightLineDraw {
@@ -323,7 +323,7 @@
   transform: scale(0.5);
   transition:
     opacity var(--motion-feedback) var(--ease-out),
-    transform var(--motion-move) cubic-bezier(0.22, 1.2, 0.36, 1);
+    transform var(--motion-move) var(--ease-spring);
 }
 
 .pointDot {
