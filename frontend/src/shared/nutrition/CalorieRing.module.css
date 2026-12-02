@@ -1,7 +1,5 @@
 .ring {
   --beat-step: 70ms;
-  --ring-spring: cubic-bezier(0.22, 1.2, 0.36, 1);
-  --ring-sprint: cubic-bezier(0.16, 1, 0.3, 1);
 
   display: grid;
   grid-template-columns: minmax(148px, 176px) minmax(0, 1fr);
@@ -32,37 +30,19 @@
   transform: rotate(-90deg);
 }
 
-.dialTick {
-  stroke: var(--border);
-  stroke-width: 1;
-  stroke-linecap: round;
-}
-
-.dialTickMajor {
-  stroke: var(--border-strong);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-}
-
 .track {
   fill: none;
-  stroke: var(--raised);
-  stroke-width: 11;
-}
-
-.hairline {
-  fill: none;
-  stroke: var(--border);
-  stroke-width: 1;
+  stroke: color-mix(in srgb, var(--border-strong) 55%, transparent);
+  stroke-width: 10;
 }
 
 .progress {
   fill: none;
   stroke: var(--primary);
-  stroke-width: 11;
+  stroke-width: 10;
   stroke-linecap: round;
   transition:
-    stroke-dasharray 660ms var(--ring-sprint),
+    stroke-dasharray 660ms var(--ease-sprint),
     stroke var(--motion-feedback) var(--ease-out),
     opacity var(--motion-feedback) var(--ease-out);
 }
@@ -78,7 +58,7 @@
 .previewArc {
   fill: none;
   stroke: color-mix(in srgb, var(--primary) 34%, transparent);
-  stroke-width: 11;
+  stroke-width: 10;
   stroke-linecap: round;
   transition:
     stroke-dasharray var(--motion-move) var(--ease-out),
@@ -94,29 +74,8 @@
   stroke: color-mix(in srgb, var(--ink) 18%, transparent);
 }
 
-.tipGroup {
-  opacity: 0;
-  transform-box: view-box;
-  transform-origin: 100px 100px;
-  transform: rotate(var(--tip-angle, 0deg));
-  transition:
-    transform 660ms var(--ring-sprint),
-    opacity var(--motion-feedback) var(--ease-out);
-}
-
-.tipGroup[data-visible='true'] {
-  opacity: 1;
-}
-
-.tipDot {
-  fill: var(--ring-dot-surface, var(--surface));
-  stroke: var(--primary);
-  stroke-width: 2.25;
-  transition: stroke var(--motion-feedback) var(--ease-out);
-}
-
-.tipGroup[data-over='true'] .tipDot {
-  stroke: var(--negative);
+.ring[data-variant='compact'] :is(.track, .progress, .previewArc) {
+  stroke-width: 11;
 }
 
 .ring:not([data-revealed]) :is(.value, .delta, .nutrientValue, .nutrientPercent, .bonus) {
@@ -128,7 +87,7 @@
 }
 
 .ring[data-revealed] .value {
-  animation: ringScoreRoll 600ms var(--ring-spring) backwards;
+  animation: ringScoreRoll 600ms var(--ease-spring) backwards;
 }
 
 .ring[data-revealed] .delta {
@@ -148,12 +107,12 @@
 }
 
 .ring[data-revealed] :is(.nutrientValue, .nutrientPercent) {
-  animation: ringScoreRoll 560ms var(--ring-spring) calc(var(--beat, 1) * var(--beat-step))
+  animation: ringScoreRoll 560ms var(--ease-spring) calc(var(--beat, 1) * var(--beat-step))
     backwards;
 }
 
 .ring[data-revealed] .nutrientFill {
-  animation: ringMeterFill 560ms var(--ring-sprint) calc(var(--beat, 1) * var(--beat-step))
+  animation: ringMeterFill 560ms var(--ease-sprint) calc(var(--beat, 1) * var(--beat-step))
     backwards;
 }
 
@@ -370,7 +329,7 @@
   height: 8px;
   overflow: hidden;
   border-radius: var(--radius-label);
-  background: var(--raised);
+  background: color-mix(in srgb, var(--border-strong) 55%, transparent);
 }
 
 .ring[data-variant='compact'] .nutrientTrack {
@@ -453,8 +412,8 @@
 }
 
 .splitDot {
-  width: 7px;
-  height: 7px;
+  width: 10px;
+  height: 4px;
   border-radius: var(--radius-label);
   background: var(--control);
 }
@@ -550,8 +509,6 @@
 
   .progress,
   .previewArc,
-  .tipGroup,
-  .tipDot,
   .value,
   .delta,
   .previewDelta,

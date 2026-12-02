@@ -164,21 +164,9 @@
 }
 
 .headingWithAccent h2 {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2-5);
   margin: 0;
   font-size: var(--font-section);
   letter-spacing: var(--tracking-heading);
-}
-
-.headingWithAccent h2::before {
-  content: '';
-  flex: none;
-  width: 3px;
-  height: 1em;
-  border-radius: var(--radius-label);
-  background: var(--primary);
 }
 
 .sectionNote {
@@ -192,7 +180,7 @@
   flex: none;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-button);
-  background: var(--raised);
+  background: var(--surface);
   color: var(--ink);
   font-size: var(--font-small);
   font-weight: var(--weight-semibold);
@@ -317,15 +305,15 @@
 }
 
 .openSection[data-revealed] .trendHighlights > div:nth-child(1) dd {
-  animation: progressScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 140ms backwards;
+  animation: progressScoreRoll 600ms var(--ease-spring) 140ms backwards;
 }
 
 .openSection[data-revealed] .trendHighlights > div:nth-child(2) dd {
-  animation: progressScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 210ms backwards;
+  animation: progressScoreRoll 600ms var(--ease-spring) 210ms backwards;
 }
 
 .openSection[data-revealed] .trendHighlights > div:nth-child(3) dd {
-  animation: progressScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 280ms backwards;
+  animation: progressScoreRoll 600ms var(--ease-spring) 280ms backwards;
 }
 
 .highlightFigure {
@@ -603,19 +591,19 @@
 }
 
 .monthPanel[data-revealed='true'] .monthStats > div:nth-child(1) dd:not(.statSubMeta) {
-  animation: progressScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) backwards;
+  animation: progressScoreRoll 600ms var(--ease-spring) backwards;
 }
 
 .monthPanel[data-revealed='true'] .monthStats > div:nth-child(2) dd:not(.statSubMeta) {
-  animation: progressScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 70ms backwards;
+  animation: progressScoreRoll 600ms var(--ease-spring) 70ms backwards;
 }
 
 .monthPanel[data-revealed='true'] .monthStats > div:nth-child(3) dd:not(.statSubMeta) {
-  animation: progressScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 140ms backwards;
+  animation: progressScoreRoll 600ms var(--ease-spring) 140ms backwards;
 }
 
 .monthPanel[data-revealed='true'] .monthStats > div:nth-child(4) dd:not(.statSubMeta) {
-  animation: progressScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 210ms backwards;
+  animation: progressScoreRoll 600ms var(--ease-spring) 210ms backwards;
 }
 
 .monthPanel[data-revealed='true'] .monthStats dd.statSubMeta {
@@ -682,8 +670,8 @@
 }
 
 .legendDot {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 4px;
   border-radius: var(--radius-label);
   background: var(--control);
 }
@@ -697,8 +685,9 @@
 }
 
 .legendDot[data-track='dual'] {
-  background: var(--ground);
-  border: 2px solid var(--primary);
+  height: 6px;
+  background: var(--surface);
+  border: 1.5px solid var(--primary);
 }
 
 .cadenceSpotlight {
@@ -936,7 +925,7 @@
 }
 
 .monthPanel[data-revealed='true'] :is(.cadenceBarUp, .cadenceBarDown) {
-  animation: cadenceRise 480ms cubic-bezier(0.16, 1, 0.3, 1) var(--day-delay, 0ms) backwards;
+  animation: cadenceRise 480ms var(--ease-sprint) var(--day-delay, 0ms) backwards;
 }
 
 .cadenceBarUp[data-status='completed'] {
@@ -1095,19 +1084,19 @@
 }
 
 .weightSection[data-revealed] .weightMetrics > div:nth-child(1) dd {
-  animation: progressScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) backwards;
+  animation: progressScoreRoll 600ms var(--ease-spring) backwards;
 }
 
 .weightSection[data-revealed] .weightMetrics > div:nth-child(2) dd {
-  animation: progressScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 70ms backwards;
+  animation: progressScoreRoll 600ms var(--ease-spring) 70ms backwards;
 }
 
 .weightSection[data-revealed] .weightMetrics > div:nth-child(3) dd {
-  animation: progressScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 140ms backwards;
+  animation: progressScoreRoll 600ms var(--ease-spring) 140ms backwards;
 }
 
 .weightSection[data-revealed] .weightMetrics > div:nth-child(4) dd {
-  animation: progressScoreRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 210ms backwards;
+  animation: progressScoreRoll 600ms var(--ease-spring) 210ms backwards;
 }
 
 .weightDialog {

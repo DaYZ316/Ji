@@ -1424,7 +1424,6 @@ export function NutritionPage() {
                 <ul className={styles.mealList} aria-hidden="true">
                   {[0, 1, 2].map((slot) => (
                     <li key={slot} className={`${styles.mealRow} ${styles.rowSkeleton}`}>
-                      <span className={styles.timelineNode} aria-hidden="true" />
                       <div className={styles.mealHeader}>
                         <div className={styles.mealMainStatic}>
                           <div className={styles.skeletonTitleRow}>
@@ -1536,7 +1535,6 @@ export function NutritionPage() {
                             : undefined
                         }
                       >
-                        <span className={styles.timelineNode} aria-hidden="true" />
                         <div className={styles.mealHeader}>
                           {meal.items.length > 0 ? (
                             <button

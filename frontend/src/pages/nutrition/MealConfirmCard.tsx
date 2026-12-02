@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { MealType, OilLevel } from '@/shared/nutrition/api'
 import { MacroSplitBar } from '@/shared/nutrition/MacroSplitBar'
 import { rebaseItem, recalculateOil, sumItems, withOilLevel } from '@/shared/nutrition/oilMath'
+import { JioIcon } from '@/shared/jio/JioIcon'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { Button } from '@/shared/ui/Button'
@@ -499,9 +500,12 @@ export function MealConfirmCard({
         </div>
 
         {draft.aiNote && (
-          <p className={styles.aiNote}>
-            <strong>{t(($) => $.confirm.note)}</strong> {draft.aiNote}
-          </p>
+          <div className={styles.aiNote}>
+            <JioIcon active={false} className={styles.aiNoteIcon} />
+            <p>
+              <strong>{t(($) => $.confirm.note)}</strong> {draft.aiNote}
+            </p>
+          </div>
         )}
 
         <div className={styles.itemHeading}>

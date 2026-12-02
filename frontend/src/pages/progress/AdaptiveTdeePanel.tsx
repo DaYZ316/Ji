@@ -604,15 +604,8 @@ function InsufficientAdaptiveContent({
           return (
             <li key={milestone.key} className={styles.progressItem}>
               <div className={styles.progressHead}>
-                <span className={styles.progressLabel}>
-                  <span
-                    className={styles.progressDot}
-                    data-done={done ? 'true' : undefined}
-                    aria-hidden="true"
-                  />
-                  {milestone.label}
-                </span>
-                <span className={styles.progressCount}>
+                <span className={styles.progressLabel}>{milestone.label}</span>
+                <span className={styles.progressCount} data-done={done ? 'true' : undefined}>
                   <AnimatedNumber
                     value={milestone.current}
                     active={revealed}

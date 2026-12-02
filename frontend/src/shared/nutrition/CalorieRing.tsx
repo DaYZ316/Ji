@@ -24,23 +24,8 @@ export type CalorieRingMacroSplitLabels = {
 }
 
 const CENTER = 100
-const RADIUS = 74
+const RADIUS = 78
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
-
-const DIAL_TICKS = Array.from({ length: 36 }, (_, index) => {
-  const angle = (index * 10 * Math.PI) / 180
-  const major = index % 9 === 0
-  const inner = major ? 85 : 87.5
-  const outer = 91
-  return {
-    index,
-    major,
-    x1: Math.round((CENTER + inner * Math.cos(angle)) * 100) / 100,
-    y1: Math.round((CENTER + inner * Math.sin(angle)) * 100) / 100,
-    x2: Math.round((CENTER + outer * Math.cos(angle)) * 100) / 100,
-    y2: Math.round((CENTER + outer * Math.sin(angle)) * 100) / 100,
-  }
-})
 
 function percent(value: number, target: number) {
   if (target <= 0) return 0
@@ -163,7 +148,6 @@ export function CalorieRing({
   macroSplitLabels?: CalorieRingMacroSplitLabels
 }) {
   const { ref: ringRef, revealed } = useRevealState<HTMLElement>()
-  const tipRef = useRef<SVGGElement>(null)
   const fill = percent(consumed.caloriesKcal, target.caloriesKcal)
   const visibleFill = revealed ? fill : 0
   const previewKcal = preview ? preview.caloriesKcal : 0
@@ -194,12 +178,6 @@ export function CalorieRing({
   const previewSpan = hasPreview ? Math.abs(projectedFill - fill) : 0
   const previewStart = previewKcal >= 0 ? fill : projectedFill
 
-  useLayoutEffect(() => {
-    const node = tipRef.current
-    if (!node) return
-    node.style.setProperty('--tip-angle', `${(visibleFill * 360).toFixed(2)}deg`)
-  }, [visibleFill])
-
   const proteinKcal = Math.max(0, consumed.proteinG) * 4
   const carbsKcal = Math.max(0, consumed.carbsG) * 4
   const fatKcal = Math.max(0, consumed.fatG) * 9
@@ -223,20 +201,7 @@ export function CalorieRing({
     >
       <div className={styles.canvas}>
         <svg viewBox="0 0 200 200" role="img" aria-label={summary}>
-          <g className={styles.dialTicks} aria-hidden="true">
-            {DIAL_TICKS.map((tick) => (
-              <line
-                key={tick.index}
-                className={tick.major ? styles.dialTickMajor : styles.dialTick}
-                x1={tick.x1}
-                y1={tick.y1}
-                x2={tick.x2}
-                y2={tick.y2}
-              />
-            ))}
-          </g>
           <circle className={styles.track} cx={CENTER} cy={CENTER} r={RADIUS} />
-          <circle className={styles.hairline} cx={CENTER} cy={CENTER} r={RADIUS - 12} />
           {hasPreview && previewSpan > 0.004 && (
             <circle
               className={styles.previewArc}
@@ -257,15 +222,6 @@ export function CalorieRing({
             r={RADIUS}
             strokeDasharray={`${visibleFill * CIRCUMFERENCE} ${CIRCUMFERENCE}`}
           />
-          <g
-            ref={tipRef}
-            className={styles.tipGroup}
-            data-visible={visibleFill > 0.015 ? 'true' : undefined}
-            data-over={over ? 'true' : undefined}
-            aria-hidden="true"
-          >
-            <circle className={styles.tipDot} cx={CENTER + RADIUS} cy={CENTER} r={3.8} />
-          </g>
         </svg>
         <div className={styles.center}>
           {goalLabel && <span className={styles.goalTag}>{goalLabel}</span>}

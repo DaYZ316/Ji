@@ -243,14 +243,13 @@
 
 .markerDot {
   flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: var(--radius-circle);
+  width: 10px;
+  height: 3px;
+  border-radius: var(--radius-label);
 }
 
 .markerDot[data-kind='formula'] {
-  background: var(--surface);
-  border: 1.5px solid var(--muted);
+  background: var(--muted);
 }
 
 .markerDot[data-kind='intake'] {
@@ -404,9 +403,9 @@
 
 .macroDot {
   flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-circle);
+  width: 10px;
+  height: 4px;
+  border-radius: var(--radius-label);
 }
 
 .macroDot[data-macro='protein'] {
@@ -507,28 +506,18 @@
 }
 
 .progressLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
   color: var(--ink);
-}
-
-.progressDot {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-circle);
-  background: var(--border-strong);
-}
-
-.progressDot[data-done='true'] {
-  background: var(--primary);
 }
 
 .progressCount {
   color: var(--muted);
   font-size: var(--font-id);
   font-variant-numeric: tabular-nums;
+}
+
+.progressCount[data-done='true'] {
+  color: var(--brand-ink);
+  font-weight: var(--weight-semibold);
 }
 
 .progressBar {
@@ -646,51 +635,51 @@
 
 /* Entrance Motion */
 .panel[data-revealed='true'] .heroFigure {
-  animation: adaptiveRoll 600ms cubic-bezier(0.22, 1.2, 0.36, 1) 120ms backwards;
+  animation: adaptiveRoll 600ms var(--ease-spring) 120ms backwards;
 }
 
 .panel[data-revealed='true'] .scaleCalibrationSpan {
-  animation: adaptiveGrowX 560ms cubic-bezier(0.16, 1, 0.3, 1) 200ms backwards;
+  animation: adaptiveGrowX 560ms var(--ease-sprint) 200ms backwards;
 }
 
 .panel[data-revealed='true'] .macroSegmentProtein {
-  animation: adaptiveGrowX 520ms cubic-bezier(0.16, 1, 0.3, 1) 260ms backwards;
+  animation: adaptiveGrowX 520ms var(--ease-sprint) 260ms backwards;
 }
 
 .panel[data-revealed='true'] .macroSegmentCarbs {
-  animation: adaptiveGrowX 520ms cubic-bezier(0.16, 1, 0.3, 1) 310ms backwards;
+  animation: adaptiveGrowX 520ms var(--ease-sprint) 310ms backwards;
 }
 
 .panel[data-revealed='true'] .macroSegmentFat {
-  animation: adaptiveGrowX 520ms cubic-bezier(0.16, 1, 0.3, 1) 360ms backwards;
+  animation: adaptiveGrowX 520ms var(--ease-sprint) 360ms backwards;
 }
 
 .panel[data-revealed='true'] .ledgerCell:nth-child(1) dd {
-  animation: adaptiveRoll 540ms cubic-bezier(0.22, 1.2, 0.36, 1) 190ms backwards;
+  animation: adaptiveRoll 540ms var(--ease-spring) 190ms backwards;
 }
 
 .panel[data-revealed='true'] .ledgerCell:nth-child(2) dd {
-  animation: adaptiveRoll 540ms cubic-bezier(0.22, 1.2, 0.36, 1) 240ms backwards;
+  animation: adaptiveRoll 540ms var(--ease-spring) 240ms backwards;
 }
 
 .panel[data-revealed='true'] .ledgerCell:nth-child(3) dd {
-  animation: adaptiveRoll 540ms cubic-bezier(0.22, 1.2, 0.36, 1) 290ms backwards;
+  animation: adaptiveRoll 540ms var(--ease-spring) 290ms backwards;
 }
 
 .panel[data-revealed='true'] .ledgerCell:nth-child(4) dd {
-  animation: adaptiveRoll 540ms cubic-bezier(0.22, 1.2, 0.36, 1) 340ms backwards;
+  animation: adaptiveRoll 540ms var(--ease-spring) 340ms backwards;
 }
 
 .panel[data-revealed='true'] .progressItem:nth-child(1) .progressFill {
-  animation: adaptiveGrowX 560ms cubic-bezier(0.16, 1, 0.3, 1) 140ms backwards;
+  animation: adaptiveGrowX 560ms var(--ease-sprint) 140ms backwards;
 }
 
 .panel[data-revealed='true'] .progressItem:nth-child(2) .progressFill {
-  animation: adaptiveGrowX 560ms cubic-bezier(0.16, 1, 0.3, 1) 210ms backwards;
+  animation: adaptiveGrowX 560ms var(--ease-sprint) 210ms backwards;
 }
 
 .panel[data-revealed='true'] .progressItem:nth-child(3) .progressFill {
-  animation: adaptiveGrowX 560ms cubic-bezier(0.16, 1, 0.3, 1) 280ms backwards;
+  animation: adaptiveGrowX 560ms var(--ease-sprint) 280ms backwards;
 }
 
 @keyframes adaptiveRoll {
