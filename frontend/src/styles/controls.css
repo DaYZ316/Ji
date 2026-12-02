@@ -5,8 +5,7 @@ textarea {
   font: inherit;
 }
 
-button,
-.button {
+:where(button, .button) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -25,52 +24,47 @@ button,
   text-decoration: none;
   cursor: pointer;
   transition:
-    var(--transition-shape),
-    background-color var(--button-motion-color) var(--button-ease),
-    border-color var(--button-motion-color) var(--button-ease),
-    color var(--button-motion-color) var(--button-ease),
+    background-color var(--motion-feedback) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out),
     transform var(--motion-press) var(--ease-out);
 }
 
-button:hover,
-.button:hover,
-button:focus-visible,
-.button:focus-visible {
+:where(button:hover, .button:hover, button:focus-visible, .button:focus-visible) {
   background: var(--button-hover-background);
   border-color: var(--button-hover-background);
   color: var(--button-hover-foreground);
   text-decoration: none;
 }
 
-button:active,
-.button:active {
+:where(button:active, .button:active) {
   transform: scale(var(--press-scale));
   background: var(--button-active-background);
   border-color: var(--button-active-background);
   color: var(--button-active-foreground);
 }
 
-button:lang(en),
-.button:lang(en) {
+:where(button:lang(en), .button:lang(en)) {
   font-weight: var(--button-font-weight-en);
 }
 
-button.secondary,
-.button.secondary {
+:where(button.secondary, .button.secondary) {
   color: var(--ink);
   background: transparent;
   border: var(--stroke-width) solid var(--control);
 }
 
-button.secondary:hover,
-.button.secondary:hover,
-button.secondary:focus-visible,
-.button.secondary:focus-visible {
+:where(
+  button.secondary:hover,
+  .button.secondary:hover,
+  button.secondary:focus-visible,
+  .button.secondary:focus-visible
+) {
   background: var(--hover);
   border-color: var(--brand-ink);
 }
 
-button:disabled {
+:where(button:disabled, .button:disabled) {
   background: var(--disabled-bg);
   color: var(--disabled-text);
   border-color: var(--border);
@@ -136,9 +130,7 @@ button:disabled {
 .button svg {
   width: var(--button-icon-size);
   height: var(--button-icon-size);
-  transition:
-    var(--transition-shape),
-    transform var(--button-motion-content) var(--button-ease);
+  transition: transform var(--button-motion-content) var(--button-ease);
 }
 
 /* Arrows cross the whole action area; the action owns the clipping boundary. */
@@ -163,9 +155,8 @@ textarea {
   border-radius: var(--input-radius);
   color: var(--ink);
   background: var(--input-background);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-medium);
   transition:
-    var(--transition-shape),
     border-color var(--motion-feedback) var(--ease-out),
     background-color var(--motion-feedback) var(--ease-out);
 }
@@ -198,9 +189,9 @@ textarea:disabled {
 }
 
 :is(input, textarea)::placeholder {
-  color: var(--muted);
+  color: var(--tertiary);
   opacity: 1;
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-regular);
 }
 
 /* Browsers can focus scroll containers without an explicit tabindex. */
@@ -310,14 +301,14 @@ textarea[aria-invalid='true']:focus {
 
 /* Keep dialogs in the top layer until their closing transition finishes. */
 dialog {
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-lg);
   opacity: 0;
   translate: 0 var(--space-3);
   scale: 0.97;
   transition:
     opacity var(--motion-move) var(--ease-out),
-    translate var(--motion-move) var(--ease-out),
-    scale var(--motion-move) var(--ease-out),
+    translate var(--motion-move) var(--ease-sprint),
+    scale var(--motion-move) var(--ease-sprint),
     display var(--motion-move) allow-discrete,
     overlay var(--motion-move) allow-discrete;
 }

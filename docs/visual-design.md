@@ -325,47 +325,44 @@ Animations：保存本轮创建的三个 Animation，在 View Transition 完成�
 次，记录的 60 个动画全部取消且 `effect` 清空，每轮无临时节点或忙碌标记残留。部分动画创建失败、主动跳过和快速重复点击的清理分支通过；
 `pnpm check` 通过。未复现用户设备上的网页崩溃，未测量 GPU 显存；用户验收仍待确认。
 
-| 用途 / Token                          | Air Active       | Night Pulse      |
-| ------------------------------------- | ---------------- | ---------------- |
-| 页面 / ground                         | `#F7F8FA`        | `#0F1115`        |
-| 面板 / surface                        | `#FFFFFF`        | `#14171C`        |
-| 次级表面 / subtle                     | `#FCFCFD`        | `#191D23`        |
-| 中性标签 / raised                     | `#EEF1F4`        | `#191D23`        |
-| 主文字 / ink                          | `#191C20`        | `#F7F8FA`        |
-| 次文字 / muted                        | `#5D6672`        | `#C2CAD3`        |
-| 弱文字参考 / tertiary                 | `#7E8895`        | `#96A0AD`        |
-| 面板边界 / border                     | `#E3E8EE`        | `#232830`        |
-| 强边界 / border-strong                | `#D0D7E0`        | `#313844`        |
-| 输入框边界 / control                  | `#7E8895`        | `#6B7583`        |
-| 按钮常态背景 / button-background      | `var(--ink)`     | `var(--ink)`     |
-| 按钮常态文字 / button-foreground      | `var(--surface)` | `var(--surface)` |
-| 品牌橙 / primary                      | `#FF6B3D`        | `#FF6B3D`        |
-| 品牌橙亮阶 / primary-hover            | `#FF845F`        | `#FF845F`        |
-| 主按钮按压 / primary-pressed          | `#E5542A`        | `#FF5A2B`        |
-| 橙底文字 / on-primary（其他橙色控件） | `#191C20`        | `#191C20`        |
-| 主按钮悬停 / 按下文字                 | `#FFFFFF`        | `#FFFFFF`        |
-| 橙色文字与焦点 / brand-ink            | `#AD3514`        | `#FF9A74`        |
-| 品牌柔和背景 / brand-soft             | `#FFF3EF`        | `#2E1B17`        |
-| 选中 / selected                       | `#FFE4DA`        | `#2A1B17`        |
-| 次操作悬停 / hover                    | `#FFF3EF`        | `#1B2027`        |
-| 禁用背景 / disabled-bg                | `#EEF1F4`        | `#191D23`        |
-| 禁用文字 / disabled-text              | `#A8B2BF`        | `#6B7583`        |
+| 用途 / Token                          | Air Active 2.0                                                   | Night Pulse 2.0                                               |
+| ------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------- |
+| 页面 / ground                         | `#F3F4F6`                                                        | `#0D0F13`                                                     |
+| 面板 / surface                        | `#FFFFFF`                                                        | `#161920`                                                     |
+| 次级表面 / subtle                     | `#F9FAFB`                                                        | `#1C2029`                                                     |
+| 中性标签 / raised                     | `#EAEDF2`                                                        | `#222732`                                                     |
+| 主文字 / ink                          | `#16181D`                                                        | `#F5F7FA`                                                     |
+| 次文字 / muted                        | `#555E6B`                                                        | `#9CA6B5`                                                     |
+| 弱文字参考 / tertiary                 | `#6C7684`                                                        | `#798496`                                                     |
+| 面板边界 / border                     | `#DFE4EA`                                                        | `#262C37`                                                     |
+| 强边界 / border-strong                | `#C6CED8`                                                        | `#384152`                                                     |
+| 输入框边界 / control                  | `#717B8A`                                                        | `#6E788A`                                                     |
+| 文本选中 / selection-bg & ink         | `#FFE0D4` / `#16181D`                                            | `rgb(255 93 46 / 32%)` / `#F5F7FA`                            |
+| 按钮常态背景 / button-background      | `var(--ink)`                                                     | `var(--ink)`                                                  |
+| 按钮常态文字 / button-foreground      | `var(--surface)`                                                 | `var(--surface)`                                              |
+| 品牌橙 / primary                      | `#F25122`                                                        | `#FF5D2E`                                                     |
+| 品牌橙亮阶 / primary-hover            | `#FF683B`                                                        | `#FF7D57`                                                     |
+| 主按钮按压 / primary-pressed          | `#D93F14`                                                        | `#E5491C`                                                     |
+| 橙底文字 / on-primary（其他橙色控件） | `#16181D`                                                        | `#16181D`                                                     |
+| 主按钮悬停 / 按下文字                 | `#FFFFFF`                                                        | `#FFFFFF`                                                     |
+| 橙色文字与焦点 / brand-ink            | `#BA370E`                                                        | `#FF9470`                                                     |
+| 品牌柔和背景 / brand-soft             | `#FFF1EC`                                                        | `#2B1914`                                                     |
+| 选中 / selected                       | `#FFE0D4`                                                        | `#3C2119`                                                     |
+| 次操作悬停 / hover                    | `#F2F4F7`                                                        | `#282E3B`                                                     |
+| 禁用背景 / disabled-bg                | `#EAEDF2`                                                        | `#1C2029`                                                     |
+| 禁用文字 / disabled-text              | `#9AA3B2`                                                        | `#636D7E`                                                     |
 
-品牌色阶参考：500 `#FF6B3D`，400 `#FF845F`，300 明亮 `#FFA182` / 深色 `#FF9A74`，100 明亮 `#FFE4DA` / 深色 `#4A2A22`。原有
-Logo 和 favicon 的完整轮廓及 `#FF683B` 圆点保留，UI 使用新的 `#FF6B3D` 主色。
+2026-12-02 优化为 **Air Active 2.0 / Night Pulse 2.0**（清脆运动灰 Crisp Mineral + 高对比活力燃橙）：拉开浅色画布与卡片反差，补全暗色四级表面明暗阶梯（`#0D0F13` / `#161920` / `#1C2029` / `#222732`），将暗色 `muted` 回调至约 7.15:1 以突出主次层次，并将浅色/深色 `--primary` 校准至 `#F25122` / `#FF5D2E`（白字对比度达 3.51:1 / 3.06:1）。原有 Logo 和 favicon 的完整轮廓及 `#FF683B` 圆点保留（浅色 `--primary-hover` 对齐 `#FF683B`）。
 
-可读性适配：`#FF6B3D` 上白色小字不足 4.5:1，按钮悬停的橙底采用深墨字。浅色主题必要文字使用 ink / muted，不用 tertiary
-承载关键说明；橙色小字使用更深的 brand-ink。primary 作大号文字时，在浅色 raised / ground 上约 2.5:1，仍低于大字 3:1，因此整行标题不用
-primary；数字、单位和单字点缀（如 Welcome 标题中的“迹”）等短小高亮维持现有用法。面板弱边框只用于分组，输入边界使用更强的
-control。禁用控件与正常控件分开验收。
+可读性适配：浅色必要文字使用 ink / muted，tertiary（4.6:1）作为弱信息辅助；橙色小字与链接使用更深的 brand-ink（在地面 5.24:1、在选中底 4.63:1）。primary 作大号文字时在浅色地上约 3.19:1，整行大标题仍不用 primary；数字、单位和单字点缀维持现有用法。阴影区分为常规浮层 `--shadow` 与弹窗 `--shadow-lg`（深色含 1px 顶部微光边线）；全局文本选中（`::selection`）使用 `--selection-bg` / `--selection-ink`。禁用控件与正常控件分开验收。
 
 | 语义    | 明亮文字 / 背景       | 深色文字 / 背景       |
 | ------- | --------------------- | --------------------- |
-| 成功    | `#15803D` / `#DCFCE7` | `#86EFAC` / `#0E2A1A` |
-| 警告    | `#B45309` / `#FEF3C7` | `#FCD34D` / `#2B1E07` |
-| 错误    | `#B91C1C` / `#FEE2E2` | `#FCA5A5` / `#2A1111` |
-| 信息    | `#1D4ED8` / `#DBEAFE` | `#BFDBFE` / `#10203A` |
-| AI 预留 | `#178999` / `#D9F4F7` | `#7BE1EA` / `#0D2830` |
+| 成功    | `#0B7A4B` / `#E4F8EF` | `#34D399` / `#0B291F` |
+| 警告    | `#A85905` / `#FEF4DE` | `#FBBF24` / `#2C1F08` |
+| 错误    | `#C92A20` / `#FDECEB` | `#F87171` / `#2E1315` |
+| 信息    | `#1B58C8` / `#E7F0FF` | `#60A5FA` / `#10223E` |
+| AI 预留 | `#0D7382` / `#E3F6F8` | `#38D3E3` / `#0D2930` |
 
 语义颜色只表达真实状态，并配合文字。AI 变量仅预留，不代表已有 AI 功能。70% 中性、20% 橙、10% 功能色是层次建议，不强求实际像素比例，不为用满颜色添加装饰。
 
@@ -378,8 +375,8 @@ control。禁用控件与正常控件分开验收。
 - 中文 MiSans，英文与数字 Manrope；本地字体及许可见[字体说明](../frontend/public/fonts/README.md)。不引入新依赖或远程字体请求。
 - 代码与 SQL 使用 `--font-mono`（本地等宽系统字体，CJK 回退 MiSans）和 `--font-small` 14px、行高 1.6；行号使用 12px 弱化中性色。
 - 登录后页头中间的菜单文字引用常态字重变量，当前为 600。
-- 应用正文 16px、字段标签等控件文字 15px、普通按钮由 button-font-size 流动计算（常用桌面与手机 14px）、次要文字 14px、UUID
-  12px；应用标题 32px，手机 24px。常态字重变量 weight-medium 为 600；首页主标题桌面 40～64px、平板 32～48px、手机约 34px（320px 时
+- 应用正文 16px、字段标签等控件文字 15px、普通按钮由 button-font-size 流动计算（14～15.5px）、次要文字 14px、UUID
+  12px；应用标题 32px，手机 24px。字重体系开放四级刻度：`weight-regular` 400（占位提示）、`weight-medium` 500（表头、输入正文与轻量标签）、`weight-semibold` 600（二级标题、强调与按钮中文）、`weight-bold` 700（一级标题、按钮英文与运动数字）；首页主标题桌面 40～64px、平板 32～48px、手机约 34px（320px 时
   28px），保持两行，引用该字重变量，显示行高 1.18，保留 MiSans / Manrope。
 - 间距维持 4px 基准刻度，并通过 page / layout / section / panel 等语义变量表达流动留白。面板常规 20px 圆角、手机
   16px；按钮使用胶囊形。2026-11-03 按用户要求统一全局输入圆角：input-radius 使用 control-height 的一半，当前为 24px，标准
@@ -540,21 +537,22 @@ control。禁用控件与正常控件分开验收。
 
 用户于 2026-10-26 确认，以「开始使用」按钮的过渡节奏作为系统普通交互的统一标准，后续新增和修改的控件均遵循：
 
-| 交互类型             | 时长与变量                                                 |
-| -------------------- | ---------------------------------------------------------- |
-| 颜色、背景色与边框色 | 400ms，motion-feedback 引用 button-motion-color            |
-| 位移                 | 300ms，motion-move 引用 button-motion-content              |
-| 尺寸与圆角           | 500ms，motion-resize；按用户希望更慢的反馈采用，待用户体验 |
-| 按压缩放             | 保留 140ms，motion-press                                   |
-| 默认缓动             | ease-out 引用 button-ease：`cubic-bezier(.4,0,.1,1)`       |
+| 交互类型             | 时长与变量                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------- |
+| 瞬时微交互           | 160ms，`--motion-instant`                                                                   |
+| 颜色、背景色与边框色 | 260ms，`motion-feedback`；按钮指针扩散填色保持 360ms `button-motion-color` 的舒展律动      |
+| 位移                 | 280ms，`motion-move` 引用 `button-motion-content`                                           |
+| 尺寸与圆角           | 380ms，`motion-resize`                                                                      |
+| 按压缩放             | 120ms，`motion-press`                                                                       |
+| 律动缓动曲线         | `ease-out`（`cubic-bezier(0.22,1,0.36,1)`）、`ease-sprint`（`cubic-bezier(0.16,1,0.3,1)`）、`ease-spring`（`cubic-bezier(0.22,1.2,0.36,1)`） |
 
 颜色与位移沿用按钮原参数，尺寸与圆角另用 motion-resize 统一维护，普通控件不再自行填写不同的过渡时长或缓动。进入与退出使用同一组参数。页头圆点的
 100ms、主题全屏切换与图标律动、已确认的 Tooltip 出入场等专用动画继续遵循其各自规格；滚动条停留 3 秒、1.2
 秒淡出等等待和显隐节奏也单独保留。减少动态偏好仍关闭过渡与动画。
 
-2026-11-14 用户要求所有 UI 形变都有过渡：`styles/base.css` 为元素与前后伪元素提供零优先级的全局默认过渡，复用 `tokens.css` 的 `--transition-shape`。宽高及上下限、逻辑尺寸、内外边距、间距、Flex / Grid 轨道、边框宽度与圆角按 motion-resize，裁切、位移、旋转与缩放按 motion-move；进入与退出共用参数。通用按钮、按钮图标与输入框的全局规则显式合并此列表，按压缩放继续以 motion-press 覆盖。组件自己的 transition 或 animation 保持优先；局部规则需要同时支持通用形变时，将 `var(--transition-shape)` 放在 transition 列表开头，专用属性放在后面覆盖。
+2026-12-02 律动性能与优先级治理：移除 `styles/base.css` 中对 `*` 挂载 26 项几何属性的全局默认过渡，避免缩放与布局切换滞后；保留 `--transition-shape` 变量供显式声明形变过渡的组件按需引用。`styles/controls.css` 的基础按钮选择器降权为 `:where(button, .button)` 零优先级默认规则，使页面或组件单一类名可直接覆盖样式。
 
-根元素启用 `interpolate-size: allow-keywords`，支持的浏览器允许数值尺寸与 auto / 内容尺寸之间过渡；不支持时保留浏览器原行为。同为 auto 的内容增删、DOM 卸载与列表重排仍需组件保留退出阶段、测量或专用布局动画。全局默认只列举形变属性，不使用 transition: all，不对定位坐标、滚动位置或显示状态统一延迟；连续测量 / 拖拽等需要即时跟随的组件可在局部明确关闭过渡。减少动态沿用全局关闭规则。本轮仅做定向样式与差异检查，实际流畅度由用户本地体验。
+根元素启用 `interpolate-size: allow-keywords`，支持的浏览器允许数值尺寸与 auto / 内容尺寸之间过渡；不支持时保留浏览器原行为。同为 auto 的内容增删、DOM 卸载与列表重排仍需组件保留退出阶段、测量或专用布局动画。减少动态沿用全局关闭规则。本轮仅做定向样式、静态规范检查与源码差异核对，实际双主题观感与流畅度由用户本地体验。
 
 2026-10-26 检索依据：[IBM Carbon](https://www.carbondesignsystem.com/building-blocks/foundations/motion/overview) 将小幅展开列为
 150ms、展开为 240ms、较大展开为 400ms；[Fluent 2](https://fluent2.microsoft.design/motion/)
@@ -611,14 +609,11 @@ motion-feedback / ease-out 渐入渐出。仅已有内容时保留标签上浮�
 用户截图纠正）。覆盖账号、OAuth、资料、管理员用户与动作库的输入框、文本域及下拉框；复选框维持原生行为。来源与 MIT 许可随应用保存在
 `frontend/public/licenses/uiverse-input.txt`。本次仅修改代码并整理格式，未运行构建、测试或浏览器验收，效果待用户本地体验。
 
-常规按钮的规格唯一维护于 tokens.css：button-font-size 为 `.875 × clamp(1rem, 1vw, 1.5rem)`，button-height 为
-`max(44px, 字号 × 3.2)`；中文 600、英文 700，行高 1.15，英文保留文案原有大小写，圆角沿用 radius-button 并覆盖为 6.25em。用户于
+常规按钮的规格唯一维护于 tokens.css：button-font-size 为 `clamp(0.875rem, 0.78rem + 0.12vw, 0.96875rem)`（14～15.5px，防止超宽屏膨胀），button-height 为 `44px`（`sm` 36px、`lg` 52px）；中文 600、英文 700，行高 1.15，英文保留文案原有大小写，圆角沿用 radius-button（`999px`）。用户于
 2026-10-27 明确确认中文 600、英文 700 为后续常态按钮的默认字重，统一引用 button-font-weight / button-font-weight-en；登录与注册页
-Back / 返回首页按钮也遵循此规则，不再单独使用 500。上下内边距为 0，左 / 右为 1.625 / 1.125em，内容间距 .625em，图标为
+Back / 返回首页按钮也遵循此规则，不再单独使用 500。上下内边距为 0，左 / 右为 1.375em，内容间距 .625em，图标为
 1em，常态边框宽度 0。normal / hover / active 的背景和前景均由 button-* 变量维护；禁用和次按钮保留明确的语义状态。原
-header-control-font / size
-仅引用按钮变量，原控件按钮内边距和首页大按钮高度变量已移除，避免两份配置。页头入口、首页主行动、表单提交及常规次按钮共用尺寸与文字规格，页头圆点及箭头的专有位置逻辑保留在页头模块。2026-10-31
-用户要求不必要的英文按钮不全大写，第三方登录按钮的平台名称也保留原有大小写。
+header-control-size 仅引用按钮高度变量，避免多份配置。页头入口、首页主行动、表单提交及常规次按钮共用尺寸与文字规格，页头圆点及箭头的专有位置逻辑保留在页头模块。2026-10-31 用户要求不必要的英文按钮不全大写，第三方登录按钮的平台名称也保留原有大小写。
 
 登录前语言按钮每次点按在简体中文 / English 之间直接切换，不使用下拉菜单，支持鼠标、触摸与原生按钮的 Enter / Space
 操作。默认中文，公共区域及 404 已接入双语，其他业务正文保留中文并独立标记

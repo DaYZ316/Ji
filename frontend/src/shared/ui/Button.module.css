@@ -220,8 +220,8 @@
   clip-path: none;
   pointer-events: none;
   transition:
-    --button-fill-progress var(--motion-feedback) var(--ease-out),
-    --button-fill-color var(--motion-feedback) var(--ease-out);
+    --button-fill-progress var(--button-motion-color) var(--button-ease),
+    --button-fill-color var(--button-motion-color) var(--button-ease);
 }
 
 .button[data-button-motion='rise']::before {

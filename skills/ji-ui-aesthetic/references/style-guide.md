@@ -38,16 +38,14 @@
 | 功能色        | `positive` `negative` `warning` `info` 及对应 `-bg`     | 只表达真实状态，并配文字说明                                        |
 
 - 比例参考：中性约 70%、橙色约 20%、功能色约 10%；橙色用来点睛，不铺大面积背景。
-- 对比度：`primary` 在浅色底上作整行大号文字约 2.5:1，低于 3:1，所以标题和正文不用 `primary`；数字、单位、单字点缀可以用。橙底上的普通控件文字用
-  `on-primary`，主按钮类悬停按用户确认使用白字。
+- 对比度：浅色 `--primary`（`#f25122`）与深色 `--primary`（`#ff5d2e`）在各自白字按钮上均达 3:1+，但浅色底上作整行大号文字仍偏低，所以标题和正文不用 `primary`（数字、单位、单字点缀可以用）。橙底上的局部图标点缀用 `on-primary`，主按钮类悬停按用户确认使用白字。文本选中态统一使用 `selection-bg` / `selection-ink`。
 - `rhythm-*` 变量只服务登录页光带画布，其他页面不要引用。
 
 ## 3. 字体与排版
 
-- 中文 MiSans、英文与数字 Manrope，均为本地字体，不新增字体或远程字体。MiSans 只提供 400–600 字形且全站关闭字体合成，中文最粗即
+- 中文 MiSans、英文与数字 Manrope，均为本地字体，不新增字体或远程字体。MiSans 提供 400、500、600 字形且全站关闭字体合成，中文最粗即
   600；需要更厚的文字链接时用 800 加局部 `currentColor` 微量文字阴影。
-- 字重：常态强调 600（`weight-medium` / `weight-semibold`）；认证、Welcome 大标题与运动数字 700（`weight-bold`）；按钮中文
-  600、英文 700 并大写。
+- 字重：`weight-regular` 400（占位提示）、`weight-medium` 500（表头、输入正文与轻量标签）、`weight-semibold` 600（二级标题、常态强调与按钮中文）、`weight-bold` 700（一级标题、认证/Welcome 大标题、按钮英文与运动数字）。
 - 字号阶梯只用 token：`font-display`（展示级大字与大号读数）、`font-title`（应用页标题）、`font-statement` / `font-lead` /
   `font-section` / `font-heading-small`（分区与卡片标题）、`font-body`、`font-control`、`font-small`、`font-id`；标题行高
   `leading-heading` / `leading-display`，字距 `tracking-heading` / `tracking-display`。
@@ -138,11 +136,8 @@
 
 ## 7. 动效语言
 
-- **系统过渡**（所有普通控件）：颜色 `motion-feedback`、位移 `motion-move`、尺寸 `motion-resize`、按压 `motion-press`，统一
-  `ease-out`，进入与退出参数相同，见[系统过渡标准](../../../docs/visual-design.md#系统过渡标准)。
-- **曲线词汇**（仅页面专属动效可选用）：轻回弹 `cubic-bezier(.22, 1.2, .36, 1)`，轻微过冲后收稳；冲刺
-  `cubic-bezier(.16, 1, .3, 1)`，快起稳收，已用于 Back 填充与 Tooltip 冒出；大面积转场 `cubic-bezier(.22, 1, .35, 1)`
-  只用于主题切换与页面波浪。普通控件不另造曲线。
+- **系统过渡**（所有普通控件）：瞬时微交互 `motion-instant`（160ms）、颜色 `motion-feedback`（260ms，按钮指针扩散维持 `button-motion-color` 360ms）、位移 `motion-move`（280ms）、尺寸 `motion-resize`（380ms）、按压 `motion-press`（120ms），统一 `ease-out`（`cubic-bezier(.22, 1, .36, 1)`），进入与退出参数相同，见[系统过渡标准](../../../docs/visual-design.md#系统过渡标准)。
+- **曲线词汇**（均已在 `tokens.css` 沉淀为 Token）：轻回弹 `--ease-spring`（`cubic-bezier(.22, 1.2, .36, 1)`），轻微过冲后收稳；冲刺 `--ease-sprint`（`cubic-bezier(.16, 1, .3, 1)`），快起稳收，用于弹窗、Back 填充与 Tooltip 冒出；大面积转场 `cubic-bezier(.22, 1, .35, 1)` 只用于主题切换与页面波浪。普通控件不另造曲线。
 - **每页一个标志动效**
   ：按页面内容专门编写，不把其他页面的标志动效搬过来；系统过渡、语义变量和运动数字等排版词汇可以共用。当前分配见[页面专属动效](../../../docs/visual-design.md#页面专属动效2026-10-30)
   ，新增后同步登记。
