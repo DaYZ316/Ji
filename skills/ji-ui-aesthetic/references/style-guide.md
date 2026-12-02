@@ -38,6 +38,7 @@
 | 功能色        | `positive` `negative` `warning` `info` 及对应 `-bg`     | 只表达真实状态，并配文字说明                                        |
 
 - 比例参考：中性约 70%、橙色约 20%、功能色约 10%；橙色用来点睛，不铺大面积背景。
+- 橙色实底只表达**当前、进度、完成与成就**；橙底上 ≤14px 的静态文字用 `on-primary` 墨色，不用白字；分类与元信息标签用主题反色或 `brand-soft` / `brand-ink`，不铺橙底。细则见[双主题颜色](../../../docs/visual-design.md#双主题颜色)。
 - 对比度：浅色 `--primary`（`#f25122`）与深色 `--primary`（`#ff5d2e`）在各自白字按钮上均达 3:1+，但浅色底上作整行大号文字仍偏低，所以标题和正文不用 `primary`（数字、单位、单字点缀可以用）。橙底上的局部图标点缀用 `on-primary`，主按钮类悬停按用户确认使用白字。文本选中态统一使用 `selection-bg` / `selection-ink`。
 - `rhythm-*` 变量只服务登录页光带画布，其他页面不要引用。
 
@@ -136,7 +137,7 @@
 
 ## 7. 动效语言
 
-- **系统过渡**（所有普通控件）：瞬时微交互 `motion-instant`（160ms）、颜色 `motion-feedback`（260ms，按钮指针扩散维持 `button-motion-color` 360ms）、位移 `motion-move`（280ms）、尺寸 `motion-resize`（380ms）、按压 `motion-press`（120ms），统一 `ease-out`（`cubic-bezier(.22, 1, .36, 1)`），进入与退出参数相同，见[系统过渡标准](../../../docs/visual-design.md#系统过渡标准)。
+- **系统过渡**（所有普通控件）：按 120ms 节拍取值，按压 `motion-press`（120ms，¼ 拍）、颜色 `motion-feedback`（240ms，½ 拍；按钮指针扩散维持 `button-motion-color` 360ms）、位移 `motion-move`（240ms）、尺寸 `motion-resize`（360ms，1 拍），统一 `ease-out`（`cubic-bezier(.22, 1, .36, 1)`），`ease-spring` 回弹只留给成就时刻，进入与退出参数相同，见[系统过渡标准](../../../docs/visual-design.md#系统过渡标准)。
 - **曲线词汇**（均已在 `tokens.css` 沉淀为 Token）：轻回弹 `--ease-spring`（`cubic-bezier(.22, 1.2, .36, 1)`），轻微过冲后收稳；冲刺 `--ease-sprint`（`cubic-bezier(.16, 1, .3, 1)`），快起稳收，用于弹窗、Back 填充与 Tooltip 冒出；大面积转场 `cubic-bezier(.22, 1, .35, 1)` 只用于主题切换与页面波浪。普通控件不另造曲线。
 - **每页一个标志动效**
   ：按页面内容专门编写，不把其他页面的标志动效搬过来；系统过渡、语义变量和运动数字等排版词汇可以共用。当前分配见[页面专属动效](../../../docs/visual-design.md#页面专属动效2026-10-30)
