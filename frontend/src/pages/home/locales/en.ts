@@ -137,6 +137,11 @@ export default {
     posePeak: '02 Peak',
     switchToPeak: 'View peak',
     switchToStart: 'View start',
+    stageAria: '3D dual-frame exercise showcase',
+    stageHint: 'Drag to orbit · Click card to toggle pose',
+    prevExercise: 'Previous exercise',
+    nextExercise: 'Next exercise',
+    deckLabel: 'Select featured exercise',
     items: {
       squat: { name: 'Barbell Squat', muscle: 'Quads · Glutes', recordType: 'Weight × Reps' },
       bench: {

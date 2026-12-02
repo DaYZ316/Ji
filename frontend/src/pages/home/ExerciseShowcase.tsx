@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { type KeyboardEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
+import { Button } from '@/shared/ui/Button'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
+import { ExerciseStageCanvas } from './ExerciseStageCanvas'
 import styles from './ExerciseShowcase.module.css'
 import { RollingNumber, SplitHeading } from './HomeMotion'
 import { useHomeReveal } from './useHomeReveal'
@@ -57,14 +60,59 @@ export function ExerciseShowcase() {
   const { t } = useTranslation('home')
   const { ref: headerRevealRef, revealed: headerRevealed } = useHomeReveal<HTMLDivElement>()
   const { ref: toolbarRevealRef, revealed: toolbarRevealed } = useHomeReveal<HTMLDivElement>()
-  const { ref: gridRevealRef, revealed: gridRevealed } = useHomeReveal<HTMLDivElement>()
+  const { ref: stageRevealRef, revealed: stageRevealed } = useHomeReveal<HTMLDivElement>()
   const [category, setCategory] = useState<Category>('all')
+  const [activeId, setActiveId] = useState<ExerciseDemo['id']>(demos[0].id)
   const [poses, setPoses] = useState<Record<string, 0 | 1>>({})
+  const [webglReady, setWebglReady] = useState(false)
 
   const visibleDemos = category === 'all' ? demos : demos.filter((d) => d.category === category)
+  const visibleIds = visibleDemos.map((d) => d.id)
+  const activeIndex = Math.max(
+    0,
+    visibleDemos.findIndex((d) => d.id === activeId),
+  )
+  const activeDemo = visibleDemos[activeIndex] ?? visibleDemos[0]
+  const activePose = poses[activeDemo.id] ?? 0
+  const activeName = t(($) => $.exercises.items[activeDemo.id].name)
+  const activeMuscle = t(($) => $.exercises.items[activeDemo.id].muscle)
+  const activeType = t(($) => $.exercises.items[activeDemo.id].recordType)
+
+  const handleCategoryChange = (value: string) => {
+    const nextCategory = value as Category
+    setCategory(nextCategory)
+    const nextList =
+      nextCategory === 'all' ? demos : demos.filter((d) => d.category === nextCategory)
+    if (nextList.length > 0 && !nextList.some((d) => d.id === activeId)) {
+      setActiveId(nextList[0].id)
+    }
+  }
 
   const togglePose = (id: string) => {
     setPoses((prev) => ({ ...prev, [id]: prev[id] === 1 ? 0 : 1 }))
+  }
+
+  const stepActive = (delta: number) => {
+    if (visibleDemos.length <= 1) return
+    const nextIdx = (activeIndex + delta + visibleDemos.length) % visibleDemos.length
+    setActiveId(visibleDemos[nextIdx].id)
+  }
+
+  const handleStageKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault()
+      stepActive(-1)
+      return
+    }
+    if (event.key === 'ArrowRight') {
+      event.preventDefault()
+      stepActive(1)
+      return
+    }
+    if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault()
+      togglePose(activeDemo.id)
+    }
   }
 
   return (
@@ -115,7 +163,7 @@ export function ExerciseShowcase() {
               label={t(($) => $.exercises.filterLabel)}
               variant="option"
               value={category}
-              onChange={(value) => setCategory(value as Category)}
+              onChange={handleCategoryChange}
               options={[
                 { value: 'all', label: t(($) => $.exercises.filters.all) },
                 { value: 'push', label: t(($) => $.exercises.filters.push) },
@@ -130,61 +178,151 @@ export function ExerciseShowcase() {
         </div>
 
         <div
-          ref={gridRevealRef}
-          className={styles.grid}
-          data-revealed={gridRevealed ? 'true' : undefined}
+          ref={stageRevealRef}
+          className={styles.stageGroup}
+          data-revealed={stageRevealed ? 'true' : undefined}
         >
-          {visibleDemos.map((item) => {
-            const pose = poses[item.id] ?? 0
-            const name = t(($) => $.exercises.items[item.id].name)
-            const muscle = t(($) => $.exercises.items[item.id].muscle)
-            const type = t(($) => $.exercises.items[item.id].recordType)
-            return (
-              <article key={`${category}-${item.id}`} className={styles.card}>
-                <div className={styles.mediaStage} data-pose={pose}>
-                  <img
-                    className={styles.frameImg}
-                    data-active={pose === 0}
-                    src={item.frame0}
-                    alt={`${name} · ${t(($) => $.exercises.poseStart)}`}
-                    loading="lazy"
-                    decoding="async"
+          <div
+            className={styles.stageShell}
+            role="region"
+            aria-roledescription="carousel"
+            aria-label={t(($) => $.exercises.stageAria)}
+            tabIndex={0}
+            onKeyDown={handleStageKeyDown}
+          >
+            <ExerciseStageCanvas
+              items={demos}
+              visibleIds={visibleIds}
+              activeId={activeDemo.id}
+              poses={poses}
+              revealed={stageRevealed}
+              onSelect={(id) => setActiveId(id as ExerciseDemo['id'])}
+              onTogglePose={togglePose}
+              onReady={() => setWebglReady(true)}
+            />
+
+            <div
+              className={styles.stageFallback}
+              data-webgl-ready={webglReady ? 'true' : undefined}
+              aria-hidden={webglReady || undefined}
+            >
+              <div className={styles.fallbackCard}>
+                <img
+                  className={styles.fallbackImg}
+                  data-active={activePose === 0}
+                  src={activeDemo.frame0}
+                  alt={`${activeName} · ${t(($) => $.exercises.poseStart)}`}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <img
+                  className={styles.fallbackImg}
+                  data-active={activePose === 1}
+                  src={activeDemo.frame1}
+                  alt={`${activeName} · ${t(($) => $.exercises.posePeak)}`}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+            </div>
+
+            <div className={styles.stageHud} aria-hidden="true">
+              <span className={styles.stageBadge} data-pose={activePose}>
+                <span className={styles.stageBadgeDot} />
+                {activePose === 0
+                  ? t(($) => $.exercises.poseStart)
+                  : t(($) => $.exercises.posePeak)}
+              </span>
+              <span className={styles.stageHint}>{t(($) => $.exercises.stageHint)}</span>
+            </div>
+
+            <div className={styles.stageNav}>
+              <Button
+                shape="circle"
+                variant="secondary"
+                className={styles.navBtn}
+                disabled={visibleDemos.length <= 1}
+                aria-label={t(($) => $.exercises.prevExercise)}
+                onClick={() => stepActive(-1)}
+              >
+                <ArrowIcon direction="left" />
+              </Button>
+              <Button
+                shape="circle"
+                variant="secondary"
+                className={styles.navBtn}
+                disabled={visibleDemos.length <= 1}
+                aria-label={t(($) => $.exercises.nextExercise)}
+                onClick={() => stepActive(1)}
+              >
+                <ArrowIcon direction="right" />
+              </Button>
+            </div>
+          </div>
+
+          <div className={styles.telemetryDock}>
+            <div key={activeDemo.id} className={styles.dockMain}>
+              <div className={styles.dockCounter}>
+                <span className={styles.dockFigure}>
+                  <RollingNumber
+                    value={String(activeIndex + 1).padStart(2, '0')}
+                    active={stageRevealed}
+                    delay={60}
+                    duration={620}
+                    spin={false}
                   />
-                  <img
-                    className={styles.frameImg}
-                    data-active={pose === 1}
-                    src={item.frame1}
-                    alt={`${name} · ${t(($) => $.exercises.posePeak)}`}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <span className={styles.phaseBadge}>
-                    {pose === 0 ? t(($) => $.exercises.poseStart) : t(($) => $.exercises.posePeak)}
+                </span>
+                <span className={styles.dockTotal}>
+                  / {String(visibleDemos.length).padStart(2, '0')}
+                </span>
+              </div>
+
+              <div className={styles.dockIdentity}>
+                <h3 className={styles.dockTitle}>{activeName}</h3>
+                <div className={styles.dockSpecs}>
+                  <span>{activeMuscle}</span>
+                  <span>{activeType}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className={styles.dockActions}>
+              <Button
+                variant={activePose === 1 ? 'accent' : 'primary'}
+                width="compact"
+                aria-pressed={activePose === 1}
+                onClick={() => togglePose(activeDemo.id)}
+              >
+                {activePose === 0
+                  ? t(($) => $.exercises.switchToPeak)
+                  : t(($) => $.exercises.switchToStart)}
+              </Button>
+            </div>
+          </div>
+
+          <div
+            className={styles.laneStrip}
+            role="group"
+            aria-label={t(($) => $.exercises.deckLabel)}
+          >
+            {visibleDemos.map((item, idx) => {
+              const selected = item.id === activeDemo.id
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={styles.laneItem}
+                  aria-pressed={selected}
+                  onClick={() => setActiveId(item.id)}
+                >
+                  <span className={styles.laneIndex}>{String(idx + 1).padStart(2, '0')}</span>
+                  <span className={styles.laneName}>
+                    {t(($) => $.exercises.items[item.id].name)}
                   </span>
-                  <button
-                    type="button"
-                    className={styles.poseButton}
-                    aria-pressed={pose === 1}
-                    onClick={() => togglePose(item.id)}
-                  >
-                    {pose === 0
-                      ? t(($) => $.exercises.switchToPeak)
-                      : t(($) => $.exercises.switchToStart)}
-                  </button>
-                  <span className={styles.phaseLine} aria-hidden="true" />
-                </div>
-                <div className={styles.cardBody}>
-                  <div className={styles.cardHead}>
-                    <h3 className={styles.cardTitle}>{name}</h3>
-                  </div>
-                  <div className={styles.specRow}>
-                    <span>{muscle}</span>
-                    <span>{type}</span>
-                  </div>
-                </div>
-              </article>
-            )
-          })}
+                </button>
+              )
+            })}
+          </div>
         </div>
       </div>
     </section>

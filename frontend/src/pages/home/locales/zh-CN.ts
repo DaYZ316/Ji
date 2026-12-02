@@ -134,6 +134,11 @@ export default {
     posePeak: '02 顶点位',
     switchToPeak: '切换顶点位',
     switchToStart: '回到起始位',
+    stageAria: '动作双帧 3D 展台',
+    stageHint: '拖拽旋转 · 点击卡片切换姿态',
+    prevExercise: '上一个动作',
+    nextExercise: '下一个动作',
+    deckLabel: '选择展示动作',
     items: {
       squat: { name: '杠铃深蹲', muscle: '股四头肌 · 臀大肌', recordType: '负重 × 次数' },
       bench: { name: '杠铃平板卧推', muscle: '胸大肌 · 三头肌', recordType: '负重 × 次数' },

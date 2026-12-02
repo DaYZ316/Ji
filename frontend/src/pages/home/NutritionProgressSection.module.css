@@ -647,17 +647,39 @@
   }
 }
 
-@keyframes nutritionPanelIn {
+@keyframes nutritionPanelLeftIn {
   from {
     opacity: 0;
-    translate: 0 24px;
-    scale: 0.985;
+    transform: perspective(1200px) rotateY(3.5deg) rotateX(3deg) translateY(24px) scale(0.985);
   }
 
   to {
     opacity: 1;
-    translate: 0 0;
-    scale: 1;
+    transform: perspective(1200px) rotateY(0deg) rotateX(0deg) translateY(0) scale(1);
+  }
+}
+
+@keyframes nutritionPanelRightIn {
+  from {
+    opacity: 0;
+    transform: perspective(1200px) rotateY(-3.5deg) rotateX(3deg) translateY(24px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: perspective(1200px) rotateY(0deg) rotateX(0deg) translateY(0) scale(1);
+  }
+}
+
+@keyframes nutritionBodySwitch {
+  from {
+    opacity: 0;
+    transform: perspective(1000px) rotateX(2.5deg) translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: perspective(1000px) rotateX(0deg) translateY(0);
   }
 }
 
@@ -752,7 +774,7 @@
   }
 
   .nutritionPanel[data-revealed='true'] {
-    animation: nutritionPanelIn 580ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation: nutritionPanelLeftIn 600ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
 
   .nutritionPanel[data-revealed='true'] .ringTicks {
@@ -783,11 +805,11 @@
   }
 
   .progressPanel[data-revealed='true'] {
-    animation: nutritionPanelIn 580ms cubic-bezier(0.16, 1, 0.3, 1) 100ms backwards;
+    animation: nutritionPanelRightIn 600ms cubic-bezier(0.16, 1, 0.3, 1) 100ms backwards;
   }
 
   .progressPanel[data-revealed='true'] .progressBody {
-    animation: nutritionRise 440ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation: nutritionBodySwitch 460ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
 
   .progressPanel[data-revealed='true'] :where(.trendHighlights > div) {

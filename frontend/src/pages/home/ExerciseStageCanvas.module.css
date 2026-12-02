@@ -1,0 +1,32 @@
+.canvas {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  cursor: grab;
+  opacity: 0;
+  transition: opacity var(--motion-resize) var(--ease-out);
+  /* stylelint-disable-next-line property-no-vendor-prefix -- Prevent accidental text selection while dragging on Safari. */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.canvas[data-ready='true'] {
+  opacity: 1;
+}
+
+.canvas[data-cursor='pointer'] {
+  cursor: pointer;
+}
+
+.canvas[data-cursor='grabbing'] {
+  cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas {
+    transition: none;
+  }
+}
