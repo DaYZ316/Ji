@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { WeeklyMetabolismReport } from '@/shared/nutrition/api'
 import { formatMetricValue } from '@/shared/training/e1rm'
@@ -34,7 +33,6 @@ export function WeeklyMetabolismReportBanner({
 }: WeeklyMetabolismReportBannerProps) {
   const { t } = useTranslation('progress')
   const { t: nutrition } = useTranslation('nutrition')
-  const [armed, setArmed] = useState(false)
 
   if (!report || report.dismissedAt) return null
   if (compact && (report.status !== 'READY' || report.appliedAt)) return null
@@ -81,19 +79,13 @@ export function WeeklyMetabolismReportBanner({
       data-compact={compact ? 'true' : undefined}
       data-status={report.status}
       data-applied={report.appliedAt ? 'true' : undefined}
-      data-armed={armed ? 'true' : undefined}
       aria-label={t(($) => $.weight.weeklyReport.title)}
     >
-      <span className={styles.topGauge} aria-hidden="true" />
-
       <div className={styles.headerRow}>
-        <span className={styles.statusGroup}>
-          <span className={styles.statusDot} aria-hidden="true" />
-          <span className={styles.title}>
-            {report.appliedAt
-              ? t(($) => $.weight.weeklyReport.appliedBadge)
-              : t(($) => $.weight.weeklyReport.badge)}
-          </span>
+        <span className={styles.statusBadge}>
+          {report.appliedAt
+            ? t(($) => $.weight.weeklyReport.appliedBadge)
+            : t(($) => $.weight.weeklyReport.badge)}
         </span>
         <span className={styles.divider} aria-hidden="true" />
         <time className={styles.weekText} dateTime={report.weekStartDate}>
@@ -218,15 +210,7 @@ export function WeeklyMetabolismReportBanner({
           </div>
 
           {!report.appliedAt && (
-            <div
-              className={styles.actions}
-              onPointerEnter={() => setArmed(true)}
-              onPointerLeave={() => setArmed(false)}
-              onFocus={() => setArmed(true)}
-              onBlur={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget)) setArmed(false)
-              }}
-            >
+            <div className={styles.actions}>
               <LoadingButton
                 type="button"
                 size="sm"

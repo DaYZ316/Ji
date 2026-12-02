@@ -82,7 +82,9 @@
 }
 
 .alerts {
-  margin-bottom: var(--space-4);
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
 }
 
 .alerts:empty {
@@ -98,9 +100,6 @@
 }
 
 .startingBlock {
-  --home-spring: cubic-bezier(0.22, 1.2, 0.36, 1);
-  --home-sprint: cubic-bezier(0.16, 1, 0.3, 1);
-
   position: relative;
   display: flex;
   flex-direction: column;
@@ -113,16 +112,12 @@
   background: var(--surface);
 }
 
-.startingBlock[data-state='active'] {
-  background: var(--brand-soft);
-}
-
 .focusCopy {
   display: grid;
   min-width: 0;
 }
 
-/* Broadsheet Editorial Masthead */
+/* Clean Top Masthead */
 .stageMeta {
   display: flex;
   flex-wrap: wrap;
@@ -146,40 +141,8 @@
   --jio-icon-size: 20px;
 }
 
-.startingBlock[data-armed='true'] .eyebrowJio {
-  --jio-icon-lift: -3px;
-  --jio-icon-turn: 6deg;
-}
-
-.eyebrowBeacon {
-  flex: none;
-  width: var(--status-size);
-  height: var(--status-size);
-  border-radius: var(--radius-circle);
-  background: var(--border-strong);
-}
-
 .startingBlock[data-state='active'] .eyebrow {
   color: var(--brand-ink);
-}
-
-.startingBlock[data-state='active'] .eyebrowBeacon {
-  background: var(--primary);
-}
-
-.eyebrowDivider {
-  width: 1px;
-  height: 0.8em;
-  background: var(--border-strong);
-}
-
-.dispatchIssue {
-  color: var(--tertiary);
-  font-family: var(--font-mono);
-  font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
-  letter-spacing: 0.06em;
-  font-variant-numeric: tabular-nums;
 }
 
 .dispatchLiveBadge {
@@ -217,71 +180,23 @@
 .mastheadMode {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
   padding: var(--space-0-5) var(--space-2-5);
   border-radius: var(--radius-label);
-  background: var(--raised);
-  color: var(--ink);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
   font-weight: var(--weight-semibold);
   line-height: var(--leading-control);
 }
 
-.mastheadModeDot {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-circle);
-  background: var(--primary);
+.mastheadMode[data-rest='true'] {
+  background: var(--positive-bg);
+  color: var(--positive);
 }
 
-.mastheadMode[data-rest='true'] .mastheadModeDot {
-  background: var(--positive);
-}
-
-/* Signature Motion 1: Broadsheet Double-Rule Starting Gate */
-.dispatchRule {
-  display: grid;
-  gap: 3px;
-  margin-top: var(--space-3);
-}
-
-.gateTrack {
-  position: relative;
-  width: 100%;
-  height: 2px;
-  background: var(--border);
-}
-
-.gateFill {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: var(--primary);
-  transform-origin: left center;
-  scale: 0 1;
-  transition: scale var(--motion-resize) var(--home-sprint);
-}
-
-.startingBlock[data-revealed='true'] .gateFill {
-  scale: var(--gate-base, 0.28) 1;
-}
-
-.startingBlock[data-revealed='true'][data-armed='true'] .gateFill {
-  scale: 1 1;
-}
-
-.dispatchHairline {
-  width: 100%;
-  height: 1px;
-  background: var(--border-strong);
-  opacity: 0.65;
-}
-
-/* Full-Width Editorial Headline & Note */
+/* Headline & Note */
 .dispatchLead {
   min-width: 0;
-  padding-top: var(--space-5);
+  padding-top: var(--space-4);
 }
 
 .startingBlock h2 {
@@ -295,28 +210,19 @@
 .focusNote {
   max-width: 42rem;
   margin-top: var(--space-3);
-  padding-inline-start: var(--space-3);
-  border-left: 2px solid var(--border-strong);
   color: var(--muted);
   font-size: var(--font-control);
   line-height: 1.65;
-  transition: border-color var(--motion-feedback) var(--ease-out);
 }
 
-.startingBlock[data-intent='action'] .focusNote,
-.startingBlock[data-armed='true'] .focusNote {
-  border-left-color: var(--primary);
-}
-
-/* Flighty-Style Horizontal Telemetry Spec Strip */
+/* 1px Runway Telemetry Strip */
 .telemetryStrip {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
   margin-top: var(--space-5);
   border-top: var(--stroke-width) solid var(--border);
   border-bottom: var(--stroke-width) solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--raised);
+  background: transparent;
 }
 
 .specCell {
@@ -324,10 +230,11 @@
   align-content: start;
   gap: var(--space-1);
   min-width: 0;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-4) var(--space-4) var(--space-4) 0;
 }
 
 .specCell + .specCell {
+  padding-inline-start: var(--space-4);
   border-left: var(--stroke-width) solid var(--border);
 }
 
@@ -434,7 +341,7 @@
   display: block;
   height: 5px;
   border-radius: 2px;
-  background: var(--surface);
+  background: var(--border);
 }
 
 .activeTick[data-lit='true'] {
@@ -444,23 +351,14 @@
 .specStatusBadge {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
   margin-top: var(--space-1);
-  color: var(--ink);
+  color: var(--brand-ink);
   font-size: var(--font-small);
   font-weight: var(--weight-semibold);
 }
 
-.specStatusBlade {
-  flex: none;
-  width: 3px;
-  height: 14px;
-  border-radius: var(--radius-label);
-  background: var(--primary);
-}
-
-.specStatusBadge[data-tone='positive'] .specStatusBlade {
-  background: var(--positive);
+.specStatusBadge[data-tone='positive'] {
+  color: var(--positive);
 }
 
 /* Signature Motion 2: Micro-Dial Muscle Recovery Matrix + Live Inspection Bar */
@@ -498,17 +396,11 @@
 .targetLegend {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-label);
+  background: var(--brand-soft);
   color: var(--brand-ink);
   font-weight: var(--weight-semibold);
-}
-
-.targetLegendDot {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-circle);
-  background: var(--primary);
 }
 
 .summaryPill {
@@ -516,8 +408,7 @@
 
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  color: var(--muted);
+  color: var(--summary-color);
   font-weight: var(--weight-medium);
 }
 
@@ -533,23 +424,12 @@
   --summary-color: var(--positive);
 }
 
-.summaryBlade {
-  flex: none;
-  width: 3px;
-  height: 10px;
-  border-radius: var(--radius-label);
-  background: var(--summary-color);
-}
-
 .recoveryMatrix {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
-  border-top: var(--stroke-width) solid var(--border);
-  border-left: var(--stroke-width) solid var(--border);
-  border-radius: var(--radius-control);
-  overflow: hidden;
   list-style: none;
 }
 
@@ -565,8 +445,9 @@
   --dial-color: var(--muted);
 
   min-width: 0;
-  border-right: var(--stroke-width) solid var(--border);
-  border-bottom: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--ground);
+  overflow: hidden;
 }
 
 .dialCell[data-status='FRESH'] {
@@ -602,13 +483,13 @@
 
 .dialButton:hover,
 .dialCell[data-active='true'] .dialButton {
-  background: var(--hover);
+  background: color-mix(in srgb, var(--primary) 10%, var(--ground));
   color: inherit;
   transform: none;
 }
 
 .dialButton:active {
-  background: var(--hover);
+  background: color-mix(in srgb, var(--primary) 12%, var(--ground));
   color: inherit;
   transform: none;
 }
@@ -641,7 +522,7 @@
 }
 
 .startingBlock[data-revealed='true'] .dialArc {
-  animation: dialSweep 520ms var(--home-sprint) var(--dial-delay, 0ms) backwards;
+  animation: dialSweep 520ms var(--ease-sprint) var(--dial-delay, 0ms) backwards;
 }
 
 @keyframes dialSweep {
@@ -657,11 +538,11 @@
 
 .dialTargetPip {
   fill: var(--primary);
-  transition: transform var(--motion-move) var(--home-spring);
+  transition: transform var(--motion-move) var(--ease-spring);
   transform-origin: center;
 }
 
-.startingBlock[data-armed='true'] .dialCell[data-target='true'] .dialTargetPip {
+.dialCell[data-active='true'] .dialTargetPip {
   transform: scale(1.25);
 }
 
@@ -722,14 +603,6 @@
   --readout-color: var(--negative);
 }
 
-.readoutBlade {
-  flex: none;
-  width: 3px;
-  height: 12px;
-  border-radius: var(--radius-label);
-  background: var(--readout-color);
-}
-
 .readoutMuscle {
   color: var(--ink);
   font-weight: var(--weight-semibold);
@@ -770,99 +643,24 @@
   white-space: nowrap;
 }
 
-/* Boarding-Pass Perforated Tear Seam */
-.tearSeam {
-  position: relative;
-  display: flex;
-  align-items: center;
-  margin-top: auto;
-  margin-inline: calc(var(--panel-padding) * -1);
-  height: 18px;
-}
-
-.tearNotch {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  border-radius: var(--radius-circle);
-  background: var(--ground);
-}
-
-.tearNotch:first-child {
-  margin-inline-start: -9px;
-}
-
-.tearNotch:last-child {
-  margin-inline-end: -9px;
-}
-
-.tearLine {
-  flex: 1;
-  height: 0;
-  margin-inline: var(--space-2);
-  border-top: 1px dashed var(--border-strong);
-}
-
-/* Dispatch Stub Footer */
+/* Clean Runway Footer */
 .focusFooter {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4) var(--space-5);
-}
-
-.stubMeta {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.stubBarcode {
-  flex: none;
-  width: 32px;
-  height: 18px;
-}
-
-.stubBar {
-  fill: var(--border-strong);
-  transition: fill var(--motion-feedback) var(--ease-out);
-}
-
-.startingBlock[data-intent='action'] .stubBarAccent,
-.startingBlock[data-armed='true'] .stubBarAccent {
-  fill: var(--primary);
+  margin-top: auto;
+  padding-top: var(--space-4);
+  border-top: var(--stroke-width) solid var(--border);
 }
 
 .focusContext {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
   margin: 0;
   color: var(--muted);
   font-size: var(--font-small);
   font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
-  transition: color var(--motion-feedback) var(--ease-out);
-}
-
-.contextBlade {
-  flex: none;
-  width: 2px;
-  height: 14px;
-  border-radius: var(--radius-label);
-  background: var(--border-strong);
-  transition: background-color var(--motion-feedback) var(--ease-out);
-}
-
-.startingBlock[data-intent='action'] .contextBlade,
-.startingBlock[data-armed='true'] .contextBlade {
-  background: var(--primary);
-}
-
-.startingBlock[data-armed='true'] .focusContext {
-  color: var(--ink);
 }
 
 .focusAction {
@@ -928,8 +726,6 @@
   gap: var(--space-2);
   max-width: 40rem;
   margin-top: var(--space-3);
-  padding-inline-start: var(--space-3);
-  border-left: 2px solid var(--border);
 }
 
 .focusNoteSkeleton > span {
@@ -1483,37 +1279,17 @@
   gap: var(--space-2);
   height: 100%;
   padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-control);
   color: var(--ink);
   text-decoration: none;
   transition: background-color var(--motion-feedback) var(--ease-out);
 }
 
-.planCell:first-child .planLink {
-  padding-inline-start: 0;
-}
-
-.planLink::after {
-  content: '';
-  position: absolute;
-  inset: auto var(--space-5) 0 var(--space-5);
-  height: 2px;
-  border-radius: var(--radius-label);
-  background: var(--primary);
-  transform-origin: left center;
-  scale: 0 1;
-  transition: scale var(--motion-move) var(--ease-out);
-}
-
-.planCell:first-child .planLink::after {
-  left: 0;
-}
-
-.planLink:is(:hover, :focus-visible)::after {
-  scale: 1 1;
+.planLink:is(:hover, :focus-visible) {
+  background: var(--surface);
 }
 
 .planLink:focus-visible {
-  border-radius: var(--radius-control);
   outline: var(--focus-width) solid var(--primary);
   outline-offset: var(--focus-offset);
 }
@@ -1634,8 +1410,8 @@
     stroke-width: 2.5;
   }
 
-  .planLink:hover::after {
-    scale: 0 1;
+  .planLink:hover {
+    background: transparent;
   }
 
   .planLink:hover .planName,
@@ -1655,7 +1431,11 @@
   }
 
   .specCell {
-    padding: var(--space-3);
+    padding: var(--space-3) var(--space-3) var(--space-3) 0;
+  }
+
+  .specCell + .specCell {
+    padding-inline-start: var(--space-3);
   }
 
   .dialButton,
@@ -1725,15 +1505,9 @@
   }
 
   .planLink,
-  .planCell:first-child .planLink,
   .planSkeleton,
   .planCell:first-child .planSkeleton {
     padding: var(--space-4) 0;
-  }
-
-  .planLink::after,
-  .planCell:first-child .planLink::after {
-    inset: auto 0 0;
   }
 }
 
@@ -1748,6 +1522,7 @@
 
   .telemetryStrip[data-count='3'] .specCellWide {
     grid-column: 1 / -1;
+    padding-inline-start: 0;
     border-top: var(--stroke-width) solid var(--border);
     border-left: 0;
   }
@@ -1766,6 +1541,7 @@
   }
 
   .specCell + .specCell {
+    padding-inline-start: 0;
     border-top: var(--stroke-width) solid var(--border);
     border-left: 0;
   }
@@ -1800,22 +1576,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gateFill,
   .dialArc,
   .dialTargetPip,
-  .stubBar,
-  .focusNote,
-  .focusContext,
-  .contextBlade,
   .vernierPointer,
   .trailBarVisual,
-  .planLink::after,
   .planArrow {
     animation: none;
     transition: none;
-  }
-
-  .startingBlock .gateFill {
-    scale: var(--gate-base, 0.28) 1;
   }
 }

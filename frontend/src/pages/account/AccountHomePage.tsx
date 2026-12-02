@@ -160,17 +160,9 @@ export function AccountHomePage() {
   const plansReveal = useReveal<HTMLElement>()
   const nutritionReveal = useReveal<HTMLElement>()
 
-  const stageElRef = useRef<HTMLElement | null>(null)
   const { ref: stageRevealRef, revealed: stageRevealed } = useRevealState<HTMLElement>({
     reveal: true,
   })
-  const setStageRef = useCallback(
-    (node: HTMLElement | null) => {
-      stageElRef.current = node
-      return stageRevealRef(node)
-    },
-    [stageRevealRef],
-  )
 
   const monthElRef = useRef<HTMLElement | null>(null)
   const { ref: monthRevealRef, revealed: monthRevealed } = useRevealState<HTMLElement>({
@@ -194,7 +186,6 @@ export function AccountHomePage() {
 
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<ErrorDescription>()
-  const [ctaArmed, setCtaArmed] = useState(false)
   const [hoveredMuscle, setHoveredMuscle] = useState<string | null>(null)
   const [lockedMuscle, setLockedMuscle] = useState<string | null>(null)
   const [weeklyReport, setWeeklyReport] = useState<WeeklyMetabolismReport | null>(null)
@@ -366,22 +357,6 @@ export function AccountHomePage() {
     return { fatigued, recovering, fresh }
   }, [recoveryItems])
 
-  const gateBasePercent = useMemo(() => {
-    if (current) {
-      return activeTotalSets > 0 ? Math.max(12, Math.round(activeSetRatio * 100)) : 45
-    }
-    if (todaySchedule?.completedToday) return 100
-    if (todaySchedule?.dayType === 'REST') return 18
-    if (recommended || !noPlans) return 28
-    return 16
-  }, [activeSetRatio, activeTotalSets, current, noPlans, recommended, todaySchedule])
-
-  useLayoutEffect(() => {
-    const node = stageElRef.current
-    if (!node) return
-    node.style.setProperty('--gate-base', (gateBasePercent / 100).toFixed(2))
-  }, [gateBasePercent])
-
   useLayoutEffect(() => {
     const list = recoveryListRef.current
     if (!list) return
@@ -540,7 +515,6 @@ export function AccountHomePage() {
       ? t(($) => $.home.brief.weekdays[dayOfWeekKey(nextTrainingDayOfWeek)])
       : ''
 
-  const issueNumber = `NO.${todayInfo.isoDate.slice(5).replace('-', '')}`
   const formatMuscleName = (code: string) =>
     isKnownMuscle(code) ? t(($) => $.home.brief.muscles[code]) : code
   const targetMusclesList = recommended?.targetMuscles ?? []
@@ -625,12 +599,11 @@ export function AccountHomePage() {
 
       <div className={styles.cockpit}>
         <section
-          ref={setStageRef}
+          ref={stageRevealRef}
           className={styles.startingBlock}
           data-state={pendingFocus ? 'loading' : current ? 'active' : briefData ? 'brief' : 'ready'}
           data-intent={recommended || current ? 'action' : 'rest'}
           data-revealed={stageRevealed ? 'true' : undefined}
-          data-armed={ctaArmed ? 'true' : undefined}
           aria-labelledby="home-focus-title"
           aria-busy={pendingFocus}
         >
@@ -650,10 +623,6 @@ export function AccountHomePage() {
                   <span className={styles.mastheadTagSkeleton}>
                     <Skeleton />
                   </span>
-                </div>
-                <div className={styles.dispatchRule} aria-hidden="true">
-                  <div className={styles.gateTrack} />
-                  <div className={styles.dispatchHairline} />
                 </div>
                 <div className={styles.dispatchLead} aria-hidden="true">
                   <span className={styles.heroTitleSkeleton}>
@@ -727,27 +696,18 @@ export function AccountHomePage() {
               <>
                 <div className={styles.stageMeta}>
                   <p className={styles.eyebrow}>
-                    <span className={styles.eyebrowBeacon} aria-hidden="true" />
+                    <span className={styles.dispatchLiveBadge}>
+                      {t(($) => $.home.brief.liveTag)}
+                    </span>
                     <span>
                       {current.status === 'PAUSED'
                         ? t(($) => $.home.current.paused)
                         : t(($) => $.home.current.inProgress)}
                     </span>
-                    <span className={styles.eyebrowDivider} aria-hidden="true" />
-                    <span className={styles.dispatchLiveBadge}>
-                      {t(($) => $.home.brief.liveTag)}
-                    </span>
-                    <span className={styles.dispatchIssue}>{issueNumber}</span>
                   </p>
                   {todaySchedule?.scheduleName && (
                     <span className={styles.mastheadContext}>{todaySchedule.scheduleName}</span>
                   )}
-                </div>
-                <div className={styles.dispatchRule} aria-hidden="true">
-                  <div className={styles.gateTrack}>
-                    <span className={styles.gateFill} />
-                  </div>
-                  <div className={styles.dispatchHairline} />
                 </div>
                 <div className={styles.dispatchLead}>
                   <h2 id="home-focus-title">{current.name}</h2>
@@ -843,8 +803,6 @@ export function AccountHomePage() {
                   <p className={styles.eyebrow} data-brief="true">
                     <JioIcon active={false} className={styles.eyebrowJio} />
                     <span>{t(($) => $.home.brief.eyebrow)}</span>
-                    <span className={styles.eyebrowDivider} aria-hidden="true" />
-                    <span className={styles.dispatchIssue}>{issueNumber}</span>
                   </p>
                   {todaySchedule && (todaySchedule.scheduleName || todaySchedule.dayLabel) && (
                     <div className={styles.mastheadTags}>
@@ -859,18 +817,11 @@ export function AccountHomePage() {
                           className={styles.mastheadMode}
                           data-rest={todaySchedule.dayType === 'REST' ? 'true' : undefined}
                         >
-                          <span className={styles.mastheadModeDot} aria-hidden="true" />
-                          <span>{todaySchedule.dayLabel}</span>
+                          {todaySchedule.dayLabel}
                         </span>
                       )}
                     </div>
                   )}
-                </div>
-                <div className={styles.dispatchRule} aria-hidden="true">
-                  <div className={styles.gateTrack}>
-                    <span className={styles.gateFill} />
-                  </div>
-                  <div className={styles.dispatchHairline} />
                 </div>
                 <div className={styles.dispatchLead}>
                   <h2 id="home-focus-title">
@@ -966,8 +917,7 @@ export function AccountHomePage() {
                                 briefData.daysSinceLastWorkout === 0 ? 'positive' : 'primary'
                               }
                             >
-                              <span className={styles.specStatusBlade} aria-hidden="true" />
-                              <span>{daysLabel}</span>
+                              {daysLabel}
                             </span>
                           </>
                         )}
@@ -1017,33 +967,22 @@ export function AccountHomePage() {
                       <div className={styles.recoverySummary}>
                         {visibleTargetCount > 0 && (
                           <span className={styles.targetLegend}>
-                            <span className={styles.targetLegendDot} aria-hidden="true" />
-                            <span>{t(($) => $.home.brief.targetBadge)}</span>
+                            {t(($) => $.home.brief.targetBadge)}
                           </span>
                         )}
                         {recoveryCounts.fatigued > 0 && (
                           <span className={styles.summaryPill} data-status="FATIGUED">
-                            <span className={styles.summaryBlade} aria-hidden="true" />
-                            <span>
-                              {recoveryCounts.fatigued} {t(($) => $.home.brief.statuses.FATIGUED)}
-                            </span>
+                            {recoveryCounts.fatigued} {t(($) => $.home.brief.statuses.FATIGUED)}
                           </span>
                         )}
                         {recoveryCounts.recovering > 0 && (
                           <span className={styles.summaryPill} data-status="RECOVERING">
-                            <span className={styles.summaryBlade} aria-hidden="true" />
-                            <span>
-                              {recoveryCounts.recovering}{' '}
-                              {t(($) => $.home.brief.statuses.RECOVERING)}
-                            </span>
+                            {recoveryCounts.recovering} {t(($) => $.home.brief.statuses.RECOVERING)}
                           </span>
                         )}
                         {recoveryCounts.fresh > 0 && (
                           <span className={styles.summaryPill} data-status="FRESH">
-                            <span className={styles.summaryBlade} aria-hidden="true" />
-                            <span>
-                              {recoveryCounts.fresh} {t(($) => $.home.brief.statuses.FRESH)}
-                            </span>
+                            {recoveryCounts.fresh} {t(($) => $.home.brief.statuses.FRESH)}
                           </span>
                         )}
                       </div>
@@ -1153,7 +1092,6 @@ export function AccountHomePage() {
                     >
                       {inspectedMuscle ? (
                         <>
-                          <span className={styles.readoutBlade} aria-hidden="true" />
                           <span className={styles.readoutMuscle}>
                             {formatMuscleName(inspectedMuscle.muscle)}
                           </span>
@@ -1205,17 +1143,8 @@ export function AccountHomePage() {
               <>
                 <div className={styles.stageMeta}>
                   <p className={styles.eyebrow}>
-                    <span className={styles.eyebrowBeacon} aria-hidden="true" />
                     <span>{t(($) => $.home.ready.eyebrow)}</span>
-                    <span className={styles.eyebrowDivider} aria-hidden="true" />
-                    <span className={styles.dispatchIssue}>{issueNumber}</span>
                   </p>
-                </div>
-                <div className={styles.dispatchRule} aria-hidden="true">
-                  <div className={styles.gateTrack}>
-                    <span className={styles.gateFill} />
-                  </div>
-                  <div className={styles.dispatchHairline} />
                 </div>
                 <div className={styles.dispatchLead}>
                   <h2 id="home-focus-title">{t(($) => $.home.ready.title)}</h2>
@@ -1225,12 +1154,6 @@ export function AccountHomePage() {
             )}
           </div>
 
-          <div className={styles.tearSeam} aria-hidden="true">
-            <span className={styles.tearNotch} />
-            <span className={styles.tearLine} />
-            <span className={styles.tearNotch} />
-          </div>
-
           <div className={styles.focusFooter}>
             {pendingFocus ? (
               <span className={styles.focusContextSkeleton} aria-hidden="true">
@@ -1238,86 +1161,19 @@ export function AccountHomePage() {
               </span>
             ) : (
               hasFooterContext && (
-                <div className={styles.stubMeta}>
-                  <svg className={styles.stubBarcode} viewBox="0 0 32 18" aria-hidden="true">
-                    <rect className={styles.stubBar} x="0" y="2" width="2" height="14" rx="0.5" />
-                    <rect className={styles.stubBar} x="4" y="4" width="1.5" height="12" rx="0.5" />
-                    <rect
-                      className={`${styles.stubBar} ${styles.stubBarAccent}`}
-                      x="7.5"
-                      y="1"
-                      width="3"
-                      height="15"
-                      rx="0.5"
-                    />
-                    <rect
-                      className={styles.stubBar}
-                      x="12.5"
-                      y="3"
-                      width="1.5"
-                      height="13"
-                      rx="0.5"
-                    />
-                    <rect
-                      className={styles.stubBar}
-                      x="16"
-                      y="2"
-                      width="2.5"
-                      height="14"
-                      rx="0.5"
-                    />
-                    <rect
-                      className={styles.stubBar}
-                      x="20.5"
-                      y="4"
-                      width="1.5"
-                      height="12"
-                      rx="0.5"
-                    />
-                    <rect
-                      className={`${styles.stubBar} ${styles.stubBarAccent}`}
-                      x="24"
-                      y="1"
-                      width="2.5"
-                      height="15"
-                      rx="0.5"
-                    />
-                    <rect
-                      className={styles.stubBar}
-                      x="28.5"
-                      y="3"
-                      width="2"
-                      height="13"
-                      rx="0.5"
-                    />
-                  </svg>
-                  <p className={styles.focusContext}>
-                    <span className={styles.contextBlade} aria-hidden="true" />
-                    <span>
-                      {recommended
-                        ? t(($) => $.home.brief.planExercises, { count: recommended.exerciseCount })
-                        : todaySchedule?.nextTrainingDayOfWeek && todaySchedule.nextTrainingPlanName
-                          ? t(($) => $.home.brief.nextSchedule, {
-                              day: nextScheduleDayLabel,
-                              name: todaySchedule.nextTrainingPlanName,
-                            })
-                          : null}
-                    </span>
-                  </p>
-                </div>
+                <p className={styles.focusContext}>
+                  {recommended
+                    ? t(($) => $.home.brief.planExercises, { count: recommended.exerciseCount })
+                    : todaySchedule?.nextTrainingDayOfWeek && todaySchedule.nextTrainingPlanName
+                      ? t(($) => $.home.brief.nextSchedule, {
+                          day: nextScheduleDayLabel,
+                          name: todaySchedule.nextTrainingPlanName,
+                        })
+                      : null}
+                </p>
               )
             )}
-            <div
-              className={styles.focusAction}
-              onPointerEnter={() => setCtaArmed(true)}
-              onPointerLeave={() => setCtaArmed(false)}
-              onFocus={() => setCtaArmed(true)}
-              onBlur={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget)) {
-                  setCtaArmed(false)
-                }
-              }}
-            >
+            <div className={styles.focusAction}>
               {pendingFocus ? (
                 <span className={styles.focusSkeleton} aria-hidden="true">
                   <Skeleton shape="rectangle" />

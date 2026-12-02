@@ -77,6 +77,7 @@ import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { TextButton, TextButtonLink } from '@/shared/ui/TextButton'
 import styles from './WorkoutPage.module.css'
 import { Button, ButtonLink } from '@/shared/ui/Button'
+import { JioIcon } from '@/shared/jio/JioIcon'
 import { useJio } from '@/shared/jio/context'
 import { useCurrentWorkout } from '@/shared/training/currentWorkout'
 
@@ -1581,7 +1582,7 @@ function Workout({ initial }: { initial: Session }) {
             {open && !paused && fastAiEnabled && adjustmentChip && (
               <div className={styles.aiAdjustmentChip} role="status">
                 <div className={styles.aiAdjustmentHead}>
-                  <WorkoutIcon kind="spark" className={styles.aiAdjustmentIcon} />
+                  <JioIcon active={false} className={styles.aiAdjustmentIcon} />
                   <span className={styles.aiAdjustmentText}>
                     {t(($) => $.inlineAi.adjustmentChip, {
                       count: adjustmentChip.remainingCount,
@@ -2200,8 +2201,10 @@ function Workout({ initial }: { initial: Session }) {
                                               </p>
                                             )}
                                             {canApplyPrev && set.previous && (
-                                              <button
+                                              <TextButton
                                                 type="button"
+                                                tone="brand"
+                                                size="sm"
                                                 className={styles.applyPrevButton}
                                                 onClick={() =>
                                                   setValue(
@@ -2215,7 +2218,7 @@ function Workout({ initial }: { initial: Session }) {
                                                 }
                                               >
                                                 {t(($) => $.usePrevious)}
-                                              </button>
+                                              </TextButton>
                                             )}
                                           </div>
                                         )}
@@ -2897,7 +2900,10 @@ function WorkoutBattleReport({
 
             {aiEnabled && (recapLoading || recap) && (
               <div className={styles.recapCard}>
-                <span className={styles.recapLabel}>{t(($) => $.inlineAi.recapTitle)}</span>
+                <span className={styles.recapLabel}>
+                  <JioIcon active={false} className={styles.recapJio} />
+                  <span>{t(($) => $.inlineAi.recapTitle)}</span>
+                </span>
                 <p className={styles.recapText} data-loading={recapLoading ? '' : undefined}>
                   {recapLoading ? t(($) => $.inlineAi.recapLoading) : recap}
                 </p>
@@ -3074,7 +3080,7 @@ function WorkoutIcon({
   kind,
   className,
 }: {
-  kind: 'check' | 'chevron' | 'sound' | 'muted' | 'spark'
+  kind: 'check' | 'chevron' | 'sound' | 'muted'
   className?: string
 }) {
   return (
@@ -3093,7 +3099,6 @@ function WorkoutIcon({
       {(kind === 'sound' || kind === 'muted') && <path d="m11 5-5 4H3v6h3l5 4V5Z" />}
       {kind === 'sound' && <path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />}
       {kind === 'muted' && <path d="m16 9 5 6m0-6-5 6" />}
-      {kind === 'spark' && <path d="M13 2.5 4.5 14h6.5l-1 7.5L19.5 10H13l0-7.5Z" />}
     </svg>
   )
 }

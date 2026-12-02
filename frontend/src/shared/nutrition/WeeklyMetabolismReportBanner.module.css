@@ -1,46 +1,17 @@
-/* Cardless Swiss Metabolic Calibration Strip — laid directly on page ground */
+/* Surface Swiss Metabolic Calibration Panel */
 .strip {
-  --strip-sprint: cubic-bezier(0.16, 1, 0.3, 1);
-
-  position: relative;
   display: grid;
   gap: var(--space-3);
   margin-bottom: var(--space-6);
-  padding: var(--space-4) 0;
-  border-top: var(--stroke-width) solid var(--border);
-  border-bottom: var(--stroke-width) solid var(--border);
-  background: transparent;
+  padding: var(--space-5) var(--space-6);
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
 }
 
 .strip[data-compact='true'] {
-  margin-bottom: var(--space-5);
-  padding: var(--space-3) 0 var(--space-4);
-}
-
-/* Precision top calibration gauge that extends smoothly when primary action is armed */
-.topGauge {
-  position: absolute;
-  inset: -1px 0 auto;
-  height: 2px;
-  background: var(--primary);
-  transform-origin: left center;
-  scale: 0.14 1;
-  transition: scale var(--motion-resize) var(--strip-sprint);
-  pointer-events: none;
-}
-
-.strip[data-armed='true'] .topGauge {
-  scale: 1 1;
-}
-
-.strip[data-applied='true'] .topGauge {
-  background: var(--positive);
-  scale: 1 1;
-}
-
-.strip[data-status='INSUFFICIENT_DATA'] .topGauge {
-  background: var(--border-strong);
-  scale: 0.12 1;
+  margin-bottom: 0;
+  padding: var(--space-4) var(--space-5);
 }
 
 .headerRow {
@@ -52,31 +23,24 @@
   font-variant-numeric: tabular-nums;
 }
 
-.statusGroup {
+.statusBadge {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-}
-
-.statusDot {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: var(--radius-circle);
-  background: var(--primary);
-}
-
-.strip[data-applied='true'] .statusDot {
-  background: var(--positive);
-}
-
-.strip[data-status='INSUFFICIENT_DATA'] .statusDot {
-  background: var(--border-strong);
-}
-
-.title {
-  color: var(--ink);
+  padding: var(--space-0-5) var(--space-2-5);
+  border-radius: var(--radius-label);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
   font-weight: var(--weight-semibold);
+}
+
+.strip[data-applied='true'] .statusBadge {
+  background: var(--positive-bg);
+  color: var(--positive);
+}
+
+.strip[data-status='INSUFFICIENT_DATA'] .statusBadge {
+  background: var(--ground);
+  color: var(--muted);
 }
 
 .divider {
@@ -196,7 +160,7 @@
 }
 
 .rulerPrevDot {
-  fill: var(--ground);
+  fill: var(--surface);
   stroke: var(--muted);
   stroke-width: 1.5;
 }
@@ -328,6 +292,10 @@
 }
 
 @media (max-width: 639px) {
+  .strip {
+    padding: var(--space-4);
+  }
+
   .stripMain {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
@@ -342,11 +310,5 @@
 
   .shiftRuler {
     max-width: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .topGauge {
-    transition: none;
   }
 }

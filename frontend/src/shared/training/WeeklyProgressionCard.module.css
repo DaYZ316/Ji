@@ -1,27 +1,16 @@
 .card {
-  position: relative;
   display: grid;
   gap: var(--space-4);
   padding: var(--space-5) var(--space-6);
-  padding-inline-start: calc(var(--space-6) + var(--stroke-accent));
   border-radius: var(--radius-panel);
   background: var(--surface);
   overflow: hidden;
 }
 
 .card[data-compact='true'] {
-  margin-bottom: var(--space-4);
+  margin-bottom: 0;
   padding: var(--space-4) var(--space-5);
-  padding-inline-start: calc(var(--space-5) + var(--stroke-accent));
   gap: var(--space-3);
-}
-
-.accentRail {
-  position: absolute;
-  inset: var(--space-4) auto var(--space-4) var(--space-3);
-  width: var(--stroke-accent);
-  border-radius: var(--radius-label);
-  background: var(--primary);
 }
 
 .head {
@@ -61,8 +50,8 @@
   align-items: center;
   padding: var(--space-0-5) var(--space-2-5);
   border-radius: var(--radius-label);
-  background: var(--primary);
-  color: var(--button-hover-foreground);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
 }
@@ -75,8 +64,6 @@
 
 .countFigure {
   display: inline-block;
-  padding-inline-start: var(--space-2);
-  border-inline-start: var(--stroke-width) solid var(--border-strong);
   color: var(--primary);
   font-size: var(--font-id);
   font-weight: var(--weight-bold);
@@ -110,9 +97,18 @@
   border-bottom: var(--stroke-width) solid var(--border);
 }
 
+.item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
 .card[data-compact='true'] .item {
   grid-template-columns: minmax(0, 1fr) auto;
   padding-block: var(--space-2-5);
+}
+
+.card[data-compact='true'] .item:last-child {
+  padding-bottom: 0;
 }
 
 .itemMain {
@@ -204,7 +200,7 @@
   align-items: center;
   padding: 0 var(--space-2);
   border-radius: var(--radius-label);
-  background: var(--raised);
+  background: var(--ground);
   color: var(--ink);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
@@ -235,10 +231,5 @@
 @media (max-width: 639px) {
   .card {
     padding: var(--space-4);
-    padding-inline-start: calc(var(--space-4) + var(--stroke-accent));
-  }
-
-  .accentRail {
-    inset: var(--space-3) auto var(--space-3) var(--space-2);
   }
 }

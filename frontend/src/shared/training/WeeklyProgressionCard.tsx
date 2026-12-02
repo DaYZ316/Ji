@@ -55,8 +55,6 @@ export function WeeklyProgressionCard({
       data-compact={compact ? 'true' : undefined}
       aria-label={t(($) => $.weekly.progression.title)}
     >
-      <span className={styles.accentRail} aria-hidden="true" />
-
       <div className={styles.head}>
         <div className={styles.titleGroup}>
           <div className={styles.badgeRow}>

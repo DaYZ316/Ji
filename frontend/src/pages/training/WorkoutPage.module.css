@@ -192,39 +192,22 @@
 .phaseLabel {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  width: fit-content;
+  padding: var(--space-0-5) var(--space-2-5);
+  border-radius: var(--radius-label);
+  background: var(--ground);
   color: var(--muted);
   font-size: var(--font-small);
   font-weight: var(--weight-semibold);
   white-space: nowrap;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
-.phaseLabel::before {
-  flex: none;
-  width: var(--space-2);
-  height: var(--space-2);
-  border-radius: var(--radius-circle);
-  background: var(--muted);
-  content: '';
-  transition: background-color var(--motion-feedback) var(--ease-out);
-}
-
-.phaseLabel[data-active]::before {
-  background: var(--primary);
-  animation: phasePulse 2.4s var(--ease-out) infinite;
-}
-
-@keyframes phasePulse {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-
-  50% {
-    opacity: 0.45;
-    transform: scale(0.82);
-  }
+.phaseLabel[data-active] {
+  background: var(--brand-soft);
+  color: var(--brand-ink);
 }
 
 .timerValue {
@@ -648,8 +631,7 @@
   justify-content: space-between;
   gap: var(--space-4);
   padding: var(--space-4) var(--space-5);
-  border-inline-start: 3px solid var(--brand-ink);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-panel);
   background: var(--surface);
 }
 
@@ -661,10 +643,9 @@
 .aiAdjustmentChip {
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-inline-start: 3px solid var(--ai);
+  padding: var(--space-3-5, var(--space-4));
   border-radius: var(--radius-control);
-  background: var(--ai-bg);
+  background: var(--ground);
   color: var(--ink);
 }
 
@@ -675,11 +656,10 @@
 }
 
 .aiAdjustmentIcon {
+  --jio-icon-size: 18px;
+
   flex: none;
-  width: 18px;
-  height: 18px;
   margin-top: 2px;
-  color: var(--ai);
 }
 
 .aiAdjustmentText {
@@ -933,7 +913,7 @@
   margin-bottom: var(--space-4);
   padding: var(--space-4);
   border-radius: var(--radius-control);
-  background: var(--raised);
+  background: var(--ground);
 }
 
 .substituteHeader {
@@ -956,9 +936,10 @@
 
 .substituteList {
   display: grid;
-  gap: var(--space-2);
+  gap: 0;
   padding: 0;
   margin: 0;
+  border-top: 1px solid var(--border);
   list-style: none;
 }
 
@@ -970,31 +951,36 @@
   gap: var(--space-2) var(--space-3);
   width: 100%;
   min-height: 44px;
-  padding: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface);
+  padding: var(--space-3) var(--space-2);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
   color: var(--ink);
   text-align: start;
   text-transform: none;
   white-space: normal;
   transform: none;
   transition:
-    border-color var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
+    background-color var(--motion-feedback) var(--ease-out),
+    border-radius var(--motion-feedback) var(--ease-out);
+}
+
+.substituteList > li:last-child .substituteOption {
+  border-bottom: 0;
 }
 
 .substituteList .substituteOption:focus-visible {
-  border-color: var(--primary);
-  background: var(--raised);
+  border-radius: var(--radius-control);
+  background: var(--hover);
   color: var(--ink);
   outline: var(--focus-width) solid var(--primary);
-  outline-offset: 1px;
+  outline-offset: -1px;
 }
 
 .substituteList .substituteOption:active {
-  border-color: var(--primary);
-  background: var(--raised);
+  border-radius: var(--radius-control);
+  background: var(--hover);
   color: var(--ink);
   transform: none;
 }
@@ -1067,20 +1053,14 @@
 }
 
 .setRow[data-current] {
-  padding-inline-start: var(--space-3);
+  padding-inline: var(--space-2-5, var(--space-3));
   border-top-color: transparent;
   border-radius: var(--radius-control);
-  background: var(--raised);
+  background: var(--ground);
 }
 
-.setRow[data-current]::before {
-  position: absolute;
-  inset-block: var(--space-2);
-  inset-inline-start: 0;
-  width: 3px;
-  border-radius: var(--radius-label);
-  background: var(--primary);
-  content: '';
+.setRow[data-current] + .setRow {
+  border-top-color: transparent;
 }
 
 .setTypeStatic,
@@ -1204,7 +1184,7 @@
 
 .setRow[data-current] .valueTrigger {
   background: var(--surface);
-  border-color: var(--border-strong);
+  border-color: transparent;
 }
 
 .setRow[data-current] .valueTrigger > strong {
@@ -1291,36 +1271,10 @@
   text-align: center;
 }
 
-.previousBar .applyPrevButton {
-  min-height: 26px;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-label);
-  background: var(--surface);
-  color: var(--ink);
+.previousBar .applyPrevButton[data-text-button] {
+  min-height: 28px;
+  padding-inline: var(--space-1-5, var(--space-2));
   font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
-  text-transform: none;
-  transform: none;
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    border-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
-}
-
-.previousBar .applyPrevButton:focus-visible {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--button-hover-foreground);
-  outline: var(--focus-width) solid var(--primary);
-  outline-offset: 1px;
-}
-
-.previousBar .applyPrevButton:active {
-  background: var(--primary-pressed);
-  border-color: var(--primary-pressed);
-  color: var(--button-active-foreground);
-  transform: scale(var(--press-scale));
 }
 
 /* 第二行：收拢型 RPE 折叠刻度带 */
@@ -1328,8 +1282,7 @@
   grid-column: 1 / -1;
   display: grid;
   gap: var(--space-1);
-  padding-top: var(--space-1-5, var(--space-1));
-  border-top: 1px dashed color-mix(in srgb, var(--border-strong) 65%, transparent);
+  padding-top: var(--space-1);
 }
 
 .rpeSection {
@@ -1347,9 +1300,9 @@
 .rpeMetaRow .rpeToggle {
   min-height: 28px;
   padding: 0 var(--space-2-5);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-label);
-  background: var(--surface);
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--ground);
   color: var(--muted);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
@@ -1359,25 +1312,27 @@
   transform: none;
   transition:
     background-color var(--motion-feedback) var(--ease-out),
-    border-color var(--motion-feedback) var(--ease-out),
     color var(--motion-feedback) var(--ease-out);
 }
 
-.rpeMetaRow .rpeToggle[data-has-value='true'],
-.rpeMetaRow .rpeToggle:focus-visible {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--button-hover-foreground);
+.setRow[data-current] .rpeMetaRow .rpeToggle {
+  background: var(--surface);
+}
+
+.rpeMetaRow .rpeToggle[data-has-value='true'] {
+  background: var(--brand-soft);
+  color: var(--brand-ink);
 }
 
 .rpeMetaRow .rpeToggle:focus-visible {
+  background: var(--primary);
+  color: var(--button-hover-foreground);
   outline: var(--focus-width) solid var(--primary);
   outline-offset: 1px;
 }
 
 .rpeMetaRow .rpeToggle:active {
   background: var(--primary-pressed);
-  border-color: var(--primary-pressed);
   color: var(--button-active-foreground);
   transform: scale(var(--press-scale));
 }
@@ -1411,8 +1366,12 @@
   gap: 2px;
   max-width: 100%;
   padding: 3px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--ground);
+}
+
+.setRow[data-current] .rpeTrack {
   background: var(--surface);
 }
 
@@ -1421,7 +1380,7 @@
   min-height: 30px;
   padding: 0 var(--space-1-5, var(--space-1));
   border: 0;
-  border-radius: calc(var(--radius-control) - 2px);
+  border-radius: var(--radius-button);
   background: transparent;
   color: var(--muted);
   font-size: var(--font-id);
@@ -1757,20 +1716,8 @@
 }
 
 .reportHeader h2 {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2-5);
   margin: 0;
   font-size: var(--font-section);
-}
-
-.reportHeader h2::before {
-  content: '';
-  flex: none;
-  width: 3px;
-  height: 1em;
-  border-radius: var(--radius-label);
-  background: var(--primary);
 }
 
 .reportSkeleton {
@@ -1851,7 +1798,7 @@
   gap: var(--space-2);
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-control);
-  background: var(--raised);
+  background: var(--ground);
 }
 
 .recapLabel {
@@ -1863,13 +1810,10 @@
   font-weight: var(--weight-semibold);
 }
 
-.recapLabel::before {
-  content: '';
+.recapJio {
+  --jio-icon-size: 18px;
+
   flex: none;
-  width: 3px;
-  height: 1em;
-  border-radius: var(--radius-label);
-  background: var(--primary);
 }
 
 .recapText {
@@ -1891,7 +1835,7 @@
   gap: var(--space-4);
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-control);
-  background: var(--raised);
+  background: var(--ground);
 }
 
 .postWorkoutCopy {
@@ -1941,8 +1885,6 @@
   --button-background: var(--surface);
   --button-foreground: var(--ink);
   --motion-button-background: var(--surface);
-
-  border-color: var(--border);
 }
 
 .prBlock {
@@ -1970,7 +1912,7 @@
   gap: var(--space-2) var(--space-3);
   padding: var(--space-2-5) var(--space-3);
   border-radius: var(--radius-control);
-  background: var(--raised);
+  background: var(--ground);
 }
 
 .prKind {
@@ -2214,22 +2156,15 @@
     color: var(--brand-ink);
   }
 
-  .previousBar .applyPrevButton:hover {
-    border-color: var(--primary);
-    background: var(--primary);
-    color: var(--button-hover-foreground);
-  }
-
   .rpeTrack .rpeOption:not([aria-pressed='true']):hover,
   .rpeMetaRow .rpeToggle:hover {
     background: var(--primary);
-    border-color: var(--primary);
     color: var(--button-hover-foreground);
   }
 
   .substituteList .substituteOption:hover {
-    border-color: var(--primary);
-    background: var(--raised);
+    border-radius: var(--radius-control);
+    background: var(--hover);
     color: var(--ink);
   }
 
@@ -2275,9 +2210,9 @@
     top: var(--space-2);
     z-index: 3;
     display: grid;
+    border: 1px solid var(--border);
     border-radius: var(--radius-panel);
     background: var(--surface);
-    box-shadow: var(--shadow);
     overflow: hidden;
   }
 }
@@ -2363,7 +2298,7 @@
   }
 
   .setRow[data-current] {
-    padding-inline-start: var(--space-2);
+    padding-inline: var(--space-2);
   }
 
   .setTypeStatic,
@@ -2447,7 +2382,6 @@
     display: grid;
     background: var(--surface);
     border-top: 1px solid var(--border);
-    box-shadow: var(--shadow);
   }
 
   .mobileDockMain {
@@ -2564,7 +2498,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .phaseLabel::before,
+  .phaseLabel,
   .cadenceSegment,
   .cadenceSvgValue,
   .dockRulerValue,
@@ -2579,7 +2513,6 @@
   .setRow,
   .setRow .setTypeButton,
   .setRow .valueTrigger,
-  .previousBar .applyPrevButton,
   .rpeCollapse,
   .rpeTrack .rpeOption,
   .rpeMetaRow .rpeToggle,
@@ -2591,7 +2524,6 @@
     transition: none;
   }
 
-  .phaseLabel[data-active]::before,
   .spinner {
     animation: none;
   }
