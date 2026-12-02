@@ -136,7 +136,7 @@
 
 .notice {
   padding: var(--space-4);
-  border-inline-start: 2px solid var(--brand-ink);
+  border-radius: var(--radius-control);
   background: var(--raised);
 }
 
@@ -289,21 +289,12 @@
   display: inline-flex;
   align-items: center;
   justify-self: center;
-  gap: var(--space-2);
   margin: 0;
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-label);
-  background: var(--raised);
-  color: var(--ink);
-  font-weight: var(--weight-medium);
-}
-
-.panelIntro > .eyebrow::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-circle);
-  background: var(--primary);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-weight: var(--weight-semibold);
 }
 
 .startDock > p[role='status'] {
@@ -497,17 +488,7 @@
 
 .historyState[data-attention] {
   color: var(--brand-ink);
-}
-
-.historyState[data-attention]::before {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-inline-end: var(--space-1);
-  border-radius: var(--radius-circle);
-  background: currentcolor;
-  content: '';
-  vertical-align: 0.1em;
+  font-weight: var(--weight-semibold);
 }
 
 .historyMeta time {
@@ -809,45 +790,41 @@
 }
 
 .agentState {
-  --agent-state: var(--control);
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: var(--space-2);
   color: var(--muted);
   font-size: var(--font-small);
+  font-weight: var(--weight-medium);
   white-space: nowrap;
-}
-
-.agentState::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-circle);
-  background: var(--agent-state);
-  transition: background-color var(--motion-feedback) var(--ease-out);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .agentTool[data-state='WAITING'] .agentState {
-  --agent-state: var(--primary);
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-label);
+  background: var(--brand-soft);
   color: var(--brand-ink);
+  font-weight: var(--weight-semibold);
 }
 
 .agentTool[data-state='SUCCEEDED'] .agentState {
-  --agent-state: var(--positive);
+  color: var(--positive);
 }
 
 .agentTool[data-state='FAILED'] .agentState {
-  --agent-state: var(--negative);
+  color: var(--negative);
 }
 
 .agentTool[data-state='SUGGESTED'] .agentState {
-  --agent-state: var(--ai);
+  color: var(--brand-ink);
 }
 
 .agentTool[data-state='DENIED'] .agentState,
 .agentTool[data-state='INVALIDATED'] .agentState {
-  --agent-state: var(--tertiary);
+  color: var(--tertiary);
 }
 
 .agentTool[data-state='INVALIDATED'] > .row > strong {

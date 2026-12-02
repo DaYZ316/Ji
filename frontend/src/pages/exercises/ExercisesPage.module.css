@@ -402,29 +402,18 @@
 }
 
 .category {
-  --category-glint: light-dark(var(--surface), var(--ink));
-  --category-tint: light-dark(var(--ink), var(--surface));
-
   position: relative;
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   padding: var(--space-1) var(--space-2-5);
   border-radius: var(--radius-label);
-  background: color-mix(in srgb, var(--category-tint) 28%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--category-glint) 25%, transparent);
-  color: var(--category-glint);
+  background: var(--surface);
+  color: var(--ink);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
   white-space: nowrap;
   text-overflow: ellipsis;
-  backdrop-filter: blur(4px) saturate(120%);
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .category {
-    background: var(--category-tint);
-  }
 }
 
 .frameRail {

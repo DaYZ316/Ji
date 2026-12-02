@@ -51,20 +51,6 @@
   font-weight: var(--weight-semibold);
 }
 
-.cardSectionHeading .sectionTitle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2-5);
-}
-
-.cardSectionHeading .sectionTitle::before {
-  content: '';
-  width: 3px;
-  height: 1em;
-  border-radius: var(--radius-label);
-  background: var(--primary);
-}
-
 .basicsFields {
   display: grid;
   gap: var(--space-2);
@@ -721,40 +707,25 @@
   align-items: center;
   gap: var(--space-2);
   min-height: 44px;
-  padding-inline: var(--space-3) var(--space-1);
+  padding-inline: var(--space-3);
   border-bottom: 1px solid var(--border);
+  border-radius: var(--radius-control);
   color: var(--ink);
   text-decoration: none;
-  transition: color var(--motion-feedback) var(--ease-out);
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
 }
 
 .outline li:last-child a {
   border-bottom: 0;
 }
 
-.outline a::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: var(--space-2);
-  bottom: var(--space-2);
-  width: 3px;
-  border-radius: var(--radius-label);
-  background: var(--primary);
-  opacity: 0;
-  transform: scaleY(0.3);
-  transition:
-    transform var(--motion-move) var(--ease-out),
-    opacity var(--motion-feedback) var(--ease-out);
-}
-
 .outline a[aria-current='location'] {
+  border-bottom-color: transparent;
+  background: var(--brand-soft);
   color: var(--brand-ink);
-}
-
-.outline a[aria-current='location']::before {
-  opacity: 1;
-  transform: scaleY(1);
+  font-weight: var(--weight-semibold);
 }
 
 .outline a:is(:hover, :focus-visible) {
@@ -790,7 +761,6 @@
 .notice {
   margin: 0;
   padding: var(--space-4);
-  border-left: 2px solid var(--brand-ink);
   border-radius: var(--radius-control);
   background: var(--raised);
   color: var(--ink);
@@ -1177,7 +1147,6 @@
   .setSlot,
   .setRow,
   .chevron,
-  .outline a::before,
   .notice,
   .pickerFeedback {
     transition: none;

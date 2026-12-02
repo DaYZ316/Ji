@@ -26,19 +26,7 @@
 }
 
 .heading h2 {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
   font-size: var(--font-section);
-}
-
-.heading h2::before {
-  content: '';
-  flex: none;
-  width: var(--space-6);
-  height: var(--stroke-accent);
-  border-radius: var(--radius-label);
-  background: var(--primary);
 }
 
 .heading p {
@@ -407,37 +395,15 @@
   align-items: center;
 }
 
-/* 右侧积分跑道舱：虚线裁切缝加画布半圆切口 */
+/* 右侧积分跑道舱：1px 跑道线分隔 */
 .quotaChamber {
-  position: relative;
   display: grid;
   gap: var(--space-4);
   align-content: center;
   min-width: 0;
   padding: var(--space-6);
-  background: var(--raised);
-  border-inline-start: var(--stroke-width) dashed var(--border-strong);
-}
-
-.quotaChamber::before,
-.quotaChamber::after {
-  content: '';
-  position: absolute;
-  inset-inline-start: -8px;
-  z-index: 1;
-  width: 16px;
-  height: 16px;
-  border-radius: var(--radius-circle);
-  background: var(--ground);
-  pointer-events: none;
-}
-
-.quotaChamber::before {
-  top: -8px;
-}
-
-.quotaChamber::after {
-  bottom: -8px;
+  background: transparent;
+  border-inline-start: var(--stroke-width) solid var(--border);
 }
 
 .stadiumWrap {
@@ -515,7 +481,7 @@
 }
 
 .stadiumPacer {
-  fill: var(--raised);
+  fill: var(--surface);
   stroke: var(--primary);
   stroke-width: 2.25;
   transition:
@@ -693,20 +659,7 @@
   .quotaChamber {
     padding: var(--space-5);
     border-inline-start: 0;
-    border-top: var(--stroke-width) dashed var(--border-strong);
-  }
-
-  .quotaChamber::before {
-    top: -8px;
-    bottom: auto;
-    inset-inline-start: -8px;
-  }
-
-  .quotaChamber::after {
-    top: -8px;
-    bottom: auto;
-    inset-inline-start: auto;
-    inset-inline-end: -8px;
+    border-top: var(--stroke-width) solid var(--border);
   }
 }
 

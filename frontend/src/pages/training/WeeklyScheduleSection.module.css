@@ -156,28 +156,6 @@
   margin: 0;
 }
 
-.swapPulseDot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-circle);
-  background: var(--primary);
-  animation: swapDotPulse 2.4s var(--ease-out) infinite;
-}
-
-@keyframes swapDotPulse {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-
-  50% {
-    opacity: 0.45;
-    transform: scale(0.78);
-  }
-}
-
 /* Core Creative Section: Weekly Cadence Pillars + Runway Indicator */
 .cadenceStage {
   --pillar-gap: var(--space-3);
@@ -504,21 +482,11 @@
   font-weight: var(--weight-semibold);
 }
 
-.pillarToday {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  flex: none;
-}
-
-.pillarTodayDot {
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-circle);
-  background: var(--primary);
-}
-
 .pillarTodayText {
+  flex: none;
+  padding: 1px var(--space-1-5, var(--space-2));
+  border-radius: var(--radius-label);
+  background: var(--brand-soft);
   color: var(--brand-ink);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
@@ -547,12 +515,15 @@
   height: 14px;
 }
 
-.pillarMissingDot {
+.pillarMissingIcon {
   flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: var(--radius-circle);
-  background: var(--warning);
+  display: inline-flex;
+  color: var(--warning);
+}
+
+.pillarMissingIcon svg {
+  width: 14px;
+  height: 14px;
 }
 
 .pillarTitle {
@@ -600,7 +571,7 @@
     :focus-visible,
     :active:not(:disabled)
   )
-  .pillarTodayText,
+  .pillarDoneIcon,
 .pillarsGrid
   .pillar:is(
     [data-selected='true'],
@@ -608,7 +579,7 @@
     :focus-visible,
     :active:not(:disabled)
   )
-  .pillarDoneIcon,
+  .pillarMissingIcon,
 .pillarsGrid
   .pillar:is(
     [data-selected='true'],
@@ -618,25 +589,6 @@
   )
   .pillarTitle {
   color: var(--button-hover-foreground);
-}
-
-.pillarsGrid
-  .pillar:is(
-    [data-selected='true'],
-    [data-swap-source='true'],
-    :focus-visible,
-    :active:not(:disabled)
-  )
-  .pillarTodayDot,
-.pillarsGrid
-  .pillar:is(
-    [data-selected='true'],
-    [data-swap-source='true'],
-    :focus-visible,
-    :active:not(:disabled)
-  )
-  .pillarMissingDot {
-  background: var(--button-hover-foreground);
 }
 
 .pillarsGrid
@@ -657,6 +609,14 @@
     :focus-visible,
     :active:not(:disabled)
   )
+  .pillarTodayText,
+.pillarsGrid
+  .pillar:is(
+    [data-selected='true'],
+    [data-swap-source='true'],
+    :focus-visible,
+    :active:not(:disabled)
+  )
   .pillarSwapTag {
   background: color-mix(in srgb, var(--button-hover-foreground) 20%, transparent);
   color: var(--button-hover-foreground);
@@ -664,21 +624,17 @@
 
 @media (hover: hover) {
   .pillarsGrid .pillar:not(:disabled):hover .pillarNum,
-  .pillarsGrid .pillar:not(:disabled):hover .pillarTodayText,
   .pillarsGrid .pillar:not(:disabled):hover .pillarDoneIcon,
+  .pillarsGrid .pillar:not(:disabled):hover .pillarMissingIcon,
   .pillarsGrid .pillar:not(:disabled):hover .pillarTitle {
     color: var(--button-hover-foreground);
-  }
-
-  .pillarsGrid .pillar:not(:disabled):hover .pillarTodayDot,
-  .pillarsGrid .pillar:not(:disabled):hover .pillarMissingDot {
-    background: var(--button-hover-foreground);
   }
 
   .pillarsGrid .pillar:not(:disabled):hover .pillarFoot {
     color: color-mix(in srgb, var(--button-hover-foreground) 84%, transparent);
   }
 
+  .pillarsGrid .pillar:not(:disabled):hover .pillarTodayText,
   .pillarsGrid .pillar:not(:disabled):hover .pillarSwapTag {
     background: color-mix(in srgb, var(--button-hover-foreground) 20%, transparent);
     color: var(--button-hover-foreground);
@@ -1310,6 +1266,14 @@
   transform: skewX(var(--figure-slant));
 }
 
+.editorPillar[data-kind='TRAINING'] .railIndex {
+  color: var(--brand-ink);
+}
+
+.editorPillar[data-error='true'] .railIndex {
+  color: var(--negative);
+}
+
 .editorPillar[data-selected='true'] .railIndex {
   color: var(--primary);
 }
@@ -1326,23 +1290,6 @@
   font-weight: var(--weight-semibold);
 }
 
-.railDot {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  margin-inline-start: auto;
-  border-radius: var(--radius-circle);
-  background: var(--border-strong);
-}
-
-.editorPillar[data-kind='TRAINING'] .railDot {
-  background: var(--primary);
-}
-
-.editorPillar[data-error='true'] .railDot {
-  background: var(--negative);
-}
-
 .editorPillarSummary {
   overflow: hidden;
   color: var(--muted);
@@ -1355,10 +1302,6 @@
   color: var(--button-hover-foreground);
 }
 
-.editorRail .editorPillar:is([data-selected='true'], :focus-visible, :active) .railDot {
-  background: var(--button-hover-foreground);
-}
-
 .editorRail .editorPillar:is([data-selected='true'], :focus-visible, :active) .editorPillarSummary {
   color: color-mix(in srgb, var(--button-hover-foreground) 84%, transparent);
 }
@@ -1366,10 +1309,6 @@
 @media (hover: hover) {
   .editorRail .editorPillar:hover .railIndex {
     color: var(--button-hover-foreground);
-  }
-
-  .editorRail .editorPillar:hover .railDot {
-    background: var(--button-hover-foreground);
   }
 
   .editorRail .editorPillar:hover .editorPillarSummary {
@@ -1707,10 +1646,6 @@
     flex-direction: column;
     gap: var(--space-0-5);
   }
-
-  .railDot {
-    margin-inline-start: 0;
-  }
 }
 
 @media (max-width: 767px) {
@@ -2025,7 +1960,6 @@
     transition: none;
   }
 
-  .swapPulseDot,
   .pillarsGrid .pillar,
   .pillarsGrid .pillar[data-just-swapped='true'],
   .canvasStage[data-direction='forward'],

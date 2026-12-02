@@ -696,7 +696,6 @@ export function WeeklyScheduleSection({
                       <span className={styles.railDayShort}>
                         {t(($) => $.weekly.dayShort[key])}
                       </span>
-                      <span className={styles.railDot} aria-hidden="true" />
                     </span>
                     <span className={styles.editorPillarSummary}>
                       {day.dayType === 'REST'
@@ -1143,7 +1142,6 @@ export function WeeklyScheduleSection({
               inert={!swapMode}
             >
               <div className={styles.swapBanner} role="status" aria-live="polite">
-                <span className={styles.swapPulseDot} aria-hidden="true" />
                 <p>
                   {swapSourceDow != null
                     ? t(($) => $.weekly.quickSwapPickSecond, {
@@ -1230,12 +1228,7 @@ export function WeeklyScheduleSection({
                             {t(($) => $.weekly.swapSelected)}
                           </span>
                         ) : day.isToday ? (
-                          <span className={styles.pillarToday}>
-                            <span className={styles.pillarTodayDot} aria-hidden="true" />
-                            <span className={styles.pillarTodayText}>
-                              {t(($) => $.weekly.today)}
-                            </span>
-                          </span>
+                          <span className={styles.pillarTodayText}>{t(($) => $.weekly.today)}</span>
                         ) : day.completedThisWeek ? (
                           <span className={styles.pillarDoneIcon} aria-hidden="true">
                             <svg viewBox="0 0 16 16" fill="none">
@@ -1249,7 +1242,16 @@ export function WeeklyScheduleSection({
                             </svg>
                           </span>
                         ) : day.planMissing ? (
-                          <span className={styles.pillarMissingDot} aria-hidden="true" />
+                          <span className={styles.pillarMissingIcon} aria-hidden="true">
+                            <svg viewBox="0 0 16 16" fill="none">
+                              <path
+                                d="M8 4.2v4.6M8 11.8h.01"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                              />
+                            </svg>
+                          </span>
                         ) : null}
                       </span>
 

@@ -8,7 +8,6 @@
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-group);
   background: var(--surface);
-  box-shadow: var(--shadow);
   color: var(--ink);
   text-decoration: none;
   transition:
