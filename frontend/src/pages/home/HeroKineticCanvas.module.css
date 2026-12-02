@@ -9,13 +9,23 @@
 .fallbackGrid {
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(
-    color-mix(in srgb, var(--border-strong) 55%, transparent) 1px,
-    transparent 1px
-  );
-  background-size: 28px 28px;
-  mask-image: radial-gradient(ellipse 84% 72% at 50% 48%, var(--ink) 18%, transparent 88%);
-  opacity: 0.55;
+  background:
+    radial-gradient(
+      ellipse 72% 58% at 72% 28%,
+      color-mix(in srgb, var(--surface) 78%, transparent) 0%,
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 64% 52% at 24% 78%,
+      color-mix(in srgb, var(--raised) 82%, transparent) 0%,
+      transparent 74%
+    );
+  opacity: 0.72;
+  transition: opacity var(--motion-resize) var(--ease-out);
+}
+
+.backdropReady .fallbackGrid {
+  opacity: 0;
 }
 
 .canvas {
@@ -34,17 +44,18 @@
 .vignette {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(
-      to bottom,
-      color-mix(in srgb, var(--ground) 72%, transparent) 0%,
-      transparent 22%,
-      transparent 84%,
-      var(--ground) 100%
-    ),
-    radial-gradient(
-      ellipse 70% 56% at 50% 42%,
-      color-mix(in srgb, var(--ground) 56%, transparent) 0%,
-      transparent 74%
-    );
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--ground) 64%, transparent) 0%,
+    transparent 16%,
+    transparent 84%,
+    var(--ground) 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fallbackGrid,
+  .canvas {
+    transition: none;
+  }
 }
