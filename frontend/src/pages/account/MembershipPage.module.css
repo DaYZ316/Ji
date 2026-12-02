@@ -145,7 +145,7 @@
 
 .recommendedPill {
   background: var(--primary);
-  color: var(--button-hover-foreground);
+  color: var(--on-primary);
 }
 
 .parallelPill {
@@ -307,8 +307,8 @@
   align-items: center;
   padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-label);
-  background: var(--primary);
-  color: var(--button-hover-foreground);
+  background: var(--ink);
+  color: var(--surface);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
 }
@@ -447,7 +447,7 @@
   padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-label);
   background: var(--primary);
-  color: var(--button-hover-foreground);
+  color: var(--on-primary);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
 }
@@ -568,7 +568,7 @@
 
 .dialogBadge {
   background: var(--primary);
-  color: var(--button-hover-foreground);
+  color: var(--on-primary);
 }
 
 .dialogPricePill {

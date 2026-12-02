@@ -186,8 +186,8 @@
   align-items: center;
   padding: var(--space-0-5) var(--space-2-5);
   border-radius: var(--radius-label);
-  background: var(--primary);
-  color: var(--button-hover-foreground);
+  background: var(--ink);
+  color: var(--surface);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
 }
@@ -294,8 +294,8 @@
 }
 
 .weekNode[data-phase='DELOAD'] .phaseTag {
-  background: var(--primary);
-  color: var(--button-hover-foreground);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
 }
 
 .weekNode[data-phase='PEAK'] .phaseTag {
@@ -577,7 +577,7 @@
 
 .volumeRow[data-zone='OPTIMAL'] .zoneTag {
   background: var(--primary);
-  color: var(--button-hover-foreground);
+  color: var(--on-primary);
 }
 
 .volumeRow[data-zone='HIGH'] .zoneTag {

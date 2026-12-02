@@ -190,7 +190,7 @@
 }
 
 .calendar {
-  --history-date-selected-foreground: var(--button-hover-foreground);
+  --history-date-selected-foreground: var(--on-primary);
 
   width: 100%;
   margin-top: var(--space-2);
