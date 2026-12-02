@@ -152,7 +152,7 @@ const cardFragmentShader = `
     vec3 photo = mix(col0, col1, wipe);
     photo = mix(photo, uPrimary, blade * 0.72);
 
-    // 3. Bottom-left frosted category pill (mirrors .category in ExercisesPage.module.css)
+    // 3. Bottom-left solid brand-orange category pill with white label
     float pillPadX = 0.044 * uCardAspect;
     float pillPadY = 0.036;
     float catH = 0.086;
@@ -161,15 +161,9 @@ const cardFragmentShader = `
     float catSdf = roundedBoxSdf(p - catCenter, vec2(catW, catH) * 0.5, catH * 0.5);
     float catMask = 1.0 - smoothstep(-0.003, 0.003, catSdf);
     if (catMask > 0.001) {
-      vec3 tintBase = uLight > 0.5 ? uInk : uSurface;
-      vec3 glintBase = uLight > 0.5 ? uSurface : uInk;
-      vec3 pillFill = mix(photo, tintBase, 0.42);
-      float pillBorder = smoothstep(-0.008, -0.002, catSdf) * catMask;
-      pillFill = mix(pillFill, glintBase, pillBorder * 0.25);
-
       vec2 badgeLocal = (p - (catCenter - vec2(catW, catH) * 0.5)) / vec2(catW, catH);
       vec4 badgeSample = texture2D(uBadgeTex, clamp(badgeLocal, 0.0, 1.0));
-      pillFill = mix(pillFill, badgeSample.rgb, badgeSample.a);
+      vec3 pillFill = mix(uPrimary, badgeSample.rgb, badgeSample.a);
       photo = mix(photo, pillFill, catMask);
     }
 
@@ -386,6 +380,7 @@ export function ExerciseStageCanvas({
           muted: Rgb
           border: Rgb
           primary: Rgb
+          badgeText: Rgb
         } = {
           light: 1,
           ground: [0.97, 0.97, 0.98],
@@ -395,6 +390,7 @@ export function ExerciseStageCanvas({
           muted: [0.36, 0.4, 0.45],
           border: [0.82, 0.84, 0.88],
           primary: [1, 0.42, 0.24],
+          badgeText: [1, 1, 1],
         }
 
         const toVec3 = (rgb: Rgb) => new Three.Vector3(rgb[0], rgb[1], rgb[2])
@@ -579,7 +575,7 @@ export function ExerciseStageCanvas({
             )
             node.mesh.material.uniforms.uBadgeWidth.value = badgeWidth
 
-            pCtx.fillStyle = palette.light > 0.5 ? rgbToCss(palette.surface) : rgbToCss(palette.ink)
+            pCtx.fillStyle = rgbToCss(palette.badgeText)
             pCtx.textAlign = 'center'
             pCtx.textBaseline = 'middle'
             pCtx.fillText(item.category, w / 2, h / 2 + 2, w - 56)
@@ -842,6 +838,7 @@ export function ExerciseStageCanvas({
               isDark ? [0.19, 0.22, 0.27] : [0.82, 0.84, 0.88],
             ),
             primary: readCssTokenRgb(root, '--primary', [1, 0.42, 0.24]),
+            badgeText: readCssTokenRgb(root, '--button-hover-foreground', [1, 1, 1]),
           }
 
           outerTrackMat.color.copy(toColor(palette.border))
