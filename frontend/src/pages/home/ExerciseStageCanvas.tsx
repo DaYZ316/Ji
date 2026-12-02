@@ -152,7 +152,7 @@ const cardFragmentShader = `
     vec3 photo = mix(col0, col1, wipe);
     photo = mix(photo, uPrimary, blade * 0.72);
 
-    // 3. Bottom-left solid brand-orange category pill with white label
+    // 3. Bottom-left brand-orange category pill with white label
     float pillPadX = 0.044 * uCardAspect;
     float pillPadY = 0.036;
     float catH = 0.086;
@@ -380,7 +380,7 @@ export function ExerciseStageCanvas({
           muted: Rgb
           border: Rgb
           primary: Rgb
-          badgeText: Rgb
+          buttonHoverForeground: Rgb
         } = {
           light: 1,
           ground: [0.97, 0.97, 0.98],
@@ -390,7 +390,7 @@ export function ExerciseStageCanvas({
           muted: [0.36, 0.4, 0.45],
           border: [0.82, 0.84, 0.88],
           primary: [1, 0.42, 0.24],
-          badgeText: [1, 1, 1],
+          buttonHoverForeground: [1, 1, 1],
         }
 
         const toVec3 = (rgb: Rgb) => new Three.Vector3(rgb[0], rgb[1], rgb[2])
@@ -575,7 +575,7 @@ export function ExerciseStageCanvas({
             )
             node.mesh.material.uniforms.uBadgeWidth.value = badgeWidth
 
-            pCtx.fillStyle = rgbToCss(palette.badgeText)
+            pCtx.fillStyle = rgbToCss(palette.buttonHoverForeground)
             pCtx.textAlign = 'center'
             pCtx.textBaseline = 'middle'
             pCtx.fillText(item.category, w / 2, h / 2 + 2, w - 56)
@@ -838,7 +838,7 @@ export function ExerciseStageCanvas({
               isDark ? [0.19, 0.22, 0.27] : [0.82, 0.84, 0.88],
             ),
             primary: readCssTokenRgb(root, '--primary', [1, 0.42, 0.24]),
-            badgeText: readCssTokenRgb(root, '--button-hover-foreground', [1, 1, 1]),
+            buttonHoverForeground: readCssTokenRgb(root, '--button-hover-foreground', [1, 1, 1]),
           }
 
           outerTrackMat.color.copy(toColor(palette.border))
