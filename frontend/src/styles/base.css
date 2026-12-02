@@ -77,7 +77,7 @@ th {
   white-space: nowrap;
 }
 
-a {
+:where(a) {
   color: inherit;
 }
 
