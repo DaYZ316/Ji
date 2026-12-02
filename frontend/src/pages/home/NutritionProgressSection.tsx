@@ -242,7 +242,6 @@ export function NutritionProgressSection() {
                     />
                   </span>
                   <span className={styles.ringLabel}>
-                    /{' '}
                     <RollingNumber
                       value={targetKcal}
                       active={nutritionRevealed}
