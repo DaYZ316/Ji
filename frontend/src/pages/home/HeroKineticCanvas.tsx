@@ -362,6 +362,29 @@ export function HeroKineticCanvas({
       [0, 0, -1],
     ]
     let nextRipple = 0
+    let autoRippleTimer = 1.6 + Math.random() * 1.0
+    let lastAutoX = 0
+    let lastAutoY = -0.25
+
+    const spawnRipple = (gx: number, gy: number) => {
+      ripples[nextRipple] = [gx, gy, 0]
+      nextRipple = (nextRipple + 1) % ripples.length
+    }
+
+    const nextAutoInterval = () => 2.8 + Math.random() * 2.0
+
+    const pickAmbientRippleCoords = (): [number, number] => {
+      let gx = 0
+      let gy = -0.25
+      for (let attempt = 0; attempt < 5; attempt++) {
+        gx = (Math.random() * 2 - 1) * 0.78
+        gy = -0.72 + Math.random() * 0.96
+        if (Math.hypot(gx - lastAutoX, gy - lastAutoY) >= 0.42) break
+      }
+      lastAutoX = gx
+      lastAutoY = gy
+      return [gx, gy]
+    }
 
     const anchors: [number, number][] = [
       [...DEFAULT_ANCHORS[0]],
@@ -443,6 +466,15 @@ export function HeroKineticCanvas({
           if (ripples[i][2] >= 0) {
             ripples[i][2] += dt * 1.15
             if (ripples[i][2] > 2.65) ripples[i][2] = -1
+          }
+        }
+
+        if (targetPointerActive === 0 && boostTargetRef.current === 0) {
+          autoRippleTimer -= dt
+          if (autoRippleTimer <= 0) {
+            const [rx, ry] = pickAmbientRippleCoords()
+            spawnRipple(rx, ry)
+            autoRippleTimer = nextAutoInterval()
           }
         }
 
@@ -530,6 +562,7 @@ export function HeroKineticCanvas({
       targetPointerX = gx
       targetPointerY = gy
       targetPointerActive = 1
+      autoRippleTimer = 1.6 + Math.random() * 1.2
     }
 
     const onPointerLeave = () => {
@@ -539,8 +572,8 @@ export function HeroKineticCanvas({
     const onPointerDown = (event: PointerEvent) => {
       if (motionQuery.matches) return
       const [gx, gy] = toNdcCoords(event.clientX, event.clientY)
-      ripples[nextRipple] = [gx, gy, 0]
-      nextRipple = (nextRipple + 1) % ripples.length
+      spawnRipple(gx, gy)
+      autoRippleTimer = nextAutoInterval()
     }
 
     const onResize = () => {
@@ -559,8 +592,7 @@ export function HeroKineticCanvas({
       }
       if (nextMetric >= 0 && nextMetric <= 2) {
         const [ax, ay] = anchors[nextMetric]
-        ripples[nextRipple] = [ax, ay, 0]
-        nextRipple = (nextRipple + 1) % ripples.length
+        spawnRipple(ax, ay)
       }
     }
 
