@@ -17,7 +17,7 @@
   --ink: #16181d;
   --muted: #555e6b;
   --scrollbar-thumb: #16181d;
-  --tertiary: #6c7684;
+  --tertiary: #646e7c;
   --border: #dfe4ea;
   --border-strong: #c6ced8;
   --backdrop: rgb(15 17 21 / 42%);
@@ -63,7 +63,7 @@
   --button-border-width: 0;
   --button-text-transform: none;
   --button-motion-color: 360ms;
-  --button-motion-content: 280ms;
+  --button-motion-content: 240ms;
   --button-motion-dot: 100ms;
   --button-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --brand-ink: #ba370e;
@@ -74,14 +74,14 @@
   --button-danger-active: #871a13;
   --brand-soft: #fff1ec;
   --selected: #ffe0d4;
-  --hover: #f2f4f7;
+  --hover: rgb(22 24 29 / 6%);
   --disabled-bg: #eaedf2;
   --disabled-text: #9aa3b2;
   --positive: #0b7a4b;
   --positive-bg: #e4f8ef;
   --negative: #c92a20;
   --negative-bg: #fdeceb;
-  --warning: #a85905;
+  --warning: #8a5a00;
   --warning-bg: #fef4de;
   --info: #1b58c8;
   --info-bg: #e7f0ff;
@@ -173,10 +173,9 @@
   --ease-out: var(--button-ease);
   --ease-sprint: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-spring: cubic-bezier(0.22, 1.2, 0.36, 1);
-  --motion-instant: 160ms;
-  --motion-feedback: 260ms;
+  --motion-feedback: 240ms;
   --motion-move: var(--button-motion-content);
-  --motion-resize: 380ms;
+  --motion-resize: 360ms;
   --motion-press: 120ms;
   --transition-shape:
     width var(--motion-resize) var(--ease-out), height var(--motion-resize) var(--ease-out),
@@ -216,7 +215,7 @@
   --ink: #f5f7fa;
   --muted: #9ca6b5;
   --scrollbar-thumb: #f5f7fa;
-  --tertiary: #798496;
+  --tertiary: #8590a2;
   --border: #262c37;
   --border-strong: #384152;
   --backdrop: rgb(0 0 0 / 68%);
@@ -239,7 +238,7 @@
   --button-danger-active: #fecaca;
   --brand-soft: #2b1914;
   --selected: #3c2119;
-  --hover: #282e3b;
+  --hover: rgb(245 247 250 / 7%);
   --disabled-bg: #1c2029;
   --disabled-text: #636d7e;
   --positive: #34d399;
