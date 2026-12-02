@@ -6,28 +6,6 @@
   z-index: 0;
 }
 
-.fallbackGrid {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(
-      ellipse 72% 58% at 72% 28%,
-      color-mix(in srgb, var(--surface) 78%, transparent) 0%,
-      transparent 72%
-    ),
-    radial-gradient(
-      ellipse 64% 52% at 24% 78%,
-      color-mix(in srgb, var(--raised) 82%, transparent) 0%,
-      transparent 74%
-    );
-  opacity: 0.72;
-  transition: opacity var(--motion-resize) var(--ease-out);
-}
-
-.backdropReady .fallbackGrid {
-  opacity: 0;
-}
-
 .canvas {
   position: relative;
   display: block;
@@ -46,15 +24,14 @@
   inset: 0;
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--ground) 64%, transparent) 0%,
-    transparent 16%,
-    transparent 84%,
+    color-mix(in srgb, var(--ground) 56%, transparent) 0%,
+    transparent 14%,
+    transparent 86%,
     var(--ground) 100%
   );
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fallbackGrid,
   .canvas {
     transition: none;
   }
