@@ -5,6 +5,10 @@ import { computeCanvasDpr, readCssTokenRgb, type Rgb } from './webglUtils'
 
 export type ExerciseStageItem = {
   id: string
+  name: string
+  category: string
+  muscle: string
+  equipment: string
   frame0: string
   frame1: string
 }
@@ -13,17 +17,19 @@ export type ExerciseStageCanvasProps = {
   items: readonly ExerciseStageItem[]
   visibleIds: readonly string[]
   activeId: string
-  poses: Readonly<Record<string, 0 | 1>>
   revealed: boolean
   onSelect: (id: string) => void
-  onTogglePose: (id: string) => void
   onReady?: () => void
 }
 
-const CARD_W = 3.16
-const CARD_H = 2.37
+const CARD_W = 2.94
+const CARD_H = 2.74
 const CARD_ASPECT = CARD_W / CARD_H
-const FLOOR_Y = -1.52
+const PHOTO_RATIO = 1.5
+// 3:2 photo sits at the top of the card; remaining bottom height is the solid surface cardBody.
+const PHOTO_HEIGHT_FRAC = CARD_W / PHOTO_RATIO / CARD_H
+const PHOTO_BOTTOM_UV = 1 - PHOTO_HEIGHT_FRAC
+const FLOOR_Y = -1.62
 
 const cardVertexShader = `
   uniform float uVelocity;
@@ -47,18 +53,18 @@ const cardVertexShader = `
     pos.z += cx * uVelocity * 0.34;
     pos.x += (uv.y - 0.5) * uVelocity * 0.05;
 
-    // Concentric shockwave ripple from click/tap UV origin on pose toggle
+    // Subtle kinetic ripple when switching between start and peak poses
     if (uMorphPulse > 0.001) {
-      float d = length((uv - uPulseOrigin) * vec2(1.333, 1.0));
-      float wave = sin(d * 24.0 - (1.0 - uMorphPulse) * 16.0);
-      float env = exp(-d * 4.2) * uMorphPulse;
-      pos.z += wave * env * 0.085;
+      float d = length((uv - uPulseOrigin) * vec2(1.073, 1.0));
+      float wave = sin(d * 22.0 - (1.0 - uMorphPulse) * 15.0);
+      float env = exp(-d * 4.4) * uMorphPulse;
+      pos.z += wave * env * 0.065;
     }
 
-    // Gentle magnetic bulge toward cursor on desktop hover
+    // Gentle magnetic lift toward cursor on desktop hover
     if (uHover > 0.001) {
-      float hd = length((uv - uPointerUv) * vec2(1.333, 1.0));
-      pos.z += exp(-hd * hd * 6.5) * uHover * 0.055;
+      float hd = length((uv - uPointerUv) * vec2(1.073, 1.0));
+      pos.z += exp(-hd * hd * 6.0) * uHover * 0.048;
     }
 
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
@@ -70,11 +76,15 @@ const cardFragmentShader = `
 
   uniform sampler2D uTex0;
   uniform sampler2D uTex1;
+  uniform sampler2D uBodyTex;
+  uniform sampler2D uBadgeTex;
   uniform float uTex0Ready;
   uniform float uTex1Ready;
   uniform float uAspect0;
   uniform float uAspect1;
   uniform float uCardAspect;
+  uniform float uPhotoBottom;
+  uniform float uBadgeWidth;
   uniform float uPose;
   uniform float uFocus;
   uniform float uAlpha;
@@ -84,17 +94,18 @@ const cardFragmentShader = `
   uniform vec3 uPrimary;
   uniform vec3 uGround;
   uniform vec3 uSurface;
+  uniform vec3 uInk;
   uniform vec3 uBorder;
 
   varying vec2 vUv;
 
-  vec2 coverUv(vec2 uv, float imgAspect, float cardAspect) {
+  vec2 coverUv(vec2 uv, float imgAspect, float targetAspect) {
     vec2 res = uv;
-    if (imgAspect > cardAspect) {
-      float s = cardAspect / imgAspect;
+    if (imgAspect > targetAspect) {
+      float s = targetAspect / imgAspect;
       res.x = (uv.x - 0.5) * s + 0.5;
-    } else if (imgAspect < cardAspect) {
-      float s = imgAspect / cardAspect;
+    } else if (imgAspect < targetAspect) {
+      float s = imgAspect / targetAspect;
       res.y = (uv.y - 0.5) * s + 0.5;
     }
     return res;
@@ -107,13 +118,25 @@ const cardFragmentShader = `
 
   void main() {
     vec2 aspectScale = vec2(uCardAspect, 1.0);
+    vec2 p = vUv * aspectScale;
     vec2 centered = (vUv - 0.5) * aspectScale;
-    float sdf = roundedBoxSdf(centered, aspectScale * 0.5, 0.072);
-    float cardMask = 1.0 - smoothstep(-0.004, 0.004, sdf);
+    float cardSdf = roundedBoxSdf(centered, aspectScale * 0.5, 0.074);
+    float cardMask = 1.0 - smoothstep(-0.004, 0.004, cardSdf);
     if (cardMask <= 0.002 || uAlpha <= 0.002) discard;
 
-    // Diagonal kinetic light-blade sweep between 01 Start and 02 Peak frames
-    float sweep = vUv.x * 0.84 + (1.0 - vUv.y) * 0.16;
+    // 1. Sample lower cardBody (title, primary muscle in brand-ink, divider, equipment)
+    float bodyV = clamp(vUv.y / max(0.001, uPhotoBottom), 0.0, 1.0);
+    vec3 bodyCol = texture2D(uBodyTex, vec2(vUv.x, bodyV)).rgb;
+
+    // 2. Sample upper 3:2 exercise stage photo with dual-frame kinetic light-blade wipe
+    float photoV = clamp((vUv.y - uPhotoBottom) / max(0.001, 1.0 - uPhotoBottom), 0.0, 1.0);
+    vec2 photoUv = vec2(vUv.x, photoV);
+
+    // Subtle 1.04x photo zoom on hover matching ExerciseCard
+    float zoom = mix(1.0, 1.04, uHover);
+    vec2 zoomedPhotoUv = (photoUv - 0.5) / zoom + 0.5;
+
+    float sweep = photoUv.x * 0.84 + (1.0 - photoUv.y) * 0.16;
     float edge = mix(-0.12, 1.12, uPose);
     float wipe = smoothstep(edge + 0.055, edge - 0.055, sweep);
 
@@ -121,40 +144,78 @@ const cardFragmentShader = `
     float motionBell = sin(clamp(uPose, 0.0, 1.0) * 3.14159265);
     float blade = exp(-pow(bladeDist / 0.052, 2.0)) * motionBell;
 
-    vec2 uv0 = coverUv(vUv + vec2(blade * 0.016, 0.0), uAspect0, uCardAspect);
-    vec2 uv1 = coverUv(vUv - vec2(blade * 0.016, 0.0), uAspect1, uCardAspect);
+    vec2 uv0 = coverUv(zoomedPhotoUv + vec2(blade * 0.015, 0.0), uAspect0, 1.5);
+    vec2 uv1 = coverUv(zoomedPhotoUv - vec2(blade * 0.015, 0.0), uAspect1, 1.5);
 
     vec3 col0 = uTex0Ready > 0.5 ? texture2D(uTex0, clamp(uv0, 0.0, 1.0)).rgb : uSurface;
     vec3 col1 = uTex1Ready > 0.5 ? texture2D(uTex1, clamp(uv1, 0.0, 1.0)).rgb : col0;
     vec3 photo = mix(col0, col1, wipe);
-
-    // Light blade optical accent only during transition
     photo = mix(photo, uPrimary, blade * 0.72);
 
-    // Subtle top/bottom vignette for HUD legibility & tactile depth
-    float bottomShade = smoothstep(0.24, 0.0, vUv.y) * 0.14;
-    photo *= 1.0 - bottomShade;
+    // 3. Bottom-left frosted category pill (mirrors .category in ExercisesPage.module.css)
+    float pillPadX = 0.044 * uCardAspect;
+    float pillPadY = 0.036;
+    float catH = 0.086;
+    float catW = clamp(uBadgeWidth, 0.14, 0.42);
+    vec2 catCenter = vec2(pillPadX + catW * 0.5, uPhotoBottom + pillPadY + catH * 0.5);
+    float catSdf = roundedBoxSdf(p - catCenter, vec2(catW, catH) * 0.5, catH * 0.5);
+    float catMask = 1.0 - smoothstep(-0.003, 0.003, catSdf);
+    if (catMask > 0.001) {
+      vec3 tintBase = uLight > 0.5 ? uInk : uSurface;
+      vec3 glintBase = uLight > 0.5 ? uSurface : uInk;
+      vec3 pillFill = mix(photo, tintBase, 0.42);
+      float pillBorder = smoothstep(-0.008, -0.002, catSdf) * catMask;
+      pillFill = mix(pillFill, glintBase, pillBorder * 0.25);
 
-    // Built-in 3px bottom phase indicator bar (01 Start left half -> 02 Peak right half)
-    float barZone = step(vUv.y, 0.018);
-    float barStart = uPose * 0.5;
-    float barEnd = barStart + 0.5;
-    float activeBar = step(barStart, vUv.x) * step(vUv.x, barEnd);
-    vec3 trackColor = mix(uSurface, uBorder, 0.55);
-    vec3 barColor = mix(trackColor, uPrimary, activeBar);
-    photo = mix(photo, barColor, barZone * (0.45 + 0.55 * uFocus));
+      vec2 badgeLocal = (p - (catCenter - vec2(catW, catH) * 0.5)) / vec2(catW, catH);
+      vec4 badgeSample = texture2D(uBadgeTex, clamp(badgeLocal, 0.0, 1.0));
+      pillFill = mix(pillFill, badgeSample.rgb, badgeSample.a);
+      photo = mix(photo, pillFill, catMask);
+    }
+
+    // 4. Bottom-right dual-segment frameRail pill (mirrors .frameRail in ExercisesPage.module.css)
+    float railW = 0.168;
+    float railH = 0.068;
+    vec2 railCenter = vec2(uCardAspect - pillPadX - railW * 0.5, uPhotoBottom + pillPadY + railH * 0.5);
+    float railSdf = roundedBoxSdf(p - railCenter, vec2(railW, railH) * 0.5, railH * 0.5);
+    float railMask = 1.0 - smoothstep(-0.003, 0.003, railSdf);
+    if (railMask > 0.001) {
+      vec3 railCol = uSurface;
+      float segH = 0.015;
+      float segGap = 0.014;
+      float w1 = mix(0.068, 0.038, uPose);
+      float w2 = mix(0.038, 0.068, uPose);
+      float totalSegW = w1 + segGap + w2;
+      float leftX = railCenter.x - totalSegW * 0.5;
+
+      vec2 seg1Center = vec2(leftX + w1 * 0.5, railCenter.y);
+      float seg1Mask = 1.0 - smoothstep(-0.0025, 0.0025, roundedBoxSdf(p - seg1Center, vec2(w1, segH) * 0.5, segH * 0.5));
+      vec3 seg1Col = mix(uPrimary, uBorder, uPose);
+
+      vec2 seg2Center = vec2(leftX + w1 + segGap + w2 * 0.5, railCenter.y);
+      float seg2Mask = 1.0 - smoothstep(-0.0025, 0.0025, roundedBoxSdf(p - seg2Center, vec2(w2, segH) * 0.5, segH * 0.5));
+      vec3 seg2Col = mix(uBorder, uPrimary, uPose);
+
+      railCol = mix(railCol, seg1Col, seg1Mask);
+      railCol = mix(railCol, seg2Col, seg2Mask);
+      photo = mix(photo, railCol, railMask);
+    }
+
+    // Combine photo area and cardBody cleanly
+    float photoAreaMask = smoothstep(uPhotoBottom - 0.002, uPhotoBottom + 0.002, vUv.y);
+    vec3 cardCol = mix(bodyCol, photo, photoAreaMask);
 
     // Gentle focus hierarchy: center card stays crisp, flanking cards recede softly into ground
-    float dimAmount = (1.0 - uFocus) * (uLight > 0.5 ? 0.28 : 0.34);
-    vec3 finalCol = mix(photo, uGround, dimAmount);
+    float dimAmount = (1.0 - uFocus) * (uLight > 0.5 ? 0.24 : 0.30);
+    vec3 finalCol = mix(cardCol, uGround, dimAmount);
 
-    // Precision 1px edge highlight tracking cursor on hovered center card
-    float rim = smoothstep(-0.012, -0.002, sdf) * (1.0 - smoothstep(-0.002, 0.004, sdf));
+    // Precision 1px edge highlight tracking cursor on hovered card
+    float rim = smoothstep(-0.011, -0.002, cardSdf) * (1.0 - smoothstep(-0.002, 0.004, cardSdf));
     float pointerSpot = exp(-length((vUv - uPointerUv) * aspectScale) * 2.4);
-    float rimGlow = rim * uFocus * (0.18 + uHover * pointerSpot * 0.75);
+    float rimGlow = rim * uHover * (0.28 + pointerSpot * 0.72);
     finalCol = mix(finalCol, uPrimary, rimGlow * 0.85);
 
-    float outAlpha = cardMask * uAlpha * mix(0.66, 1.0, uFocus);
+    float outAlpha = cardMask * uAlpha * mix(0.72, 1.0, uFocus);
     gl_FragColor = vec4(finalCol, outAlpha);
   }
 `
@@ -180,7 +241,7 @@ const shadowFragmentShader = `
     vec2 p = (vUv - 0.5) * vec2(1.0, 1.85);
     float d = length(p);
     float soft = exp(-d * d * 7.5);
-    vec3 tint = mix(uInk, uPrimary, uFocus * 0.22);
+    vec3 tint = mix(uInk, uPrimary, uFocus * 0.18);
     float strength = (uLight > 0.5 ? 0.14 : 0.24) * mix(0.35, 1.0, uFocus);
     gl_FragColor = vec4(tint, soft * strength * uAlpha);
   }
@@ -211,6 +272,19 @@ function normalizeAngleDiff(target: number, current: number): number {
   return diff
 }
 
+function rgbToCss(rgb: Rgb): string {
+  return `rgb(${Math.round(rgb[0] * 255)}, ${Math.round(rgb[1] * 255)}, ${Math.round(rgb[2] * 255)})`
+}
+
+function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
+  if (ctx.measureText(text).width <= maxWidth) return text
+  const chars = Array.from(text)
+  while (chars.length > 1 && ctx.measureText(`${chars.join('')}…`).width > maxWidth) {
+    chars.pop()
+  }
+  return `${chars.join('')}…`
+}
+
 function buildEllipsePoints(
   Three: typeof THREE,
   rx: number,
@@ -232,10 +306,8 @@ export function ExerciseStageCanvas({
   items,
   visibleIds,
   activeId,
-  poses,
   revealed,
   onSelect,
-  onTogglePose,
   onReady,
 }: ExerciseStageCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -244,46 +316,32 @@ export function ExerciseStageCanvas({
     items,
     visibleIds,
     activeId,
-    poses,
     revealed,
     onSelect,
-    onTogglePose,
     onReady,
   })
 
   const syncLayoutRef = useRef<(() => void) | null>(null)
-  const triggerPoseEffectRef = useRef<((id: string) => void) | null>(null)
-  const prevPosesRef = useRef<Record<string, 0 | 1>>({})
+  const refreshTextTexturesRef = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     propsRef.current = {
       items,
       visibleIds,
       activeId,
-      poses,
       revealed,
       onSelect,
-      onTogglePose,
       onReady,
     }
-  }, [items, visibleIds, activeId, poses, revealed, onSelect, onTogglePose, onReady])
+  }, [items, visibleIds, activeId, revealed, onSelect, onReady])
 
   useEffect(() => {
     syncLayoutRef.current?.()
   }, [visibleIds, activeId, revealed])
 
   useEffect(() => {
-    const prev = prevPosesRef.current
-    const next: Record<string, 0 | 1> = {}
-    for (const item of items) {
-      const currentPose = poses[item.id] ?? 0
-      next[item.id] = currentPose
-      if ((prev[item.id] ?? 0) !== currentPose) {
-        triggerPoseEffectRef.current?.(item.id)
-      }
-    }
-    prevPosesRef.current = next
-  }, [poses, items])
+    refreshTextTexturesRef.current?.()
+  }, [items])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -310,6 +368,7 @@ export function ExerciseStageCanvas({
 
         renderer.setClearColor(0x000000, 0)
         renderer.outputColorSpace = Three.SRGBColorSpace
+        const maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
 
         const scene = new Three.Scene()
         const camera = new Three.PerspectiveCamera(36, 16 / 9, 0.1, 40)
@@ -323,6 +382,7 @@ export function ExerciseStageCanvas({
           ground: Rgb
           surface: Rgb
           ink: Rgb
+          brandInk: Rgb
           muted: Rgb
           border: Rgb
           primary: Rgb
@@ -331,6 +391,7 @@ export function ExerciseStageCanvas({
           ground: [0.97, 0.97, 0.98],
           surface: [1, 1, 1],
           ink: [0.1, 0.11, 0.13],
+          brandInk: [0.68, 0.21, 0.08],
           muted: [0.36, 0.4, 0.45],
           border: [0.82, 0.84, 0.88],
           primary: [1, 0.42, 0.24],
@@ -417,6 +478,10 @@ export function ExerciseStageCanvas({
           shadowMesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>
           tex0: THREE.Texture | null
           tex1: THREE.Texture | null
+          bodyCanvas: HTMLCanvasElement
+          bodyTex: THREE.CanvasTexture
+          badgeCanvas: HTMLCanvasElement
+          badgeTex: THREE.CanvasTexture
           state: CardVisualState
         }
 
@@ -448,8 +513,98 @@ export function ExerciseStageCanvas({
           return tex
         }
 
+        const paintCardBodyAndBadge = (node: CardNode, item: ExerciseStageItem) => {
+          const fontFamily =
+            getComputedStyle(document.documentElement).getPropertyValue('--font-family').trim() ||
+            "'Manrope', 'MiSans', sans-serif"
+
+          // Paint crisp HiDPI cardBody (matches ExerciseCard .cardBody)
+          const bCanvas = node.bodyCanvas
+          const bCtx = bCanvas.getContext('2d')
+          if (bCtx) {
+            const w = bCanvas.width
+            const h = bCanvas.height
+            const padX = 62
+            bCtx.clearRect(0, 0, w, h)
+            bCtx.fillStyle = rgbToCss(palette.surface)
+            bCtx.fillRect(0, 0, w, h)
+
+            bCtx.textBaseline = 'middle'
+            bCtx.textAlign = 'left'
+
+            // Exercise title
+            bCtx.font = `600 60px ${fontFamily}`
+            bCtx.fillStyle = rgbToCss(palette.ink)
+            const titleText = fitText(bCtx, item.name, w - padX * 2)
+            bCtx.fillText(titleText, padX, 102)
+
+            // Meta line: primary muscle (brand-ink) | equipment (muted)
+            bCtx.font = `600 44px ${fontFamily}`
+            const availableMeta = w - padX * 2
+            const muscleMaxW = availableMeta * 0.58
+            const muscleText = fitText(bCtx, item.muscle, muscleMaxW)
+            bCtx.fillStyle = rgbToCss(palette.brandInk)
+            bCtx.fillText(muscleText, padX, 194)
+
+            const muscleW = bCtx.measureText(muscleText).width
+            const dividerX = padX + muscleW + 24
+            bCtx.fillStyle = rgbToCss(palette.border)
+            bCtx.fillRect(dividerX, 174, 3.5, 40)
+
+            const equipX = dividerX + 24
+            const equipMaxW = Math.max(40, w - padX - equipX)
+            bCtx.font = `500 44px ${fontFamily}`
+            bCtx.fillStyle = rgbToCss(palette.muted)
+            const equipText = fitText(bCtx, item.equipment, equipMaxW)
+            bCtx.fillText(equipText, equipX, 194)
+
+            node.bodyTex.needsUpdate = true
+          }
+
+          // Paint category pill text texture & update adaptive pill width uniform
+          const pCanvas = node.badgeCanvas
+          const pCtx = pCanvas.getContext('2d')
+          if (pCtx) {
+            const w = pCanvas.width
+            const h = pCanvas.height
+            pCtx.clearRect(0, 0, w, h)
+            pCtx.font = `600 40px ${fontFamily}`
+            const measuredText = pCtx.measureText(item.category).width
+            const pillHeight = 0.086
+            // Scale text width into card-aspect space with generous capsule horizontal padding
+            const normalizedTextRatio = Math.min(0.76, (measuredText + 84) / w)
+            const badgeWidth = Math.max(
+              0.145,
+              Math.min(0.38, pillHeight * (w / h) * normalizedTextRatio),
+            )
+            node.mesh.material.uniforms.uBadgeWidth.value = badgeWidth
+
+            pCtx.fillStyle = palette.light > 0.5 ? rgbToCss(palette.surface) : rgbToCss(palette.ink)
+            pCtx.textAlign = 'center'
+            pCtx.textBaseline = 'middle'
+            pCtx.fillText(item.category, w / 2, h / 2 + 2, w - 56)
+            node.badgeTex.needsUpdate = true
+          }
+        }
+
         const initialItems = propsRef.current.items
         initialItems.forEach((item, index) => {
+          const bodyCanvas = document.createElement('canvas')
+          bodyCanvas.width = 1024
+          bodyCanvas.height = 292
+          const bodyTex = new Three.CanvasTexture(bodyCanvas)
+          bodyTex.colorSpace = Three.SRGBColorSpace
+          bodyTex.anisotropy = maxAnisotropy
+          texturesToDispose.push(bodyTex)
+
+          const badgeCanvas = document.createElement('canvas')
+          badgeCanvas.width = 320
+          badgeCanvas.height = 96
+          const badgeTex = new Three.CanvasTexture(badgeCanvas)
+          badgeTex.colorSpace = Three.SRGBColorSpace
+          badgeTex.anisotropy = maxAnisotropy
+          texturesToDispose.push(badgeTex)
+
           const mat = new Three.ShaderMaterial({
             vertexShader: cardVertexShader,
             fragmentShader: cardFragmentShader,
@@ -459,24 +614,29 @@ export function ExerciseStageCanvas({
             uniforms: {
               uTex0: { value: null },
               uTex1: { value: null },
+              uBodyTex: { value: bodyTex },
+              uBadgeTex: { value: badgeTex },
               uTex0Ready: { value: 0 },
               uTex1Ready: { value: 0 },
-              uAspect0: { value: CARD_ASPECT },
-              uAspect1: { value: CARD_ASPECT },
+              uAspect0: { value: PHOTO_RATIO },
+              uAspect1: { value: PHOTO_RATIO },
               uCardAspect: { value: CARD_ASPECT },
+              uPhotoBottom: { value: PHOTO_BOTTOM_UV },
+              uBadgeWidth: { value: 0.16 },
               uPose: { value: 0 },
               uFocus: { value: 0 },
               uAlpha: { value: 0 },
               uHover: { value: 0 },
               uPointerUv: { value: new Three.Vector2(0.5, 0.5) },
               uMorphPulse: { value: 0 },
-              uPulseOrigin: { value: new Three.Vector2(0.5, 0.5) },
+              uPulseOrigin: { value: new Three.Vector2(0.5, 0.64) },
               uVelocity: { value: 0 },
-              uCurve: { value: 0.16 },
+              uCurve: { value: 0.14 },
               uLight: { value: palette.light },
               uPrimary: { value: toVec3(palette.primary) },
               uGround: { value: toVec3(palette.ground) },
               uSurface: { value: toVec3(palette.surface) },
+              uInk: { value: toVec3(palette.ink) },
               uBorder: { value: toVec3(palette.border) },
             },
           })
@@ -510,6 +670,10 @@ export function ExerciseStageCanvas({
             shadowMesh,
             tex0: null,
             tex1: null,
+            bodyCanvas,
+            bodyTex,
+            badgeCanvas,
+            badgeTex,
             state: {
               alpha: 0,
               scale: 0.85,
@@ -519,7 +683,7 @@ export function ExerciseStageCanvas({
               pose: 0,
               morphPulse: 0,
               pulseOriginX: 0.5,
-              pulseOriginY: 0.5,
+              pulseOriginY: 0.64,
               hover: 0,
               pointerU: 0.5,
               pointerV: 0.5,
@@ -552,6 +716,7 @@ export function ExerciseStageCanvas({
         let wasRevealed = propsRef.current.revealed
 
         let hoverCardId: string | null = null
+        let touchPoseId: string | null = null
         let parallaxX = 0
         let parallaxY = 0
         let targetParallaxX = 0
@@ -578,6 +743,14 @@ export function ExerciseStageCanvas({
         const raycaster = new Three.Raycaster()
         const pointerNdc = new Three.Vector2()
 
+        const repaintAllCardTexts = () => {
+          const currentItems = propsRef.current.items
+          for (const item of currentItems) {
+            const node = cardMap.get(item.id)
+            if (node) paintCardBodyAndBadge(node, item)
+          }
+        }
+
         const computeSlotAngles = () => {
           const { visibleIds, activeId, revealed: isRevealed } = propsRef.current
           if (isRevealed && !wasRevealed) {
@@ -587,7 +760,6 @@ export function ExerciseStageCanvas({
           const count = visibleIds.length
           if (count === 0) return
 
-          // Spread 2 cards cleanly with +/- 34 deg, >=3 cards evenly around the stadium oval
           const span = count === 2 ? Math.PI * 0.42 : Math.PI * 2
           visibleIds.forEach((id, idx) => {
             const node = cardMap.get(id)
@@ -612,6 +784,9 @@ export function ExerciseStageCanvas({
           if (activeNode && activeNode.state.inFilter) {
             const desiredOrbit = -activeNode.state.targetSlotAngle
             targetOrbitAngle = orbitAngle + normalizeAngleDiff(desiredOrbit, orbitAngle)
+          }
+          if (touchPoseId && touchPoseId !== activeId) {
+            touchPoseId = null
           }
         }
 
@@ -651,6 +826,11 @@ export function ExerciseStageCanvas({
             ),
             surface: readCssTokenRgb(root, '--surface', isDark ? [0.08, 0.09, 0.11] : [1, 1, 1]),
             ink: readCssTokenRgb(root, '--ink', isDark ? [0.97, 0.97, 0.98] : [0.1, 0.11, 0.13]),
+            brandInk: readCssTokenRgb(
+              root,
+              '--brand-ink',
+              isDark ? [1, 0.6, 0.45] : [0.68, 0.21, 0.08],
+            ),
             muted: readCssTokenRgb(
               root,
               '--muted',
@@ -675,6 +855,7 @@ export function ExerciseStageCanvas({
             ;(u.uPrimary.value as THREE.Vector3).copy(toVec3(palette.primary))
             ;(u.uGround.value as THREE.Vector3).copy(toVec3(palette.ground))
             ;(u.uSurface.value as THREE.Vector3).copy(toVec3(palette.surface))
+            ;(u.uInk.value as THREE.Vector3).copy(toVec3(palette.ink))
             ;(u.uBorder.value as THREE.Vector3).copy(toVec3(palette.border))
 
             const su = node.shadowMesh.material.uniforms
@@ -683,16 +864,17 @@ export function ExerciseStageCanvas({
             ;(su.uPrimary.value as THREE.Vector3).copy(toVec3(palette.primary))
           }
 
+          repaintAllCardTexts()
           draw(performance.now())
         }
 
         const getResponsiveGeometry = () => {
           const aspect = widthCss / Math.max(1, heightCss)
           const compact = widthCss < 640
-          const radiusX = compact ? 3.55 : aspect > 1.75 ? 4.45 : 4.0
-          const radiusZ = compact ? 1.85 : 2.28
-          const camZ = compact ? 7.85 : aspect < 1.3 ? 7.2 : aspect > 2.0 ? 6.15 : 6.45
-          const camY = compact ? 0.56 : 0.48
+          const radiusX = compact ? 3.35 : aspect > 1.75 ? 4.35 : 3.9
+          const radiusZ = compact ? 1.8 : 2.25
+          const camZ = compact ? 8.35 : aspect < 1.3 ? 7.55 : aspect > 2.0 ? 6.45 : 6.75
+          const camY = compact ? 0.56 : 0.46
           return { radiusX, radiusZ, camZ, camY }
         }
 
@@ -704,7 +886,7 @@ export function ExerciseStageCanvas({
           const dt = prevTs ? Math.min(0.05, Math.max(0.001, (ts - prevTs) / 1000)) : 0.016
           prevTs = ts
           const reduced = motionQuery.matches
-          const { poses: currentPoses, revealed: isRevealed } = propsRef.current
+          const { revealed: isRevealed } = propsRef.current
           const { radiusX, radiusZ, camZ, camY } = getResponsiveGeometry()
 
           if (reduced) {
@@ -724,7 +906,7 @@ export function ExerciseStageCanvas({
           }
 
           camera.position.set(parallaxX * 0.28, camY - parallaxY * 0.14, camZ)
-          camera.lookAt(0, -0.04, 0.25)
+          camera.lookAt(0, -0.06, 0.25)
 
           let needsMoreFrames = !reduced && (dragMode === 'orbit' || Math.abs(orbitVel) > 0.002)
           if (!reduced && Math.abs(normalizeAngleDiff(targetOrbitAngle, orbitAngle)) > 0.001) {
@@ -736,7 +918,8 @@ export function ExerciseStageCanvas({
 
           for (const node of cardNodes) {
             const st = node.state
-            const targetPose = currentPoses[node.id] === 1 ? 1 : 0
+            const isHovered = hoverCardId === node.id && dragMode !== 'orbit'
+            const targetPose = isHovered || touchPoseId === node.id ? 1 : 0
 
             if (reduced) {
               st.slotAngle = st.targetSlotAngle
@@ -744,20 +927,17 @@ export function ExerciseStageCanvas({
               st.scale = st.inFilter ? 1 : 0.72
               st.pose = targetPose
               st.morphPulse = 0
-              st.hover = 0
+              st.hover = isHovered ? 1 : 0
               st.revealProgress = isRevealed ? 1 : 0
             } else {
-              // Slot angle smooth interpolation when switching category filters
               st.slotAngle +=
                 normalizeAngleDiff(st.targetSlotAngle, st.slotAngle) * Math.min(1, dt * 10)
               const targetAlpha = st.inFilter ? 1 : 0
               const targetScale = st.inFilter ? 1 : 0.74
               st.alpha += (targetAlpha - st.alpha) * Math.min(1, dt * 10)
               st.scale += (targetScale - st.scale) * Math.min(1, dt * 10)
-              st.pose += (targetPose - st.pose) * Math.min(1, dt * 9.5)
-              st.morphPulse = Math.max(0, st.morphPulse - dt * 1.9)
-
-              const isHovered = hoverCardId === node.id && dragMode !== 'orbit'
+              st.pose += (targetPose - st.pose) * Math.min(1, dt * 10.5)
+              st.morphPulse = Math.max(0, st.morphPulse - dt * 2.1)
               st.hover += ((isHovered ? 1 : 0) - st.hover) * Math.min(1, dt * 11)
 
               if (isRevealed) {
@@ -790,13 +970,12 @@ export function ExerciseStageCanvas({
             const sinA = Math.sin(worldAngle)
             const cosA = Math.cos(worldAngle)
 
-            // Focus factor (1 at front-center, 0 at back)
             const rawFocus = Math.max(0, Math.min(1, (cosA + 0.35) / 1.35))
             st.focus = Math.pow(rawFocus, 1.35)
 
             const revealEase = Math.max(0, Math.min(1, st.revealProgress))
             const depthOffset = (1 - revealEase) * -2.2 + (st.inFilter ? 0 : -1.1)
-            const liftOffset = (1 - revealEase) * -0.45 + st.focus * 0.1
+            const liftOffset = (1 - revealEase) * -0.45 + st.focus * 0.08
 
             const posX = sinA * radiusX
             const posZ = cosA * radiusZ + depthOffset
@@ -873,12 +1052,8 @@ export function ExerciseStageCanvas({
           scheduleFrame()
         }
 
-        triggerPoseEffectRef.current = (id: string) => {
-          const node = cardMap.get(id)
-          if (!node) return
-          if (!motionQuery.matches) {
-            node.state.morphPulse = 1
-          }
+        refreshTextTexturesRef.current = () => {
+          repaintAllCardTexts()
           scheduleFrame()
         }
 
@@ -962,7 +1137,11 @@ export function ExerciseStageCanvas({
 
           if (dragMode === 'orbit' && e.pointerId === activePointerId) {
             const dx = e.clientX - downX
-            if (Math.abs(dx) > 5) didDragOrbit = true
+            if (Math.abs(dx) > 5) {
+              didDragOrbit = true
+              hoverCardId = null
+              touchPoseId = null
+            }
             const now = performance.now()
             const dt = Math.max(0.004, (now - lastTime) / 1000)
             const sensitivity = 2.6 / Math.max(300, widthCss)
@@ -980,14 +1159,20 @@ export function ExerciseStageCanvas({
           if (e.pointerType !== 'touch') {
             const hit = hitTestCards(e.clientX, e.clientY)
             if (hit) {
-              const id = String(hit.object.userData.id ?? '')
-              hoverCardId = id || null
-              const node = hoverCardId ? cardMap.get(hoverCardId) : undefined
+              const id = String(hit.object.userData.id ?? '') || null
+              const enteredNew = id !== null && id !== hoverCardId
+              hoverCardId = id
+              const node = id ? cardMap.get(id) : undefined
               if (node && hit.uv) {
                 node.state.pointerU = hit.uv.x
                 node.state.pointerV = hit.uv.y
+                if (enteredNew && !motionQuery.matches) {
+                  node.state.pulseOriginX = hit.uv.x
+                  node.state.pulseOriginY = hit.uv.y
+                  node.state.morphPulse = 0.72
+                }
               }
-              updateCanvasCursor('pointer')
+              updateCanvasCursor(id && id !== propsRef.current.activeId ? 'pointer' : 'grab')
             } else {
               hoverCardId = null
               updateCanvasCursor('grab')
@@ -1013,7 +1198,11 @@ export function ExerciseStageCanvas({
           dragMode = 'none'
           activePointerId = -1
           updateCanvasCursor(
-            activePointerType === 'touch' ? 'grab' : hoverCardId ? 'pointer' : 'grab',
+            activePointerType === 'touch'
+              ? 'grab'
+              : hoverCardId && hoverCardId !== propsRef.current.activeId
+                ? 'pointer'
+                : 'grab',
           )
 
           if (wasDrag) {
@@ -1027,15 +1216,18 @@ export function ExerciseStageCanvas({
           const hitId = String(hit.object.userData.id ?? '')
           if (!hitId) return
 
-          if (hitId === propsRef.current.activeId) {
+          if (hitId !== propsRef.current.activeId) {
+            touchPoseId = null
+            propsRef.current.onSelect(hitId)
+          } else if (activePointerType === 'touch') {
+            touchPoseId = touchPoseId === hitId ? null : hitId
             const node = cardMap.get(hitId)
-            if (node && hit.uv) {
+            if (node && hit.uv && !motionQuery.matches) {
               node.state.pulseOriginX = hit.uv.x
               node.state.pulseOriginY = hit.uv.y
+              node.state.morphPulse = 0.85
             }
-            propsRef.current.onTogglePose(hitId)
-          } else {
-            propsRef.current.onSelect(hitId)
+            scheduleFrame()
           }
         }
 
@@ -1077,6 +1269,14 @@ export function ExerciseStageCanvas({
         document.addEventListener('visibilitychange', scheduleFrame)
         motionQuery.addEventListener('change', scheduleFrame)
 
+        if (typeof document !== 'undefined' && 'fonts' in document) {
+          void document.fonts.ready.then(() => {
+            if (disposed) return
+            repaintAllCardTexts()
+            scheduleFrame()
+          })
+        }
+
         updateCanvasCursor('grab')
         computeSlotAngles()
         orbitAngle = targetOrbitAngle
@@ -1085,7 +1285,7 @@ export function ExerciseStageCanvas({
 
         cleanupRuntime = () => {
           syncLayoutRef.current = null
-          triggerPoseEffectRef.current = null
+          refreshTextTexturesRef.current = null
           cancelAnimationFrame(frame)
           themeObserver.disconnect()
           resizeObserver.disconnect()
