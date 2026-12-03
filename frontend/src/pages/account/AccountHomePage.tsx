@@ -307,7 +307,6 @@ export function AccountHomePage() {
   const todaySchedule = briefData?.todaySchedule ?? null
   const recommended = !current ? (briefData?.recommendedPlan ?? null) : null
   const visiblePlans = useMemo(() => plans.data?.slice(0, 3) ?? [], [plans.data])
-  const visiblePlanTotal = String(visiblePlans.length).padStart(2, '0')
   const noPlans = plans.data?.length === 0
   const recoveryItems: MuscleRecovery[] = useMemo(
     () =>
@@ -1491,78 +1490,86 @@ export function AccountHomePage() {
             </TextButtonLink>
           </div>
           {visiblePlans.length > 0 && (
-            <ol className={styles.planGrid}>
-              {visiblePlans.map((plan, index) => {
-                const tickCount = Math.min(Math.max(plan.exerciseCount, 0), 8)
-                return (
-                  <li key={plan.id} className={styles.planCell}>
-                    <Link
-                      className={styles.planLink}
-                      to={`/training/plans/${encodeURIComponent(plan.id)}/read`}
-                    >
-                      <span className={styles.planCellHead}>
-                        <span className={styles.planOrdinal} aria-hidden="true">
-                          <span className={styles.planIndex}>
+            <div className={styles.planDeck}>
+              <div className={styles.planRuler} aria-hidden="true" />
+              <ol className={styles.planGrid}>
+                {visiblePlans.map((plan, index) => {
+                  const segmentCount = Math.min(Math.max(plan.exerciseCount, 1), 8)
+                  return (
+                    <li key={plan.id} className={styles.planCell}>
+                      <Link
+                        className={styles.planLink}
+                        to={`/training/plans/${encodeURIComponent(plan.id)}/read`}
+                      >
+                        <span className={styles.planCellHead}>
+                          <span className={styles.planIndex} aria-hidden="true">
                             {String(index + 1).padStart(2, '0')}
                           </span>
-                          <span className={styles.planTotal}>/ {visiblePlanTotal}</span>
+                          <span className={styles.planBadgeGroup}>
+                            <span className={styles.planMeta}>
+                              {t(($) => $.home.plans.exercises, { count: plan.exerciseCount })}
+                            </span>
+                            <span className={styles.planArrow} aria-hidden="true">
+                              <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.75"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              >
+                                <path d="M6 18 18 6M6 6h12v12" />
+                              </svg>
+                            </span>
+                          </span>
                         </span>
-                        <span className={styles.planArrow} aria-hidden="true">
-                          <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.75"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <path d="M6 18 18 6M6 6h12v12" />
-                          </svg>
-                        </span>
-                      </span>
-                      <span className={styles.planName}>{plan.name}</span>
-                      <span className={styles.planFooter}>
-                        <span className={styles.planMeta}>
-                          {t(($) => $.home.plans.exercises, { count: plan.exerciseCount })}
-                        </span>
-                        {tickCount > 0 && (
-                          <span className={styles.planTicks} aria-hidden="true">
-                            {Array.from({ length: tickCount }, (_, tick) => (
-                              <span key={tick} className={styles.planTick} />
+                        <span className={styles.planBody}>
+                          <span className={styles.planName}>{plan.name}</span>
+                          <span className={styles.planTrack} aria-hidden="true">
+                            {Array.from({ length: segmentCount }, (_, seg) => (
+                              <span key={seg} className={styles.planSegment} />
                             ))}
                           </span>
-                        )}
-                      </span>
-                    </Link>
-                  </li>
-                )
-              })}
-            </ol>
+                        </span>
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ol>
+            </div>
           )}
           {!plans.loaded && (
-            <div className={styles.planGrid} aria-hidden="true">
-              {[0, 1, 2].map((cell) => (
-                <div key={cell} className={styles.planCell}>
-                  <div className={styles.planSkeleton}>
-                    <div className={styles.planCellHead}>
-                      <span className={styles.planIndexSkeleton}>
-                        <Skeleton />
-                      </span>
-                      <span className={styles.planArrowSkeleton}>
-                        <Skeleton shape="circle" />
-                      </span>
-                    </div>
-                    <span className={styles.planNameSkeleton}>
-                      <Skeleton />
-                    </span>
-                    <div className={styles.planFooter}>
-                      <span className={styles.planMetaSkeleton}>
-                        <Skeleton />
-                      </span>
+            <div className={styles.planDeck} aria-hidden="true">
+              <div className={styles.planRuler} />
+              <div className={styles.planGrid}>
+                {[0, 1, 2].map((cell) => (
+                  <div key={cell} className={styles.planCell}>
+                    <div className={styles.planSkeleton}>
+                      <div className={styles.planCellHead}>
+                        <span className={styles.planIndexSkeleton}>
+                          <Skeleton />
+                        </span>
+                        <span className={styles.planBadgeGroup}>
+                          <span className={styles.planMetaSkeleton}>
+                            <Skeleton />
+                          </span>
+                          <span className={styles.planArrowSkeleton}>
+                            <Skeleton shape="circle" />
+                          </span>
+                        </span>
+                      </div>
+                      <div className={styles.planBody}>
+                        <span className={styles.planNameSkeleton}>
+                          <Skeleton />
+                        </span>
+                        <span className={styles.planTrackSkeleton}>
+                          <Skeleton />
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           )}
           {!plans.loaded && (

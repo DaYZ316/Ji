@@ -1245,7 +1245,7 @@
   height: 100%;
 }
 
-/* Bottom plans athletic card grid */
+/* Bottom plans: Starting-Lane Expanding Runway Deck */
 .plans {
   display: grid;
   gap: var(--space-5);
@@ -1254,10 +1254,27 @@
   border-top: var(--stroke-width) solid var(--border-strong);
 }
 
+.planDeck {
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.planRuler {
+  height: 6px;
+  border-bottom: var(--stroke-width) solid var(--border);
+  background-image: repeating-linear-gradient(
+    to right,
+    color-mix(in srgb, var(--border-strong) 75%, transparent) 0 1px,
+    transparent 1px 24px
+  );
+  background-position: left bottom;
+  background-size: 100% 5px;
+  background-repeat: no-repeat;
+}
+
 .planGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
+  display: flex;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1265,80 +1282,76 @@
 
 .planCell {
   display: flex;
+  flex: 1 1 0;
   min-width: 0;
+  transition:
+    flex-grow var(--motion-resize) var(--ease-sprint),
+    opacity var(--motion-feedback) var(--ease-out);
+}
+
+.planCell + .planCell {
+  border-left: var(--stroke-width) solid var(--border);
 }
 
 .planLink {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  justify-content: space-between;
+  gap: var(--space-6);
   width: 100%;
   min-width: 0;
-  overflow: hidden;
-  padding: var(--space-5) var(--space-6);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
+  padding: var(--space-5) var(--space-6) var(--space-6);
+  background: transparent;
   color: var(--ink);
   text-decoration: none;
-  transition: transform var(--motion-move) var(--ease-out);
-}
-
-.planLink::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: 2px;
-  background: var(--primary);
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform var(--motion-move) var(--ease-sprint);
-}
-
-.planLink:focus-visible {
-  outline: var(--focus-width) solid var(--primary);
-  outline-offset: var(--focus-offset);
-}
-
-.planLink:focus-visible::after {
-  transform: scaleX(1);
-}
-
-.planLink:active {
-  transform: scale(var(--press-scale));
-  transition-duration: var(--motion-press);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out),
+    opacity var(--motion-press) var(--ease-out);
 }
 
 .planCellHead {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
 }
 
-.planOrdinal {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-1);
-}
-
 .planIndex {
   display: inline-block;
-  color: var(--primary);
-  font-size: clamp(20px, 1.8vw, 24px);
+  color: color-mix(in srgb, var(--ink) 26%, var(--surface));
+  font-size: clamp(38px, 3.8vw, 52px);
   font-weight: var(--weight-bold);
-  line-height: 1;
-  letter-spacing: var(--tracking-display);
+  line-height: 0.9;
+  letter-spacing: -0.05em;
   font-variant-numeric: tabular-nums;
   transform: skewX(var(--figure-slant));
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-sprint);
 }
 
-.planTotal {
-  color: var(--tertiary);
+.planBadgeGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.planMeta {
+  padding: var(--space-0-5) var(--space-2-5);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--muted);
   font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-control);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .planArrow {
@@ -1346,8 +1359,8 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border-radius: var(--radius-circle);
   background: var(--raised);
   color: var(--muted);
@@ -1357,83 +1370,131 @@
 }
 
 .planArrow svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   transition: transform var(--motion-move) var(--ease-out);
 }
 
+.planBody {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
 .planName {
-  display: -webkit-box;
   overflow: hidden;
   color: var(--ink);
-  font-size: var(--font-heading-small);
+  font-size: clamp(16px, 1.3vw, 19px);
   font-weight: var(--weight-semibold);
-  line-height: 1.38;
-  letter-spacing: -0.01em;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   transition: color var(--motion-feedback) var(--ease-out);
 }
 
-.planFooter {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-top: auto;
-  padding-top: var(--space-3);
-  border-top: var(--stroke-width) solid var(--border);
+.planTrack {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
 }
 
-.planMeta {
-  color: var(--muted);
-  font-size: var(--font-small);
-  font-weight: var(--weight-medium);
-  font-variant-numeric: tabular-nums;
-}
-
-.planTicks {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  flex-shrink: 0;
-}
-
-.planTick {
+.planSegment {
   display: block;
-  width: 2px;
-  height: 10px;
+  height: 3px;
   border-radius: var(--radius-label);
   background: var(--border-strong);
-  transform: skewX(var(--figure-slant));
   transition: background-color var(--motion-feedback) var(--ease-out);
 }
 
+.planSegment:first-child {
+  background: var(--primary);
+}
+
+.planLink:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: -3px;
+  background: var(--button-background);
+  color: var(--button-foreground);
+}
+
+.planGrid:has(.planCell:focus-within) .planCell:not(:focus-within) {
+  flex-grow: 0.76;
+  opacity: 0.54;
+}
+
+.planCell:not(:only-child):focus-within {
+  flex-grow: 1.48;
+}
+
+.planLink:focus-visible .planIndex {
+  color: color-mix(in srgb, var(--primary) 78%, var(--button-foreground));
+  transform: skewX(var(--figure-slant)) translateX(4px);
+}
+
 .planLink:focus-visible .planName {
-  color: var(--brand-ink);
+  color: var(--button-foreground);
+}
+
+.planLink:focus-visible .planMeta {
+  background: color-mix(in srgb, var(--button-foreground) 11%, transparent);
+  color: color-mix(in srgb, var(--button-foreground) 80%, transparent);
 }
 
 .planLink:focus-visible .planArrow {
-  background: var(--primary);
-  color: var(--button-hover-foreground);
+  background: color-mix(in srgb, var(--primary) 78%, var(--button-foreground));
+  color: var(--button-background);
 }
 
 .planLink:focus-visible .planArrow svg {
   transform: translate(1.5px, -1.5px);
 }
 
-.planLink:focus-visible .planTick {
-  background: var(--primary);
+.planLink:focus-visible .planSegment {
+  background: color-mix(in srgb, var(--primary) 78%, var(--button-foreground));
+}
+
+.planLink:focus-visible .planSegment:nth-child(2) {
+  transition-delay: 24ms;
+}
+
+.planLink:focus-visible .planSegment:nth-child(3) {
+  transition-delay: 48ms;
+}
+
+.planLink:focus-visible .planSegment:nth-child(4) {
+  transition-delay: 72ms;
+}
+
+.planLink:focus-visible .planSegment:nth-child(5) {
+  transition-delay: 96ms;
+}
+
+.planLink:focus-visible .planSegment:nth-child(6) {
+  transition-delay: 120ms;
+}
+
+.planLink:focus-visible .planSegment:nth-child(7) {
+  transition-delay: 144ms;
+}
+
+.planLink:focus-visible .planSegment:nth-child(8) {
+  transition-delay: 168ms;
+}
+
+.planLink:active {
+  opacity: 0.92;
+  transition-duration: var(--motion-press);
 }
 
 .planSkeleton {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  justify-content: space-between;
+  gap: var(--space-6);
   width: 100%;
-  padding: var(--space-5) var(--space-6);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
+  padding: var(--space-5) var(--space-6) var(--space-6);
 }
 
 .planCell:nth-child(2) .planSkeleton {
@@ -1451,14 +1512,14 @@
 
 .planIndexSkeleton > span {
   width: 100%;
-  height: 1.25rem;
+  height: clamp(32px, 3.2vw, 42px);
 }
 
 .planArrowSkeleton {
   display: block;
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
 }
 
 .planArrowSkeleton > span {
@@ -1478,38 +1539,94 @@
 
 .planMetaSkeleton {
   display: block;
-  width: 4.75rem;
+  width: 4.5rem;
 }
 
 .planMetaSkeleton > span {
   width: 100%;
-  height: 0.9rem;
+  height: 1.25rem;
+  border-radius: var(--radius-label);
+}
+
+.planTrackSkeleton {
+  display: block;
+  width: 100%;
+}
+
+.planTrackSkeleton > span {
+  width: 100%;
+  height: 3px;
+  border-radius: var(--radius-label);
 }
 
 @media (hover: hover) {
-  .planLink:hover {
-    transform: translateY(-2px);
+  .planGrid:has(.planCell:hover) .planCell:not(:hover) {
+    flex-grow: 0.76;
+    opacity: 0.54;
   }
 
-  .planLink:hover::after {
-    transform: scaleX(1);
+  .planCell:not(:only-child):hover {
+    flex-grow: 1.48;
   }
 
-  .planLink:hover .planName {
-    color: var(--brand-ink);
+  .planCell:hover .planLink {
+    background: var(--button-background);
+    color: var(--button-foreground);
   }
 
-  .planLink:hover .planArrow {
-    background: var(--primary);
-    color: var(--button-hover-foreground);
+  .planCell:hover .planIndex {
+    color: color-mix(in srgb, var(--primary) 78%, var(--button-foreground));
+    transform: skewX(var(--figure-slant)) translateX(4px);
   }
 
-  .planLink:hover .planArrow svg {
+  .planCell:hover .planName {
+    color: var(--button-foreground);
+  }
+
+  .planCell:hover .planMeta {
+    background: color-mix(in srgb, var(--button-foreground) 11%, transparent);
+    color: color-mix(in srgb, var(--button-foreground) 80%, transparent);
+  }
+
+  .planCell:hover .planArrow {
+    background: color-mix(in srgb, var(--primary) 78%, var(--button-foreground));
+    color: var(--button-background);
+  }
+
+  .planCell:hover .planArrow svg {
     transform: translate(1.5px, -1.5px);
   }
 
-  .planLink:hover .planTick {
-    background: var(--primary);
+  .planCell:hover .planSegment {
+    background: color-mix(in srgb, var(--primary) 78%, var(--button-foreground));
+  }
+
+  .planCell:hover .planSegment:nth-child(2) {
+    transition-delay: 24ms;
+  }
+
+  .planCell:hover .planSegment:nth-child(3) {
+    transition-delay: 48ms;
+  }
+
+  .planCell:hover .planSegment:nth-child(4) {
+    transition-delay: 72ms;
+  }
+
+  .planCell:hover .planSegment:nth-child(5) {
+    transition-delay: 96ms;
+  }
+
+  .planCell:hover .planSegment:nth-child(6) {
+    transition-delay: 120ms;
+  }
+
+  .planCell:hover .planSegment:nth-child(7) {
+    transition-delay: 144ms;
+  }
+
+  .planCell:hover .planSegment:nth-child(8) {
+    transition-delay: 168ms;
   }
 }
 
@@ -1556,6 +1673,7 @@
 
   .planLink,
   .planSkeleton {
+    gap: var(--space-5);
     padding: var(--space-4) var(--space-5);
   }
 }
@@ -1608,8 +1726,30 @@
   }
 
   .planGrid {
-    grid-template-columns: 1fr;
-    gap: var(--space-3);
+    flex-direction: column;
+  }
+
+  .planCell {
+    flex: none;
+  }
+
+  .planCell + .planCell {
+    border-top: var(--stroke-width) solid var(--border);
+    border-left: 0;
+  }
+
+  .planGrid:has(.planCell:focus-within) .planCell,
+  .planGrid:has(.planCell:hover) .planCell {
+    flex-grow: 1;
+    opacity: 1;
+  }
+
+  .planIndex {
+    font-size: clamp(28px, 7.5vw, 36px);
+  }
+
+  .planName {
+    white-space: normal;
   }
 }
 
@@ -1682,14 +1822,21 @@
   .dialTargetPip,
   .vernierPointer,
   .trailBarVisual,
+  .planCell,
   .planLink,
-  .planLink::after,
+  .planIndex,
+  .planMeta,
   .planArrow,
   .planArrow svg,
   .planName,
-  .planTick {
+  .planSegment {
     animation: none;
     transition: none;
     transform: none;
+  }
+
+  .planGrid:has(.planCell:focus-within) .planCell,
+  .planGrid:has(.planCell:hover) .planCell {
+    flex-grow: 1;
   }
 }
