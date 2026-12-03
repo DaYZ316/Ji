@@ -225,6 +225,7 @@ export default {
       empty: '本月还没有训练记录',
       loading: '正在读取本月训练',
       trailLabel: '本月每日训练量标尺',
+      scrubHint: '左右滑移或点选查看每日',
       peakSets: '单日峰值 {{count}} 组',
       daySummary: '{{date}} · {{records}} 练 · {{sets}} 组',
       dayRest: '{{date}} · 休息日',
@@ -289,6 +290,8 @@ export default {
       nextScheduleLabel: '下一次排期',
       setsShort: '{{count}}组',
       liveTag: 'LIVE',
+      filterAll: '全部',
+      filterLabel: '按恢复状态筛选',
       weekdays: {
         mon: '周一',
         tue: '周二',
@@ -320,6 +323,11 @@ export default {
         FULL_BODY: '全身',
         NECK: '颈部',
       },
+    },
+    mobileTabs: {
+      label: '切换本月轨迹与肌群恢复',
+      month: '本月轨迹',
+      recovery: '肌群恢复',
     },
   },
   membership: {

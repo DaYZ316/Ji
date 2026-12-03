@@ -94,6 +94,7 @@ export default {
       empty: 'No workouts recorded this month',
       loading: 'Loading this month’s training',
       trailLabel: 'Monthly daily training volume scale',
+      scrubHint: 'Slide or tap a day to inspect',
       peakSets: 'Peak day {{count}} sets',
       daySummary: '{{date}} · {{records}} sessions · {{sets}} sets',
       dayRest: '{{date}} · Rest day',
@@ -159,6 +160,8 @@ export default {
       nextScheduleLabel: 'Next up',
       setsShort: '{{count}}s',
       liveTag: 'LIVE',
+      filterAll: 'All',
+      filterLabel: 'Filter by recovery status',
       weekdays: {
         mon: 'Mon',
         tue: 'Tue',
@@ -190,6 +193,11 @@ export default {
         FULL_BODY: 'Full body',
         NECK: 'Neck',
       },
+    },
+    mobileTabs: {
+      label: 'Switch monthly trail and muscle recovery',
+      month: 'Monthly trail',
+      recovery: 'Recovery',
     },
   },
   membership: {
