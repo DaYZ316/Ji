@@ -778,7 +778,7 @@ export function ProgressPage() {
       <div ref={layoutMotionRef}>
         {showOverview && (
           <div className={isMobile ? styles.mobileTabPanel : undefined}>
-            {isMobile && (
+            {isMobile && weeklyReport && (
               <div className={styles.overviewBannerSlot}>
                 <WeeklyMetabolismReportBanner
                   compact
