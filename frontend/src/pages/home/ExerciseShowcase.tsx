@@ -229,10 +229,7 @@ export function ExerciseShowcase() {
           headingBaseDelay={70}
           headingStepMs={30}
           headingMaxSpanMs={450}
-          headingSegments={[
-            { text: t(($) => $.exercises.titleFirst), breakAfter: true },
-            { text: t(($) => $.exercises.titleSecond) },
-          ]}
+          headingSegments={[{ text: t(($) => $.exercises.title) }]}
           description={t(($) => $.exercises.description)}
           aside={
             <div className={styles.statsStrip}>

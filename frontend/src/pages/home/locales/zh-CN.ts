@@ -117,8 +117,7 @@ export default {
   },
   exercises: {
     eyebrow: '动作库与双帧示范',
-    titleFirst: '一帧起势，',
-    titleSecond: '一帧到位',
+    title: '一帧起势，一帧到位',
     description:
       '收录 876 个常用训练动作与中文分步要点，用起始与顶点双帧直呈发力轨迹；支持按部位与器械速筛，也可复制改写为个人动作',
     countUnit: '条',

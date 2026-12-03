@@ -120,8 +120,7 @@ export default {
   },
   exercises: {
     eyebrow: 'Exercise library & dual-frame demos',
-    titleFirst: 'Start frame to peak,',
-    titleSecond: 'crystal clear',
+    title: 'Start frame to peak, crystal clear',
     description:
       'Browse 876 training exercises with step-by-step form cues and dual-frame pose demos—filter by muscle or equipment, or customize your own variations',
     countUnit: 'items',
