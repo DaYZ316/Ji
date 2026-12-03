@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type ReactNode,
 } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -37,6 +38,7 @@ import {
   dayOfWeekKey,
   dismissProgression,
   fetchLatestProgression,
+  type TodaySchedule,
   type WeeklyProgressionView,
 } from '@/shared/training/weeklySchedule'
 import { WeeklyProgressionCard } from '@/shared/training/WeeklyProgressionCard'
@@ -52,8 +54,16 @@ import { TextButtonLink } from '@/shared/ui/TextButton'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import * as homeData from './homeData'
-import type { DailyBrief, HomeCalendarDay, MuscleRecovery, RecommendedPlan } from './homeData'
+import type {
+  DailyBrief,
+  HomeCalendarDay,
+  HomePlan,
+  MuscleRecovery,
+  RecommendedPlan,
+} from './homeData'
 import styles from './AccountHomePage.module.css'
+
+type Layout = 'desktop' | 'mobile'
 
 type MuscleCode =
   | 'CHEST'
@@ -90,37 +100,20 @@ const KNOWN_MUSCLES = new Set<string>([
   'NECK',
 ])
 
-const fallbackBriefHook = (): { data?: DailyBrief; loaded: boolean } => ({ loaded: true })
-const useBriefResource =
-  typeof (homeData as Partial<typeof homeData>).useHomeBrief === 'function'
-    ? homeData.useHomeBrief
-    : fallbackBriefHook
-
-const fallbackNutritionHook = (): {
-  data?: Daily
-  loaded: boolean
-  error?: ErrorDescription
-} => ({ loaded: true })
-const useNutritionResource =
-  typeof (homeData as Partial<typeof homeData>).useHomeNutrition === 'function'
-    ? homeData.useHomeNutrition
-    : fallbackNutritionHook
-
-const DIAL_RADIUS = 10.5
-const DIAL_CIRCUMFERENCE = Number((2 * Math.PI * DIAL_RADIUS).toFixed(2))
+/** Beat sweep: one 60ms half-step per day, capped at three bars so long months stay brisk. */
+const BEAT_STEP_MS = 60
+const BEAT_SWEEP_MAX_MS = 1440
+const ACTIVE_SEGMENTS = 10
 
 function isKnownMuscle(code: string): code is MuscleCode {
   return KNOWN_MUSCLES.has(code)
 }
 
-function getTodayLocalInfo(now = new Date()) {
+function localIsoDate(now = new Date()) {
   const year = String(now.getFullYear()).padStart(4, '0')
   const month = String(now.getMonth() + 1).padStart(2, '0')
   const day = String(now.getDate()).padStart(2, '0')
-  return {
-    isoDate: `${year}-${month}-${day}`,
-    noonIso: `${year}-${month}-${day}T12:00:00`,
-  }
+  return `${year}-${month}-${day}`
 }
 
 function computeRecoveryPercent(item: MuscleRecovery): number {
@@ -143,44 +136,22 @@ export function AccountHomePage() {
   const { user } = useCurrentUser()
   const jio = useJio()
   const workout = useCurrentWorkout()
-  const brief = useBriefResource()
+  const brief = homeData.useHomeBrief()
   const plans = homeData.useHomePlans()
-  const nutrition = useNutritionResource()
+  const nutrition = homeData.useHomeNutrition()
   const month = homeData.currentMonth()
   const calendar = homeData.useHomeCalendar(month)
   const locale = getLocale()
-  const isMobile = useIsMobile()
-  const monthLabel = formatDate(homeData.monthStart(month), locale, { month: 'long' })
-  const todayInfo = getTodayLocalInfo()
-  const todayLabel = formatDate(todayInfo.noonIso, locale, {
-    month: 'short',
+  const layout: Layout = useIsMobile() ? 'mobile' : 'desktop'
+  const todayIso = localIsoDate()
+  const todayLabel = formatDate(`${todayIso}T12:00:00`, locale, {
+    month: 'long',
     day: 'numeric',
-    weekday: 'short',
+    weekday: 'long',
   })
 
   const headingReveal = useReveal<HTMLElement>()
-  const plansReveal = useReveal<HTMLElement>()
-  const nutritionReveal = useReveal<HTMLElement>()
-
-  const { ref: stageRevealRef, revealed: stageRevealed } = useRevealState<HTMLElement>({
-    reveal: true,
-  })
-
-  const monthElRef = useRef<HTMLElement | null>(null)
-  const { ref: monthRevealRef, revealed: monthRevealed } = useRevealState<HTMLElement>({
-    reveal: true,
-  })
-  const setMonthRef = useCallback(
-    (node: HTMLElement | null) => {
-      monthElRef.current = node
-      return monthRevealRef(node)
-    },
-    [monthRevealRef],
-  )
-
-  const recoveryListRef = useRef<HTMLUListElement>(null)
-  const horizonStageRef = useRef<HTMLDivElement>(null)
-  const trailRef = useRef<HTMLDivElement>(null)
+  const alertsReveal = useReveal<HTMLDivElement>()
 
   const toast = useToast()
   const { t: progressT } = useTranslation('progress')
@@ -188,17 +159,12 @@ export function AccountHomePage() {
 
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<ErrorDescription>()
-  const [hoveredMuscle, setHoveredMuscle] = useState<string | null>(null)
-  const [lockedMuscle, setLockedMuscle] = useState<string | null>(null)
   const [weeklyReport, setWeeklyReport] = useState<WeeklyMetabolismReport | null>(null)
   const [reportApplying, setReportApplying] = useState(false)
   const [reportDismissing, setReportDismissing] = useState(false)
   const [weeklyProgression, setWeeklyProgression] = useState<WeeklyProgressionView | null>(null)
   const [progressionApplying, setProgressionApplying] = useState(false)
   const [progressionDismissing, setProgressionDismissing] = useState(false)
-  const [hoveredDay, setHoveredDay] = useState<number | null>(null)
-  const [lockedDay, setLockedDay] = useState<number | null>(null)
-  const [recoveryExpanded, setRecoveryExpanded] = useState(false)
 
   const startController = useRef<AbortController | null>(null)
   const startAttempts = useRef(new Map<string, { operationId: string; occurredAt: string }>())
@@ -302,138 +268,8 @@ export function AccountHomePage() {
     }
   }
 
-  const displayName = user?.nickname || user?.username
-  const current = workout.loaded
-    ? workout.data
-    : (workout.data ?? brief.data?.activeWorkout ?? undefined)
-  const briefData = brief.data
-  const todaySchedule = briefData?.todaySchedule ?? null
-  const recommended = !current ? (briefData?.recommendedPlan ?? null) : null
-  const visiblePlans = useMemo(() => plans.data?.slice(0, 3) ?? [], [plans.data])
-  const noPlans = plans.data?.length === 0
-  const recoveryItems: MuscleRecovery[] = useMemo(
-    () =>
-      briefData &&
-      typeof (homeData as Partial<typeof homeData>).selectVisibleMuscleRecovery === 'function'
-        ? homeData.selectVisibleMuscleRecovery(
-            briefData.muscleRecovery,
-            briefData.recommendedPlan?.targetMuscles ?? [],
-          )
-        : [],
-    [briefData],
-  )
-  const targetMuscleSet = useMemo(() => new Set(recommended?.targetMuscles ?? []), [recommended])
-  const activeMuscleCode = hoveredMuscle ?? lockedMuscle
-  const inspectedMuscle = recoveryItems.find((item) => item.muscle === activeMuscleCode) ?? null
-  const visibleTargetCount = recoveryItems.filter((item) => targetMuscleSet.has(item.muscle)).length
-  const recoveryCols =
-    recoveryItems.length <= 2
-      ? 2
-      : recoveryItems.length === 3 || recoveryItems.length === 5 || recoveryItems.length === 6
-        ? 3
-        : 4
-
-  const activeTotalSets =
-    current && briefData?.activeWorkout && briefData.activeWorkout.id === current.id
-      ? (briefData.activeWorkout.totalSets ?? 0)
-      : 0
-  const activeCompletedSets =
-    current && briefData?.activeWorkout && briefData.activeWorkout.id === current.id
-      ? (briefData.activeWorkout.completedSets ?? 0)
-      : 0
-  const activeSetRatio =
-    activeTotalSets > 0 ? Math.min(1, Math.max(0, activeCompletedSets / activeTotalSets)) : 0
-
-  const activeLitTicks =
-    activeTotalSets > 0
-      ? Math.min(10, Math.max(activeCompletedSets > 0 ? 1 : 0, Math.round(activeSetRatio * 10)))
-      : 0
-
-  const recoveryCounts = useMemo(() => {
-    let fatigued = 0
-    let recovering = 0
-    let fresh = 0
-    for (const item of recoveryItems) {
-      if (item.status === 'FATIGUED') fatigued += 1
-      else if (item.status === 'RECOVERING') recovering += 1
-      else fresh += 1
-    }
-    return { fatigued, recovering, fresh }
-  }, [recoveryItems])
-
-  useLayoutEffect(() => {
-    const list = recoveryListRef.current
-    if (!list) return
-    const items = Array.from(list.children)
-    items.forEach((child, index) => {
-      const data = recoveryItems[index]
-      if (!data || !(child instanceof HTMLElement)) return
-      child.style.setProperty('--dial-delay', `${index * 45}ms`)
-    })
-  }, [recoveryItems])
-
-  const daysInMonth = homeData.monthLength(month)
-  const dayMap = useMemo(() => {
-    const map = new Map<string, HomeCalendarDay>()
-    if (!calendar.data) return map
-    for (const day of calendar.data.days) {
-      map.set(day.date, day)
-    }
-    return map
-  }, [calendar.data])
-
-  const maxSets = useMemo(() => {
-    if (!calendar.data || calendar.data.days.length === 0) return 1
-    return Math.max(1, ...calendar.data.days.map((day) => day.completedSets))
-  }, [calendar.data])
-
-  const activeDay = hoveredDay ?? lockedDay
-
-  useEffect(() => {
-    if (lockedDay === null) return
-    const handlePointerDown = (event: PointerEvent) => {
-      const target = event.target
-      if (target instanceof Node && monthElRef.current?.contains(target)) return
-      setLockedDay(null)
-    }
-    document.addEventListener('pointerdown', handlePointerDown)
-    return () => document.removeEventListener('pointerdown', handlePointerDown)
-  }, [lockedDay])
-
-  useLayoutEffect(() => {
-    const stage = horizonStageRef.current
-    if (!stage) return
-    if (activeDay == null || daysInMonth <= 0) return
-    const xPercent = ((activeDay - 0.5) / daysInMonth) * 100
-    stage.style.setProperty('--vernier-x', `${xPercent.toFixed(4)}%`)
-  }, [activeDay, daysInMonth])
-
-  useLayoutEffect(() => {
-    const trail = trailRef.current
-    if (!trail || !calendar.data) return
-    const buttons = Array.from(trail.children)
-    buttons.forEach((button, index) => {
-      if (!(button instanceof HTMLElement)) return
-      const dayStr = `${month}-${String(index + 1).padStart(2, '0')}`
-      const dayData = dayMap.get(dayStr)
-      const isRecorded = Boolean(dayData)
-      const ratio = isRecorded
-        ? dayData && dayData.completedSets > 0
-          ? 0.34 + (dayData.completedSets / maxSets) * 0.66
-          : 0.38
-        : 0.16
-      button.style.setProperty('--bar-ratio', ratio.toFixed(4))
-      button.style.setProperty('--bar-delay', `${Math.min(index, 20) * 12}ms`)
-    })
-  }, [calendar.data, dayMap, maxSets, month])
-
-  const totals = calendar.data ? homeData.calendarTotals(calendar.data.days) : undefined
-  const pendingFocus = !current && (!workout.loaded || !brief.loaded)
-
   async function handleStartRecommended(plan: RecommendedPlan) {
     if (starting) return
-    const starter = (homeData as Partial<typeof homeData>).startPlanWorkout
-    if (typeof starter !== 'function') return
     const key = `${plan.id}:${plan.version}`
     const attempt = startAttempts.current.get(key) ?? {
       operationId: crypto.randomUUID(),
@@ -445,7 +281,7 @@ export function AccountHomePage() {
     setStarting(true)
     setStartError(undefined)
     try {
-      const started = await starter(plan.id, plan.version, {
+      const started = await homeData.startPlanWorkout(plan.id, plan.version, {
         operationId: attempt.operationId,
         occurredAt: attempt.occurredAt,
         signal: controller.signal,
@@ -474,28 +310,33 @@ export function AccountHomePage() {
     }
   }
 
-  function handleTrailKeyDown(dayNum: number, event: KeyboardEvent<HTMLButtonElement>) {
-    let targetDay: number | null = null
-    if (event.key === 'ArrowLeft') {
-      targetDay = Math.max(1, dayNum - 1)
-    } else if (event.key === 'ArrowRight') {
-      targetDay = Math.min(daysInMonth, dayNum + 1)
-    } else if (event.key === 'Home') {
-      targetDay = 1
-    } else if (event.key === 'End') {
-      targetDay = daysInMonth
-    } else if (event.key === 'Escape') {
-      event.preventDefault()
-      setLockedDay(null)
-      setHoveredDay(null)
-      return
-    }
-    if (targetDay == null || targetDay === dayNum) return
-    event.preventDefault()
-    setLockedDay(targetDay)
-    const sibling = trailRef.current?.children[targetDay - 1]
-    if (sibling instanceof HTMLElement) sibling.focus()
-  }
+  const displayName = user?.nickname || user?.username
+  const current = workout.loaded
+    ? workout.data
+    : (workout.data ?? brief.data?.activeWorkout ?? undefined)
+  const briefData = brief.data
+  const pendingFocus = !current && (!workout.loaded || !brief.loaded)
+  const todaySchedule = briefData?.todaySchedule ?? null
+  const recommended = !current ? (briefData?.recommendedPlan ?? null) : null
+  const recoveryItems = useMemo(
+    () =>
+      briefData
+        ? homeData.selectVisibleMuscleRecovery(
+            briefData.muscleRecovery,
+            briefData.recommendedPlan?.targetMuscles ?? [],
+          )
+        : [],
+    [briefData],
+  )
+  const showRecovery = !pendingFocus && !current && recoveryItems.length > 0
+
+  const activeSets =
+    current && briefData?.activeWorkout && briefData.activeWorkout.id === current.id
+      ? {
+          completed: briefData.activeWorkout.completedSets ?? 0,
+          total: briefData.activeWorkout.totalSets ?? 0,
+        }
+      : { completed: 0, total: 0 }
 
   const daysLabel =
     briefData == null
@@ -506,1151 +347,993 @@ export function AccountHomePage() {
           ? t(($) => $.home.brief.trainedToday)
           : t(($) => $.home.brief.daysSince, { count: briefData.daysSinceLastWorkout })
 
-  const activeDayStr =
-    activeDay != null ? `${month}-${String(activeDay).padStart(2, '0')}` : undefined
-  const activeDayData = activeDayStr ? dayMap.get(activeDayStr) : undefined
-  const activeDayShortDate = activeDayStr
-    ? formatDate(`${activeDayStr}T12:00:00`, locale, { month: 'numeric', day: 'numeric' })
-    : ''
-
-  const nextTrainingDayOfWeek = todaySchedule?.nextTrainingDayOfWeek
-  const nextScheduleDayLabel =
-    nextTrainingDayOfWeek != null
-      ? t(($) => $.home.brief.weekdays[dayOfWeekKey(nextTrainingDayOfWeek)])
-      : ''
-
   const formatMuscleName = (code: string) =>
     isKnownMuscle(code) ? t(($) => $.home.brief.muscles[code]) : code
-  const targetMusclesList = recommended?.targetMuscles ?? []
-  const targetMusclesSummary =
-    targetMusclesList.length > 0 ? targetMusclesList.map(formatMuscleName).join(' · ') : ''
-  const hasNextScheduleSpec =
-    !recommended &&
-    Boolean(todaySchedule?.nextTrainingDayOfWeek && todaySchedule.nextTrainingPlanName)
-  const hasThirdBriefSpec = targetMusclesList.length > 0 || hasNextScheduleSpec
-  const briefSpecCount = (todaySchedule ? 1 : 0) + (daysLabel ? 1 : 0) + (hasThirdBriefSpec ? 1 : 0)
-  const activeSpecCount = (activeTotalSets > 0 ? 1 : 0) + (todaySchedule ? 1 : 0)
-  const hasFooterContext =
-    !pendingFocus &&
-    !current &&
-    Boolean(
-      recommended || (todaySchedule?.nextTrainingDayOfWeek && todaySchedule.nextTrainingPlanName),
-    )
+
+  const nextSchedule =
+    todaySchedule?.nextTrainingDayOfWeek && todaySchedule.nextTrainingPlanName
+      ? t(($) => $.home.brief.nextSchedule, {
+          day: t(($) => $.home.brief.weekdays[dayOfWeekKey(todaySchedule.nextTrainingDayOfWeek!)]),
+          name: todaySchedule.nextTrainingPlanName,
+        })
+      : null
+
+  const focus = (
+    <TodayFocus
+      layout={layout}
+      pending={pendingFocus}
+      current={current ?? undefined}
+      briefData={briefData}
+      todaySchedule={todaySchedule}
+      recommended={recommended}
+      activeSets={activeSets}
+      daysLabel={daysLabel}
+      nextSchedule={nextSchedule}
+      formatMuscleName={formatMuscleName}
+      noPlans={plans.data?.length === 0}
+      aiEnabled={jio.aiEnabled}
+      starting={starting}
+      onStart={(plan) => void handleStartRecommended(plan)}
+      recovery={
+        layout === 'desktop' && showRecovery ? (
+          <Recovery
+            layout="desktop"
+            items={recoveryItems}
+            targets={recommended?.targetMuscles ?? []}
+            formatMuscleName={formatMuscleName}
+          />
+        ) : null
+      }
+    />
+  )
+
+  const nutritionSection = <NutritionPanel resource={nutrition} />
+  const monthSection = (
+    <MonthBeats
+      layout={layout}
+      month={month}
+      todayIso={todayIso}
+      locale={locale}
+      calendar={calendar}
+    />
+  )
+  const plansSection =
+    !plans.loaded || (plans.data?.length ?? 0) > 0 ? (
+      <PlanLanes layout={layout} loaded={plans.loaded} plans={plans.data?.slice(0, 3) ?? []} />
+    ) : null
 
   return (
     <Shell wide>
-      <header ref={headingReveal} className={styles.heading}>
-        <div className={styles.headingText}>
-          <h1>{t(($) => $.home.title)}</h1>
-          <div className={styles.headingMeta}>
-            <span>{todayLabel}</span>
-            {!brief.loaded && !todaySchedule && !daysLabel && (
-              <>
-                <span className={styles.metaDivider} aria-hidden="true" />
-                <span className={styles.metaSkeleton} aria-hidden="true">
+      <div className={styles.page} data-layout={layout}>
+        <header ref={headingReveal} className={styles.heading}>
+          <div className={styles.headingText}>
+            <p className={styles.date}>{todayLabel}</p>
+            <h1>
+              {displayName
+                ? t(($) => $.home.greeting, { name: displayName })
+                : t(($) => $.home.title)}
+            </h1>
+          </div>
+          {layout === 'desktop' && user && displayName && (
+            <Link className={styles.identity} to="/profile" aria-label={displayName}>
+              <span className={styles.avatar} aria-hidden="true">
+                <Avatar seed={user.id} url={user.avatarUrl} />
+              </span>
+              <ArrowIcon direction="up-right" />
+            </Link>
+          )}
+        </header>
+
+        <div ref={alertsReveal} className={styles.alerts}>
+          <WeeklyMetabolismReportBanner
+            compact
+            report={weeklyReport}
+            applying={reportApplying}
+            dismissing={reportDismissing}
+            onApply={(report) => void handleApplyWeeklyReport(report)}
+            onDismiss={(report) => void handleDismissWeeklyReport(report)}
+          />
+          <WeeklyProgressionCard
+            compact
+            progression={weeklyProgression}
+            applying={progressionApplying}
+            dismissing={progressionDismissing}
+            onApply={(progression) => void handleApplyWeeklyProgression(progression)}
+            onDismiss={(progression) => void handleDismissWeeklyProgression(progression)}
+          />
+        </div>
+
+        {layout === 'desktop' ? (
+          <div className={styles.desktopGrid}>
+            {focus}
+            {nutritionSection}
+            {monthSection}
+            {plansSection}
+          </div>
+        ) : (
+          <div className={styles.mobileStack}>
+            {focus}
+            {showRecovery && (
+              <Recovery
+                layout="mobile"
+                items={recoveryItems}
+                targets={recommended?.targetMuscles ?? []}
+                formatMuscleName={formatMuscleName}
+              />
+            )}
+            {monthSection}
+            {nutritionSection}
+            {plansSection}
+          </div>
+        )}
+      </div>
+    </Shell>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Today                                                               */
+/* ------------------------------------------------------------------ */
+
+type StatProps = {
+  label: string
+  ariaLabel?: string
+  wide?: boolean
+  children: ReactNode
+}
+
+function Stat({ label, ariaLabel, wide, children }: StatProps) {
+  return (
+    <div className={styles.stat} data-wide={wide ? 'true' : undefined} aria-label={ariaLabel}>
+      <span className={styles.statLabel}>{label}</span>
+      {children}
+    </div>
+  )
+}
+
+function Segments({ total, lit }: { total: number; lit: number }) {
+  return (
+    <span className={styles.segments} aria-hidden="true">
+      {Array.from({ length: total }, (_, index) => (
+        <span key={index} className={styles.segment} data-lit={index < lit ? 'true' : undefined} />
+      ))}
+    </span>
+  )
+}
+
+function WeekStat({ schedule, accent }: { schedule: TodaySchedule; accent: boolean }) {
+  const { t } = useTranslation('account')
+  const planned = Math.max(0, schedule.plannedTrainingDays)
+  return (
+    <Stat
+      label={t(($) => $.home.brief.weekCadence)}
+      ariaLabel={t(($) => $.home.brief.scheduleProgress, {
+        completed: schedule.completedTrainingDays,
+        planned: schedule.plannedTrainingDays,
+      })}
+    >
+      <span className={styles.statValue} aria-hidden="true">
+        <span
+          className={styles.figure}
+          data-accent={accent && schedule.completedTrainingDays > 0 ? 'true' : undefined}
+        >
+          {schedule.completedTrainingDays}
+        </span>
+        <span className={styles.denom}>/ {schedule.plannedTrainingDays}</span>
+        <span className={styles.unit}>{t(($) => $.home.brief.sessionsUnit)}</span>
+      </span>
+      {planned > 0 && (
+        <Segments total={Math.min(7, planned)} lit={schedule.completedTrainingDays} />
+      )}
+    </Stat>
+  )
+}
+
+function TodayFocus({
+  layout,
+  pending,
+  current,
+  briefData,
+  todaySchedule,
+  recommended,
+  activeSets,
+  daysLabel,
+  nextSchedule,
+  formatMuscleName,
+  noPlans,
+  aiEnabled,
+  starting,
+  onStart,
+  recovery,
+}: {
+  layout: Layout
+  pending: boolean
+  current?: { id: string; name: string; status: string }
+  briefData?: DailyBrief
+  todaySchedule: TodaySchedule | null
+  recommended: RecommendedPlan | null
+  activeSets: { completed: number; total: number }
+  daysLabel?: string
+  nextSchedule: string | null
+  formatMuscleName: (code: string) => string
+  noPlans: boolean
+  aiEnabled: boolean
+  starting: boolean
+  onStart: (plan: RecommendedPlan) => void
+  recovery: ReactNode
+}) {
+  const { t } = useTranslation('account')
+  const reveal = useReveal<HTMLElement>()
+  const state = pending ? 'loading' : current ? 'active' : briefData ? 'brief' : 'ready'
+
+  if (pending) {
+    return (
+      <section
+        ref={reveal}
+        className={styles.today}
+        data-state="loading"
+        aria-labelledby="home-focus-title"
+        aria-busy="true"
+      >
+        <h2 id="home-focus-title" className={styles.srOnly}>
+          {t(($) => $.home.current.checking)}
+        </h2>
+        <span className={styles.srOnly} role="status">
+          {t(($) => $.home.current.checking)}
+        </span>
+        <div className={styles.todayBody} aria-hidden="true">
+          <span className={styles.eyebrowSkeleton}>
+            <Skeleton />
+          </span>
+          <span className={styles.heroTitleSkeleton}>
+            <Skeleton />
+          </span>
+          <span className={styles.noteSkeleton}>
+            <Skeleton />
+            <Skeleton />
+          </span>
+          <div className={styles.stats} data-count="3">
+            {[0, 1, 2].map((cell) => (
+              <div key={cell} className={styles.stat}>
+                <span className={styles.statLabelSkeleton}>
                   <Skeleton />
                 </span>
-              </>
-            )}
-            {todaySchedule && (
-              <>
-                <span className={styles.metaDivider} aria-hidden="true" />
-                <span>
-                  {t(($) => $.home.brief.scheduleProgress, {
-                    completed: todaySchedule.completedTrainingDays,
-                    planned: todaySchedule.plannedTrainingDays,
-                  })}
+                <span className={styles.statFigureSkeleton}>
+                  <Skeleton />
                 </span>
-              </>
-            )}
-            {daysLabel && (
-              <>
-                <span className={styles.metaDivider} aria-hidden="true" />
-                <span>{daysLabel}</span>
-              </>
-            )}
+              </div>
+            ))}
           </div>
         </div>
-        {user && displayName && (
-          <Link className={styles.identity} to="/profile">
-            <span className={styles.avatar} aria-hidden="true">
-              <Avatar seed={user.id} url={user.avatarUrl} />
-            </span>
-            <span className={styles.identityName}>{displayName}</span>
-            <ArrowIcon direction="up-right" />
-          </Link>
-        )}
-      </header>
+        <div className={styles.todayActions} aria-hidden="true">
+          <span className={styles.actionSkeleton}>
+            <Skeleton shape="rectangle" />
+          </span>
+        </div>
+      </section>
+    )
+  }
 
-      <div className={styles.alerts}>
-        <WeeklyMetabolismReportBanner
-          compact
-          report={weeklyReport}
-          applying={reportApplying}
-          dismissing={reportDismissing}
-          onApply={(report) => void handleApplyWeeklyReport(report)}
-          onDismiss={(report) => void handleDismissWeeklyReport(report)}
-        />
-        <WeeklyProgressionCard
-          compact
-          progression={weeklyProgression}
-          applying={progressionApplying}
-          dismissing={progressionDismissing}
-          onApply={(progression) => void handleApplyWeeklyProgression(progression)}
-          onDismiss={(progression) => void handleDismissWeeklyProgression(progression)}
-        />
+  let eyebrow: ReactNode
+  let title: string
+  let note: string
+  let noteLang: string | undefined
+  let tags: string[] = []
+  const stats: ReactNode[] = []
+
+  if (current) {
+    eyebrow = (
+      <>
+        <span className={styles.liveBadge}>{t(($) => $.home.brief.liveTag)}</span>
+        <span>
+          {current.status === 'PAUSED'
+            ? t(($) => $.home.current.paused)
+            : t(($) => $.home.current.inProgress)}
+        </span>
+      </>
+    )
+    title = current.name
+    note = briefData?.briefText || t(($) => $.home.current.resumeNote)
+    noteLang = briefData?.briefText ? 'zh-CN' : undefined
+    if (todaySchedule?.scheduleName) tags = [todaySchedule.scheduleName]
+    if (activeSets.total > 0) {
+      const lit = Math.min(
+        ACTIVE_SEGMENTS,
+        Math.max(
+          activeSets.completed > 0 ? 1 : 0,
+          Math.round((activeSets.completed / activeSets.total) * ACTIVE_SEGMENTS),
+        ),
+      )
+      stats.push(
+        <Stat
+          key="sets"
+          label={t(($) => $.home.brief.activeSetsLabel)}
+          ariaLabel={t(($) => $.home.brief.activeSetsProgress, {
+            completed: activeSets.completed,
+            total: activeSets.total,
+          })}
+        >
+          <span className={styles.statValue} aria-hidden="true">
+            <span className={styles.figure} data-accent="true">
+              {activeSets.completed}
+            </span>
+            <span className={styles.denom}>/ {activeSets.total}</span>
+            <span className={styles.unit}>{t(($) => $.home.brief.setsUnit)}</span>
+          </span>
+          <Segments total={ACTIVE_SEGMENTS} lit={lit} />
+        </Stat>,
+      )
+    }
+    if (todaySchedule) stats.push(<WeekStat key="week" schedule={todaySchedule} accent={false} />)
+  } else if (briefData) {
+    eyebrow = (
+      <>
+        <JioIcon active={false} className={styles.eyebrowJio} />
+        <span>{t(($) => $.home.brief.eyebrow)}</span>
+      </>
+    )
+    title = recommended
+      ? t(($) => $.home.brief.recommendedTitle, { name: recommended.name })
+      : todaySchedule?.dayType === 'REST'
+        ? t(($) => $.home.brief.restTitle)
+        : todaySchedule?.completedToday
+          ? t(($) => $.home.brief.scheduledDoneTitle)
+          : t(($) => $.home.ready.title)
+    note = briefData.briefText
+    noteLang = 'zh-CN'
+    tags = [todaySchedule?.scheduleName, todaySchedule?.dayLabel].filter((value): value is string =>
+      Boolean(value),
+    )
+    if (todaySchedule) stats.push(<WeekStat key="week" schedule={todaySchedule} accent />)
+    if (daysLabel) {
+      const days = briefData.daysSinceLastWorkout
+      stats.push(
+        days !== null && days > 0 ? (
+          <Stat key="days" label={t(($) => $.home.brief.daysSinceLabel)} ariaLabel={daysLabel}>
+            <span className={styles.statValue} aria-hidden="true">
+              <span className={styles.figure}>{days}</span>
+              <span className={styles.unit}>{t(($) => $.home.brief.daysUnit)}</span>
+            </span>
+          </Stat>
+        ) : (
+          <Stat key="days" label={t(($) => $.home.brief.statusLabel)}>
+            <span className={styles.statText} data-tone={days === 0 ? 'positive' : undefined}>
+              {daysLabel}
+            </span>
+          </Stat>
+        ),
+      )
+    }
+    const targets = recommended?.targetMuscles ?? []
+    if (targets.length > 0) {
+      const summary = targets.map(formatMuscleName).join(' · ')
+      stats.push(
+        <Stat key="targets" label={t(($) => $.home.brief.targetMusclesLabel)} wide>
+          <span className={styles.statText} title={summary}>
+            {summary}
+          </span>
+        </Stat>,
+      )
+    } else if (!recommended && nextSchedule) {
+      stats.push(
+        <Stat key="next" label={t(($) => $.home.brief.nextScheduleLabel)} wide>
+          <span className={styles.statText}>{nextSchedule}</span>
+        </Stat>,
+      )
+    }
+  } else {
+    eyebrow = <span>{t(($) => $.home.ready.eyebrow)}</span>
+    title = t(($) => $.home.ready.title)
+    note = t(($) => $.home.ready.note)
+  }
+
+  const context = current
+    ? null
+    : recommended
+      ? t(($) => $.home.brief.planExercises, { count: recommended.exerciseCount })
+      : nextSchedule
+
+  let action: ReactNode
+  if (current) {
+    action = (
+      <ButtonLink className={styles.primaryAction} width="auto" to={workoutRoute(current.id)}>
+        <ArrowButtonContent direction="right" label={t(($) => $.home.current.resume)} />
+      </ButtonLink>
+    )
+  } else if (recommended) {
+    action = (
+      <>
+        <LoadingButton
+          type="button"
+          className={styles.primaryAction}
+          width="auto"
+          busy={starting}
+          busyLabel={t(($) => $.home.brief.starting)}
+          disabled={starting}
+          onClick={() => onStart(recommended)}
+        >
+          <ArrowButtonContent
+            direction="right"
+            label={t(($) => $.home.brief.directStart, { name: recommended.name })}
+          />
+        </LoadingButton>
+        {todaySchedule && (
+          <TextButtonLink to="/training#schedule">
+            {t(($) => $.home.brief.viewSchedule)}
+            <ArrowIcon direction="up-right" />
+          </TextButtonLink>
+        )}
+      </>
+    )
+  } else if (todaySchedule) {
+    action = (
+      <ButtonLink className={styles.primaryAction} width="auto" to="/training#schedule">
+        <ArrowButtonContent direction="right" label={t(($) => $.home.brief.viewSchedule)} />
+      </ButtonLink>
+    )
+  } else if (noPlans) {
+    action = (
+      <>
+        <ButtonLink className={styles.primaryAction} width="auto" to="/training/plans/new">
+          <ArrowButtonContent direction="right" label={t(($) => $.home.plans.create)} />
+        </ButtonLink>
+        {aiEnabled && (
+          <TextButtonLink to="/training/plans/ai">
+            {t(($) => $.home.brief.askJio)}
+            <ArrowIcon direction="up-right" />
+          </TextButtonLink>
+        )}
+      </>
+    )
+  } else {
+    action = (
+      <ButtonLink className={styles.primaryAction} width="auto" to="/training">
+        <ArrowButtonContent direction="right" label={t(($) => $.home.ready.start)} />
+      </ButtonLink>
+    )
+  }
+
+  return (
+    <section
+      ref={reveal}
+      className={styles.today}
+      data-state={state}
+      aria-labelledby="home-focus-title"
+    >
+      <div className={styles.todayBody}>
+        <div className={styles.todayMeta}>
+          <p className={styles.eyebrow}>{eyebrow}</p>
+          {tags.length > 0 && (
+            <span className={styles.tags}>
+              {tags.map((tag) => (
+                <span key={tag} className={styles.tag}>
+                  {tag}
+                </span>
+              ))}
+            </span>
+          )}
+        </div>
+        <h2 id="home-focus-title" className={styles.todayTitle}>
+          {title}
+        </h2>
+        {note && (
+          <p className={styles.todayNote} lang={noteLang}>
+            {note}
+          </p>
+        )}
+        {stats.length > 0 && (
+          <div className={styles.stats} data-count={stats.length}>
+            {stats}
+          </div>
+        )}
+      </div>
+      {recovery}
+      <div className={styles.todayActions} data-layout={layout}>
+        <div className={styles.actionGroup}>{action}</div>
+        {context && <p className={styles.actionContext}>{context}</p>}
+      </div>
+    </section>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Recovery                                                            */
+/* ------------------------------------------------------------------ */
+
+function Recovery({
+  layout,
+  items,
+  targets,
+  formatMuscleName,
+}: {
+  layout: Layout
+  items: MuscleRecovery[]
+  targets: string[]
+  formatMuscleName: (code: string) => string
+}) {
+  const { t } = useTranslation('account')
+  const [open, setOpen] = useState(false)
+  const reveal = useReveal<HTMLElement>()
+  const targetSet = useMemo(() => new Set(targets), [targets])
+  const collapsible = layout === 'mobile'
+  const expanded = !collapsible || open
+
+  const counts = { FATIGUED: 0, RECOVERING: 0, FRESH: 0 }
+  for (const item of items) counts[item.status] += 1
+
+  const summary = (
+    <span className={styles.recoverySummary}>
+      {(['FATIGUED', 'RECOVERING', 'FRESH'] as const).map((status) =>
+        counts[status] > 0 ? (
+          <span key={status} className={styles.recoveryCount} data-status={status}>
+            <span className={styles.recoveryCountFigure}>{counts[status]}</span>
+            {t(($) => $.home.brief.statuses[status])}
+          </span>
+        ) : null,
+      )}
+    </span>
+  )
+
+  const list = (
+    <ul className={styles.recoveryList} aria-label={t(($) => $.home.brief.recoveryLabel)}>
+      {items.map((item, index) => {
+        const hours =
+          item.hoursSinceLastTrained == null
+            ? null
+            : item.hoursSinceLastTrained < 1
+              ? t(($) => $.home.brief.lessThanHour)
+              : t(($) => $.home.brief.hoursAgo, { hours: Math.round(item.hoursSinceLastTrained) })
+        const detail = [
+          t(($) => $.home.brief.statuses[item.status]),
+          hours,
+          item.setsLast7Days > 0
+            ? t(($) => $.home.brief.setsLast7Days, { count: item.setsLast7Days })
+            : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+        return (
+          <li
+            key={item.muscle}
+            ref={(node) => {
+              node?.style.setProperty('--recovery', `${computeRecoveryPercent(item)}%`)
+              node?.style.setProperty('--recovery-delay', `${index * BEAT_STEP_MS}ms`)
+            }}
+            className={styles.recoveryItem}
+            data-status={item.status}
+          >
+            <span className={styles.recoveryHead}>
+              <span className={styles.recoveryName}>{formatMuscleName(item.muscle)}</span>
+              {targetSet.has(item.muscle) && (
+                <span className={styles.targetTag}>{t(($) => $.home.brief.targetBadge)}</span>
+              )}
+            </span>
+            <span className={styles.recoveryTrack} aria-hidden="true">
+              <span className={styles.recoveryFill} />
+            </span>
+            <span className={styles.recoveryDetail}>{detail}</span>
+          </li>
+        )
+      })}
+    </ul>
+  )
+
+  return (
+    <section
+      ref={collapsible ? reveal : undefined}
+      className={styles.recovery}
+      data-layout={layout}
+      aria-labelledby="home-recovery-title"
+    >
+      {collapsible ? (
+        <button
+          type="button"
+          className={styles.recoveryToggle}
+          aria-expanded={open}
+          aria-controls="home-recovery-body"
+          onClick={() => setOpen((value) => !value)}
+        >
+          <h2 id="home-recovery-title" className={styles.recoveryTitle}>
+            {t(($) => $.home.brief.recoveryLabel)}
+          </h2>
+          {summary}
+          <span className={styles.srOnly}>
+            {open ? t(($) => $.home.brief.collapseRecovery) : t(($) => $.home.brief.expandRecovery)}
+          </span>
+          <svg
+            className={styles.chevron}
+            data-open={open ? 'true' : undefined}
+            viewBox="0 0 16 16"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="m4 6 4 4 4-4"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      ) : (
+        <div className={styles.recoveryHeader}>
+          <h3 id="home-recovery-title" className={styles.recoveryTitle}>
+            {t(($) => $.home.brief.recoveryLabel)}
+          </h3>
+          {summary}
+        </div>
+      )}
+      <div
+        id="home-recovery-body"
+        className={styles.collapse}
+        data-open={expanded ? 'true' : undefined}
+        aria-hidden={!expanded || undefined}
+        inert={!expanded || undefined}
+      >
+        <div className={styles.collapseInner}>{list}</div>
+      </div>
+    </section>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Nutrition                                                           */
+/* ------------------------------------------------------------------ */
+
+function NutritionPanel({
+  resource,
+}: {
+  resource: { data?: Daily; loaded: boolean; error?: ErrorDescription }
+}) {
+  const { t } = useTranslation('account')
+  const reveal = useReveal<HTMLElement>()
+  const data = resource.data
+  const weight =
+    data?.weightEntry?.weightKg != null
+      ? t(($) => $.home.nutrition.todayWeight, { value: data.weightEntry.weightKg.toFixed(1) })
+      : data?.latestTrendWeightKg != null
+        ? t(($) => $.home.nutrition.trendWeight, { value: data.latestTrendWeightKg.toFixed(1) })
+        : null
+
+  return (
+    <section
+      ref={reveal}
+      className={styles.nutrition}
+      aria-labelledby="home-nutrition-title"
+      aria-busy={!resource.loaded}
+    >
+      <div className={styles.sectionHeading}>
+        <h2 id="home-nutrition-title">{t(($) => $.home.nutrition.title)}</h2>
+        <TextButtonLink to="/nutrition">
+          {t(($) => $.home.nutrition.action)}
+          <ArrowIcon direction="up-right" />
+        </TextButtonLink>
+      </div>
+      {data ? (
+        <>
+          <CalorieRing
+            variant="compact"
+            consumed={data.consumed}
+            target={data.effectiveTargets}
+            bonus={data.bonus}
+            labels={{
+              kcal: t(($) => $.home.nutrition.kcal),
+              remaining: t(($) => $.home.nutrition.remaining),
+              over: t(($) => $.home.nutrition.over),
+              protein: t(($) => $.home.nutrition.protein),
+              carbs: t(($) => $.home.nutrition.carbs),
+              fat: t(($) => $.home.nutrition.fat),
+              bonus: t(($) => $.home.nutrition.bonus),
+            }}
+          />
+          {weight && <p className={styles.nutritionWeight}>{weight}</p>}
+        </>
+      ) : resource.loaded ? (
+        resource.error ? null : (
+          <p className={styles.empty}>{t(($) => $.home.nutrition.empty)}</p>
+        )
+      ) : (
+        <>
+          <div className={styles.nutritionSkeleton} aria-hidden="true">
+            <span className={styles.nutritionRingSkeleton}>
+              <Skeleton shape="circle" />
+            </span>
+            <span className={styles.nutritionBarsSkeleton}>
+              {[0, 1, 2].map((row) => (
+                <span key={row} className={styles.nutritionBarSkeleton}>
+                  <Skeleton />
+                  <Skeleton />
+                </span>
+              ))}
+            </span>
+          </div>
+          <span className={styles.srOnly} role="status">
+            {t(($) => $.home.nutrition.loading)}
+          </span>
+        </>
+      )}
+    </section>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Month beats — page signature: the beat sweep                        */
+/* ------------------------------------------------------------------ */
+
+function MonthBeats({
+  layout,
+  month,
+  todayIso,
+  locale,
+  calendar,
+}: {
+  layout: Layout
+  month: string
+  todayIso: string
+  locale: Locale
+  calendar: { data?: { days: HomeCalendarDay[] }; loaded: boolean }
+}) {
+  const { t } = useTranslation('account')
+  const sectionRef = useRef<HTMLElement | null>(null)
+  const trailRef = useRef<HTMLDivElement>(null)
+  const { ref: revealRef, revealed } = useRevealState<HTMLElement>({ reveal: true })
+  const setSectionRef = useCallback(
+    (node: HTMLElement | null) => {
+      sectionRef.current = node
+      return revealRef(node)
+    },
+    [revealRef],
+  )
+  const [hoveredDay, setHoveredDay] = useState<number | null>(null)
+  const [lockedDay, setLockedDay] = useState<number | null>(null)
+
+  const daysInMonth = homeData.monthLength(month)
+  const todayDay = todayIso.startsWith(month) ? Number(todayIso.slice(8, 10)) : daysInMonth
+  const monthLabel = formatDate(homeData.monthStart(month), locale, { month: 'long' })
+  const [year, monthNumber] = month.split('-').map(Number)
+  const leadingBlanks = (new Date(year, monthNumber - 1, 1).getDay() + 6) % 7
+  const weekdayLabels = useMemo(
+    // 2024-01-01 is a Monday; the trail runs Monday-first.
+    () =>
+      Array.from({ length: 7 }, (_, index) =>
+        formatDate(`2024-01-0${index + 1}T12:00:00`, locale, { weekday: 'narrow' }),
+      ),
+    [locale],
+  )
+
+  const dayMap = useMemo(() => {
+    const map = new Map<string, HomeCalendarDay>()
+    for (const day of calendar.data?.days ?? []) map.set(day.date, day)
+    return map
+  }, [calendar.data])
+  const maxSets = useMemo(
+    () => Math.max(1, ...(calendar.data?.days ?? []).map((day) => day.completedSets)),
+    [calendar.data],
+  )
+  const totals = calendar.data ? homeData.calendarTotals(calendar.data.days) : undefined
+  const sweepStep = Math.min(BEAT_STEP_MS, BEAT_SWEEP_MAX_MS / Math.max(1, todayDay))
+  const activeDay = hoveredDay ?? lockedDay
+
+  useEffect(() => {
+    if (lockedDay === null) return
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && sectionRef.current?.contains(event.target)) return
+      setLockedDay(null)
+    }
+    document.addEventListener('pointerdown', handlePointerDown)
+    return () => document.removeEventListener('pointerdown', handlePointerDown)
+  }, [lockedDay])
+
+  useLayoutEffect(() => {
+    const trail = trailRef.current
+    if (!trail) return
+    trail.style.setProperty('--sweep-end', `${((todayDay - 0.5) / daysInMonth) * 100}%`)
+    trail.style.setProperty('--sweep-duration', `${Math.round(sweepStep * todayDay)}ms`)
+    for (const node of trail.querySelectorAll<HTMLElement>('[data-day]')) {
+      const day = Number(node.dataset.day)
+      const record = dayMap.get(`${month}-${String(day).padStart(2, '0')}`)
+      const scale = record ? 0.5 + (record.completedSets / maxSets) * 0.5 : 0
+      node.style.setProperty('--beat-scale', scale.toFixed(3))
+      // Land each beat as the playhead crosses its centre; later days settle once it stops.
+      node.style.setProperty(
+        '--beat-delay',
+        `${Math.round((Math.min(day, todayDay) - 0.5) * sweepStep)}ms`,
+      )
+    }
+  }, [dayMap, maxSets, month, daysInMonth, todayDay, sweepStep, calendar.data])
+
+  function moveTo(day: number) {
+    const target = Math.min(daysInMonth, Math.max(1, day))
+    setLockedDay(target)
+    trailRef.current?.querySelector<HTMLElement>(`[data-day="${target}"]`)?.focus()
+  }
+
+  function handleKeyDown(day: number, event: KeyboardEvent<HTMLButtonElement>) {
+    const step = layout === 'mobile' ? 7 : 0
+    const moves: Record<string, number> = {
+      ArrowLeft: day - 1,
+      ArrowRight: day + 1,
+      Home: 1,
+      End: daysInMonth,
+      ...(step ? { ArrowUp: day - step, ArrowDown: day + step } : {}),
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      setLockedDay(null)
+      setHoveredDay(null)
+      return
+    }
+    const target = moves[event.key]
+    if (target === undefined) return
+    event.preventDefault()
+    moveTo(target)
+  }
+
+  const activeIso = activeDay != null ? `${month}-${String(activeDay).padStart(2, '0')}` : undefined
+  const activeRecord = activeIso ? dayMap.get(activeIso) : undefined
+  const activeDate = activeIso
+    ? formatDate(`${activeIso}T12:00:00`, locale, { month: 'numeric', day: 'numeric' })
+    : ''
+  const readout =
+    activeDay != null
+      ? activeRecord
+        ? t(($) => $.home.month.daySummary, {
+            date: activeDate,
+            records: activeRecord.recordCount,
+            sets: activeRecord.completedSets,
+          })
+        : t(($) => $.home.month.dayRest, { date: activeDate })
+      : totals && totals.records > 0
+        ? t(($) => $.home.month.peakSets, { count: maxSets })
+        : t(($) => $.home.month.empty)
+
+  const stats = (
+    <dl className={styles.monthStats}>
+      <MonthStat
+        label={t(($) => $.home.month.recordDays)}
+        value={totals?.days}
+        unit={t(($) => $.home.month.daysUnit)}
+        loading={!calendar.loaded}
+        locale={locale}
+        active={revealed}
+        delay={0}
+      />
+      <MonthStat
+        label={t(($) => $.home.month.records)}
+        value={totals?.records}
+        unit={t(($) => $.home.month.recordsUnit)}
+        loading={!calendar.loaded}
+        locale={locale}
+        active={revealed}
+        delay={120}
+      />
+      <MonthStat
+        label={t(($) => $.home.month.sets)}
+        value={totals?.sets}
+        unit={t(($) => $.home.month.setsUnit)}
+        loading={!calendar.loaded}
+        locale={locale}
+        active={revealed}
+        delay={240}
+      />
+    </dl>
+  )
+
+  return (
+    <section
+      ref={setSectionRef}
+      className={styles.month}
+      data-layout={layout}
+      data-revealed={revealed ? 'true' : undefined}
+      aria-labelledby="home-month-title"
+      aria-busy={!calendar.loaded}
+    >
+      <div className={styles.sectionHeading}>
+        <h2 id="home-month-title">{t(($) => $.home.month.title, { month: monthLabel })}</h2>
+        <TextButtonLink to="/training#training-history">
+          {t(($) => $.home.month.history)}
+          <ArrowIcon direction="up-right" />
+        </TextButtonLink>
       </div>
 
-      <div className={styles.cockpit}>
-        <section
-          ref={stageRevealRef}
-          className={styles.startingBlock}
-          data-state={pendingFocus ? 'loading' : current ? 'active' : briefData ? 'brief' : 'ready'}
-          data-intent={recommended || current ? 'action' : 'rest'}
-          data-revealed={stageRevealed ? 'true' : undefined}
-          aria-labelledby="home-focus-title"
-          aria-busy={pendingFocus}
-        >
-          <div className={styles.focusCopy}>
-            {pendingFocus ? (
-              <>
-                <h2 id="home-focus-title" className={styles.srOnly}>
-                  {t(($) => $.home.current.checking)}
-                </h2>
-                <span className={styles.srOnly} role="status">
-                  {t(($) => $.home.current.checking)}
-                </span>
-                <div className={styles.stageMeta} aria-hidden="true">
-                  <span className={styles.eyebrowSkeleton}>
-                    <Skeleton />
-                  </span>
-                  <span className={styles.mastheadTagSkeleton}>
-                    <Skeleton />
-                  </span>
-                </div>
-                <div className={styles.dispatchLead} aria-hidden="true">
-                  <span className={styles.heroTitleSkeleton}>
-                    <Skeleton />
-                  </span>
-                  <div className={styles.focusNoteSkeleton}>
-                    <Skeleton />
-                    <Skeleton />
-                  </div>
-                </div>
-                <div className={styles.telemetryStrip} data-count="3" aria-hidden="true">
-                  <div className={styles.specCell}>
-                    <span className={styles.specLabelSkeleton}>
-                      <Skeleton />
-                    </span>
-                    <span className={styles.specFigureSkeleton}>
-                      <Skeleton />
-                    </span>
-                    <span className={styles.specTicksSkeleton}>
-                      <Skeleton />
-                    </span>
-                  </div>
-                  <div className={styles.specCell}>
-                    <span className={styles.specLabelSkeleton}>
-                      <Skeleton />
-                    </span>
-                    <span className={styles.specCompactSkeleton}>
-                      <Skeleton />
-                    </span>
-                  </div>
-                  <div className={`${styles.specCell} ${styles.specCellWide}`}>
-                    <span className={styles.specLabelSkeleton}>
-                      <Skeleton />
-                    </span>
-                    <span className={styles.specCompactSkeleton}>
-                      <Skeleton />
-                    </span>
-                  </div>
-                </div>
-                <div className={styles.recoverySection} aria-hidden="true">
-                  <div className={styles.recoveryHeader}>
-                    <span className={styles.recoveryHeadingSkeleton}>
-                      <Skeleton />
-                    </span>
-                    <div className={styles.recoverySummarySkeleton}>
-                      <Skeleton />
-                      <Skeleton />
-                    </div>
-                  </div>
-                  <div className={styles.recoveryMatrix} data-cols="4">
-                    {[0, 1, 2, 3].map((item) => (
-                      <div key={item} className={`${styles.dialCell} ${styles.dialCellSkeleton}`}>
-                        <span className={styles.dialCircleSkeleton}>
-                          <Skeleton shape="circle" />
-                        </span>
-                        <div className={styles.dialLinesSkeleton}>
-                          <Skeleton />
-                          <Skeleton />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  <div className={styles.recoveryReadout}>
-                    <span className={styles.readoutSkeleton}>
-                      <Skeleton />
-                    </span>
-                  </div>
-                </div>
-              </>
-            ) : current ? (
-              <>
-                <div className={styles.stageMeta}>
-                  <p className={styles.eyebrow}>
-                    <span className={styles.dispatchLiveBadge}>
-                      {t(($) => $.home.brief.liveTag)}
-                    </span>
-                    <span>
-                      {current.status === 'PAUSED'
-                        ? t(($) => $.home.current.paused)
-                        : t(($) => $.home.current.inProgress)}
-                    </span>
-                  </p>
-                  {todaySchedule?.scheduleName && (
-                    <span className={styles.mastheadContext}>{todaySchedule.scheduleName}</span>
-                  )}
-                </div>
-                <div className={styles.dispatchLead}>
-                  <h2 id="home-focus-title">{current.name}</h2>
-                  <p className={styles.focusNote} lang={briefData?.briefText ? 'zh-CN' : undefined}>
-                    {briefData?.briefText || t(($) => $.home.current.resumeNote)}
-                  </p>
-                </div>
-                {activeSpecCount > 0 && (
-                  <div className={styles.telemetryStrip} data-count={activeSpecCount}>
-                    {activeTotalSets > 0 && (
-                      <div
-                        className={styles.specCell}
-                        aria-label={t(($) => $.home.brief.activeSetsProgress, {
-                          completed: activeCompletedSets,
-                          total: activeTotalSets,
-                        })}
-                      >
-                        <span className={styles.specLabel}>
-                          {t(($) => $.home.brief.activeSetsLabel)}
-                        </span>
-                        <div className={styles.specValueRow}>
-                          <span className={styles.specFigure} data-active="true">
-                            {activeCompletedSets}
-                          </span>
-                          <span className={styles.specSlash} aria-hidden="true">
-                            /
-                          </span>
-                          <span className={styles.specDenom}>{activeTotalSets}</span>
-                          <span className={styles.specUnit}>{t(($) => $.home.brief.setsUnit)}</span>
-                        </div>
-                        <div className={styles.activeSegments} aria-hidden="true">
-                          {Array.from({ length: 10 }, (_, tick) => (
-                            <span
-                              key={tick}
-                              className={styles.activeTick}
-                              data-lit={tick < activeLitTicks ? 'true' : undefined}
-                            />
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    {todaySchedule && (
-                      <div
-                        className={styles.specCell}
-                        aria-label={t(($) => $.home.brief.scheduleProgress, {
-                          completed: todaySchedule.completedTrainingDays,
-                          planned: todaySchedule.plannedTrainingDays,
-                        })}
-                      >
-                        <span className={styles.specLabel}>
-                          {t(($) => $.home.brief.weekCadence)}
-                        </span>
-                        <div className={styles.specValueRow}>
-                          <span className={styles.specCompactFigure}>
-                            {todaySchedule.completedTrainingDays}
-                          </span>
-                          <span className={styles.specSlash} aria-hidden="true">
-                            /
-                          </span>
-                          <span className={styles.specDenom}>
-                            {todaySchedule.plannedTrainingDays}
-                          </span>
-                          <span className={styles.specUnit}>
-                            {t(($) => $.home.brief.sessionsUnit)}
-                          </span>
-                        </div>
-                        {todaySchedule.plannedTrainingDays > 0 && (
-                          <div className={styles.cadenceTicks} aria-hidden="true">
-                            {Array.from(
-                              {
-                                length: Math.min(7, Math.max(1, todaySchedule.plannedTrainingDays)),
-                              },
-                              (_, idx) => (
-                                <span
-                                  key={idx}
-                                  className={styles.cadenceTick}
-                                  data-done={
-                                    idx < todaySchedule.completedTrainingDays ? 'true' : undefined
-                                  }
-                                />
-                              ),
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </>
-            ) : briefData ? (
-              <>
-                <div className={styles.stageMeta}>
-                  <p className={styles.eyebrow} data-brief="true">
-                    <JioIcon active={false} className={styles.eyebrowJio} />
-                    <span>{t(($) => $.home.brief.eyebrow)}</span>
-                  </p>
-                  {todaySchedule && (todaySchedule.scheduleName || todaySchedule.dayLabel) && (
-                    <div className={styles.mastheadTags}>
-                      {todaySchedule.scheduleName && (
-                        <span className={styles.mastheadContext}>{todaySchedule.scheduleName}</span>
-                      )}
-                      {todaySchedule.scheduleName && todaySchedule.dayLabel && (
-                        <span className={styles.mastheadDivider} aria-hidden="true" />
-                      )}
-                      {todaySchedule.dayLabel && (
-                        <span
-                          className={styles.mastheadMode}
-                          data-rest={todaySchedule.dayType === 'REST' ? 'true' : undefined}
-                        >
-                          {todaySchedule.dayLabel}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-                <div className={styles.dispatchLead}>
-                  <h2 id="home-focus-title">
-                    {recommended
-                      ? t(($) => $.home.brief.recommendedTitle, { name: recommended.name })
-                      : todaySchedule?.dayType === 'REST'
-                        ? t(($) => $.home.brief.restTitle)
-                        : todaySchedule?.completedToday
-                          ? t(($) => $.home.brief.scheduledDoneTitle)
-                          : t(($) => $.home.ready.title)}
-                  </h2>
-                  <p className={styles.focusNote} lang="zh-CN">
-                    {briefData.briefText}
-                  </p>
-                </div>
-                {briefSpecCount > 0 && (
-                  <div className={styles.telemetryStrip} data-count={briefSpecCount}>
-                    {todaySchedule && (
-                      <div
-                        className={styles.specCell}
-                        aria-label={t(($) => $.home.brief.scheduleProgress, {
-                          completed: todaySchedule.completedTrainingDays,
-                          planned: todaySchedule.plannedTrainingDays,
-                        })}
-                      >
-                        <span className={styles.specLabel}>
-                          {t(($) => $.home.brief.weekCadence)}
-                        </span>
-                        <div className={styles.specValueRow}>
-                          <span
-                            className={styles.specFigure}
-                            data-active={
-                              todaySchedule.completedTrainingDays > 0 ? 'true' : undefined
-                            }
-                          >
-                            {todaySchedule.completedTrainingDays}
-                          </span>
-                          <span className={styles.specSlash} aria-hidden="true">
-                            /
-                          </span>
-                          <span className={styles.specDenom}>
-                            {todaySchedule.plannedTrainingDays}
-                          </span>
-                          <span className={styles.specUnit}>
-                            {t(($) => $.home.brief.sessionsUnit)}
-                          </span>
-                        </div>
-                        {todaySchedule.plannedTrainingDays > 0 && (
-                          <div className={styles.cadenceTicks} aria-hidden="true">
-                            {Array.from(
-                              {
-                                length: Math.min(7, Math.max(1, todaySchedule.plannedTrainingDays)),
-                              },
-                              (_, idx) => (
-                                <span
-                                  key={idx}
-                                  className={styles.cadenceTick}
-                                  data-done={
-                                    idx < todaySchedule.completedTrainingDays ? 'true' : undefined
-                                  }
-                                />
-                              ),
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                    {daysLabel && (
-                      <div className={styles.specCell} aria-label={daysLabel}>
-                        {briefData.daysSinceLastWorkout !== null &&
-                        briefData.daysSinceLastWorkout > 0 ? (
-                          <>
-                            <span className={styles.specLabel}>
-                              {t(($) => $.home.brief.daysSinceLabel)}
-                            </span>
-                            <div className={styles.specValueRow}>
-                              <span className={styles.specFigure}>
-                                {briefData.daysSinceLastWorkout}
-                              </span>
-                              <span className={styles.specUnit}>
-                                {t(($) => $.home.brief.daysUnit)}
-                              </span>
-                            </div>
-                          </>
-                        ) : (
-                          <>
-                            <span className={styles.specLabel}>
-                              {t(($) => $.home.brief.statusLabel)}
-                            </span>
-                            <span
-                              className={styles.specStatusBadge}
-                              data-tone={
-                                briefData.daysSinceLastWorkout === 0 ? 'positive' : 'primary'
-                              }
-                            >
-                              {daysLabel}
-                            </span>
-                          </>
-                        )}
-                      </div>
-                    )}
-                    {targetMusclesList.length > 0 ? (
-                      <div className={`${styles.specCell} ${styles.specCellWide}`}>
-                        <span className={styles.specLabel}>
-                          {t(($) => $.home.brief.targetMusclesLabel)}
-                        </span>
-                        <div className={styles.specValueRow}>
-                          <span className={styles.specCompactFigure}>
-                            {targetMusclesList.length}
-                          </span>
-                          <span className={styles.specUnit}>
-                            {t(($) => $.home.brief.musclesUnit)}
-                          </span>
-                        </div>
-                        <p className={styles.specSummary} title={targetMusclesSummary}>
-                          {targetMusclesSummary}
-                        </p>
-                      </div>
-                    ) : (
-                      hasNextScheduleSpec &&
-                      todaySchedule?.nextTrainingPlanName && (
-                        <div className={`${styles.specCell} ${styles.specCellWide}`}>
-                          <span className={styles.specLabel}>
-                            {t(($) => $.home.brief.nextScheduleLabel)}
-                          </span>
-                          <p className={styles.specSummary}>
-                            {t(($) => $.home.brief.nextSchedule, {
-                              day: nextScheduleDayLabel,
-                              name: todaySchedule.nextTrainingPlanName,
-                            })}
-                          </p>
-                        </div>
-                      )
-                    )}
-                  </div>
-                )}
-              </>
-            ) : (
-              <>
-                <div className={styles.stageMeta}>
-                  <p className={styles.eyebrow}>
-                    <span>{t(($) => $.home.ready.eyebrow)}</span>
-                  </p>
-                </div>
-                <div className={styles.dispatchLead}>
-                  <h2 id="home-focus-title">{t(($) => $.home.ready.title)}</h2>
-                  <p className={styles.focusNote}>{t(($) => $.home.ready.note)}</p>
-                </div>
-              </>
-            )}
-          </div>
-
-          {!pendingFocus && !current && briefData && recoveryItems.length > 0 && (
-            <div className={styles.recoverySection}>
-              {isMobile ? (
-                <button
-                  type="button"
-                  className={styles.recoveryToggle}
-                  aria-expanded={recoveryExpanded}
-                  aria-controls="home-recovery-body"
-                  aria-label={
-                    recoveryExpanded
-                      ? t(($) => $.home.brief.collapseRecovery)
-                      : t(($) => $.home.brief.expandRecovery)
-                  }
-                  onClick={() => setRecoveryExpanded((open) => !open)}
-                >
-                  <span className={styles.recoveryHeading}>
-                    {t(($) => $.home.brief.recoveryLabel)}
-                  </span>
-                  <span className={styles.recoverySummary}>
-                    {visibleTargetCount > 0 && (
-                      <span className={styles.targetLegend}>
-                        {t(($) => $.home.brief.targetBadge)}
-                      </span>
-                    )}
-                    {recoveryCounts.fatigued > 0 && (
-                      <span className={styles.summaryPill} data-status="FATIGUED">
-                        {recoveryCounts.fatigued} {t(($) => $.home.brief.statuses.FATIGUED)}
-                      </span>
-                    )}
-                    {recoveryCounts.recovering > 0 && (
-                      <span className={styles.summaryPill} data-status="RECOVERING">
-                        {recoveryCounts.recovering} {t(($) => $.home.brief.statuses.RECOVERING)}
-                      </span>
-                    )}
-                    {recoveryCounts.fresh > 0 && (
-                      <span className={styles.summaryPill} data-status="FRESH">
-                        {recoveryCounts.fresh} {t(($) => $.home.brief.statuses.FRESH)}
-                      </span>
-                    )}
-                  </span>
-                  <svg
-                    className={styles.recoveryChevron}
-                    data-expanded={recoveryExpanded ? 'true' : undefined}
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="m4 6 4 4 4-4"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </button>
-              ) : (
-                <div className={styles.recoveryHeader}>
-                  <span className={styles.recoveryHeading}>
-                    {t(($) => $.home.brief.recoveryLabel)}
-                  </span>
-                  <div className={styles.recoverySummary}>
-                    {visibleTargetCount > 0 && (
-                      <span className={styles.targetLegend}>
-                        {t(($) => $.home.brief.targetBadge)}
-                      </span>
-                    )}
-                    {recoveryCounts.fatigued > 0 && (
-                      <span className={styles.summaryPill} data-status="FATIGUED">
-                        {recoveryCounts.fatigued} {t(($) => $.home.brief.statuses.FATIGUED)}
-                      </span>
-                    )}
-                    {recoveryCounts.recovering > 0 && (
-                      <span className={styles.summaryPill} data-status="RECOVERING">
-                        {recoveryCounts.recovering} {t(($) => $.home.brief.statuses.RECOVERING)}
-                      </span>
-                    )}
-                    {recoveryCounts.fresh > 0 && (
-                      <span className={styles.summaryPill} data-status="FRESH">
-                        {recoveryCounts.fresh} {t(($) => $.home.brief.statuses.FRESH)}
-                      </span>
-                    )}
-                  </div>
+      <div className={styles.monthBody}>
+        <div className={styles.beatStage}>
+          {calendar.data ? (
+            <>
+              <p
+                className={styles.readout}
+                data-recorded={activeRecord ? 'true' : undefined}
+                aria-live="polite"
+              >
+                {readout}
+              </p>
+              {layout === 'mobile' && (
+                <div className={styles.weekdays} aria-hidden="true">
+                  {weekdayLabels.map((label, index) => (
+                    <span key={index}>{label}</span>
+                  ))}
                 </div>
               )}
-
               <div
-                id="home-recovery-body"
-                className={styles.recoveryCollapse}
-                data-open={!isMobile || recoveryExpanded ? 'true' : undefined}
-                aria-hidden={(isMobile && !recoveryExpanded) || undefined}
-                inert={(isMobile && !recoveryExpanded) || undefined}
+                ref={trailRef}
+                className={styles.trail}
+                role="group"
+                aria-label={t(($) => $.home.month.trailLabel)}
+                onPointerLeave={() => setHoveredDay(null)}
               >
-                <div className={styles.recoveryCollapseInner}>
-                  <ul
-                    ref={recoveryListRef}
-                    className={styles.recoveryMatrix}
-                    data-cols={recoveryCols}
-                    aria-label={t(($) => $.home.brief.recoveryLabel)}
-                  >
-                    {recoveryItems.map((item) => {
-                      const percent = computeRecoveryPercent(item)
-                      const offset = Number((DIAL_CIRCUMFERENCE * (1 - percent / 100)).toFixed(2))
-                      const isTarget = targetMuscleSet.has(item.muscle)
-                      const isInspected = inspectedMuscle?.muscle === item.muscle
-                      const hoursText =
-                        item.hoursSinceLastTrained == null
-                          ? null
-                          : item.hoursSinceLastTrained < 1
-                            ? t(($) => $.home.brief.lessThanHour)
-                            : t(($) => $.home.brief.hoursAgo, {
-                                hours: Math.round(item.hoursSinceLastTrained),
-                              })
-                      const subText =
-                        item.status !== 'FRESH'
-                          ? [t(($) => $.home.brief.statuses[item.status]), hoursText]
-                              .filter(Boolean)
-                              .join(' · ')
-                          : hoursText && item.setsLast7Days > 0
-                            ? `${hoursText} · ${t(($) => $.home.brief.setsShort, { count: item.setsLast7Days })}`
-                            : hoursText || t(($) => $.home.brief.statuses[item.status])
-                      return (
-                        <li
-                          key={item.muscle}
-                          className={styles.dialCell}
-                          data-status={item.status}
-                          data-target={isTarget ? 'true' : undefined}
-                          data-active={isInspected ? 'true' : undefined}
-                        >
-                          <button
-                            type="button"
-                            className={styles.dialButton}
-                            aria-pressed={lockedMuscle === item.muscle}
-                            onPointerEnter={() => setHoveredMuscle(item.muscle)}
-                            onPointerLeave={() =>
-                              setHoveredMuscle((prev) => (prev === item.muscle ? null : prev))
-                            }
-                            onFocus={() => setHoveredMuscle(item.muscle)}
-                            onBlur={() =>
-                              setHoveredMuscle((prev) => (prev === item.muscle ? null : prev))
-                            }
-                            onClick={() =>
-                              setLockedMuscle((prev) =>
-                                prev === item.muscle ? null : item.muscle,
-                              )
-                            }
-                            onKeyDown={(event) => {
-                              if (event.key === 'Escape') {
-                                setLockedMuscle(null)
-                                setHoveredMuscle(null)
-                              }
-                            }}
-                          >
-                            <svg
-                              className={styles.dialGauge}
-                              viewBox="0 0 28 28"
-                              aria-hidden="true"
-                            >
-                              <circle
-                                className={styles.dialTrack}
-                                cx="14"
-                                cy="14"
-                                r={DIAL_RADIUS}
-                              />
-                              <circle
-                                className={styles.dialArc}
-                                cx="14"
-                                cy="14"
-                                r={DIAL_RADIUS}
-                                strokeDasharray={DIAL_CIRCUMFERENCE}
-                                strokeDashoffset={offset}
-                              />
-                              {isTarget && (
-                                <circle
-                                  className={styles.dialTargetPip}
-                                  cx="14"
-                                  cy="14"
-                                  r="2.4"
-                                />
-                              )}
-                            </svg>
-                            <span className={styles.dialBody}>
-                              <span className={styles.dialMuscle}>
-                                {formatMuscleName(item.muscle)}
-                              </span>
-                              <span className={styles.dialSub}>{subText}</span>
-                            </span>
-                          </button>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                  <div
-                    className={styles.recoveryReadout}
-                    data-status={inspectedMuscle?.status}
-                    aria-live="polite"
-                  >
-                    {inspectedMuscle ? (
-                      <>
-                        <span className={styles.readoutMuscle}>
-                          {formatMuscleName(inspectedMuscle.muscle)}
-                        </span>
-                        {targetMuscleSet.has(inspectedMuscle.muscle) && (
-                          <span className={styles.readoutTargetPill}>
-                            {t(($) => $.home.brief.targetBadge)}
-                          </span>
-                        )}
-                        <span className={styles.readoutStatus}>
-                          {t(($) => $.home.brief.statuses[inspectedMuscle.status])}
-                        </span>
-                        {inspectedMuscle.hoursSinceLastTrained != null && (
-                          <>
-                            <span className={styles.readoutSep} aria-hidden="true">
-                              ·
-                            </span>
-                            <span className={styles.readoutMeta}>
-                              {inspectedMuscle.hoursSinceLastTrained < 1
-                                ? t(($) => $.home.brief.lessThanHour)
-                                : t(($) => $.home.brief.hoursAgo, {
-                                    hours: Math.round(inspectedMuscle.hoursSinceLastTrained),
-                                  })}
-                            </span>
-                          </>
-                        )}
-                        {inspectedMuscle.setsLast7Days > 0 && (
-                          <>
-                            <span className={styles.readoutSep} aria-hidden="true">
-                              ·
-                            </span>
-                            <span className={styles.readoutMeta}>
-                              {t(($) => $.home.brief.setsLast7Days, {
-                                count: inspectedMuscle.setsLast7Days,
-                              })}
-                            </span>
-                          </>
-                        )}
-                      </>
-                    ) : (
-                      <span className={styles.readoutHint}>
-                        {t(($) => $.home.brief.recoveryHint)}
+                {layout === 'desktop' && <span className={styles.sweep} aria-hidden="true" />}
+                {layout === 'mobile' &&
+                  Array.from({ length: leadingBlanks }, (_, index) => (
+                    <span key={`blank-${index}`} className={styles.blank} aria-hidden="true" />
+                  ))}
+                {Array.from({ length: daysInMonth }, (_, index) => {
+                  const day = index + 1
+                  const iso = `${month}-${String(day).padStart(2, '0')}`
+                  const record = dayMap.get(iso)
+                  const fullDate = formatDate(`${iso}T12:00:00`, locale, {
+                    month: 'short',
+                    day: 'numeric',
+                  })
+                  return (
+                    <button
+                      key={iso}
+                      type="button"
+                      className={styles.beat}
+                      data-day={day}
+                      data-recorded={record ? 'true' : undefined}
+                      data-today={iso === todayIso ? 'true' : undefined}
+                      data-future={day > todayDay ? 'true' : undefined}
+                      data-active={activeDay === day ? 'true' : undefined}
+                      tabIndex={(activeDay ?? todayDay) === day ? 0 : -1}
+                      aria-label={
+                        record
+                          ? t(($) => $.home.month.dayAriaRecorded, {
+                              date: fullDate,
+                              records: record.recordCount,
+                              sets: record.completedSets,
+                            })
+                          : t(($) => $.home.month.dayAriaRest, { date: fullDate })
+                      }
+                      aria-pressed={lockedDay === day}
+                      onPointerEnter={(event) => {
+                        if (event.pointerType === 'mouse') setHoveredDay(day)
+                      }}
+                      onFocus={() => setHoveredDay(day)}
+                      onBlur={() => setHoveredDay((value) => (value === day ? null : value))}
+                      onClick={() => setLockedDay((value) => (value === day ? null : day))}
+                      onKeyDown={(event) => handleKeyDown(day, event)}
+                    >
+                      <span className={styles.beatDot} aria-hidden="true" />
+                      <span className={styles.beatDay} aria-hidden="true">
+                        {day}
                       </span>
-                    )}
-                  </div>
-                </div>
+                    </button>
+                  )
+                })}
               </div>
-            </div>
-          )}
-
-          <div className={styles.focusFooter}>
-            {pendingFocus ? (
-              <span className={styles.focusContextSkeleton} aria-hidden="true">
+            </>
+          ) : calendar.loaded ? null : (
+            <>
+              <span className={styles.readoutSkeleton} aria-hidden="true">
                 <Skeleton />
               </span>
-            ) : (
-              hasFooterContext && (
-                <p className={styles.focusContext}>
-                  {recommended
-                    ? t(($) => $.home.brief.planExercises, { count: recommended.exerciseCount })
-                    : todaySchedule?.nextTrainingDayOfWeek && todaySchedule.nextTrainingPlanName
-                      ? t(($) => $.home.brief.nextSchedule, {
-                          day: nextScheduleDayLabel,
-                          name: todaySchedule.nextTrainingPlanName,
-                        })
-                      : null}
-                </p>
-              )
-            )}
-            <div className={styles.focusAction}>
-              {pendingFocus ? (
-                <span className={styles.focusSkeleton} aria-hidden="true">
-                  <Skeleton shape="rectangle" />
-                </span>
-              ) : current ? (
-                <ButtonLink
-                  className={styles.focusButton}
-                  width="auto"
-                  to={workoutRoute(current.id)}
-                >
-                  <ArrowButtonContent direction="right" label={t(($) => $.home.current.resume)} />
-                </ButtonLink>
-              ) : recommended ? (
-                <div className={styles.focusActionsGroup}>
-                  <LoadingButton
-                    type="button"
-                    className={styles.focusButton}
-                    width="auto"
-                    busy={starting}
-                    busyLabel={t(($) => $.home.brief.starting)}
-                    disabled={starting}
-                    onClick={() => void handleStartRecommended(recommended)}
-                  >
-                    <ArrowButtonContent
-                      direction="right"
-                      label={t(($) => $.home.brief.directStart, { name: recommended.name })}
-                    />
-                  </LoadingButton>
-                  {todaySchedule && (
-                    <TextButtonLink to="/training#schedule">
-                      {t(($) => $.home.brief.viewSchedule)}
-                      <ArrowIcon direction="up-right" />
-                    </TextButtonLink>
-                  )}
-                </div>
-              ) : todaySchedule ? (
-                <ButtonLink className={styles.focusButton} width="auto" to="/training#schedule">
-                  <ArrowButtonContent
-                    direction="right"
-                    label={t(($) => $.home.brief.viewSchedule)}
-                  />
-                </ButtonLink>
-              ) : noPlans ? (
-                <div className={styles.focusActionsGroup}>
-                  <ButtonLink className={styles.focusButton} width="auto" to="/training/plans/new">
-                    <ArrowButtonContent direction="right" label={t(($) => $.home.plans.create)} />
-                  </ButtonLink>
-                  {jio.aiEnabled && (
-                    <TextButtonLink to="/training/plans/ai">
-                      {t(($) => $.home.brief.askJio)}
-                      <ArrowIcon direction="up-right" />
-                    </TextButtonLink>
-                  )}
-                </div>
-              ) : (
-                <ButtonLink className={styles.focusButton} width="auto" to="/training">
-                  <ArrowButtonContent direction="right" label={t(($) => $.home.ready.start)} />
-                </ButtonLink>
-              )}
-            </div>
-          </div>
-        </section>
-
-        <div className={styles.sideTelemetry}>
-          <section
-            ref={nutritionReveal}
-            className={styles.nutrition}
-            aria-labelledby="home-nutrition-title"
-            aria-busy={!nutrition.loaded}
-          >
-            <div className={styles.sectionHeading}>
-              <h2 id="home-nutrition-title">{t(($) => $.home.nutrition.title)}</h2>
-              <TextButtonLink to="/nutrition">
-                {t(($) => $.home.nutrition.action)}
-                <ArrowIcon direction="up-right" />
-              </TextButtonLink>
-            </div>
-            {nutrition.data ? (
-              <>
-                <CalorieRing
-                  variant="compact"
-                  consumed={nutrition.data.consumed}
-                  target={nutrition.data.effectiveTargets}
-                  bonus={nutrition.data.bonus}
-                  labels={{
-                    kcal: t(($) => $.home.nutrition.kcal),
-                    remaining: t(($) => $.home.nutrition.remaining),
-                    over: t(($) => $.home.nutrition.over),
-                    protein: t(($) => $.home.nutrition.protein),
-                    carbs: t(($) => $.home.nutrition.carbs),
-                    fat: t(($) => $.home.nutrition.fat),
-                    bonus: t(($) => $.home.nutrition.bonus),
-                  }}
-                />
-                {(nutrition.data.weightEntry?.weightKg != null ||
-                  nutrition.data.latestTrendWeightKg !== null) && (
-                  <p className={styles.nutritionWeight}>
-                    {nutrition.data.weightEntry?.weightKg != null
-                      ? t(($) => $.home.nutrition.todayWeight, {
-                          value: nutrition.data.weightEntry.weightKg.toFixed(1),
-                        })
-                      : t(($) => $.home.nutrition.trendWeight, {
-                          value: nutrition.data.latestTrendWeightKg?.toFixed(1) ?? '',
-                        })}
-                  </p>
-                )}
-              </>
-            ) : nutrition.loaded ? (
-              nutrition.error ? null : (
-                <p className={styles.nutritionEmpty}>{t(($) => $.home.nutrition.empty)}</p>
-              )
-            ) : (
-              <>
-                <div className={styles.nutritionSkeleton} aria-hidden="true">
-                  <div className={styles.nutritionRingSkeleton}>
+              <div className={styles.trail} aria-hidden="true">
+                {Array.from({ length: layout === 'mobile' ? 28 : daysInMonth }, (_, index) => (
+                  <span key={index} className={styles.beatSkeleton}>
                     <Skeleton shape="circle" />
-                  </div>
-                  <div className={styles.nutritionMacrosSkeleton}>
-                    {[0, 1, 2].map((row) => (
-                      <div key={row} className={styles.nutritionMacroRow}>
-                        <div className={styles.nutritionMacroHead}>
-                          <Skeleton />
-                          <Skeleton />
-                        </div>
-                        <span className={styles.nutritionMacroTrack}>
-                          <Skeleton />
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div
-                  className={`${styles.nutritionWeight} ${styles.nutritionWeightSkeleton}`}
-                  aria-hidden="true"
-                >
-                  <Skeleton />
-                </div>
-                <span className={styles.srOnly} role="status">
-                  {t(($) => $.home.nutrition.loading)}
-                </span>
-              </>
-            )}
-          </section>
-
-          <section
-            ref={setMonthRef}
-            className={styles.month}
-            data-revealed={monthRevealed ? 'true' : undefined}
-            aria-labelledby="home-month-title"
-            aria-busy={!calendar.loaded}
-          >
-            <div className={styles.sectionHeading}>
-              <h2 id="home-month-title">{t(($) => $.home.month.title, { month: monthLabel })}</h2>
-              <TextButtonLink to="/training#training-history">
-                {t(($) => $.home.month.history)}
-                <ArrowIcon direction="up-right" />
-              </TextButtonLink>
-            </div>
-
-            {calendar.data ? (
-              <>
-                <div
-                  className={styles.horizonReadout}
-                  data-recorded={
-                    activeDay != null ? (activeDayData ? 'true' : undefined) : undefined
-                  }
-                >
-                  {activeDay != null ? (
-                    activeDayData ? (
-                      <span>
-                        {t(($) => $.home.month.daySummary, {
-                          date: activeDayShortDate,
-                          records: activeDayData.recordCount,
-                          sets: activeDayData.completedSets,
-                        })}
-                      </span>
-                    ) : (
-                      <span>{t(($) => $.home.month.dayRest, { date: activeDayShortDate })}</span>
-                    )
-                  ) : totals && totals.records > 0 ? (
-                    <span>{t(($) => $.home.month.peakSets, { count: maxSets })}</span>
-                  ) : (
-                    <span>{t(($) => $.home.month.empty)}</span>
-                  )}
-                </div>
-
-                <div
-                  ref={horizonStageRef}
-                  className={styles.horizonStage}
-                  data-active={activeDay != null ? 'true' : undefined}
-                  onPointerLeave={() => setHoveredDay(null)}
-                >
-                  <div className={styles.vernierTrack} aria-hidden="true">
-                    <span className={styles.vernierPointer} />
-                  </div>
-                  <div
-                    ref={trailRef}
-                    className={styles.trail}
-                    role="group"
-                    aria-label={t(($) => $.home.month.trailLabel)}
-                  >
-                    {Array.from({ length: daysInMonth }, (_, index) => {
-                      const dayNum = index + 1
-                      const dayStr = `${month}-${String(dayNum).padStart(2, '0')}`
-                      const dayData = dayMap.get(dayStr)
-                      const isRecorded = Boolean(dayData)
-                      const isToday = dayStr === todayInfo.isoDate
-                      const isActive = activeDay === dayNum
-                      const fullDate = formatDate(`${dayStr}T12:00:00`, locale, {
-                        month: 'short',
-                        day: 'numeric',
-                      })
-                      const ariaLabel = dayData
-                        ? t(($) => $.home.month.dayAriaRecorded, {
-                            date: fullDate,
-                            records: dayData.recordCount,
-                            sets: dayData.completedSets,
-                          })
-                        : t(($) => $.home.month.dayAriaRest, { date: fullDate })
-                      return (
-                        <button
-                          key={dayStr}
-                          type="button"
-                          className={styles.trailBar}
-                          data-recorded={isRecorded ? '' : undefined}
-                          data-today={isToday ? 'true' : undefined}
-                          data-active={isActive ? 'true' : undefined}
-                          aria-label={ariaLabel}
-                          aria-pressed={lockedDay === dayNum}
-                          onPointerEnter={() => setHoveredDay(dayNum)}
-                          onFocus={() => setHoveredDay(dayNum)}
-                          onBlur={() => setHoveredDay((prev) => (prev === dayNum ? null : prev))}
-                          onClick={() => setLockedDay((prev) => (prev === dayNum ? null : dayNum))}
-                          onKeyDown={(event) => handleTrailKeyDown(dayNum, event)}
-                        >
-                          <span className={styles.trailBarVisual} aria-hidden="true" />
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              </>
-            ) : calendar.loaded ? null : (
-              <>
-                <div className={styles.horizonReadout} aria-hidden="true">
-                  <span className={styles.horizonReadoutSkeleton}>
-                    <Skeleton />
                   </span>
-                </div>
-                <div className={styles.horizonStage} aria-hidden="true">
-                  <div className={styles.vernierTrack} />
-                  <div className={styles.trail}>
-                    {Array.from({ length: 18 }, (_, index) => (
-                      <span key={index} className={styles.trailSkeletonBar}>
-                        <Skeleton shape="rectangle" />
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </>
-            )}
-
-            <dl className={styles.stats}>
-              <MonthStat
-                label={t(($) => $.home.month.recordDays)}
-                value={totals?.days}
-                unit={t(($) => $.home.month.daysUnit)}
-                loading={!calendar.loaded}
-                locale={locale}
-                active={monthRevealed}
-                delay={0}
-              />
-              <MonthStat
-                label={t(($) => $.home.month.records)}
-                value={totals?.records}
-                unit={t(($) => $.home.month.recordsUnit)}
-                loading={!calendar.loaded}
-                locale={locale}
-                active={monthRevealed}
-                delay={70}
-              />
-              <MonthStat
-                label={t(($) => $.home.month.sets)}
-                value={totals?.sets}
-                unit={t(($) => $.home.month.setsUnit)}
-                loading={!calendar.loaded}
-                locale={locale}
-                active={monthRevealed}
-                delay={140}
-              />
-            </dl>
-            {!calendar.loaded && (
+                ))}
+              </div>
               <span className={styles.srOnly} role="status">
                 {t(($) => $.home.month.loading)}
               </span>
-            )}
-          </section>
+            </>
+          )}
         </div>
+        {stats}
       </div>
-
-      {(!plans.loaded || (plans.data?.length ?? 0) > 0) && (
-        <section
-          ref={plansReveal}
-          className={styles.plans}
-          aria-labelledby="home-plans-title"
-          aria-busy={!plans.loaded}
-        >
-          <div className={styles.sectionHeading}>
-            <h2 id="home-plans-title">{t(($) => $.home.plans.title)}</h2>
-            <TextButtonLink to="/training">
-              {t(($) => $.home.plans.all)}
-              <ArrowIcon direction="up-right" />
-            </TextButtonLink>
-          </div>
-          {visiblePlans.length > 0 && (
-            <div className={styles.planDeck}>
-              <div className={styles.planRuler} aria-hidden="true" />
-              <ol className={styles.planGrid} data-scrollbar="hidden">
-                {visiblePlans.map((plan, index) => {
-                  const segmentCount = Math.min(Math.max(plan.exerciseCount, 1), 8)
-                  return (
-                    <li key={plan.id} className={styles.planCell}>
-                      <Link
-                        className={styles.planLink}
-                        to={`/training/plans/${encodeURIComponent(plan.id)}/read`}
-                      >
-                        <span className={styles.planCellHead}>
-                          <span className={styles.planIndex} aria-hidden="true">
-                            {String(index + 1).padStart(2, '0')}
-                          </span>
-                          <span className={styles.planBadgeGroup}>
-                            <span className={styles.planMeta}>
-                              {t(($) => $.home.plans.exercises, { count: plan.exerciseCount })}
-                            </span>
-                            <span className={styles.planArrow} aria-hidden="true">
-                              <svg
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="1.75"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              >
-                                <path d="M6 18 18 6M6 6h12v12" />
-                              </svg>
-                            </span>
-                          </span>
-                        </span>
-                        <span className={styles.planBody}>
-                          <span className={styles.planName}>{plan.name}</span>
-                          <span className={styles.planTrack} aria-hidden="true">
-                            {Array.from({ length: segmentCount }, (_, seg) => (
-                              <span key={seg} className={styles.planSegment} />
-                            ))}
-                          </span>
-                        </span>
-                      </Link>
-                    </li>
-                  )
-                })}
-              </ol>
-            </div>
-          )}
-          {!plans.loaded && (
-            <div className={styles.planDeck} aria-hidden="true">
-              <div className={styles.planRuler} />
-              <div className={styles.planGrid} data-scrollbar="hidden">
-                {[0, 1, 2].map((cell) => (
-                  <div key={cell} className={styles.planCell}>
-                    <div className={styles.planSkeleton}>
-                      <div className={styles.planCellHead}>
-                        <span className={styles.planIndexSkeleton}>
-                          <Skeleton />
-                        </span>
-                        <span className={styles.planBadgeGroup}>
-                          <span className={styles.planMetaSkeleton}>
-                            <Skeleton />
-                          </span>
-                          <span className={styles.planArrowSkeleton}>
-                            <Skeleton shape="circle" />
-                          </span>
-                        </span>
-                      </div>
-                      <div className={styles.planBody}>
-                        <span className={styles.planNameSkeleton}>
-                          <Skeleton />
-                        </span>
-                        <span className={styles.planTrackSkeleton}>
-                          <Skeleton />
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-          {!plans.loaded && (
-            <span className={styles.srOnly} role="status">
-              {t(($) => $.home.plans.loading)}
-            </span>
-          )}
-        </section>
-      )}
-    </Shell>
+    </section>
   )
 }
 
@@ -1672,12 +1355,12 @@ function MonthStat({
   delay: number
 }) {
   return (
-    <div>
+    <div className={styles.monthStat}>
       <dt>{label}</dt>
       <dd>
         {value === undefined ? (
           loading ? (
-            <span className={styles.statLoading} aria-hidden="true">
+            <span className={styles.statFigureSkeleton} aria-hidden="true">
               <Skeleton />
             </span>
           ) : (
@@ -1698,5 +1381,90 @@ function MonthStat({
         )}
       </dd>
     </div>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Plans                                                               */
+/* ------------------------------------------------------------------ */
+
+function PlanLanes({
+  layout,
+  loaded,
+  plans,
+}: {
+  layout: Layout
+  loaded: boolean
+  plans: HomePlan[]
+}) {
+  const { t } = useTranslation('account')
+  const reveal = useReveal<HTMLElement>()
+  return (
+    <section
+      ref={reveal}
+      className={styles.plans}
+      data-layout={layout}
+      aria-labelledby="home-plans-title"
+      aria-busy={!loaded}
+    >
+      <div className={styles.sectionHeading}>
+        <h2 id="home-plans-title">{t(($) => $.home.plans.title)}</h2>
+        <TextButtonLink to="/training">
+          {t(($) => $.home.plans.all)}
+          <ArrowIcon direction="up-right" />
+        </TextButtonLink>
+      </div>
+      {loaded ? (
+        <ol className={styles.planList}>
+          {plans.map((plan, index) => (
+            <li key={plan.id}>
+              <Link
+                className={styles.plan}
+                to={`/training/plans/${encodeURIComponent(plan.id)}/read`}
+              >
+                <span className={styles.planIndex} aria-hidden="true">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <span className={styles.planBody}>
+                  <span className={styles.planName}>{plan.name}</span>
+                  <span className={styles.planMeta}>
+                    {t(($) => $.home.plans.exercises, { count: plan.exerciseCount })}
+                  </span>
+                </span>
+                {layout === 'desktop' && (
+                  <Segments total={Math.min(Math.max(plan.exerciseCount, 1), 8)} lit={0} />
+                )}
+                <span className={styles.planArrow} aria-hidden="true">
+                  <ArrowIcon direction="up-right" />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <>
+          <div className={styles.planList} aria-hidden="true">
+            {[0, 1, 2].map((cell) => (
+              <div key={cell} className={styles.plan}>
+                <span className={styles.planIndexSkeleton}>
+                  <Skeleton />
+                </span>
+                <span className={styles.planBody}>
+                  <span className={styles.planNameSkeleton}>
+                    <Skeleton />
+                  </span>
+                  <span className={styles.planMetaSkeleton}>
+                    <Skeleton />
+                  </span>
+                </span>
+              </div>
+            ))}
+          </div>
+          <span className={styles.srOnly} role="status">
+            {t(($) => $.home.plans.loading)}
+          </span>
+        </>
+      )}
+    </section>
   )
 }

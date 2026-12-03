@@ -198,6 +198,7 @@ export default {
   },
   home: {
     title: '主页',
+    greeting: '{{name}}，今天也动起来',
     description: '从下一组开始，留下今天的轨迹',
     current: {
       checking: '正在确认训练状态',
@@ -284,10 +285,8 @@ export default {
       nextSchedule: '下一次：{{day}}《{{name}}》',
       targetBadge: '今日目标',
       targetMusclesLabel: '今日目标肌群',
-      musclesUnit: '肌群',
       statusLabel: '训练状态',
       nextScheduleLabel: '下一次排期',
-      recoveryHint: '点选或悬停肌群查看恢复明细',
       setsShort: '{{count}}组',
       liveTag: 'LIVE',
       weekdays: {

@@ -486,7 +486,7 @@ test('AccountHomePage renders Daily Brief card, recovery badges, direct-start CT
   assert.match(loadingHtml, /正在读取训练计划/)
   assert.match(loadingHtml, /heroTitleSkeleton/)
   assert.match(loadingHtml, /nutritionRingSkeleton/)
-  assert.match(loadingHtml, /trailSkeletonBar/)
+  assert.match(loadingHtml, /beatSkeleton/)
   assert.match(loadingHtml, /planIndexSkeleton/)
   assert.doesNotMatch(loadingHtml, /准备好，开始今天的训练/)
 })

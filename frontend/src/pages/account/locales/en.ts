@@ -67,6 +67,7 @@ export default {
   },
   home: {
     title: 'Home',
+    greeting: 'Keep moving, {{name}}',
     description: 'One set at a time, leave a trace of today',
     current: {
       checking: 'Checking for an unfinished workout',
@@ -154,10 +155,8 @@ export default {
       nextSchedule: 'Next: {{day}} · {{name}}',
       targetBadge: 'Target',
       targetMusclesLabel: 'Target muscles',
-      musclesUnit: 'GRP',
       statusLabel: 'Status',
       nextScheduleLabel: 'Next up',
-      recoveryHint: 'Hover or select a muscle for details',
       setsShort: '{{count}}s',
       liveTag: 'LIVE',
       weekdays: {
