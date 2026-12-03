@@ -588,7 +588,7 @@ export function WeeklyScheduleSection({
       <LoadingRegion
         pending={!schedule.loaded || !plansLoaded}
         label={t(($) => $.weekly.loading)}
-        fallback={<WeeklyScheduleSkeleton />}
+        fallback={<WeeklyScheduleSkeleton aiEnabled={jio.aiEnabled} />}
       >
         {editing ? (
           <form className={styles.editor} onSubmit={(event) => void handleSave(event)} noValidate>
@@ -1654,43 +1654,129 @@ function EmptyWeeklySchedule({
   )
 }
 
-function WeeklyScheduleSkeleton() {
+function WeeklyScheduleSkeleton({ aiEnabled }: { aiEnabled: boolean }) {
   const reveal = useReveal<HTMLDivElement>()
-  const pillarHeights = [true, true, false, true, false, true, false]
+  const pillarPattern: readonly ('TRAINING' | 'REST')[] = [
+    'TRAINING',
+    'TRAINING',
+    'REST',
+    'TRAINING',
+    'REST',
+    'TRAINING',
+    'REST',
+  ]
+  const actionCount = aiEnabled ? 4 : 3
+
   return (
     <div ref={reveal} className={styles.workspace} aria-hidden="true">
-      <div className={styles.headerBandSkeleton}>
-        <div className={styles.skeletonTitle}>
-          <Skeleton />
+      <div className={styles.headerBand} data-skeleton="true">
+        <div className={styles.headerIdentity}>
+          <div className={styles.headerTitleRow}>
+            <span className={styles.skeletonTitle}>
+              <Skeleton />
+            </span>
+            <span className={styles.skeletonWeekRange}>
+              <Skeleton />
+            </span>
+          </div>
+          <span className={styles.skeletonNotes}>
+            <Skeleton />
+          </span>
         </div>
-        <div className={styles.skeletonMeta}>
-          <Skeleton />
+
+        <div className={styles.headerTools}>
+          <div className={styles.headerMetric} data-skeleton="true">
+            <span className={styles.skeletonMetricLabel}>
+              <Skeleton />
+            </span>
+            <span className={styles.skeletonMetricValue}>
+              <Skeleton />
+            </span>
+          </div>
+
+          <div className={styles.headerActions}>
+            {Array.from({ length: actionCount }, (_, index) => (
+              <span key={index} className={styles.skeletonActionBtn}>
+                <Skeleton shape="rectangle" />
+              </span>
+            ))}
+            <span className={`${styles.skeletonClearAction} ${styles.clearAction}`}>
+              <Skeleton />
+            </span>
+          </div>
         </div>
       </div>
+
       <div className={styles.cadenceStage}>
         <div className={styles.pillarsSkeletonGrid}>
-          {pillarHeights.map((tall, slot) => (
-            <div
-              key={slot}
-              className={tall ? styles.skeletonPillarTall : styles.skeletonPillarRest}
-            >
-              <Skeleton shape="rectangle" />
+          {pillarPattern.map((kind, slot) => (
+            <div key={slot} className={styles.skeletonPillar} data-kind={kind} data-stagger={slot}>
+              <span className={styles.skeletonPillarHead}>
+                <Skeleton />
+              </span>
+              <div className={styles.skeletonPillarBody}>
+                <span className={styles.skeletonPillarLine}>
+                  <Skeleton />
+                </span>
+                {kind === 'TRAINING' && (
+                  <span className={styles.skeletonPillarLineShort}>
+                    <Skeleton />
+                  </span>
+                )}
+              </div>
+              <span className={styles.skeletonPillarFoot}>
+                <Skeleton />
+              </span>
             </div>
           ))}
         </div>
-        <div className={styles.runwayTrack}>
-          <span className={styles.runwayIndicator} data-index={0} />
-        </div>
+        <div className={styles.runwayTrack} />
       </div>
+
       <div className={styles.skeletonCanvas}>
-        <div className={styles.skeletonTitle}>
-          <Skeleton />
+        <div className={styles.skeletonCanvasHead}>
+          <div className={styles.skeletonCanvasIdentity}>
+            <span className={styles.skeletonCanvasFigure}>
+              <Skeleton shape="rectangle" />
+            </span>
+            <div className={styles.skeletonCanvasHeading}>
+              <span className={styles.skeletonCanvasEyebrow}>
+                <Skeleton />
+              </span>
+              <span className={styles.skeletonCanvasTitle}>
+                <Skeleton />
+              </span>
+              <span className={styles.skeletonCanvasNote}>
+                <Skeleton />
+              </span>
+            </div>
+          </div>
+          <div className={styles.skeletonCanvasActions}>
+            <span className={styles.skeletonCanvasPrimaryBtn}>
+              <Skeleton shape="rectangle" />
+            </span>
+            <span className={styles.skeletonCanvasSecondaryBtn}>
+              <Skeleton shape="rectangle" />
+            </span>
+          </div>
         </div>
-        <div className={styles.skeletonRow}>
-          <Skeleton shape="rectangle" />
-        </div>
-        <div className={styles.skeletonRow}>
-          <Skeleton shape="rectangle" />
+
+        <div className={styles.skeletonCanvasBody}>
+          {[0, 1, 2].map((index) => (
+            <div key={index} className={styles.skeletonLineupRow} data-stagger={index}>
+              <div className={styles.skeletonLineupMain}>
+                <span className={styles.skeletonLineupName}>
+                  <Skeleton />
+                </span>
+                <span className={styles.skeletonLineupSub}>
+                  <Skeleton />
+                </span>
+              </div>
+              <span className={styles.skeletonLineupMeta}>
+                <Skeleton />
+              </span>
+            </div>
+          ))}
         </div>
       </div>
     </div>

@@ -1536,24 +1536,56 @@
 }
 
 /* Skeletons matching headerBand + 7 pillars + DayCanvas */
-.headerBandSkeleton {
-  display: flex;
-  flex-wrap: wrap;
+.headerMetric[data-skeleton='true'] {
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding-bottom: var(--space-5);
-  border-bottom: var(--stroke-width) solid var(--border);
 }
 
 .skeletonTitle {
-  width: min(100%, 14rem);
+  display: block;
+  width: min(100%, 11rem);
   height: 1.75rem;
 }
 
-.skeletonMeta {
-  width: min(100%, 12rem);
-  height: 1.75rem;
+.skeletonWeekRange {
+  display: block;
+  width: 7.5rem;
+  height: 0.875rem;
+}
+
+.skeletonNotes {
+  display: block;
+  width: min(100%, 24rem);
+  height: 0.95rem;
+}
+
+.skeletonMetricLabel {
+  display: block;
+  width: 3.5rem;
+  height: 0.875rem;
+}
+
+.skeletonMetricValue {
+  display: block;
+  width: 4rem;
+  height: 1.5rem;
+}
+
+.skeletonActionBtn {
+  display: block;
+  width: 5.25rem;
+  height: var(--button-height-sm);
+  border-radius: var(--radius-button);
+}
+
+.skeletonActionBtn:nth-child(3),
+.skeletonActionBtn:nth-child(4) {
+  width: 8.5rem;
+}
+
+.skeletonClearAction {
+  display: block;
+  width: 4.25rem;
+  height: 0.95rem;
 }
 
 .pillarsSkeletonGrid {
@@ -1562,36 +1594,242 @@
   align-items: end;
   gap: var(--pillar-gap);
   padding-top: var(--space-3);
+  min-width: 0;
 }
 
-.skeletonPillarTall {
-  height: 11.25rem;
-  border-radius: var(--radius-panel) var(--radius-panel) var(--radius-control) var(--radius-control);
-}
-
-.skeletonPillarRest {
-  height: 6.75rem;
-  border-radius: var(--radius-panel) var(--radius-panel) var(--radius-control) var(--radius-control);
-}
-
-.skeletonCanvas {
+.skeletonPillar {
+  position: relative;
+  overflow: hidden;
   display: grid;
-  gap: var(--space-4);
-  padding: var(--panel-padding);
-  border-radius: var(--radius-panel);
+  grid-template-rows: auto 1fr auto;
+  align-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 11.25rem;
+  padding: var(--space-4) var(--space-3);
+  border-radius: var(--radius-panel) var(--radius-panel) var(--radius-control) var(--radius-control);
   background: var(--surface);
 }
 
-.skeletonRow {
-  height: 3rem;
+.skeletonPillar[data-kind='REST'] {
+  min-height: 6.75rem;
+  background: color-mix(in srgb, var(--surface) 58%, var(--ground));
+}
+
+.skeletonPillar::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--border-strong);
+  transform-origin: center;
+  transform: scaleX(0.36);
+  pointer-events: none;
+}
+
+.skeletonPillar[data-kind='REST']::before {
+  transform: scaleX(0.24);
+}
+
+.skeletonPillar[data-stagger='0'],
+.skeletonLineupRow[data-stagger='0'] {
+  --skeleton-delay: 0ms;
+}
+
+.skeletonPillar[data-stagger='1'],
+.skeletonLineupRow[data-stagger='1'] {
+  --skeleton-delay: 60ms;
+}
+
+.skeletonPillar[data-stagger='2'],
+.skeletonLineupRow[data-stagger='2'] {
+  --skeleton-delay: 120ms;
+}
+
+.skeletonPillar[data-stagger='3'] {
+  --skeleton-delay: 180ms;
+}
+
+.skeletonPillar[data-stagger='4'] {
+  --skeleton-delay: 240ms;
+}
+
+.skeletonPillar[data-stagger='5'] {
+  --skeleton-delay: 300ms;
+}
+
+.skeletonPillar[data-stagger='6'] {
+  --skeleton-delay: 360ms;
+}
+
+.skeletonPillarHead {
+  display: block;
+  width: min(100%, 3.25rem);
+  height: 0.8rem;
+}
+
+.skeletonPillarBody {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+}
+
+.skeletonPillarLine {
+  display: block;
+  width: 84%;
+  height: 0.875rem;
+}
+
+.skeletonPillarLineShort {
+  display: block;
+  width: 56%;
+  height: 0.875rem;
+}
+
+.skeletonPillarFoot {
+  display: block;
+  width: min(100%, 3.5rem);
+  height: 0.75rem;
+}
+
+.skeletonCanvas {
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.skeletonCanvasHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-6);
+  padding: var(--panel-padding);
+}
+
+.skeletonCanvasIdentity {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.skeletonCanvasFigure {
+  flex: none;
+  display: block;
+  width: 2.5rem;
+  height: 2.5rem;
   border-radius: var(--radius-control);
 }
 
+.skeletonCanvasHeading {
+  display: grid;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
+}
+
+.skeletonCanvasEyebrow {
+  display: block;
+  width: min(100%, 5.5rem);
+  height: 0.8rem;
+}
+
+.skeletonCanvasTitle {
+  display: block;
+  width: min(100%, 13rem);
+  height: 1.5rem;
+}
+
+.skeletonCanvasNote {
+  display: block;
+  width: min(100%, 19rem);
+  height: 0.85rem;
+}
+
+.skeletonCanvasActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.skeletonCanvasPrimaryBtn {
+  display: block;
+  width: 7.5rem;
+  height: var(--button-height);
+  border-radius: var(--radius-button);
+}
+
+.skeletonCanvasSecondaryBtn {
+  display: block;
+  width: 5.5rem;
+  height: var(--button-height);
+  border-radius: var(--radius-button);
+}
+
+.skeletonCanvasBody {
+  display: grid;
+  padding: 0 var(--panel-padding) var(--panel-padding);
+}
+
+.skeletonLineupRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-top: var(--stroke-width) solid var(--border);
+}
+
+.skeletonLineupMain {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1;
+  min-width: 0;
+}
+
+.skeletonLineupName {
+  display: block;
+  width: min(100%, 12rem);
+  height: 0.95rem;
+}
+
+.skeletonLineupSub {
+  display: block;
+  width: min(100%, 7.5rem);
+  height: 0.75rem;
+}
+
+.skeletonLineupMeta {
+  flex: none;
+  display: block;
+  width: 4rem;
+  height: 0.85rem;
+}
+
 .skeletonTitle > span,
-.skeletonMeta > span,
-.skeletonPillarTall > span,
-.skeletonPillarRest > span,
-.skeletonRow > span {
+.skeletonWeekRange > span,
+.skeletonNotes > span,
+.skeletonMetricLabel > span,
+.skeletonMetricValue > span,
+.skeletonActionBtn > span,
+.skeletonClearAction > span,
+.skeletonPillarHead > span,
+.skeletonPillarLine > span,
+.skeletonPillarLineShort > span,
+.skeletonPillarFoot > span,
+.skeletonCanvasFigure > span,
+.skeletonCanvasEyebrow > span,
+.skeletonCanvasTitle > span,
+.skeletonCanvasNote > span,
+.skeletonCanvasPrimaryBtn > span,
+.skeletonCanvasSecondaryBtn > span,
+.skeletonLineupName > span,
+.skeletonLineupSub > span,
+.skeletonLineupMeta > span {
   width: 100%;
   height: 100%;
   border-radius: inherit;
@@ -1718,6 +1956,24 @@
     justify-self: end;
     width: auto;
     padding-inline: var(--space-1);
+  }
+
+  .headerTools .headerActions > .skeletonActionBtn {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .headerTools .headerActions > .skeletonClearAction {
+    width: 4.25rem;
+    padding-inline: 0;
+  }
+
+  .skeletonMetricValue {
+    height: 1.25rem;
+  }
+
+  .skeletonNotes {
+    width: min(100%, 18rem);
   }
 
   .cadenceStage {
@@ -1852,12 +2108,50 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .skeletonPillarTall {
-    height: 4.5rem;
+  .pillarsSkeletonGrid {
+    padding-top: var(--space-2);
   }
 
-  .skeletonPillarRest {
-    height: 3.125rem;
+  .skeletonPillar {
+    grid-template-rows: auto;
+    align-content: center;
+    justify-items: center;
+    gap: var(--space-1);
+    min-height: 4.5rem;
+    padding: var(--space-2) var(--space-1);
+    border-radius: var(--radius-control) var(--radius-control) 6px 6px;
+  }
+
+  .skeletonPillar[data-kind='REST'] {
+    min-height: 3.125rem;
+  }
+
+  .skeletonPillarHead {
+    width: 1.35rem;
+    height: 0.95rem;
+    border-radius: var(--radius-label);
+  }
+
+  .skeletonPillarBody,
+  .skeletonPillarFoot {
+    display: none;
+  }
+
+  .skeletonCanvasIdentity {
+    gap: var(--space-3);
+  }
+
+  .skeletonCanvasActions {
+    width: 100%;
+  }
+
+  .skeletonCanvasPrimaryBtn {
+    flex: 1 1 auto;
+    width: auto;
+  }
+
+  .skeletonCanvasBody {
+    padding: 0 var(--space-4) var(--space-4);
   }
 }
 
