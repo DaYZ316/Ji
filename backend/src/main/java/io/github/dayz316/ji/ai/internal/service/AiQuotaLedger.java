@@ -12,6 +12,7 @@ import io.github.dayz316.ji.ai.internal.mapper.AiConnectionUsageMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiDailyBudgetMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiDailyUsageMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiPointGrantMapper;
+import io.github.dayz316.ji.ai.internal.service.AiModels.DailyBonusClaim;
 import io.github.dayz316.ji.ai.internal.service.AiModels.Plan;
 import io.github.dayz316.ji.ai.internal.service.AiModels.RequestKind;
 import io.github.dayz316.ji.ai.internal.service.AiModels.Source;
@@ -165,6 +166,11 @@ public class AiQuotaLedger {
     }
 
     private void ensureGrantsLocked(UUID user, MembershipView view, LocalDate today, Instant now) {
+        ensureBaseGrantsLocked(user, view, today, now);
+        topUpClaimedDailyGrantLocked(user, view, today);
+    }
+
+    private void ensureBaseGrantsLocked(UUID user, MembershipView view, LocalDate today, Instant now) {
         if (view.tier() == MembershipTier.DIRECT) {
             return;
         }
@@ -186,20 +192,23 @@ public class AiQuotaLedger {
                 }
             }
         }
+    }
+
+    private void topUpClaimedDailyGrantLocked(UUID user, MembershipView view, LocalDate today) {
+        if (view.tier() == MembershipTier.DIRECT) {
+            return;
+        }
         long daily = dailyPoints(view.tier());
-        if (daily > 0) {
-            String dailyKey = dailyKey(today);
-            var existing = grants.selectOne(grantByKeyQuery(user, dailyKey));
-            if (existing == null) {
-                Instant effectiveAt = today.atStartOfDay(ZONE).toInstant();
-                Instant expiresAt = today.plusDays(properties.points().dailyTtlDays()).atStartOfDay(ZONE).toInstant();
-                insertGrant(user, AiPointGrant.TYPE_DAILY_BONUS, dailyKey, daily, effectiveAt, expiresAt, now);
-            } else if (existing.amount < daily) {
-                long delta = daily - existing.amount;
-                grants.update(null, new UpdateWrapper<AiPointGrant>().eq("id", existing.id)
-                    .set("amount", existing.amount + delta)
-                    .set("remaining", existing.remaining + delta));
-            }
+        if (daily <= 0) {
+            return;
+        }
+        String dailyKey = dailyKey(today);
+        var existing = grants.selectOne(grantByKeyQuery(user, dailyKey));
+        if (existing != null && existing.amount < daily) {
+            long delta = daily - existing.amount;
+            grants.update(null, new UpdateWrapper<AiPointGrant>().eq("id", existing.id)
+                .set("amount", existing.amount + delta)
+                .set("remaining", existing.remaining + delta));
         }
     }
 
@@ -207,7 +216,7 @@ public class AiQuotaLedger {
         if (view.tier() == MembershipTier.DIRECT) {
             return false;
         }
-        List<String> expectedKeys = new ArrayList<>(3);
+        List<String> expectedKeys = new ArrayList<>(2);
         if (view.tier() == MembershipTier.FREE && properties.points().freeWelcome() > 0) {
             expectedKeys.add(WELCOME_GRANT_KEY);
         }
@@ -219,13 +228,14 @@ public class AiQuotaLedger {
         }
         long expectedDaily = dailyPoints(view.tier());
         String dailyKey = expectedDaily > 0 ? dailyKey(today) : null;
+        List<String> queryKeys = new ArrayList<>(expectedKeys);
         if (dailyKey != null) {
-            expectedKeys.add(dailyKey);
+            queryKeys.add(dailyKey);
         }
-        if (expectedKeys.isEmpty()) {
+        if (queryKeys.isEmpty()) {
             return false;
         }
-        var found = grants.selectList(new QueryWrapper<AiPointGrant>().eq("user_id", user).in("grant_key", expectedKeys));
+        var found = grants.selectList(new QueryWrapper<AiPointGrant>().eq("user_id", user).in("grant_key", queryKeys));
         Map<String, AiPointGrant> byKey = new HashMap<>(found.size());
         for (var grant : found) {
             byKey.put(grant.grantKey, grant);
@@ -363,8 +373,8 @@ public class AiQuotaLedger {
     }
 
     /**
-     * The current entitlement and official-channel credit balances. Lazily syncs active-day
-     * grants only when a missing or upgraded grant needs to be recorded.
+     * The current entitlement and official-channel credit balances. Lazily syncs base grants and
+     * upgrades any already-claimed daily grant without auto-issuing today's daily check-in bonus.
      */
     public Plan plan(UUID user) {
         var view = access.current(user);
@@ -382,6 +392,51 @@ public class AiQuotaLedger {
             view = access.current(user);
             admin = access.admin(user);
         }
+        return buildPlan(user, view, admin, date, now);
+    }
+
+    /**
+     * Claims today's daily check-in bonus credits idempotently for the current Asia/Shanghai day.
+     * Credits enter the ledger only upon an explicit claim; same-day tier upgrades top up delta.
+     */
+    public DailyBonusClaim claimDailyBonus(UUID user) {
+        LocalDate date = today();
+        Instant now = clock.instant();
+        return tx.execute(s -> {
+            users.lockExisting(user);
+            var view = access.current(user);
+            boolean admin = access.admin(user);
+            long daily = dailyPoints(view.tier());
+            if (admin || view.tier() == MembershipTier.DIRECT || daily <= 0) {
+                throw problem(403, "AI_DAILY_BONUS_UNAVAILABLE");
+            }
+            ensureBaseGrantsLocked(user, view, date, now);
+            String dailyKey = dailyKey(date);
+            var existing = grants.selectOne(grantByKeyQuery(user, dailyKey));
+            long granted;
+            boolean alreadyClaimed;
+            if (existing == null) {
+                Instant effectiveAt = date.atStartOfDay(ZONE).toInstant();
+                Instant expiresAt = date.plusDays(properties.points().dailyTtlDays()).atStartOfDay(ZONE).toInstant();
+                insertGrant(user, AiPointGrant.TYPE_DAILY_BONUS, dailyKey, daily, effectiveAt, expiresAt, now);
+                granted = daily;
+                alreadyClaimed = false;
+            } else if (existing.amount < daily) {
+                long delta = daily - existing.amount;
+                grants.update(null, new UpdateWrapper<AiPointGrant>().eq("id", existing.id)
+                    .set("amount", existing.amount + delta)
+                    .set("remaining", existing.remaining + delta));
+                granted = delta;
+                alreadyClaimed = false;
+            } else {
+                granted = 0L;
+                alreadyClaimed = true;
+            }
+            return new DailyBonusClaim(granted, alreadyClaimed, buildPlan(user, view, admin, date, now));
+        });
+    }
+
+    private Plan buildPlan(UUID user, MembershipView view, boolean admin, LocalDate date, Instant now) {
         boolean officialEnabled = admin || view.tier() != MembershipTier.DIRECT;
         boolean byokEnabled = admin || view.tier() == MembershipTier.PREMIUM || view.tier() == MembershipTier.DIRECT;
         boolean usesPoints = !admin && view.tier() != MembershipTier.DIRECT;
@@ -397,6 +452,8 @@ public class AiQuotaLedger {
         long usedPoints = 0L;
         Instant periodStart = null;
         Instant periodEnd = null;
+        boolean dailyClaimedToday = false;
+        boolean dailyClaimable = false;
 
         if (usesPoints) {
             var active = activeGrants(user, view, date, now);
@@ -438,6 +495,8 @@ public class AiQuotaLedger {
                 usedPoints = Math.max(0L, tierMonthly - monthlyRemaining);
             }
             totalPoints = baseRemainingPoints + dailyRemainingPoints;
+            dailyClaimedToday = grants.selectCount(grantByKeyQuery(user, dailyKey(date))) > 0;
+            dailyClaimable = dailyGrantPoints > 0 && !dailyClaimedToday;
         }
 
         return new Plan(
@@ -462,7 +521,9 @@ public class AiQuotaLedger {
             0,
             0,
             resetAt(date),
-            properties.points().fastFixedPoints()
+            properties.points().fastFixedPoints(),
+            dailyClaimedToday,
+            dailyClaimable
         );
     }
 

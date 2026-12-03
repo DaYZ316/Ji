@@ -37,6 +37,11 @@ public class AiController {
         return ai.plan(user);
     }
 
+    @PostMapping("/daily-bonus/claim")
+    public DailyBonusClaim claimDailyBonus(@AuthenticationPrincipal UUID user) {
+        return ai.claimDailyBonus(user);
+    }
+
     @PostMapping("/connections")
     @ResponseStatus(HttpStatus.CREATED)
     public Connection create(@AuthenticationPrincipal UUID user, @Valid @RequestBody Input input) {

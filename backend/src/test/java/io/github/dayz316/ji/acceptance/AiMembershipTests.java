@@ -87,13 +87,29 @@ class AiMembershipTests extends InfrastructureTestSupport {
         assertTrue(plan.officialEnabled());
         assertTrue(plan.usesPoints());
         assertFalse(plan.byokEnabled());
-        assertEquals(4L, plan.totalPoints());
+        assertEquals(2L, plan.totalPoints());
         assertEquals(2L, plan.baseRemainingPoints());
         assertEquals(2L, plan.baseTotalPoints());
-        assertEquals(2L, plan.dailyRemainingPoints());
+        assertEquals(0L, plan.dailyRemainingPoints());
         assertEquals(2L, plan.dailyGrantPoints());
         assertEquals(7, plan.dailyTtlDays());
-        assertNotNull(plan.nextDailyExpiryAt());
+        assertFalse(plan.dailyClaimedToday());
+        assertTrue(plan.dailyClaimable());
+        assertNull(plan.nextDailyExpiryAt());
+
+        var claimed = ai.claimDailyBonus(user);
+        assertEquals(2L, claimed.grantedPoints());
+        assertFalse(claimed.alreadyClaimed());
+        assertEquals(4L, claimed.plan().totalPoints());
+        assertEquals(2L, claimed.plan().dailyRemainingPoints());
+        assertTrue(claimed.plan().dailyClaimedToday());
+        assertFalse(claimed.plan().dailyClaimable());
+        assertNotNull(claimed.plan().nextDailyExpiryAt());
+
+        var duplicateClaim = ai.claimDailyBonus(user);
+        assertEquals(0L, duplicateClaim.grantedPoints());
+        assertTrue(duplicateClaim.alreadyClaimed());
+        assertEquals(4L, duplicateClaim.plan().totalPoints());
 
         when(upstream.complete(anyString(), anyString(), eq("membership-model"), anyList(), anyLong()))
             .thenReturn(new AiUpstream.Completion("ok", 5000L, 5000L));
@@ -105,6 +121,8 @@ class AiMembershipTests extends InfrastructureTestSupport {
         }
         var afterDaily = ai.plan(user);
         assertEquals(0L, afterDaily.dailyRemainingPoints());
+        assertTrue(afterDaily.dailyClaimedToday());
+        assertFalse(afterDaily.dailyClaimable());
         assertEquals(2L, afterDaily.baseRemainingPoints());
         assertEquals(2L, afterDaily.totalPoints());
 
@@ -124,21 +142,32 @@ class AiMembershipTests extends InfrastructureTestSupport {
     @Test
     void dailyBonusExpiresAfterTtlAndSameDayUpgradeTopsUpDelta() {
         UUID user = user();
-        // Day 1 as FREE: gets 2 welcome + 2 daily.
-        assertEquals(4L, ai.plan(user).totalPoints());
+        // Day 1 as FREE: starts with 2 welcome, then claims 2 daily -> 4 total.
+        assertEquals(2L, ai.plan(user).totalPoints());
+        assertEquals(4L, ai.claimDailyBonus(user).plan().totalPoints());
 
         // Same day upgrade to GO (monthly=5, daily=3): daily tops up +1 (from 2 to 3), welcome 2 remains -> 5+2+3=10.
         grant(user, MembershipTier.MEMBER);
         var upgraded = ai.plan(user);
         assertEquals(3L, upgraded.dailyRemainingPoints());
+        assertTrue(upgraded.dailyClaimedToday());
+        assertFalse(upgraded.dailyClaimable());
         assertEquals(7L, upgraded.baseRemainingPoints());
         assertEquals(10L, upgraded.totalPoints());
 
-        // Advance 7 days later: day-1 daily (3) has expired! Only day-8 daily (3) + monthly (5) + welcome (2) remain -> 10.
+        // Advance 7 days later: day-1 daily (3) has expired, and day-8 daily is not granted until claimed.
         clock.time = START_TIME.plus(Duration.ofDays(7));
-        var day8 = ai.plan(user);
-        assertEquals(3L, day8.dailyRemainingPoints());
-        assertEquals(10L, day8.totalPoints());
+        var day8BeforeClaim = ai.plan(user);
+        assertEquals(0L, day8BeforeClaim.dailyRemainingPoints());
+        assertFalse(day8BeforeClaim.dailyClaimedToday());
+        assertTrue(day8BeforeClaim.dailyClaimable());
+        assertEquals(7L, day8BeforeClaim.totalPoints());
+
+        var day8Claimed = ai.claimDailyBonus(user);
+        assertEquals(3L, day8Claimed.grantedPoints());
+        assertFalse(day8Claimed.alreadyClaimed());
+        assertEquals(3L, day8Claimed.plan().dailyRemainingPoints());
+        assertEquals(10L, day8Claimed.plan().totalPoints());
 
         // Revoke back to FREE: GO monthly grant no longer applies, while permanent welcome (2) + day8 daily (3) remain.
         membership.revoke(user, "测试撤销");
@@ -169,7 +198,11 @@ class AiMembershipTests extends InfrastructureTestSupport {
         assertTrue(plusPlan.byokEnabled());
         assertEquals(20L, plusPlan.monthlyPoints());
         assertEquals(6L, plusPlan.dailyGrantPoints());
-        assertEquals(26L, plusPlan.totalPoints());
+        assertEquals(20L, plusPlan.totalPoints());
+        assertTrue(plusPlan.dailyClaimable());
+        var claimedPlus = ai.claimDailyBonus(plusUser);
+        assertEquals(6L, claimedPlus.grantedPoints());
+        assertEquals(26L, claimedPlus.plan().totalPoints());
 
         var primary = ai.save(plusUser, null, new Input("Primary", "https://example.com/v1", "primary-model", "sk-primary"));
         ai.select(plusUser, new Selection(Source.BYOK, primary.id()));
@@ -194,9 +227,15 @@ class AiMembershipTests extends InfrastructureTestSupport {
         assertFalse(plan.officialEnabled());
         assertTrue(plan.byokEnabled());
         assertFalse(plan.usesPoints());
+        assertFalse(plan.dailyClaimedToday());
+        assertFalse(plan.dailyClaimable());
         assertNull(plan.totalPoints());
         assertNull(plan.monthlyPoints());
         assertEquals(0L, plan.dailyRemainingPoints());
+
+        var claimDirect = assertThrows(ApiProblem.class, () -> ai.claimDailyBonus(user));
+        assertEquals(403, claimDirect.status);
+        assertEquals("AI_DAILY_BONUS_UNAVAILABLE", claimDirect.code);
 
         // Switching to BUILTIN or calling BUILTIN is forbidden.
         var selectBuiltin = assertThrows(ApiProblem.class, () -> ai.select(user, new Selection(Source.BUILTIN, null)));

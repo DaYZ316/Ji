@@ -168,7 +168,7 @@ class AiInlineTests extends InfrastructureTestSupport {
         verifyNoInteractions(upstream);
         assertEquals(0L, aiTaskCountForUser(free));
 
-        // Real workout allows 3 fast inline calls (2 welcome + 1 daily points) for Free and returns 429 on the 4th.
+        // Real workout allows 2 fast inline calls (2 welcome points) before daily check-in, then 429 on the 3rd.
         var chest = createExercise(free, "Free卧推", Muscle.CHEST, Equipment.BARBELL, RecordType.WEIGHT_REPS);
         var alt = createExercise(free, "Free哑铃卧推", Muscle.CHEST, Equipment.DUMBBELL, RecordType.WEIGHT_REPS);
         var session = startWorkout(free, chest, new Values(8, new BigDecimal("60"), null, null), 2,
@@ -179,9 +179,23 @@ class AiInlineTests extends InfrastructureTestSupport {
                 {"options":[{"exerciseId":"%s","suggestedWeight":20,"suggestedReps":10,"reason":"同肌群平替"}]}
                 """.formatted(alt.id()), 10L, 10L));
         var req = Map.of("workoutId", session.id(), "workoutExerciseId", weId);
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 2; i++) {
             assertEquals(200, post(free, "/ai/inline/exercise-substitutes", req).statusCode());
         }
+        var limitedBeforeClaim = post(free, "/ai/inline/exercise-substitutes", req);
+        assertEquals(429, limitedBeforeClaim.statusCode());
+        assertEquals("AI_QUOTA_EXCEEDED", json(limitedBeforeClaim).get("code").asString());
+
+        // Claiming today's daily bonus grants 1 point, enabling one more call before hitting 429 again.
+        var claimRes = post(free, "/ai/daily-bonus/claim", Map.of());
+        assertEquals(200, claimRes.statusCode(), claimRes.body());
+        var claimJson = json(claimRes);
+        assertEquals(1L, claimJson.get("grantedPoints").asLong());
+        assertFalse(claimJson.get("alreadyClaimed").asBoolean());
+        assertTrue(claimJson.get("plan").get("dailyClaimedToday").asBoolean());
+        assertFalse(claimJson.get("plan").get("dailyClaimable").asBoolean());
+
+        assertEquals(200, post(free, "/ai/inline/exercise-substitutes", req).statusCode());
         var limited = post(free, "/ai/inline/exercise-substitutes", req);
         assertEquals(429, limited.statusCode());
         assertEquals("AI_QUOTA_EXCEEDED", json(limited).get("code").asString());

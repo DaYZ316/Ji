@@ -85,6 +85,10 @@ public class AiService {
         return ledger.plan(user);
     }
 
+    public DailyBonusClaim claimDailyBonus(UUID user) {
+        return ledger.claimDailyBonus(user);
+    }
+
     /**
      * Fails fast for accounts without AI access or Direct accounts missing a custom connection so
      * queued work is not created and then denied.

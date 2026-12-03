@@ -16,7 +16,13 @@ import { tierName } from '@/shared/account/labels'
 import { date } from '@/shared/lib/date'
 import { useAnimatedNumber } from '@/shared/ui/useAnimatedNumber'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
-import type { AiPlan } from '@/shared/account/aiPlan'
+import { useToast } from '@/shared/ui/toast/toastContext'
+import {
+  type AiPlan,
+  announceAiPlanRefresh,
+  claimDailyBonus,
+  subscribeAiPlan,
+} from '@/shared/account/aiPlan'
 import { type AgentTrust, AgentTrustSelect } from '@/shared/jio/AgentTrustSelect'
 import { updateAiChannelSelection, writeAiChannels } from '@/shared/jio/aiChannels'
 import { acceptAgentPreferences, type AgentPreferences } from '@/shared/jio/outputPreferences'
@@ -69,7 +75,7 @@ export type Settings = {
   presets: Preset[]
   plan: Plan
 }
-type Action = 'select' | 'delete' | 'trust'
+type Action = 'select' | 'delete' | 'trust' | 'claim'
 
 export function SubmitContent({ label }: { label: string }) {
   return (
@@ -264,7 +270,17 @@ function PlanQuotaChart({
   )
 }
 
-function AiPlanCard({ plan }: { plan: Plan }) {
+function AiPlanCard({
+  plan,
+  claiming,
+  disableActions,
+  onClaimDaily,
+}: {
+  plan: Plan
+  claiming: boolean
+  disableActions: boolean
+  onClaimDaily: () => void
+}) {
   const { t } = useTranslation('ai')
   const { t: commonText } = useTranslation('common')
   const locale = getLocale()
@@ -347,11 +363,34 @@ function AiPlanCard({ plan }: { plan: Plan }) {
                     </svg>
                     {t(($) => $.plan.dailyBonus, { days: plan.dailyTtlDays })}
                   </dt>
-                  <dd>
-                    {t(($) => $.plan.dailyBonusValue, {
-                      grant: formatNumber(plan.dailyGrantPoints, locale),
-                      remaining: formatNumber(plan.dailyRemainingPoints, locale),
-                    })}
+                  <dd className={styles.dailyFactValue}>
+                    <span>
+                      {plan.dailyClaimable
+                        ? t(($) => $.plan.dailyBonusPending, {
+                            grant: formatNumber(plan.dailyGrantPoints, locale),
+                            remaining: formatNumber(plan.dailyRemainingPoints, locale),
+                          })
+                        : t(($) => $.plan.dailyBonusClaimed, {
+                            grant: formatNumber(plan.dailyGrantPoints, locale),
+                            remaining: formatNumber(plan.dailyRemainingPoints, locale),
+                          })}
+                    </span>
+                    {plan.dailyClaimable && (
+                      <LoadingButton
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        width="auto"
+                        busy={claiming}
+                        disabled={disableActions}
+                        busyLabel={t(($) => $.plan.claimingDailyBonus)}
+                        onClick={onClaimDaily}
+                      >
+                        {t(($) => $.plan.claimDailyBonus, {
+                          grant: formatNumber(plan.dailyGrantPoints, locale),
+                        })}
+                      </LoadingButton>
+                    )}
                   </dd>
                 </div>
                 <div>
@@ -447,6 +486,7 @@ function AiPlanCard({ plan }: { plan: Plan }) {
 export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => void }) {
   const { t } = useTranslation('ai')
   const { t: jioText } = useTranslation('jio')
+  const toast = useToast()
   const { user } = useCurrentUser()
   const userId = user?.id ?? ''
   const navigate = useNavigate()
@@ -463,6 +503,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
   const iconAttempts = useRef(new Set<string>())
   const controller = useRef<AbortController | null>(null)
   const endOperation = useEffectEvent(() => onBusyChange(false))
+  const refreshSettings = useEffectEvent((signal: AbortSignal) => reload(signal))
   const syncChannels = useCallback(
     (data: Settings) => {
       if (userId) writeAiChannels(userId, data)
@@ -525,6 +566,19 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
       endOperation()
     }
   }, [syncChannels])
+
+  useEffect(() => {
+    return subscribeAiPlan((nextPlan) => {
+      if (nextPlan) {
+        setSettings((current) => (current ? { ...current, plan: nextPlan } : current))
+        return
+      }
+      const abort = controller.current
+      if (!pending.current && abort && !abort.signal.aborted) {
+        void refreshSettings(abort.signal).catch(() => {})
+      }
+    })
+  }, [])
 
   useEffect(() => {
     if (!deleting) return
@@ -624,6 +678,25 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
     })
   }
 
+  function claimDaily() {
+    void run('claim', async (signal) => {
+      const result = await claimDailyBonus(signal)
+      if (!signal.aborted) {
+        setSettings((current) => (current ? { ...current, plan: result.plan } : current))
+        announceAiPlanRefresh(result.plan)
+        if (result.grantedPoints > 0) {
+          toast.show({
+            id: 'daily-checkin-success',
+            tone: 'success',
+            title: t(($) => $.plan.claimedDailyToast, {
+              points: formatNumber(result.grantedPoints, getLocale()),
+            }),
+          })
+        }
+      }
+    })
+  }
+
   const active = settings?.selection
   const connection = settings?.connections.find((item) => item.id === active?.connectionId)
 
@@ -657,7 +730,12 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
         )}
       </header>
 
-      <AiPlanCard plan={settings.plan} />
+      <AiPlanCard
+        plan={settings.plan}
+        claiming={pendingAction === 'claim'}
+        disableActions={busy}
+        onClaimDaily={claimDaily}
+      />
       <AiOutputSettings />
       {agentPreference && (
         <div className={styles.preference}>

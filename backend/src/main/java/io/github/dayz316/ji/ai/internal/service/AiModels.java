@@ -211,8 +211,13 @@ public final class AiModels {
         int freeDailyFastLimit,
         int freeDailyFastUsed,
         Instant freeDailyResetsAt,
-        long fastFixedPoints
+        long fastFixedPoints,
+        boolean dailyClaimedToday,
+        boolean dailyClaimable
     ) {
+    }
+
+    public record DailyBonusClaim(long grantedPoints, boolean alreadyClaimed, Plan plan) {
     }
 
     public record Settings(Selection selection, Builtin builtin, List<Connection> connections, List<Preset> presets,

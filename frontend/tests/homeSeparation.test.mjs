@@ -91,6 +91,11 @@ mock.module('../src/pages/account/useAccountData.ts', {
 mock.module('../src/shared/account/aiPlan.ts', {
   namedExports: {
     useAiPlan: () => undefined,
+    announceAiPlanRefresh() {},
+    subscribeAiPlan: () => () => {},
+    claimDailyBonus: async () => ({ grantedPoints: 0, alreadyClaimed: true, plan: undefined }),
+    isDailyCheckinDismissed: () => false,
+    dismissDailyCheckin() {},
   },
 })
 mock.module('../src/shared/training/currentWorkout.ts', {
