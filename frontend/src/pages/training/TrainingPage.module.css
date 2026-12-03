@@ -27,6 +27,7 @@
   position: sticky;
   top: var(--header-height);
   z-index: 4;
+  margin-top: calc(var(--space-3) * -1);
   margin-inline: calc(max(16px, var(--safe-left)) * -1) calc(max(16px, var(--safe-right)) * -1);
   margin-bottom: var(--space-3);
   padding: var(--space-2) max(16px, var(--safe-right)) var(--space-2) max(16px, var(--safe-left));
@@ -598,6 +599,11 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
     margin-bottom: var(--space-4);
+  }
+
+  .pageHeader[data-compact-empty='true'] {
+    gap: 0;
+    margin-bottom: 0;
   }
 
   .viewSwitch {

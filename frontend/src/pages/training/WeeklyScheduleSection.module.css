@@ -1,5 +1,6 @@
 .workspace {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--layout-gap);
   min-width: 0;
 }
@@ -11,6 +12,7 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-4) var(--space-6);
+  min-width: 0;
   padding-bottom: var(--space-5);
   border-bottom: var(--stroke-width) solid var(--border);
 }
@@ -60,6 +62,8 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-3) var(--space-5);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .headerMetric {
@@ -113,6 +117,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Paired expand/collapse swap guidance banner */
@@ -161,6 +167,7 @@
   --pillar-gap: var(--space-3);
 
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2-5);
   min-width: 0;
 }
@@ -1038,7 +1045,9 @@
 /* Master-Detail Editor with Mini Height-Contrasting Pillars */
 .editor {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
+  min-width: 0;
   padding: var(--panel-padding);
   border-radius: var(--radius-panel);
   background: var(--surface);
@@ -1650,17 +1659,41 @@
 
 @media (max-width: 767px) {
   .headerBand {
-    gap: var(--space-3);
+    gap: var(--space-2-5);
     padding-bottom: var(--space-3);
   }
 
+  .headerIdentity {
+    flex: 1 1 100%;
+  }
+
+  .headerNotes {
+    max-width: 100%;
+    font-size: var(--font-id);
+    line-height: 1.5;
+  }
+
   .headerTools {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
     justify-content: flex-start;
+    gap: var(--space-2-5);
+  }
+
+  .headerMetric {
+    gap: var(--space-2);
+  }
+
+  .figureAccent {
+    font-size: 1.375rem;
   }
 
   .headerActions {
     flex-wrap: nowrap;
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
     padding-bottom: var(--space-1);
     overflow-x: auto;
     overscroll-behavior-x: contain;
@@ -1699,6 +1732,17 @@
     min-height: 3.125rem;
   }
 
+  .pillarsGrid .pillar[data-today='true']:not([data-selected='true'], [data-swap-source='true'])::before {
+    background: var(--primary);
+    transform: scaleX(0.72);
+  }
+
+  .pillarsGrid .pillar[data-today='true']:not([data-selected='true'], [data-swap-source='true'])
+    .pillarDayShort {
+    color: var(--primary);
+    font-weight: var(--weight-bold);
+  }
+
   .pillarsGrid .pillar[data-selected='true'],
   .pillarsGrid .pillar[data-selected='true']:hover,
   .pillarsGrid .pillar[data-selected='true']:focus-visible,
@@ -1729,11 +1773,59 @@
   }
 
   .canvasHeader {
-    gap: var(--space-4);
+    gap: var(--space-3);
   }
 
   .canvasIdentity {
     gap: var(--space-3);
+  }
+
+  .canvasActions {
+    width: 100%;
+    gap: var(--space-2);
+  }
+
+  .canvasActions > :first-child {
+    flex: 1 1 auto;
+  }
+
+  .canvasBody {
+    padding: var(--space-4);
+  }
+
+  .restPrimary,
+  .restAside,
+  .missingCanvas {
+    gap: var(--space-4);
+  }
+
+  .restActions {
+    width: 100%;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .muscleSummaryList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2-5) var(--space-4);
+  }
+
+  .editor {
+    gap: var(--space-4);
+  }
+
+  .editorHeaderActions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .editorDayControls {
+    width: 100%;
+  }
+
+  .swapSelect {
+    flex: 1 1 8rem;
+    min-width: 0;
   }
 
   .editorFocusCard {
@@ -1755,7 +1847,9 @@
 
 .mesocycleStrip {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
+  min-width: 0;
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-panel);
   background: var(--surface);
@@ -1767,6 +1861,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2) var(--space-4);
+  min-width: 0;
 }
 
 .mesocycleMeta {
@@ -1774,6 +1869,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
+  min-width: 0;
 }
 
 .mesocycleBadge {
@@ -1788,9 +1884,11 @@
 }
 
 .mesocycleTitle {
+  min-width: 0;
   color: var(--ink);
   font-size: var(--font-body);
   font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
 }
 
 .mesocyclePhase {
@@ -1862,7 +1960,9 @@
 
 .volumeSummaryStrip {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
+  min-width: 0;
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-panel);
   background: var(--surface);
@@ -1961,9 +2061,68 @@
 }
 
 @media (max-width: 767px) {
-  .mesocycleStrip,
-  .volumeSummaryStrip {
+  .mesocycleStrip {
+    gap: var(--space-2-5);
     padding: var(--space-3) var(--space-4);
+  }
+
+  .mesocycleHeader {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+  }
+
+  .mesocycleMeta {
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .mesocycleTitle {
+    font-size: var(--font-small);
+  }
+
+  .mesocyclePhase {
+    padding-inline-start: var(--space-2);
+  }
+
+  .mesocycleFigures {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .volumeSummaryStrip {
+    order: 1;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .volumeLedgerGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2-5) var(--space-4);
+    padding-top: var(--space-2-5);
+  }
+
+  .volumeCellTop {
+    gap: var(--space-1);
+  }
+
+  .volumeChipName {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .volumeZoneTag {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 339px) {
+  .volumeLedgerGrid,
+  .muscleSummaryList {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

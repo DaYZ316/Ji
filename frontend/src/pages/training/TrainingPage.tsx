@@ -230,6 +230,8 @@ function TrainingWorkspace() {
   const activeWorkout = workout.activeWorkout
   const showNewPlan = currentView === 'plans' && list.length > 0
   const plansPending = currentView === 'plans' && !plans.loaded
+  const showExercisesLink = !mobile || currentView === 'plans'
+  const mobileHeaderEmpty = mobile && currentView !== 'plans' && !activeWorkout
 
   const viewSwitchControl = (
     <SegmentedControl
@@ -256,73 +258,81 @@ function TrainingWorkspace() {
   return (
     <Shell wide>
       {mobile && <div className={styles.mobileViewBar}>{viewSwitchControl}</div>}
-      <header ref={headerReveal} className={styles.pageHeader}>
+      <header
+        ref={headerReveal}
+        className={styles.pageHeader}
+        data-compact-empty={mobileHeaderEmpty || undefined}
+      >
         <h1 className={styles.pageTitle}>{t(($) => $.title)}</h1>
         {!mobile && <div className={styles.viewSwitch}>{viewSwitchControl}</div>}
-        <div className={styles.headerActions}>
-          <TextButtonLink to="/exercises">
-            {common(($) => $.navigation.exercises)}
-            <ArrowIcon direction="up-right" />
-          </TextButtonLink>
-          {activeWorkout ? (
-            <ButtonLink
-              width="auto"
-              className={styles.resume}
-              motion="sweep"
-              to={workoutRoute(activeWorkout.id)}
-              aria-label={[
-                t(($) => $.active),
-                activeWorkout.name,
-                activeWorkout.status === 'PAUSED' ? t(($) => $.paused) : t(($) => $.ongoing),
-                t(($) => $.continue),
-              ].join(', ')}
-            >
-              <span className={styles.resumeText} aria-hidden="true">
-                <span className={styles.resumeHint}>{t(($) => $.active)}</span>
-                <span className={styles.resumeTitle}>{activeWorkout.name}</span>
-              </span>
-              <ArrowIcon direction="right" className={styles.resumeArrow} />
-            </ButtonLink>
-          ) : plansPending && showPreview ? (
-            <span className={styles.headerPlanSkeleton}>
-              <Skeleton />
-            </span>
-          ) : null}
-          {plansPending && (
-            <span className={styles.headerPlanSkeleton}>
-              <Skeleton />
-            </span>
-          )}
-          {showNewPlan && jio.aiEnabled && !atCapacity && (
-            <ButtonLink
-              variant="brand-outline"
-              className={styles.aiPlanEntry}
-              to="/training/plans/ai"
-            >
-              {t(($) => $.ai.guide.entry)}
-              <ArrowIcon direction="up-right" />
-            </ButtonLink>
-          )}
-          {showNewPlan &&
-            (atCapacity ? (
-              <Button className={styles.newPlan} disabled aria-describedby="plan-capacity-reason">
-                {t(($) => $.newPlan)}
-                <AddIcon />
-              </Button>
-            ) : (
+        {!mobileHeaderEmpty && (
+          <div className={styles.headerActions}>
+            {showExercisesLink && (
+              <TextButtonLink to="/exercises">
+                {common(($) => $.navigation.exercises)}
+                <ArrowIcon direction="up-right" />
+              </TextButtonLink>
+            )}
+            {activeWorkout ? (
               <ButtonLink
-                className={styles.newPlan}
-                to="/training/plans/new"
-                aria-disabled={workout.busy || undefined}
-                onClick={(event) => {
-                  if (workout.busy) event.preventDefault()
-                }}
+                width="auto"
+                className={styles.resume}
+                motion="sweep"
+                to={workoutRoute(activeWorkout.id)}
+                aria-label={[
+                  t(($) => $.active),
+                  activeWorkout.name,
+                  activeWorkout.status === 'PAUSED' ? t(($) => $.paused) : t(($) => $.ongoing),
+                  t(($) => $.continue),
+                ].join(', ')}
               >
-                {t(($) => $.newPlan)}
-                <AddIcon />
+                <span className={styles.resumeText} aria-hidden="true">
+                  <span className={styles.resumeHint}>{t(($) => $.active)}</span>
+                  <span className={styles.resumeTitle}>{activeWorkout.name}</span>
+                </span>
+                <ArrowIcon direction="right" className={styles.resumeArrow} />
               </ButtonLink>
-            ))}
-        </div>
+            ) : plansPending && showPreview ? (
+              <span className={styles.headerPlanSkeleton}>
+                <Skeleton />
+              </span>
+            ) : null}
+            {plansPending && (
+              <span className={styles.headerPlanSkeleton}>
+                <Skeleton />
+              </span>
+            )}
+            {showNewPlan && jio.aiEnabled && !atCapacity && (
+              <ButtonLink
+                variant="brand-outline"
+                className={styles.aiPlanEntry}
+                to="/training/plans/ai"
+              >
+                {t(($) => $.ai.guide.entry)}
+                <ArrowIcon direction="up-right" />
+              </ButtonLink>
+            )}
+            {showNewPlan &&
+              (atCapacity ? (
+                <Button className={styles.newPlan} disabled aria-describedby="plan-capacity-reason">
+                  {t(($) => $.newPlan)}
+                  <AddIcon />
+                </Button>
+              ) : (
+                <ButtonLink
+                  className={styles.newPlan}
+                  to="/training/plans/new"
+                  aria-disabled={workout.busy || undefined}
+                  onClick={(event) => {
+                    if (workout.busy) event.preventDefault()
+                  }}
+                >
+                  {t(($) => $.newPlan)}
+                  <AddIcon />
+                </ButtonLink>
+              ))}
+          </div>
+        )}
       </header>
       {historyVisible ? (
         <TrainingHistory />
