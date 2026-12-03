@@ -9,6 +9,7 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   interpolate-size: allow-keywords;
+  scroll-behavior: smooth;
 
   /* Mobile browsers bounce or flash the page at scroll boundaries; the app keeps its own bounds. */
   overscroll-behavior: none;

@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import styles from './HomeMarquee.module.css'
 import { useHomeReveal } from './useHomeReveal'
@@ -46,6 +47,30 @@ export function HomeMarquee() {
     label: t(($) => $.marquee.secondary[key]),
   }))
 
+  const handleJump = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      !href.startsWith('#')
+    ) {
+      return
+    }
+    const target = document.getElementById(href.slice(1))
+    if (!target) return
+    event.preventDefault()
+    const reduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+    if (window.location.hash !== href) {
+      window.history.pushState(null, '', href)
+    }
+  }
+
   return (
     <section
       ref={revealRef}
@@ -69,6 +94,7 @@ export function HomeMarquee() {
                       href={item.href}
                       className={styles.primaryItem}
                       tabIndex={decorative ? -1 : undefined}
+                      onClick={(event) => handleJump(event, item.href)}
                     >
                       <span className={styles.metric}>
                         <span className={styles.metricValue}>{item.metric}</span>
