@@ -67,5 +67,5 @@ export function useAiPlan(userId: string | undefined) {
       })
     return () => controller.abort()
   }, [userId, revision])
-  return plan
+  return userId ? plan : undefined
 }

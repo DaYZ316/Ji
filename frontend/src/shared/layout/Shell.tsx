@@ -13,6 +13,7 @@ export function Shell({
   children,
   wide = false,
   fullWidth = false,
+  publicHeader = false,
   footer,
   contentLang,
   sessionLoadingInContent = false,
@@ -22,6 +23,7 @@ export function Shell({
   children: ReactNode
   wide?: boolean
   fullWidth?: boolean
+  publicHeader?: boolean
   footer?: ReactNode
   contentLang?: Locale
   sessionLoadingInContent?: boolean
@@ -43,7 +45,7 @@ export function Shell({
       <a href="#main-content" className={styles.skip} lang={locale}>
         {t(($) => $.navigation.skip)}
       </a>
-      {!hideHeader && publicHome && (
+      {!hideHeader && (publicHome || (publicHeader && publicLayout)) && (
         <PublicHeader sessionLoadingInContent={sessionLoadingInContent} />
       )}
       {!hideHeader && !publicLayout && <PublicHeader account />}

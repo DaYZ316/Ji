@@ -60,6 +60,7 @@ export default {
   },
   header: {
     actions: '页面设置与应用入口',
+    pricing: '定价',
     enter: '开始使用',
     language: '切换为 English',
     currentLanguage: '当前语言：简体中文',

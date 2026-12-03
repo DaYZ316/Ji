@@ -119,6 +119,9 @@ export function PublicHeader({
             </>
           ) : (
             <>
+              <NavLink className={styles.publicNavLink} to="/pricing">
+                {t(($) => $.header.pricing)}
+              </NavLink>
               <LanguageButton />
               <ThemeButton />
               <Link className={styles.enterApp} to="/home">

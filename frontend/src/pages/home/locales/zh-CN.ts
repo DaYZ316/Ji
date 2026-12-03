@@ -8,6 +8,7 @@ export default {
   jioLink: '小迹助手',
   faqLink: '常见问题',
   accountLinks: '账号入口',
+  pricingLink: '定价方案',
   getStarted: '开始使用',
   createAccount: '创建账号',
   hero: {

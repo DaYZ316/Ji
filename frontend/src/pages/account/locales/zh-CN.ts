@@ -348,6 +348,8 @@ export default {
     parallelBadge: '永久买断',
     currentAction: '当前生效方案',
     freeDefaultAction: '默认基础方案',
+    startFree: '免费注册体验',
+    signInToView: '登录查看当前方案',
     selectGo: '开通 Go 方案',
     selectPlus: '升级至 Plus',
     selectDirect: '买断 Direct 永久版',
@@ -513,7 +515,7 @@ export default {
         {
           question: '现在可以如何开通或调整会员等级',
           answer:
-            '在线支付开通暂未开放，页面展示的价格与积分额度为参考方案；当前由管理员在用户管理中调整或通过受控运维命令变更，页面会实时同步服务端生效状态与双池积分余额',
+            '在线支付开通暂未开放，页面展示的价格与积分额度为参考方案；登录账号后即可免费使用 500 体验积分与每日赠分，实际会员等级与双池积分余额以服务端实时生效状态为准',
         },
       ],
     },

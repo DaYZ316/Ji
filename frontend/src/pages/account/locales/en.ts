@@ -219,6 +219,8 @@ export default {
     parallelBadge: 'One-time pass',
     currentAction: 'Current active plan',
     freeDefaultAction: 'Default base plan',
+    startFree: 'Start free',
+    signInToView: 'Sign in to view plan',
     selectGo: 'Choose Go',
     selectPlus: 'Upgrade to Plus',
     selectDirect: 'Unlock Direct pass',
@@ -409,7 +411,7 @@ export default {
         {
           question: 'How can a membership tier be activated or changed right now',
           answer:
-            'Online checkout is not yet available and prices shown are for reference; administrators can adjust tiers in user management or via controlled maintenance commands, and this page immediately reflects live server status and point balances',
+            'Online checkout is not yet open and prices shown are for reference; sign in to claim 500 free welcome credits and daily bonus credits, while active tier access and credit balances always follow live server state',
         },
       ],
     },

@@ -60,6 +60,7 @@ export default {
   },
   header: {
     actions: 'Page settings and app entry',
+    pricing: 'Pricing',
     enter: "Let's Start",
     language: 'Switch to 简体中文',
     currentLanguage: 'Current language: English',

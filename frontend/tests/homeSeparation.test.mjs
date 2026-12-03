@@ -7,6 +7,7 @@ import { MemoryRouter } from 'react-router'
 import home from '../src/pages/home/locales/zh-CN.ts'
 import common from '../src/shared/i18n/locales/zh-CN.ts'
 import account from '../src/pages/account/locales/zh-CN.ts'
+import ai from '../src/pages/account/locales/ai.zh-CN.ts'
 import training from '../src/pages/training/locales/zh-CN.ts'
 
 let auth = { status: 'anonymous' }
@@ -66,7 +67,7 @@ mock.module('react-i18next', {
   namedExports: {
     useTranslation: (namespace) => ({
       t: (selector, options) => {
-        const message = selector({ home, common, account, training }[namespace])
+        const message = selector({ home, common, account, ai, training }[namespace])
         return typeof message === 'string' && options
           ? message.replace(/{{\s*(\w+)\s*}}/g, (match, key) => options[key] ?? match)
           : message
@@ -80,10 +81,16 @@ mock.module('../src/shared/auth/currentUser.ts', {
 })
 mock.module('../src/pages/account/useAccountData.ts', {
   namedExports: {
-    useAccountData: () => {
+    useAccountData: (enabled = true) => {
+      if (!enabled) return { data: null, error: undefined }
       accountReads++
       return { data, error }
     },
+  },
+})
+mock.module('../src/shared/account/aiPlan.ts', {
+  namedExports: {
+    useAiPlan: () => undefined,
   },
 })
 mock.module('../src/shared/training/currentWorkout.ts', {
@@ -143,6 +150,7 @@ mock.module('../src/shared/ui/toast/toastContext.ts', {
 })
 const { HomePage } = await import('../src/pages/home/HomePage.tsx')
 const { AccountHomePage } = await import('../src/pages/account/AccountHomePage.tsx')
+const { MembershipPage } = await import('../src/pages/account/MembershipPage.tsx')
 
 function render(component, pathname) {
   return renderToStaticMarkup(
@@ -158,6 +166,7 @@ test('public home keeps the same content and public header across authentication
   assert.equal(signedIn, anonymous)
   assert.match(signedIn, /publicHeader/)
   assert.match(signedIn, /publicMain/)
+  assert.match(signedIn, /href="\/pricing"/)
   assert.match(signedIn, /href="\/home"/)
   assert.doesNotMatch(signedIn, /PrivateAccount|aria-label="主导航"/)
 })
@@ -194,4 +203,34 @@ test('authenticated home does not request account details or depend on their sta
   const failedMain = failed.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1]
   assert.equal(failedMain, loadingMain)
   assert.equal(accountReads, 0)
+})
+
+test('public pricing renders four tiers anonymously without reading account or membership data', () => {
+  auth = { status: 'anonymous' }
+  accountReads = 0
+  data = null
+  error = undefined
+  const html = render(MembershipPage, '/pricing')
+  assert.match(html, /publicHeader/)
+  assert.match(html, /publicMain/)
+  assert.match(html, /href="\/"/)
+  assert.match(html, /href="\/register\?returnTo=%2Fmembership"/)
+  assert.match(html, /href="\/login\?returnTo=%2Fmembership"/)
+  assert.match(html, /Free[\s\S]*¥0[\s\S]*Go[\s\S]*¥6[\s\S]*Plus[\s\S]*¥18[\s\S]*Direct[\s\S]*¥38/)
+  assert.equal(accountReads, 0)
+  assert.doesNotMatch(html, /PrivateAccount|currentPill|当前生效方案/)
+})
+
+test('signed-in membership renders app header and current tier status', () => {
+  auth = { status: 'ready' }
+  accountReads = 0
+  data = { user, membership: { tier: 'PREMIUM', status: 'ACTIVE' } }
+  error = undefined
+  const html = render(MembershipPage, '/membership')
+  assert.match(html, /appHeader/)
+  assert.match(html, /PrivateAccount/)
+  assert.match(html, /currentPill[^>]*>当前方案/)
+  assert.match(html, /href="\/profile"/)
+  assert.match(html, /href="\/account#ai"/)
+  assert.equal(accountReads, 1)
 })

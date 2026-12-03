@@ -2,6 +2,8 @@
   display: grid;
   gap: var(--section-gap);
   width: 100%;
+  max-width: var(--layout-wide);
+  margin-inline: auto;
   min-width: 0;
 }
 

@@ -532,14 +532,8 @@ export function App() {
               </Protected>
             }
           />
-          <Route
-            path="/membership"
-            element={
-              <Protected>
-                <MembershipPage />
-              </Protected>
-            }
-          />
+          <Route path="/pricing" element={<MembershipPage />} />
+          <Route path="/membership" element={<MembershipPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </PageTransition>
       </ApplicationProviders>

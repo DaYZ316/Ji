@@ -8,6 +8,7 @@ export default {
   jioLink: 'Jio AI',
   faqLink: 'FAQ',
   accountLinks: 'Get started',
+  pricingLink: 'Pricing',
   getStarted: 'Enter workspace',
   createAccount: 'Create account',
   hero: {

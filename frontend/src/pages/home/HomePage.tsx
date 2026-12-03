@@ -65,6 +65,7 @@ export function HomePage() {
         </nav>
         <nav aria-label={t(($) => $.footer.groupAccount)}>
           <h2>{t(($) => $.accountLinks)}</h2>
+          <Link to="/pricing">{t(($) => $.pricingLink)}</Link>
           <Link to="/home">{t(($) => $.getStarted)}</Link>
           <Link to="/register">{t(($) => $.createAccount)}</Link>
         </nav>

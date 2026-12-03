@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useAiPlan } from '@/shared/account/aiPlan'
 import { statusName, tierName } from '@/shared/account/labels'
 import type { Tier } from '@/shared/api/account'
+import { useAuth } from '@/shared/auth/useAuth'
 import { formatNumber } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import { PageHeader } from '@/shared/layout/PageHeader'
@@ -228,8 +229,10 @@ export function MembershipPage() {
   const { t: commonText } = useTranslation('common')
   const locale = getLocale()
   const toast = useToast()
-  const { data } = useAccountData()
-  const plan = useAiPlan(data?.user.id)
+  const auth = useAuth()
+  const signedIn = auth.status === 'ready'
+  const { data } = useAccountData(signedIn)
+  const plan = useAiPlan(signedIn ? data?.user.id : undefined)
   const [directDialogOpen, setDirectDialogOpen] = useState(false)
 
   const { ref: gridRef, revealed: gridRevealed } = useRevealState<HTMLUListElement>()
@@ -302,7 +305,7 @@ export function MembershipPage() {
 
   const comparisonRows = t(($) => $.membership.comparison.rows, { returnObjects: true })
   const faqItems = t(($) => $.membership.faq.items, { returnObjects: true })
-  const activeTier = data?.membership.tier
+  const activeTier = signedIn ? data?.membership.tier : undefined
 
   function renderCurrentFooter(tier: Tier) {
     if (activeTier !== tier || !data) return null
@@ -366,16 +369,28 @@ export function MembershipPage() {
   const isDirectCurrent = activeTier === 'DIRECT'
 
   return (
-    <Shell wide>
+    <Shell wide publicHeader sessionLoadingInContent>
       <div className={styles.page}>
         <PageHeader
-          back={<BackLink to="/profile" label={t(($) => $.membership.account)} />}
+          back={
+            signedIn ? (
+              <BackLink to="/profile" label={t(($) => $.membership.account)} />
+            ) : (
+              <BackLink to="/" label={t(($) => $.backHome)} />
+            )
+          }
           title={t(($) => $.membership.title)}
           description={t(($) => $.membership.description)}
           actions={
-            <ButtonLink variant="secondary" width="auto" to="/account#ai">
-              <ArrowButtonContent direction="right" label={t(($) => $.membership.manageAi)} />
-            </ButtonLink>
+            signedIn ? (
+              <ButtonLink variant="secondary" width="auto" to="/account#ai">
+                <ArrowButtonContent direction="right" label={t(($) => $.membership.manageAi)} />
+              </ButtonLink>
+            ) : (
+              <ButtonLink variant="secondary" width="auto" to="/login?returnTo=%2Fmembership">
+                <ArrowButtonContent direction="right" label={t(($) => $.membership.signInToView)} />
+              </ButtonLink>
+            )
           }
         />
 
@@ -424,9 +439,22 @@ export function MembershipPage() {
                         {t(($) => $.membership.currentAction)}
                       </Button>
                     ) : item.tier === 'FREE' ? (
-                      <Button variant="secondary" width="full" disabled>
-                        {item.actionLabel}
-                      </Button>
+                      signedIn ? (
+                        <Button variant="secondary" width="full" disabled>
+                          {item.actionLabel}
+                        </Button>
+                      ) : (
+                        <ButtonLink
+                          variant="secondary"
+                          width="full"
+                          to="/register?returnTo=%2Fmembership"
+                        >
+                          <ArrowButtonContent
+                            direction="right"
+                            label={t(($) => $.membership.startFree)}
+                          />
+                        </ButtonLink>
+                      )
                     ) : (
                       <Button
                         variant={item.recommended ? 'accent' : 'primary'}
