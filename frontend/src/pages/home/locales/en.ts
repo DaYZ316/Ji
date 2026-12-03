@@ -27,14 +27,25 @@ export default {
     unitTdee: 'days',
   },
   marquee: {
-    items: [
-      '4–8 week cycles with auto deload',
-      '876 dual-frame exercises',
-      '3-tier meal oil conversion',
-      'e1RM strength & PR recap',
-      '28-day weight trend & adaptive TDEE',
-      'Photo meal logging without saving photos',
-    ],
+    ariaLabel: 'Core capabilities cadence ticker',
+    primary: {
+      cycle: { metric: '4–8', unit: 'WK', label: 'Cycles with auto deload' },
+      exercises: { metric: '876', unit: 'ITEMS', label: 'Dual-frame exercise demos' },
+      oil: { metric: '3×', unit: 'TIERS', label: 'Meal oil conversion' },
+      pr: { metric: 'e1RM', unit: 'PR', label: 'Strength curves & recaps' },
+      tdee: { metric: '28', unit: 'DAY', label: 'Weight trend & adaptive TDEE' },
+      meal: { metric: '0', unit: 'SAVED', label: 'Private photo meal logging' },
+    },
+    secondary: {
+      schedule: '7-day weekly schedule',
+      offline: 'Weak-signal set logging',
+      timer: 'Rest countdown timer',
+      setTypes: 'Warmup · Work · Drop · Failure',
+      rpe: 'Half-step RPE tracking',
+      swap: 'Instant exercise swaps',
+      volume: '10–20 set sweet spot',
+      refuel: 'One-tap post-workout fuel',
+    },
   },
   training: {
     eyebrow: 'Planning, set logging & recap',

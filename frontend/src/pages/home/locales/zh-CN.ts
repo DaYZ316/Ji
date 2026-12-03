@@ -27,14 +27,25 @@ export default {
     unitTdee: '天',
   },
   marquee: {
-    items: [
-      '4–8 周训练周期自动减载',
-      '876 条中文动作双帧演示',
-      '中餐油量三档换算',
-      '力量 e1RM 与课后 PR 战报',
-      '28 天体重趋势与自适应 TDEE',
-      '小迹拍照识餐不存原图',
-    ],
+    ariaLabel: '核心能力节拍速览',
+    primary: {
+      cycle: { metric: '4–8', unit: '周', label: '训练周期自动减载' },
+      exercises: { metric: '876', unit: '条', label: '中文动作双帧演示' },
+      oil: { metric: '3', unit: '档', label: '中餐油量快捷换算' },
+      pr: { metric: 'e1RM', unit: 'PR', label: '力量曲线与课后战报' },
+      tdee: { metric: '28', unit: '天', label: '体重趋势与自适应 TDEE' },
+      meal: { metric: '0', unit: '留存', label: '小迹拍照识餐不存原图' },
+    },
+    secondary: {
+      schedule: '7 日循环周课表',
+      offline: '弱网照常逐组记录',
+      timer: '组间休息倒计时',
+      setTypes: '热身 · 正式 · 递减 · 力竭',
+      rpe: 'RPE 半档标记',
+      swap: '器械被占原地平替',
+      volume: '10–20 组高效容量区',
+      refuel: '练后补给一键记餐',
+    },
   },
   training: {
     eyebrow: '训练计划与逐组记录',

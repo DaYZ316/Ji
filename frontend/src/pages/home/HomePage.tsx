@@ -12,6 +12,7 @@ import { TextButtonAnchor } from '@/shared/ui/TextButton'
 import { ExerciseShowcase } from './ExerciseShowcase'
 import { FinishPulseCanvas } from './FinishPulseCanvas'
 import { HeroKineticCanvas } from './HeroKineticCanvas'
+import { HomeMarquee } from './HomeMarquee'
 import { RollingNumber, SplitHeading } from './HomeMotion'
 import styles from './HomePage.module.css'
 import { JioAiSection } from './JioAiSection'
@@ -22,9 +23,6 @@ import { useHomeReveal } from './useHomeReveal'
 export function HomePage() {
   const { t } = useTranslation('home')
   const { ref: heroRevealRef, revealed: heroRevealed } = useHomeReveal<HTMLDivElement>({
-    margin: '0px',
-  })
-  const { ref: marqueeRevealRef, revealed: marqueeRevealed } = useHomeReveal<HTMLDivElement>({
     margin: '0px',
   })
   const { ref: faqRevealRef, revealed: faqRevealed } = useHomeReveal<HTMLElement>()
@@ -40,8 +38,6 @@ export function HomePage() {
   const [finishCtaBoosted, setFinishCtaBoosted] = useState(false)
   const metricAnchorRefs = useRef<(HTMLButtonElement | null)[]>([])
   const activeMetric = hoveredMetric ?? pinnedMetric ?? -1
-
-  const marqueeItems = t(($) => $.marquee.items, { returnObjects: true }) as readonly string[]
 
   const faqItems = [
     { id: 'q1', title: t(($) => $.faq.q1), content: t(($) => $.faq.a1) },
@@ -207,32 +203,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <div
-        ref={marqueeRevealRef}
-        className={styles.marqueeBand}
-        data-revealed={marqueeRevealed ? 'true' : undefined}
-      >
-        <div className={styles.marqueeTrack}>
-          <div className={styles.marqueeGroup}>
-            {marqueeItems.map((item) => (
-              <span key={item} className={styles.marqueeItem}>
-                <span className={styles.marqueeSlash} aria-hidden="true">
-                  /
-                </span>
-                <span>{item}</span>
-              </span>
-            ))}
-          </div>
-          <div className={styles.marqueeGroup} aria-hidden="true">
-            {marqueeItems.map((item) => (
-              <span key={`dup-${item}`} className={styles.marqueeItem}>
-                <span className={styles.marqueeSlash}>/</span>
-                <span>{item}</span>
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
+      <HomeMarquee />
 
       <TrainingLiveStage />
       <ExerciseShowcase />
