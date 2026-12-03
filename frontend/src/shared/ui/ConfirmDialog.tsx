@@ -2,7 +2,7 @@ import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Button } from './Button'
-import { TextButton } from './TextButton'
+import { LoadingButton } from './LoadingButton'
 import styles from './ConfirmDialog.module.css'
 
 export interface ConfirmDialogProps {
@@ -32,6 +32,8 @@ export function ConfirmDialog({
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const descriptionId = useId()
+  const resolvedConfirmLabel = confirmLabel ?? t(($) => $.picker.confirm)
+  const resolvedCancelLabel = cancelLabel ?? t(($) => $.picker.cancel)
 
   useEffect(() => {
     const node = dialog.current
@@ -53,26 +55,42 @@ export function ConfirmDialog({
     <dialog
       ref={dialog}
       className={styles.dialog}
+      data-intent={intent}
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
+      onClick={(event) => {
+        if (event.target === dialog.current && !busy) onCancel()
+      }}
       onCancel={(event) => {
         event.preventDefault()
-        onCancel()
+        if (!busy) onCancel()
       }}
     >
-      <h2 id={titleId}>{title}</h2>
-      <p id={descriptionId}>{description}</p>
-      <div className={styles.actions}>
-        <TextButton autoFocus disabled={busy} onClick={onCancel}>
-          {cancelLabel ?? t(($) => $.picker.cancel)}
-        </TextButton>
-        <Button
-          variant={intent === 'danger' ? 'danger' : 'primary'}
-          disabled={busy}
-          onClick={onConfirm}
-        >
-          {confirmLabel ?? t(($) => $.picker.confirm)}
-        </Button>
+      <div className={styles.content}>
+        <h2 id={titleId}>{title}</h2>
+        <p id={descriptionId}>{description}</p>
+        <div className={styles.actions}>
+          <Button
+            type="button"
+            variant="secondary"
+            motion="rise"
+            autoFocus
+            disabled={busy}
+            onClick={onCancel}
+          >
+            {resolvedCancelLabel}
+          </Button>
+          <LoadingButton
+            type="button"
+            variant={intent === 'danger' ? 'danger' : 'primary'}
+            busy={busy}
+            busyLabel={resolvedConfirmLabel}
+            disabled={busy}
+            onClick={onConfirm}
+          >
+            {resolvedConfirmLabel}
+          </LoadingButton>
+        </div>
       </div>
     </dialog>,
     document.body,

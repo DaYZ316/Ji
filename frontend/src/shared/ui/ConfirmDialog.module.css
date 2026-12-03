@@ -1,28 +1,43 @@
 .dialog {
-  width: min(25rem, calc(100vw - var(--space-8)));
+  width: min(26rem, calc(100vw - var(--space-8)));
   max-height: calc(100svh - var(--space-8));
   margin: auto;
-  padding: var(--space-6);
+  padding: 0;
   overflow-y: auto;
-  border: var(--stroke-width) solid var(--border-strong);
+  border: var(--stroke-width) solid var(--border);
   border-radius: var(--radius-panel);
   background: var(--surface);
   color: var(--ink);
   text-align: start;
 }
 
+.dialog::backdrop {
+  background: color-mix(in srgb, var(--ink) 35%, transparent);
+}
+
+.content {
+  padding: var(--space-6);
+}
+
 .dialog h2 {
   margin: 0;
-  font-size: var(--font-section);
+  color: var(--ink);
+  font-size: var(--font-heading-small);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
 }
 
 .dialog p {
-  margin-block: var(--space-2) var(--space-6);
+  margin-block: var(--space-3) var(--space-6);
   color: var(--muted);
-  line-height: var(--leading-body);
+  font-size: var(--font-small);
+  line-height: var(--leading-comfortable);
+  overflow-wrap: anywhere;
 }
 
 .actions {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -36,11 +51,8 @@
     max-width: none;
     max-height: calc(100dvh - var(--space-6));
     margin: auto 0 0;
-    border-inline: 0;
-    border-bottom: 0;
+    border: 0;
     border-radius: var(--radius-large) var(--radius-large) 0 0;
-    padding: var(--space-5) max(16px, var(--safe-right)) max(var(--space-5), var(--safe-bottom))
-      max(16px, var(--safe-left));
     translate: 0 100%;
     scale: 1;
   }
@@ -58,14 +70,24 @@
     }
   }
 
+  .content {
+    padding: var(--space-5) max(16px, var(--safe-right)) max(var(--space-5), var(--safe-bottom))
+      max(16px, var(--safe-left));
+  }
+
+  .dialog p {
+    margin-block: var(--space-2-5) var(--space-5);
+  }
+
   .actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2);
+    gap: var(--space-3);
   }
 
   .actions > button {
     width: 100%;
     min-width: 0;
+    max-width: none;
   }
 }
