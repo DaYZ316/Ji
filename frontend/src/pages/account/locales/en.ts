@@ -133,6 +133,8 @@ export default {
       directStart: 'Start {{name}} now',
       starting: 'Starting workout…',
       recoveryLabel: 'Muscle recovery',
+      expandRecovery: 'Show muscle recovery details',
+      collapseRecovery: 'Hide muscle recovery details',
       askJio: 'Ask Jio to plan',
       scheduleProgress: '{{completed}} / {{planned}} this week',
       weekCadence: 'Weekly cadence',

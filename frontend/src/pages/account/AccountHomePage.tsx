@@ -18,6 +18,7 @@ import { formatDate, formatNumber } from '@/shared/i18n/format'
 import { useJio } from '@/shared/jio/context'
 import { JioIcon } from '@/shared/jio/JioIcon'
 import { Shell } from '@/shared/layout/Shell'
+import { useIsMobile } from '@/shared/layout/useMobileViewport'
 import {
   announceNutritionUpdated,
   applyWeeklyReport,
@@ -148,6 +149,7 @@ export function AccountHomePage() {
   const month = homeData.currentMonth()
   const calendar = homeData.useHomeCalendar(month)
   const locale = getLocale()
+  const isMobile = useIsMobile()
   const monthLabel = formatDate(homeData.monthStart(month), locale, { month: 'long' })
   const todayInfo = getTodayLocalInfo()
   const todayLabel = formatDate(todayInfo.noonIso, locale, {
@@ -196,6 +198,7 @@ export function AccountHomePage() {
   const [progressionDismissing, setProgressionDismissing] = useState(false)
   const [hoveredDay, setHoveredDay] = useState<number | null>(null)
   const [lockedDay, setLockedDay] = useState<number | null>(null)
+  const [recoveryExpanded, setRecoveryExpanded] = useState(false)
 
   const startController = useRef<AbortController | null>(null)
   const startAttempts = useRef(new Map<string, { operationId: string; occurredAt: string }>())
@@ -959,186 +962,6 @@ export function AccountHomePage() {
                     )}
                   </div>
                 )}
-                {recoveryItems.length > 0 && (
-                  <div className={styles.recoverySection}>
-                    <div className={styles.recoveryHeader}>
-                      <span className={styles.recoveryHeading}>
-                        {t(($) => $.home.brief.recoveryLabel)}
-                      </span>
-                      <div className={styles.recoverySummary}>
-                        {visibleTargetCount > 0 && (
-                          <span className={styles.targetLegend}>
-                            {t(($) => $.home.brief.targetBadge)}
-                          </span>
-                        )}
-                        {recoveryCounts.fatigued > 0 && (
-                          <span className={styles.summaryPill} data-status="FATIGUED">
-                            {recoveryCounts.fatigued} {t(($) => $.home.brief.statuses.FATIGUED)}
-                          </span>
-                        )}
-                        {recoveryCounts.recovering > 0 && (
-                          <span className={styles.summaryPill} data-status="RECOVERING">
-                            {recoveryCounts.recovering} {t(($) => $.home.brief.statuses.RECOVERING)}
-                          </span>
-                        )}
-                        {recoveryCounts.fresh > 0 && (
-                          <span className={styles.summaryPill} data-status="FRESH">
-                            {recoveryCounts.fresh} {t(($) => $.home.brief.statuses.FRESH)}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <ul
-                      ref={recoveryListRef}
-                      className={styles.recoveryMatrix}
-                      data-cols={recoveryCols}
-                      aria-label={t(($) => $.home.brief.recoveryLabel)}
-                    >
-                      {recoveryItems.map((item) => {
-                        const percent = computeRecoveryPercent(item)
-                        const offset = Number((DIAL_CIRCUMFERENCE * (1 - percent / 100)).toFixed(2))
-                        const isTarget = targetMuscleSet.has(item.muscle)
-                        const isInspected = inspectedMuscle?.muscle === item.muscle
-                        const hoursText =
-                          item.hoursSinceLastTrained == null
-                            ? null
-                            : item.hoursSinceLastTrained < 1
-                              ? t(($) => $.home.brief.lessThanHour)
-                              : t(($) => $.home.brief.hoursAgo, {
-                                  hours: Math.round(item.hoursSinceLastTrained),
-                                })
-                        const subText =
-                          item.status !== 'FRESH'
-                            ? [t(($) => $.home.brief.statuses[item.status]), hoursText]
-                                .filter(Boolean)
-                                .join(' · ')
-                            : hoursText && item.setsLast7Days > 0
-                              ? `${hoursText} · ${t(($) => $.home.brief.setsShort, { count: item.setsLast7Days })}`
-                              : hoursText || t(($) => $.home.brief.statuses[item.status])
-                        return (
-                          <li
-                            key={item.muscle}
-                            className={styles.dialCell}
-                            data-status={item.status}
-                            data-target={isTarget ? 'true' : undefined}
-                            data-active={isInspected ? 'true' : undefined}
-                          >
-                            <button
-                              type="button"
-                              className={styles.dialButton}
-                              aria-pressed={lockedMuscle === item.muscle}
-                              onPointerEnter={() => setHoveredMuscle(item.muscle)}
-                              onPointerLeave={() =>
-                                setHoveredMuscle((prev) => (prev === item.muscle ? null : prev))
-                              }
-                              onFocus={() => setHoveredMuscle(item.muscle)}
-                              onBlur={() =>
-                                setHoveredMuscle((prev) => (prev === item.muscle ? null : prev))
-                              }
-                              onClick={() =>
-                                setLockedMuscle((prev) =>
-                                  prev === item.muscle ? null : item.muscle,
-                                )
-                              }
-                              onKeyDown={(event) => {
-                                if (event.key === 'Escape') {
-                                  setLockedMuscle(null)
-                                  setHoveredMuscle(null)
-                                }
-                              }}
-                            >
-                              <svg
-                                className={styles.dialGauge}
-                                viewBox="0 0 28 28"
-                                aria-hidden="true"
-                              >
-                                <circle
-                                  className={styles.dialTrack}
-                                  cx="14"
-                                  cy="14"
-                                  r={DIAL_RADIUS}
-                                />
-                                <circle
-                                  className={styles.dialArc}
-                                  cx="14"
-                                  cy="14"
-                                  r={DIAL_RADIUS}
-                                  strokeDasharray={DIAL_CIRCUMFERENCE}
-                                  strokeDashoffset={offset}
-                                />
-                                {isTarget && (
-                                  <circle
-                                    className={styles.dialTargetPip}
-                                    cx="14"
-                                    cy="14"
-                                    r="2.4"
-                                  />
-                                )}
-                              </svg>
-                              <span className={styles.dialBody}>
-                                <span className={styles.dialMuscle}>
-                                  {formatMuscleName(item.muscle)}
-                                </span>
-                                <span className={styles.dialSub}>{subText}</span>
-                              </span>
-                            </button>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                    <div
-                      className={styles.recoveryReadout}
-                      data-status={inspectedMuscle?.status}
-                      aria-live="polite"
-                    >
-                      {inspectedMuscle ? (
-                        <>
-                          <span className={styles.readoutMuscle}>
-                            {formatMuscleName(inspectedMuscle.muscle)}
-                          </span>
-                          {targetMuscleSet.has(inspectedMuscle.muscle) && (
-                            <span className={styles.readoutTargetPill}>
-                              {t(($) => $.home.brief.targetBadge)}
-                            </span>
-                          )}
-                          <span className={styles.readoutStatus}>
-                            {t(($) => $.home.brief.statuses[inspectedMuscle.status])}
-                          </span>
-                          {inspectedMuscle.hoursSinceLastTrained != null && (
-                            <>
-                              <span className={styles.readoutSep} aria-hidden="true">
-                                ·
-                              </span>
-                              <span className={styles.readoutMeta}>
-                                {inspectedMuscle.hoursSinceLastTrained < 1
-                                  ? t(($) => $.home.brief.lessThanHour)
-                                  : t(($) => $.home.brief.hoursAgo, {
-                                      hours: Math.round(inspectedMuscle.hoursSinceLastTrained),
-                                    })}
-                              </span>
-                            </>
-                          )}
-                          {inspectedMuscle.setsLast7Days > 0 && (
-                            <>
-                              <span className={styles.readoutSep} aria-hidden="true">
-                                ·
-                              </span>
-                              <span className={styles.readoutMeta}>
-                                {t(($) => $.home.brief.setsLast7Days, {
-                                  count: inspectedMuscle.setsLast7Days,
-                                })}
-                              </span>
-                            </>
-                          )}
-                        </>
-                      ) : (
-                        <span className={styles.readoutHint}>
-                          {t(($) => $.home.brief.recoveryHint)}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                )}
               </>
             ) : (
               <>
@@ -1154,6 +977,254 @@ export function AccountHomePage() {
               </>
             )}
           </div>
+
+          {!pendingFocus && !current && briefData && recoveryItems.length > 0 && (
+            <div className={styles.recoverySection}>
+              {isMobile ? (
+                <button
+                  type="button"
+                  className={styles.recoveryToggle}
+                  aria-expanded={recoveryExpanded}
+                  aria-controls="home-recovery-body"
+                  aria-label={
+                    recoveryExpanded
+                      ? t(($) => $.home.brief.collapseRecovery)
+                      : t(($) => $.home.brief.expandRecovery)
+                  }
+                  onClick={() => setRecoveryExpanded((open) => !open)}
+                >
+                  <span className={styles.recoveryHeading}>
+                    {t(($) => $.home.brief.recoveryLabel)}
+                  </span>
+                  <span className={styles.recoverySummary}>
+                    {visibleTargetCount > 0 && (
+                      <span className={styles.targetLegend}>
+                        {t(($) => $.home.brief.targetBadge)}
+                      </span>
+                    )}
+                    {recoveryCounts.fatigued > 0 && (
+                      <span className={styles.summaryPill} data-status="FATIGUED">
+                        {recoveryCounts.fatigued} {t(($) => $.home.brief.statuses.FATIGUED)}
+                      </span>
+                    )}
+                    {recoveryCounts.recovering > 0 && (
+                      <span className={styles.summaryPill} data-status="RECOVERING">
+                        {recoveryCounts.recovering} {t(($) => $.home.brief.statuses.RECOVERING)}
+                      </span>
+                    )}
+                    {recoveryCounts.fresh > 0 && (
+                      <span className={styles.summaryPill} data-status="FRESH">
+                        {recoveryCounts.fresh} {t(($) => $.home.brief.statuses.FRESH)}
+                      </span>
+                    )}
+                  </span>
+                  <svg
+                    className={styles.recoveryChevron}
+                    data-expanded={recoveryExpanded ? 'true' : undefined}
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="m4 6 4 4 4-4"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+              ) : (
+                <div className={styles.recoveryHeader}>
+                  <span className={styles.recoveryHeading}>
+                    {t(($) => $.home.brief.recoveryLabel)}
+                  </span>
+                  <div className={styles.recoverySummary}>
+                    {visibleTargetCount > 0 && (
+                      <span className={styles.targetLegend}>
+                        {t(($) => $.home.brief.targetBadge)}
+                      </span>
+                    )}
+                    {recoveryCounts.fatigued > 0 && (
+                      <span className={styles.summaryPill} data-status="FATIGUED">
+                        {recoveryCounts.fatigued} {t(($) => $.home.brief.statuses.FATIGUED)}
+                      </span>
+                    )}
+                    {recoveryCounts.recovering > 0 && (
+                      <span className={styles.summaryPill} data-status="RECOVERING">
+                        {recoveryCounts.recovering} {t(($) => $.home.brief.statuses.RECOVERING)}
+                      </span>
+                    )}
+                    {recoveryCounts.fresh > 0 && (
+                      <span className={styles.summaryPill} data-status="FRESH">
+                        {recoveryCounts.fresh} {t(($) => $.home.brief.statuses.FRESH)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div
+                id="home-recovery-body"
+                className={styles.recoveryCollapse}
+                data-open={!isMobile || recoveryExpanded ? 'true' : undefined}
+                aria-hidden={(isMobile && !recoveryExpanded) || undefined}
+                inert={(isMobile && !recoveryExpanded) || undefined}
+              >
+                <div className={styles.recoveryCollapseInner}>
+                  <ul
+                    ref={recoveryListRef}
+                    className={styles.recoveryMatrix}
+                    data-cols={recoveryCols}
+                    aria-label={t(($) => $.home.brief.recoveryLabel)}
+                  >
+                    {recoveryItems.map((item) => {
+                      const percent = computeRecoveryPercent(item)
+                      const offset = Number((DIAL_CIRCUMFERENCE * (1 - percent / 100)).toFixed(2))
+                      const isTarget = targetMuscleSet.has(item.muscle)
+                      const isInspected = inspectedMuscle?.muscle === item.muscle
+                      const hoursText =
+                        item.hoursSinceLastTrained == null
+                          ? null
+                          : item.hoursSinceLastTrained < 1
+                            ? t(($) => $.home.brief.lessThanHour)
+                            : t(($) => $.home.brief.hoursAgo, {
+                                hours: Math.round(item.hoursSinceLastTrained),
+                              })
+                      const subText =
+                        item.status !== 'FRESH'
+                          ? [t(($) => $.home.brief.statuses[item.status]), hoursText]
+                              .filter(Boolean)
+                              .join(' · ')
+                          : hoursText && item.setsLast7Days > 0
+                            ? `${hoursText} · ${t(($) => $.home.brief.setsShort, { count: item.setsLast7Days })}`
+                            : hoursText || t(($) => $.home.brief.statuses[item.status])
+                      return (
+                        <li
+                          key={item.muscle}
+                          className={styles.dialCell}
+                          data-status={item.status}
+                          data-target={isTarget ? 'true' : undefined}
+                          data-active={isInspected ? 'true' : undefined}
+                        >
+                          <button
+                            type="button"
+                            className={styles.dialButton}
+                            aria-pressed={lockedMuscle === item.muscle}
+                            onPointerEnter={() => setHoveredMuscle(item.muscle)}
+                            onPointerLeave={() =>
+                              setHoveredMuscle((prev) => (prev === item.muscle ? null : prev))
+                            }
+                            onFocus={() => setHoveredMuscle(item.muscle)}
+                            onBlur={() =>
+                              setHoveredMuscle((prev) => (prev === item.muscle ? null : prev))
+                            }
+                            onClick={() =>
+                              setLockedMuscle((prev) =>
+                                prev === item.muscle ? null : item.muscle,
+                              )
+                            }
+                            onKeyDown={(event) => {
+                              if (event.key === 'Escape') {
+                                setLockedMuscle(null)
+                                setHoveredMuscle(null)
+                              }
+                            }}
+                          >
+                            <svg
+                              className={styles.dialGauge}
+                              viewBox="0 0 28 28"
+                              aria-hidden="true"
+                            >
+                              <circle
+                                className={styles.dialTrack}
+                                cx="14"
+                                cy="14"
+                                r={DIAL_RADIUS}
+                              />
+                              <circle
+                                className={styles.dialArc}
+                                cx="14"
+                                cy="14"
+                                r={DIAL_RADIUS}
+                                strokeDasharray={DIAL_CIRCUMFERENCE}
+                                strokeDashoffset={offset}
+                              />
+                              {isTarget && (
+                                <circle
+                                  className={styles.dialTargetPip}
+                                  cx="14"
+                                  cy="14"
+                                  r="2.4"
+                                />
+                              )}
+                            </svg>
+                            <span className={styles.dialBody}>
+                              <span className={styles.dialMuscle}>
+                                {formatMuscleName(item.muscle)}
+                              </span>
+                              <span className={styles.dialSub}>{subText}</span>
+                            </span>
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                  <div
+                    className={styles.recoveryReadout}
+                    data-status={inspectedMuscle?.status}
+                    aria-live="polite"
+                  >
+                    {inspectedMuscle ? (
+                      <>
+                        <span className={styles.readoutMuscle}>
+                          {formatMuscleName(inspectedMuscle.muscle)}
+                        </span>
+                        {targetMuscleSet.has(inspectedMuscle.muscle) && (
+                          <span className={styles.readoutTargetPill}>
+                            {t(($) => $.home.brief.targetBadge)}
+                          </span>
+                        )}
+                        <span className={styles.readoutStatus}>
+                          {t(($) => $.home.brief.statuses[inspectedMuscle.status])}
+                        </span>
+                        {inspectedMuscle.hoursSinceLastTrained != null && (
+                          <>
+                            <span className={styles.readoutSep} aria-hidden="true">
+                              ·
+                            </span>
+                            <span className={styles.readoutMeta}>
+                              {inspectedMuscle.hoursSinceLastTrained < 1
+                                ? t(($) => $.home.brief.lessThanHour)
+                                : t(($) => $.home.brief.hoursAgo, {
+                                    hours: Math.round(inspectedMuscle.hoursSinceLastTrained),
+                                  })}
+                            </span>
+                          </>
+                        )}
+                        {inspectedMuscle.setsLast7Days > 0 && (
+                          <>
+                            <span className={styles.readoutSep} aria-hidden="true">
+                              ·
+                            </span>
+                            <span className={styles.readoutMeta}>
+                              {t(($) => $.home.brief.setsLast7Days, {
+                                count: inspectedMuscle.setsLast7Days,
+                              })}
+                            </span>
+                          </>
+                        )}
+                      </>
+                    ) : (
+                      <span className={styles.readoutHint}>
+                        {t(($) => $.home.brief.recoveryHint)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className={styles.focusFooter}>
             {pendingFocus ? (
@@ -1492,7 +1563,7 @@ export function AccountHomePage() {
           {visiblePlans.length > 0 && (
             <div className={styles.planDeck}>
               <div className={styles.planRuler} aria-hidden="true" />
-              <ol className={styles.planGrid}>
+              <ol className={styles.planGrid} data-scrollbar="hidden">
                 {visiblePlans.map((plan, index) => {
                   const segmentCount = Math.min(Math.max(plan.exerciseCount, 1), 8)
                   return (
@@ -1541,7 +1612,7 @@ export function AccountHomePage() {
           {!plans.loaded && (
             <div className={styles.planDeck} aria-hidden="true">
               <div className={styles.planRuler} />
-              <div className={styles.planGrid}>
+              <div className={styles.planGrid} data-scrollbar="hidden">
                 {[0, 1, 2].map((cell) => (
                   <div key={cell} className={styles.planCell}>
                     <div className={styles.planSkeleton}>

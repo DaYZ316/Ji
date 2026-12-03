@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation, useNavigate } from 'react-router'
 import { ApiError, describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import type { ExerciseStats } from '@/shared/exercises/api'
 import { getLocale } from '@/shared/i18n/i18n'
 import { Shell } from '@/shared/layout/Shell'
+import { useIsMobile } from '@/shared/layout/useMobileViewport'
 import type {
   MealCalendar,
   WeeklyMetabolismReport,
@@ -41,6 +43,7 @@ import {
   fetchRecentExercises,
   fetchWorkoutCalendar,
 } from '@/shared/training/progress'
+import { AddIcon } from '@/shared/ui/AddIcon'
 import { AnimatedNumber } from '@/shared/ui/AnimatedNumber'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { Button, ButtonLink } from '@/shared/ui/Button'
@@ -133,10 +136,15 @@ function MetricHint({ content }: { content: string }) {
   )
 }
 
+type ProgressMobileTab = 'overview' | 'training' | 'body'
+
 export function ProgressPage() {
   const { t } = useTranslation('progress')
   const { t: training } = useTranslation('training')
   const locale = getLocale()
+  const isMobile = useIsMobile()
+  const location = useLocation()
+  const navigate = useNavigate()
   const timeZone = currentTimeZone()
   const today = localDateString()
   const currentMonth = currentMonthString()
@@ -697,6 +705,26 @@ export function ProgressPage() {
   const weightInitialLoading = !weightResult && !error
   const weightRefreshing = Boolean(weightResult && weightResult.days !== weightDays && !error)
 
+  const mobileTab: ProgressMobileTab =
+    location.hash === '#training'
+      ? 'training'
+      : location.hash === '#body'
+        ? 'body'
+        : 'overview'
+  const showOverview = !isMobile || mobileTab === 'overview'
+  const showTraining = !isMobile || mobileTab === 'training'
+  const showBody = !isMobile || mobileTab === 'body'
+
+  function selectMobileTab(next: ProgressMobileTab) {
+    if (next === mobileTab) return
+    const nextHash = next === 'overview' ? '' : `#${next}`
+    void navigate({ search: location.search, hash: nextHash }, { replace: true, preventScrollReset: true })
+    if (window.scrollY > 80) {
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' })
+    }
+  }
+
   return (
     <Shell wide>
       <header ref={headingReveal} className={styles.heading}>
@@ -704,80 +732,139 @@ export function ProgressPage() {
           <h1>{t(($) => $.title)}</h1>
           <p className={styles.description}>{t(($) => $.description)}</p>
         </div>
-        <ButtonLink className={styles.headerAction} motion="expand" to="/exercises">
-          {t(($) => $.library)}
-          <ArrowIcon direction="up-right" />
-        </ButtonLink>
+        <div className={styles.headerActions}>
+          {isMobile ? (
+            <>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                motion="drop"
+                className={styles.raisedAction}
+                onClick={() => openWeightEditor()}
+              >
+                <AddIcon />
+                <span>{t(($) => $.weight.record)}</span>
+              </Button>
+              <TextButtonLink className={styles.headerLibraryLink} to="/exercises">
+                {t(($) => $.library)}
+                <ArrowIcon direction="up-right" />
+              </TextButtonLink>
+            </>
+          ) : (
+            <ButtonLink className={styles.headerAction} motion="expand" to="/exercises">
+              {t(($) => $.library)}
+              <ArrowIcon direction="up-right" />
+            </ButtonLink>
+          )}
+        </div>
       </header>
 
-      <div ref={layoutMotionRef}>
-        <div ref={monthReveal} data-layout-item="">
-          <MonthlyCadencePanel
-            month={month}
-            currentMonth={currentMonth}
-            today={today}
-            locale={locale}
-            loaded={monthLoaded}
-            refreshing={monthRefreshing}
-            monthDirection={monthDirection}
-            workoutCalendar={monthResult?.training}
-            mealCalendar={monthResult?.meal}
-            onMonthChange={handleMonthChange}
+      {isMobile && (
+        <div className={styles.mobileTabBar}>
+          <SegmentedControl
+            label={t(($) => $.tabs.label)}
+            value={mobileTab}
+            options={[
+              { value: 'overview', label: t(($) => $.tabs.overview) },
+              { value: 'training', label: t(($) => $.tabs.training) },
+              { value: 'body', label: t(($) => $.tabs.body) },
+            ]}
+            onChange={(value) => selectMobileTab(value as ProgressMobileTab)}
           />
         </div>
+      )}
 
-        <div className={styles.analyticsGrid}>
-          <section
-            ref={trendRef}
-            className={styles.openSection}
-            data-layout-item=""
-            aria-labelledby="progress-trend-title"
-            aria-busy={statsInitialLoading || statsRefreshing}
-          >
-            <div className={styles.sectionHeading}>
-              <div className={styles.headingWithAccent}>
-                <h2 id="progress-trend-title">{t(($) => $.trend.title)}</h2>
-                <p className={styles.sectionNote}>{t(($) => $.trend.subtitle)}</p>
+      <div ref={layoutMotionRef}>
+        {showOverview && (
+          <div className={isMobile ? styles.mobileTabPanel : undefined}>
+            {isMobile && (
+              <div className={styles.overviewBannerSlot}>
+                <WeeklyMetabolismReportBanner
+                  compact
+                  report={weeklyReport}
+                  applying={reportApplying}
+                  dismissing={reportDismissing}
+                  onApply={(report) => void applyWeeklyCalibration(report)}
+                  onDismiss={(report) => void dismissWeeklyCalibration(report)}
+                />
               </div>
-              {selected && (
-                <TextButtonLink
-                  className={styles.detailLink}
-                  to={`/exercises/${encodeURIComponent(selected)}`}
-                >
-                  {t(($) => $.trend.openDetail)}
-                  <ArrowIcon direction="up-right" />
-                </TextButtonLink>
-              )}
+            )}
+            <div ref={monthReveal} data-layout-item="">
+              <MonthlyCadencePanel
+                month={month}
+                currentMonth={currentMonth}
+                today={today}
+                locale={locale}
+                loaded={monthLoaded}
+                refreshing={monthRefreshing}
+                monthDirection={monthDirection}
+                workoutCalendar={monthResult?.training}
+                mealCalendar={monthResult?.meal}
+                onMonthChange={handleMonthChange}
+              />
             </div>
+          </div>
+        )}
 
-            {exercises && exercises.length > 0 && (
-              <div className={styles.trendControls}>
-                <div
-                  className={styles.exercisePills}
-                  role="group"
-                  aria-label={t(($) => $.trend.selectLabel)}
-                >
-                  {exercises.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className={styles.exercisePill}
-                      aria-pressed={item.id === selected}
-                      onClick={() => setSelected(item.id)}
-                    >
-                      {item.name}
-                    </button>
-                  ))}
+        {showTraining && (
+          <div
+            className={
+              isMobile ? `${styles.analyticsGrid} ${styles.mobileTabPanel}` : styles.analyticsGrid
+            }
+          >
+            <section
+              ref={trendRef}
+              className={styles.openSection}
+              data-layout-item=""
+              aria-labelledby="progress-trend-title"
+              aria-busy={statsInitialLoading || statsRefreshing}
+            >
+              <div className={styles.sectionHeading}>
+                <div className={styles.headingWithAccent}>
+                  <h2 id="progress-trend-title">{t(($) => $.trend.title)}</h2>
+                  <p className={styles.sectionNote}>{t(($) => $.trend.subtitle)}</p>
                 </div>
-                <div className={styles.rangeSwitch}>
-                  <SegmentedControl
-                    label={t(($) => $.trend.rangeLabel)}
-                    value={trendDays}
-                    options={TREND_DAYS.map((days) => ({
-                      value: days,
-                      label: t(($) => $.trend[`days${days}`]),
-                    }))}
-                    onChange={(value) => setTrendDays(value as (typeof TREND_DAYS)[number])}
+                {selected && (
+                  <TextButtonLink
+                    className={styles.detailLink}
+                    to={`/exercises/${encodeURIComponent(selected)}`}
+                  >
+                    {t(($) => $.trend.openDetail)}
+                    <ArrowIcon direction="up-right" />
+                  </TextButtonLink>
+                )}
+              </div>
+
+              {exercises && exercises.length > 0 && (
+                <div className={styles.trendControls}>
+                  <div
+                    className={styles.exercisePills}
+                    data-scrollbar="hidden"
+                    role="group"
+                    aria-label={t(($) => $.trend.selectLabel)}
+                  >
+                    {exercises.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={styles.exercisePill}
+                        aria-pressed={item.id === selected}
+                        onClick={() => setSelected(item.id)}
+                      >
+                        {item.name}
+                      </button>
+                    ))}
+                  </div>
+                  <div className={styles.rangeSwitch}>
+                    <SegmentedControl
+                      label={t(($) => $.trend.rangeLabel)}
+                      value={trendDays}
+                      options={TREND_DAYS.map((days) => ({
+                        value: days,
+                        label: t(($) => $.trend[`days${days}`]),
+                      }))}
+                      onChange={(value) => setTrendDays(value as (typeof TREND_DAYS)[number])}
                     variant="option"
                   />
                 </div>
@@ -1017,15 +1104,19 @@ export function ProgressPage() {
               />
             )}
           </section>
-        </div>
+          </div>
+        )}
 
-        <section
-          ref={weightRef}
-          className={styles.weightSection}
-          data-layout-item=""
-          aria-labelledby="progress-weight-title"
-          aria-busy={weightInitialLoading || weightRefreshing}
-        >
+        {showBody && (
+          <section
+            ref={weightRef}
+            className={
+              isMobile ? `${styles.weightSection} ${styles.mobileTabPanel}` : styles.weightSection
+            }
+            data-layout-item=""
+            aria-labelledby="progress-weight-title"
+            aria-busy={weightInitialLoading || weightRefreshing}
+          >
           <div className={styles.sectionHeading}>
             <div className={styles.headingWithAccent}>
               <h2 id="progress-weight-title">{t(($) => $.weight.title)}</h2>
@@ -1264,6 +1355,7 @@ export function ProgressPage() {
             />
           </div>
         </section>
+        )}
       </div>
 
       <dialog

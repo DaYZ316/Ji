@@ -3,6 +3,12 @@ export default {
   description:
     'See exercise strength, muscle distribution, and this month’s training and nutrition together',
   library: 'Exercises',
+  tabs: {
+    label: 'Progress sections',
+    overview: 'Overview',
+    training: 'Training',
+    body: 'Body',
+  },
   trend: {
     title: 'Exercise strength trend',
     subtitle: 'Best estimated 1RM from each workout. Pick a favorite exercise to review progress',

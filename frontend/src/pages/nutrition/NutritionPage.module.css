@@ -264,6 +264,11 @@
   min-width: 0;
 }
 
+.heroRunwaySlot,
+.heroRunwayInner {
+  display: contents;
+}
+
 .heroRunway {
   display: grid;
   gap: var(--space-4);
@@ -2600,6 +2605,148 @@
   border-top: var(--stroke-width) solid var(--border);
 }
 
+.mobileViewSwitch {
+  --segment-track-width: 100%;
+
+  margin-bottom: var(--space-3);
+}
+
+.mobileTabPanel {
+  animation: slotEnter var(--motion-move) var(--ease-out) backwards;
+}
+
+.heroDetailsToggle {
+  flex: none;
+}
+
+.mobileLogFab {
+  position: fixed;
+  z-index: 7;
+  inset-inline-end: max(16px, var(--safe-right));
+  bottom: calc(var(--space-16) + var(--space-3) + var(--safe-bottom));
+  box-shadow: var(--shadow-lg);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
+}
+
+:global(:root[data-mobile-keyboard]) .mobileLogFab {
+  opacity: 0;
+  transform: translateY(var(--space-3));
+  pointer-events: none;
+}
+
+.captureSheet {
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  max-height: calc(100dvh - var(--mobile-keyboard-inset, 0px) - var(--space-6));
+  margin: auto 0 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-large) var(--radius-large) 0 0;
+  background: var(--surface);
+  color: var(--ink);
+  translate: 0 100%;
+  scale: 1;
+}
+
+.captureSheet[open] {
+  display: flex;
+  translate: 0 0;
+  scale: 1;
+}
+
+@starting-style {
+  .captureSheet[open] {
+    opacity: 0;
+    translate: 0 100%;
+    scale: 1;
+  }
+}
+
+.sheetHandleWrap {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  padding-top: var(--space-2-5);
+}
+
+.sheetHandle {
+  width: 36px;
+  height: 4px;
+  border-radius: var(--radius-label);
+  background: var(--border-strong);
+}
+
+.captureSheetHeader {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--stroke-width) solid var(--border);
+}
+
+.captureSheetTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.captureSheetTitle h2 {
+  margin: 0;
+  font-size: var(--font-section);
+}
+
+.captureSheetDate {
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-variant-numeric: tabular-nums;
+}
+
+.captureSheetBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: var(--space-4) var(--space-4) max(var(--space-5), var(--safe-bottom));
+}
+
+.captureSheetBody :is(.composer, .confirm) {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  animation: none;
+}
+
+.captureSheetBody .composer .sectionHeading {
+  justify-content: flex-end;
+  margin-bottom: var(--space-3);
+}
+
+.captureSheetBody .composer .sectionHeading h2,
+.captureSheetBody .confirmHeader h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.captureSheetBody .confirmHeader {
+  margin-bottom: var(--space-3);
+}
+
+.captureSheetBody .confirmHeader > button {
+  display: none;
+}
+
 @media (hover: none) {
   .mealEnergy,
   .favoriteEnergy {
@@ -2648,34 +2795,98 @@
 }
 
 @media (max-width: 767px) {
+  .description {
+    display: none;
+  }
+
   .heading {
-    align-items: flex-start;
-    flex-direction: column;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
   }
 
   .headerTools {
-    width: 100%;
-    justify-content: space-between;
+    width: auto;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+
+  .datePickerWrap {
+    width: 8.75rem;
+    min-width: 0;
   }
 
   .weekStrip {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    gap: var(--space-1);
+    margin-bottom: var(--space-4);
     padding: 0 0 var(--space-3);
   }
 
+  .weekStrip button[data-button-shape='circle'] {
+    --button-height: 36px;
+
+    flex: none;
+    width: 36px;
+    min-width: 36px;
+  }
+
   .weekDays {
-    order: -1;
-    flex-basis: 100%;
-    gap: var(--space-1);
+    gap: 2px;
   }
 
   .weekDay {
-    min-height: 48px;
-    padding: var(--space-1);
+    min-height: 46px;
+    padding: var(--space-1) 2px;
   }
 
   .weekStripRight {
-    margin-inline-start: auto;
+    margin-inline-start: 0;
+  }
+
+  .heroPanel {
+    margin-bottom: var(--space-4);
+    padding: 0 0 var(--space-4);
+  }
+
+  .heroRunwaySlot {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows var(--motion-resize) var(--ease-out),
+      opacity var(--motion-feedback) var(--ease-out);
+  }
+
+  .heroRunwaySlot[data-open='true'] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  .heroRunwayInner {
+    display: block;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .heroRunwaySlot[data-open='true'] .heroRunway {
+    margin-top: var(--space-2);
+  }
+
+  .secondaryColumn {
+    gap: var(--space-4);
+    padding-bottom: calc(var(--space-16) + var(--space-2));
+  }
+
+  .timeline {
+    padding-top: 0;
+  }
+
+  .favorites {
+    padding-top: var(--space-2);
+    border-top: 0;
   }
 
   .mealRow .mealKcal,
@@ -2729,10 +2940,36 @@
     gap: var(--space-2);
   }
 
+  .profileDialog {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - var(--mobile-keyboard-inset, 0px) - var(--space-6));
+    margin: auto 0 0;
+    border-radius: var(--radius-large) var(--radius-large) 0 0;
+    translate: 0 100%;
+    scale: 1;
+  }
+
+  .profileDialog[open] {
+    translate: 0 0;
+    scale: 1;
+  }
+
+  @starting-style {
+    .profileDialog[open] {
+      opacity: 0;
+      translate: 0 100%;
+      scale: 1;
+    }
+  }
+
   .dialogHeading,
-  .dialogBody,
+  .dialogBody {
+    padding: var(--space-4);
+  }
+
   .dialogActions {
-    padding: var(--space-5);
+    padding: var(--space-4) var(--space-4) max(var(--space-4), var(--safe-bottom));
   }
 }
 
@@ -2837,6 +3074,7 @@
   .favorites[data-revealed] .favoriteRow:not(.rowSkeleton),
   .composer,
   .confirm,
+  .mobileTabPanel,
   .todayJumpSlot,
   .todayJumpSlot[data-closing='true'],
   .parsingTrack,
@@ -2847,6 +3085,8 @@
     animation: none;
   }
 
+  .heroRunwaySlot,
+  .mobileLogFab,
   .weekDay,
   .weekDayDot,
   .goalButtonTag,

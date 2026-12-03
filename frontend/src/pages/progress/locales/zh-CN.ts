@@ -2,6 +2,12 @@ export default {
   title: '进步',
   description: '把动作、肌群与本月的训练与饮食记录放在一起看',
   library: '动作库',
+  tabs: {
+    label: '进步维度切换',
+    overview: '节拍概览',
+    training: '训练进步',
+    body: '体重代谢',
+  },
   trend: {
     title: '动作力量趋势',
     subtitle: '按每次训练的最佳估算 1RM 绘制，选择常练动作查看变化',

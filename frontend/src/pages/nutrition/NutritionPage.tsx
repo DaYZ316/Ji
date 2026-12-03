@@ -6,6 +6,7 @@ import type { ErrorDescription } from '@/shared/api/errors'
 import { getLocale } from '@/shared/i18n/i18n'
 import { useJio } from '@/shared/jio/context'
 import { Shell } from '@/shared/layout/Shell'
+import { useIsMobile } from '@/shared/layout/useMobileViewport'
 import type {
   Daily,
   Meal,
@@ -54,6 +55,7 @@ import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { ServiceIconButton } from '@/shared/ui/ServiceList'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { Switch } from '@/shared/ui/Switch'
+import { TextButton } from '@/shared/ui/TextButton'
 import { usePresence } from '@/shared/ui/reveal/usePresence'
 import { useReveal, useRevealState } from '@/shared/ui/reveal/useReveal'
 import { useLayoutMotion } from '@/shared/ui/useLayoutMotion'
@@ -144,6 +146,7 @@ export function NutritionPage() {
   const { t } = useTranslation('nutrition')
   const locale = getLocale()
   const jio = useJio()
+  const isMobile = useIsMobile()
   const toast = useToast()
   const timeZone = currentTimeZone()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -196,13 +199,20 @@ export function NutritionPage() {
   const [weightSaving, setWeightSaving] = useState(false)
   const [weightDeleting, setWeightDeleting] = useState(false)
   const [weightFormError, setWeightFormError] = useState<string>()
+  const [mobileTab, setMobileTab] = useState<'timeline' | 'favorites'>('timeline')
+  const [heroDetailsOpen, setHeroDetailsOpen] = useState(false)
+  const [captureSheetOpen, setCaptureSheetOpen] = useState(false)
+  const [sheetEntryMode, setSheetEntryMode] = useState<'composer' | 'draft'>('composer')
   const weightAttempt = useRef<{ operationId: string; occurredAt: string } | null>(null)
   const profileDialog = useRef<HTMLDialogElement>(null)
+  const captureDialog = useRef<HTMLDialogElement>(null)
+  const captureCloseTimer = useRef<number | undefined>(undefined)
   const parseController = useRef<AbortController | null>(null)
   const refineController = useRef<AbortController | null>(null)
   const captureSection = useRef<HTMLDivElement>(null)
   const profileTitleId = useId()
   const profileDescId = useId()
+  const captureTitleId = useId()
   const bonusSwitchId = useId()
   const bonusDescId = useId()
   const headingReveal = useReveal<HTMLElement>()
@@ -329,10 +339,15 @@ export function NutritionPage() {
     }
   }, [])
 
+  const sheetActive = isMobile && captureSheetOpen
+
   useEffect(
     () => () => {
       parseController.current?.abort()
       refineController.current?.abort()
+      if (captureCloseTimer.current !== undefined) {
+        window.clearTimeout(captureCloseTimer.current)
+      }
     },
     [],
   )
@@ -351,13 +366,63 @@ export function NutritionPage() {
     }
   }, [profileOpen])
 
+  useEffect(() => {
+    const dialog = captureDialog.current
+    if (!dialog || !sheetActive) return
+    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const previousOverflow = document.documentElement.style.overflow
+    document.documentElement.style.overflow = 'hidden'
+    dialog.showModal()
+    return () => {
+      dialog.close()
+      document.documentElement.style.overflow = previousOverflow
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true })
+    }
+  }, [sheetActive])
+
   function refresh() {
     announceNutritionUpdated()
   }
 
-  function focusCapture(next: MealDraft) {
+  function clearCaptureCloseTimer() {
+    if (captureCloseTimer.current !== undefined) {
+      window.clearTimeout(captureCloseTimer.current)
+      captureCloseTimer.current = undefined
+    }
+  }
+
+  function closeCaptureSheet(clearDraftAfter = true) {
+    if (parseStage !== 'idle' || saving || refining) return
+    clearCaptureCloseTimer()
+    setCaptureSheetOpen(false)
+    if (clearDraftAfter) {
+      captureCloseTimer.current = window.setTimeout(() => {
+        captureCloseTimer.current = undefined
+        refineController.current?.abort()
+        refineController.current = null
+        setRefining(false)
+        setDraft(undefined)
+      }, 260)
+    }
+  }
+
+  function openComposerSheet() {
+    clearCaptureCloseTimer()
+    setDraft(undefined)
+    setHoveredTemplate(null)
+    setSheetEntryMode('composer')
+    setCaptureSheetOpen(true)
+  }
+
+  function focusCapture(next: MealDraft, entry: 'composer' | 'draft' = 'draft') {
+    clearCaptureCloseTimer()
     setDraft(next)
     setHoveredTemplate(null)
+    if (isMobile) {
+      if (!captureSheetOpen) setSheetEntryMode(entry)
+      setCaptureSheetOpen(true)
+      return
+    }
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     requestAnimationFrame(() => {
       captureSection.current?.scrollIntoView({
@@ -389,6 +454,10 @@ export function NutritionPage() {
   }
 
   function closeDraft() {
+    if (isMobile && sheetEntryMode === 'draft') {
+      closeCaptureSheet(true)
+      return
+    }
     cancelRefine()
     setDraft(undefined)
   }
@@ -421,7 +490,7 @@ export function NutritionPage() {
         mealType: mealTypeHint ?? parsed.mealType,
       })
       if (!autoLog) {
-        focusCapture(nextDraft)
+        focusCapture(nextDraft, 'composer')
         setActionError(undefined)
         return
       }
@@ -436,6 +505,11 @@ export function NutritionPage() {
         const estimatedCalories = Math.round(sumItems(nextDraft.items).caloriesKcal)
         setComposerKey((value) => value + 1)
         setActionError(undefined)
+        if (isMobile) {
+          clearCaptureCloseTimer()
+          setCaptureSheetOpen(false)
+          setMobileTab('timeline')
+        }
         toast.show({
           id: 'nutrition-saved',
           tone: 'success',
@@ -454,6 +528,7 @@ export function NutritionPage() {
             saveError.status < 500
             ? nextDraft
             : attempt,
+          'composer',
         )
         setActionError(describeError(saveError))
       }
@@ -528,7 +603,17 @@ export function NutritionPage() {
       const input = draftInput(attempt)
       if (draft.id) await updateMeal(draft.id, input)
       else await createMeal({ ...input, version: 0 })
-      setDraft(undefined)
+      if (isMobile) {
+        clearCaptureCloseTimer()
+        setCaptureSheetOpen(false)
+        setMobileTab('timeline')
+        captureCloseTimer.current = window.setTimeout(() => {
+          captureCloseTimer.current = undefined
+          setDraft(undefined)
+        }, 260)
+      } else {
+        setDraft(undefined)
+      }
       setActionError(undefined)
       toast.show({ id: 'nutrition-saved', tone: 'success', title: t(($) => $.timeline.saved) })
       refresh()
@@ -591,6 +676,11 @@ export function NutritionPage() {
         tone: 'success',
         title: t(($) => $.templates.logged, { name: template.name }),
       })
+      if (isMobile && captureSheetOpen) {
+        clearCaptureCloseTimer()
+        setCaptureSheetOpen(false)
+        setMobileTab('timeline')
+      }
       refresh()
     } catch (error: unknown) {
       setActionError(describeError(error))
@@ -913,6 +1003,65 @@ export function NutritionPage() {
       ? profileMacroCheck.estimatedKcal - profileCaloriesNum
       : null
 
+  const showTimeline = !isMobile || mobileTab === 'timeline'
+  const showFavorites = !isMobile || mobileTab === 'favorites'
+  const captureBusy = parseStage !== 'idle' || saving || refining
+
+  const todayJumpNode = todayJumpPresence.mounted ? (
+    <div
+      className={styles.todayJumpSlot}
+      data-closing={todayJumpPresence.closing || undefined}
+    >
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        motion="rise"
+        className={styles.raisedAction}
+        disabled={todayJumpPresence.closing}
+        onClick={() => setDate(today)}
+      >
+        {t(($) => $.date.today)}
+      </Button>
+    </div>
+  ) : null
+
+  const captureContent = draft ? (
+    <MealConfirmCard
+      key={draft.id ?? `draft-${draft.source}`}
+      draft={draft}
+      aiEnabled={jio.fastAiEnabled ?? jio.aiEnabled}
+      saving={saving}
+      refining={refining}
+      onChange={updateDraft}
+      onRefine={refineDraft}
+      onCancelRefine={cancelRefine}
+      onSave={() => void commitDraft()}
+      onCancel={closeDraft}
+    />
+  ) : (
+    <MealComposer
+      key={composerKey}
+      aiEnabled={jio.fastAiEnabled ?? jio.aiEnabled}
+      busy={parseStage !== 'idle'}
+      parseStage={parseStage}
+      autoLog={autoLog}
+      onAutoLogChange={handleAutoLogChange}
+      date={date}
+      today={today}
+      templates={templateList}
+      loggingTemplateId={loggingTemplateId}
+      onParse={(text, image, mealHint) => void parse(text, image, mealHint)}
+      onCancelParse={cancelParse}
+      onManual={(mealHint) =>
+        focusCapture(emptyDraft(date, mealHint ?? inferDefaultMealType()), 'composer')
+      }
+      onQuickLogTemplate={(template, mealType) =>
+        setQuickTemplateConfirm({ template, mealType })
+      }
+    />
+  )
+
   return (
     <Shell wide>
       <header ref={headingReveal} className={styles.heading}>
@@ -1004,24 +1153,7 @@ export function NutritionPage() {
             >
               <ArrowIcon direction="right" />
             </Button>
-            {todayJumpPresence.mounted && (
-              <div
-                className={styles.todayJumpSlot}
-                data-closing={todayJumpPresence.closing || undefined}
-              >
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  motion="rise"
-                  className={styles.raisedAction}
-                  disabled={todayJumpPresence.closing}
-                  onClick={() => setDate(today)}
-                >
-                  {t(($) => $.date.today)}
-                </Button>
-              </div>
-            )}
+            {!isMobile && todayJumpNode}
           </div>
         </nav>
 
@@ -1038,6 +1170,7 @@ export function NutritionPage() {
               <h2 id="nutrition-summary-title">{t(($) => $.summary.title)}</h2>
             </div>
             <div className={styles.summaryActions}>
+              {isMobile && todayJumpNode}
               {daily && (
                 <Button
                   type="button"
@@ -1078,6 +1211,19 @@ export function NutritionPage() {
                     <span>{t(($) => $.weight.record)}</span>
                   )}
                 </Button>
+              )}
+              {isMobile && targets && consumed && daily && (
+                <TextButton
+                  size="sm"
+                  tone="muted"
+                  className={styles.heroDetailsToggle}
+                  aria-expanded={heroDetailsOpen}
+                  onClick={() => setHeroDetailsOpen((open) => !open)}
+                >
+                  {heroDetailsOpen
+                    ? t(($) => $.summary.hideDetails)
+                    : t(($) => $.summary.showDetails)}
+                </TextButton>
               )}
               {profile && (
                 <EditIconButton
@@ -1164,7 +1310,7 @@ export function NutritionPage() {
             <div className={styles.heroGrid}>
               <div className={styles.heroRing} data-layout-item="">
                 <CalorieRing
-                  variant="hero"
+                  variant={isMobile ? 'compact' : 'hero'}
                   consumed={consumed}
                   target={targets}
                   bonus={daily.bonus}
@@ -1189,61 +1335,70 @@ export function NutritionPage() {
                 />
               </div>
 
-              <dl className={styles.heroRunway} data-layout-item="">
-                <div>
-                  <dt>{t(($) => $.summary.effectiveTarget)}</dt>
-                  <dd>
-                    <strong className={styles.heroStatFigure}>
-                      <AnimatedNumber
-                        value={Math.round(targets.caloriesKcal)}
-                        active={heroRevealed}
-                        delay={140}
-                        duration={600}
-                      />
-                    </strong>
-                    <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
-                  </dd>
+              <div
+                className={styles.heroRunwaySlot}
+                data-open={!isMobile || heroDetailsOpen ? 'true' : undefined}
+                aria-hidden={(isMobile && !heroDetailsOpen) || undefined}
+                inert={(isMobile && !heroDetailsOpen) || undefined}
+              >
+                <div className={styles.heroRunwayInner}>
+                  <dl className={styles.heroRunway} data-layout-item="">
+                    <div>
+                      <dt>{t(($) => $.summary.effectiveTarget)}</dt>
+                      <dd>
+                        <strong className={styles.heroStatFigure}>
+                          <AnimatedNumber
+                            value={Math.round(targets.caloriesKcal)}
+                            active={heroRevealed}
+                            delay={140}
+                            duration={600}
+                          />
+                        </strong>
+                        <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t(($) => $.summary.baseTarget)}</dt>
+                      <dd>
+                        <strong className={styles.sportFigure}>
+                          <AnimatedNumber
+                            value={Math.round(daily.baseTargets.caloriesKcal)}
+                            active={heroRevealed}
+                            delay={210}
+                            duration={600}
+                          />
+                        </strong>
+                        <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
+                        {daily.bonus.level !== 'NONE' && daily.bonus.caloriesKcal > 0 && (
+                          <span className={styles.bonusInlineTag}>
+                            +
+                            <AnimatedNumber
+                              value={daily.bonus.caloriesKcal}
+                              active={heroRevealed}
+                              delay={280}
+                              duration={500}
+                            />
+                          </span>
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t(($) => $.summary.mealsToday)}</dt>
+                      <dd>
+                        <strong className={styles.sportFigure}>
+                          <AnimatedNumber
+                            value={meals.length}
+                            active={heroRevealed}
+                            delay={280}
+                            duration={480}
+                          />
+                        </strong>
+                        <span className={styles.timelineUnit}>{t(($) => $.timeline.countUnit)}</span>
+                      </dd>
+                    </div>
+                  </dl>
                 </div>
-                <div>
-                  <dt>{t(($) => $.summary.baseTarget)}</dt>
-                  <dd>
-                    <strong className={styles.sportFigure}>
-                      <AnimatedNumber
-                        value={Math.round(daily.baseTargets.caloriesKcal)}
-                        active={heroRevealed}
-                        delay={210}
-                        duration={600}
-                      />
-                    </strong>
-                    <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
-                    {daily.bonus.level !== 'NONE' && daily.bonus.caloriesKcal > 0 && (
-                      <span className={styles.bonusInlineTag}>
-                        +
-                        <AnimatedNumber
-                          value={daily.bonus.caloriesKcal}
-                          active={heroRevealed}
-                          delay={280}
-                          duration={500}
-                        />
-                      </span>
-                    )}
-                  </dd>
-                </div>
-                <div>
-                  <dt>{t(($) => $.summary.mealsToday)}</dt>
-                  <dd>
-                    <strong className={styles.sportFigure}>
-                      <AnimatedNumber
-                        value={meals.length}
-                        active={heroRevealed}
-                        delay={280}
-                        duration={480}
-                      />
-                    </strong>
-                    <span className={styles.timelineUnit}>{t(($) => $.timeline.countUnit)}</span>
-                  </dd>
-                </div>
-              </dl>
+              </div>
             </div>
           ) : dailyError ? null : (
             <div className={styles.heroGrid} aria-hidden="true">
@@ -1278,22 +1433,29 @@ export function NutritionPage() {
                 </div>
               </div>
 
-              <dl className={styles.heroRunway} data-layout-item="">
-                {[0, 1, 2].map((slot) => (
-                  <div key={slot} className={styles.runwaySkeletonItem}>
-                    <dt>
-                      <span className={styles.skeletonRunwayLabel}>
-                        <Skeleton />
-                      </span>
-                    </dt>
-                    <dd>
-                      <span className={styles.skeletonRunwayFigure}>
-                        <Skeleton />
-                      </span>
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+              <div
+                className={styles.heroRunwaySlot}
+                data-open={!isMobile || heroDetailsOpen ? 'true' : undefined}
+              >
+                <div className={styles.heroRunwayInner}>
+                  <dl className={styles.heroRunway} data-layout-item="">
+                    {[0, 1, 2].map((slot) => (
+                      <div key={slot} className={styles.runwaySkeletonItem}>
+                        <dt>
+                          <span className={styles.skeletonRunwayLabel}>
+                            <Skeleton />
+                          </span>
+                        </dt>
+                        <dd>
+                          <span className={styles.skeletonRunwayFigure}>
+                            <Skeleton />
+                          </span>
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              </div>
             </div>
           )}
 
@@ -1347,61 +1509,57 @@ export function NutritionPage() {
         </section>
 
         <div className={styles.workspace}>
-          <div className={styles.primaryColumn} data-layout-item="">
-            <div
-              ref={(node) => {
-                captureSection.current = node
-                return confirmReveal(node)
-              }}
-              className={styles.captureSlot}
-            >
-              {draft ? (
-                <MealConfirmCard
-                  key={draft.id ?? `draft-${draft.source}`}
-                  draft={draft}
-                  aiEnabled={jio.fastAiEnabled ?? jio.aiEnabled}
-                  saving={saving}
-                  refining={refining}
-                  onChange={updateDraft}
-                  onRefine={refineDraft}
-                  onCancelRefine={cancelRefine}
-                  onSave={() => void commitDraft()}
-                  onCancel={closeDraft}
-                />
-              ) : (
-                <MealComposer
-                  key={composerKey}
-                  aiEnabled={jio.fastAiEnabled ?? jio.aiEnabled}
-                  busy={parseStage !== 'idle'}
-                  parseStage={parseStage}
-                  autoLog={autoLog}
-                  onAutoLogChange={handleAutoLogChange}
-                  date={date}
-                  today={today}
-                  templates={templateList}
-                  loggingTemplateId={loggingTemplateId}
-                  onParse={(text, image, mealHint) => void parse(text, image, mealHint)}
-                  onCancelParse={cancelParse}
-                  onManual={(mealHint) =>
-                    focusCapture(emptyDraft(date, mealHint ?? inferDefaultMealType()))
-                  }
-                  onQuickLogTemplate={(template, mealType) =>
-                    setQuickTemplateConfirm({ template, mealType })
-                  }
-                />
-              )}
+          {!isMobile && (
+            <div className={styles.primaryColumn} data-layout-item="">
+              <div
+                ref={(node) => {
+                  captureSection.current = node
+                  return confirmReveal(node)
+                }}
+                className={styles.captureSlot}
+              >
+                {captureContent}
+              </div>
             </div>
-          </div>
+          )}
 
           <div className={styles.secondaryColumn}>
-            <section
-              ref={timelineRef}
-              className={styles.timeline}
-              data-layout-item=""
-              data-refreshing={isRefreshingDate || undefined}
-              aria-labelledby="nutrition-timeline-title"
-              aria-busy={(daily === undefined && !dailyError) || isRefreshingDate}
-            >
+            {isMobile && (
+              <div className={styles.mobileViewSwitch}>
+                <SegmentedControl
+                  label={t(($) => $.mobile.sectionSwitch)}
+                  value={mobileTab}
+                  options={[
+                    {
+                      value: 'timeline',
+                      label:
+                        meals.length > 0
+                          ? `${t(($) => $.timeline.title)} · ${meals.length}`
+                          : t(($) => $.timeline.title),
+                    },
+                    {
+                      value: 'favorites',
+                      label:
+                        templateList.length > 0
+                          ? `${t(($) => $.templates.title)} · ${templateList.length}`
+                          : t(($) => $.templates.title),
+                    },
+                  ]}
+                  onChange={(value) => setMobileTab(value as 'timeline' | 'favorites')}
+                />
+              </div>
+            )}
+            {showTimeline && (
+              <section
+                ref={timelineRef}
+                className={
+                  isMobile ? `${styles.timeline} ${styles.mobileTabPanel}` : styles.timeline
+                }
+                data-layout-item=""
+                data-refreshing={isRefreshingDate || undefined}
+                aria-labelledby="nutrition-timeline-title"
+                aria-busy={(daily === undefined && !dailyError) || isRefreshingDate}
+              >
               <div className={styles.sectionHeading}>
                 <div className={styles.headingWithAccent}>
                   <h2 id="nutrition-timeline-title">{t(($) => $.timeline.title)}</h2>
@@ -1655,14 +1813,18 @@ export function NutritionPage() {
                 </ul>
               )}
             </section>
+            )}
 
-            <section
-              ref={favoritesRef}
-              className={styles.favorites}
-              data-layout-item=""
-              aria-labelledby="nutrition-favorites-title"
-              aria-busy={templates === undefined && !templatesError}
-            >
+            {showFavorites && (
+              <section
+                ref={favoritesRef}
+                className={
+                  isMobile ? `${styles.favorites} ${styles.mobileTabPanel}` : styles.favorites
+                }
+                data-layout-item=""
+                aria-labelledby="nutrition-favorites-title"
+                aria-busy={templates === undefined && !templatesError}
+              >
               <div className={styles.sectionHeading}>
                 <div className={styles.headingWithAccent}>
                   <h2 id="nutrition-favorites-title">{t(($) => $.templates.title)}</h2>
@@ -2000,9 +2162,66 @@ export function NutritionPage() {
                 </ul>
               )}
             </section>
+            )}
           </div>
         </div>
       </div>
+
+      {isMobile && !jio.open && !sheetActive && (
+        <Button
+          type="button"
+          variant="primary"
+          motion="drop"
+          className={styles.mobileLogFab}
+          onClick={openComposerSheet}
+        >
+          <AddIcon />
+          <span>{t(($) => $.mobile.logMeal)}</span>
+        </Button>
+      )}
+
+      <dialog
+        ref={captureDialog}
+        className={styles.captureSheet}
+        aria-labelledby={captureTitleId}
+        onClick={(event) => {
+          if (event.target === captureDialog.current && !captureBusy) {
+            closeCaptureSheet(true)
+          }
+        }}
+        onCancel={(event) => {
+          event.preventDefault()
+          if (!captureBusy) closeCaptureSheet(true)
+        }}
+      >
+        <div className={styles.sheetHandleWrap} aria-hidden="true">
+          <span className={styles.sheetHandle} />
+        </div>
+        <div className={styles.captureSheetHeader}>
+          <div className={styles.captureSheetTitle}>
+            <h2 id={captureTitleId}>
+              {draft
+                ? draft.id
+                  ? t(($) => $.confirm.editTitle)
+                  : t(($) => $.confirm.title)
+                : t(($) => $.composer.title)}
+            </h2>
+            <span className={styles.captureSheetDate}>{date}</span>
+          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            shape="circle"
+            size="sm"
+            disabled={captureBusy}
+            aria-label={t(($) => $.mobile.closeSheet)}
+            onClick={() => closeCaptureSheet(true)}
+          >
+            <CloseIcon />
+          </Button>
+        </div>
+        <div className={styles.captureSheetBody}>{isMobile && captureContent}</div>
+      </dialog>
 
       <ConfirmDialog
         open={quickTemplateConfirm !== null}

@@ -263,6 +263,8 @@ export default {
       directStart: '直接开始《{{name}}》训练',
       starting: '正在开始训练',
       recoveryLabel: '肌群恢复',
+      expandRecovery: '展开肌群恢复明细',
+      collapseRecovery: '收起肌群恢复明细',
       askJio: '让小迹制定',
       scheduleProgress: '本周 {{completed}} / {{planned}} 练',
       weekCadence: '本周计划',

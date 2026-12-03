@@ -1,4 +1,26 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+
+const MOBILE_QUERY = '(max-width: 767px)'
+
+/** Reports whether the viewport currently matches the mobile layout breakpoint (`max-width: 767px`). */
+export function useIsMobile(): boolean {
+  const [mobile, setMobile] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia(MOBILE_QUERY).matches
+      : false,
+  )
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const query = window.matchMedia(MOBILE_QUERY)
+    const sync = () => setMobile(query.matches)
+    sync()
+    query.addEventListener('change', sync)
+    return () => query.removeEventListener('change', sync)
+  }, [])
+
+  return mobile
+}
 
 /** Share the software keyboard inset between the app composer and sticky form actions. */
 export function useMobileViewport() {
@@ -6,7 +28,7 @@ export function useMobileViewport() {
     const viewport = window.visualViewport
     if (!viewport) return
     const root = document.documentElement
-    const mobile = window.matchMedia('(max-width: 767px)')
+    const mobile = window.matchMedia(MOBILE_QUERY)
     let frame = 0
 
     function sync() {

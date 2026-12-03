@@ -29,6 +29,13 @@ export default {
     previewLabel: '预览',
     macroSplitTitle: '实际供能占比',
     editTargets: '调整营养目标',
+    showDetails: '明细',
+    hideDetails: '收起',
+  },
+  mobile: {
+    sectionSwitch: '饮食内容切换',
+    logMeal: '记一餐',
+    closeSheet: '关闭记餐面板',
   },
   weight: {
     record: '记录体重',

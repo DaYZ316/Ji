@@ -29,6 +29,13 @@ export default {
     previewLabel: 'Preview',
     macroSplitTitle: 'Energy split',
     editTargets: 'Edit nutrition targets',
+    showDetails: 'Details',
+    hideDetails: 'Hide',
+  },
+  mobile: {
+    sectionSwitch: 'Nutrition sections',
+    logMeal: 'Log meal',
+    closeSheet: 'Close meal sheet',
   },
   weight: {
     record: 'Log weight',

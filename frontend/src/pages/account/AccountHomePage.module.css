@@ -365,6 +365,10 @@
 .recoverySection {
   display: grid;
   gap: var(--space-3);
+  margin-top: 0;
+}
+
+.focusCopy .recoverySection {
   margin-top: var(--space-5);
 }
 
@@ -374,6 +378,58 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2) var(--space-4);
+}
+
+.recoveryToggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.recoveryToggle:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--focus-offset);
+}
+
+.recoveryToggle:active {
+  transform: none;
+}
+
+.recoveryToggle:is(:hover, :focus-visible) .recoveryChevron {
+  color: var(--primary);
+}
+
+.recoveryToggle .recoverySummary {
+  margin-inline-start: auto;
+  gap: var(--space-2);
+}
+
+.recoveryChevron {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  transition: transform var(--motion-move) var(--ease-out);
+}
+
+.recoveryChevron[data-expanded='true'] {
+  transform: rotate(180deg);
+}
+
+.recoveryCollapse,
+.recoveryCollapseInner {
+  display: contents;
 }
 
 .recoveryHeading {
@@ -1692,7 +1748,11 @@
 @media (max-width: 767px) {
   .heading {
     align-items: flex-start;
-    margin-bottom: var(--space-5);
+    margin-bottom: var(--space-3);
+  }
+
+  .headingText {
+    gap: var(--space-1);
   }
 
   .identity {
@@ -1703,9 +1763,49 @@
     gap: var(--space-4);
   }
 
+  .focusCopy {
+    order: 1;
+  }
+
+  .focusCopy .recoverySection :is(.recoveryMatrix, .recoveryReadout) {
+    display: none;
+  }
+
   .focusFooter {
+    order: 2;
     flex-direction: column;
     align-items: stretch;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .recoverySection {
+    order: 3;
+    margin-top: 0;
+    padding-top: var(--space-3);
+    border-top: var(--stroke-width) solid var(--border);
+  }
+
+  .recoveryCollapse {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows var(--motion-resize) var(--ease-out),
+      opacity var(--motion-feedback) var(--ease-out);
+  }
+
+  .recoveryCollapse[data-open='true'] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  .recoveryCollapseInner {
+    display: grid;
+    gap: var(--space-3);
+    min-height: 0;
+    overflow: hidden;
   }
 
   .focusAction {
@@ -1721,21 +1821,42 @@
     width: 100%;
   }
 
+  .sideTelemetry {
+    gap: var(--space-5);
+    padding-top: var(--space-4);
+  }
+
+  .month {
+    padding-top: var(--space-5);
+  }
+
   .stats > div {
     padding-inline-start: var(--space-3);
   }
 
+  .plans {
+    gap: var(--space-4);
+    margin-top: var(--space-6);
+    padding-top: var(--space-5);
+  }
+
   .planGrid {
-    flex-direction: column;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(14.5rem, 78%);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
   }
 
   .planCell {
     flex: none;
+    scroll-snap-align: start;
   }
 
   .planCell + .planCell {
-    border-top: var(--stroke-width) solid var(--border);
-    border-left: 0;
+    border-top: 0;
+    border-left: var(--stroke-width) solid var(--border);
   }
 
   .planGrid:has(.planCell:focus-within) .planCell,
@@ -1799,9 +1920,14 @@
   .trail {
     gap: 2px;
   }
+
+  .nutritionSkeleton {
+    grid-template-columns: minmax(104px, 118px) minmax(0, 1fr);
+    gap: var(--space-3);
+  }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 339px) {
   .nutritionSkeleton {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
@@ -1820,6 +1946,8 @@
 @media (prefers-reduced-motion: reduce) {
   .dialArc,
   .dialTargetPip,
+  .recoveryCollapse,
+  .recoveryChevron,
   .vernierPointer,
   .trailBarVisual,
   .planCell,
