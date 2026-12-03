@@ -646,17 +646,25 @@ public class MainActivity extends ComponentActivity {
     }
 
     /**
-     * http/https 一律留在应用内，避免退化成浏览器；其他协议交给系统处理（如 mailto、tel）。
+     * http/https 一律留在应用内，避免退化成浏览器；仅白名单外部协议交给系统处理（如 mailto、tel、微信/支付宝唤起）。
      */
     private boolean openOutsideWebView(Uri uri) {
+        if (uri == null) {
+            return true;
+        }
         String scheme = uri.getScheme();
-        if (scheme == null || "http".equals(scheme) || "https".equals(scheme)) {
+        if (scheme == null || "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) {
             return false;
+        }
+        String lower = scheme.toLowerCase(Locale.ROOT);
+        if (!("mailto".equals(lower) || "tel".equals(lower)
+                || "weixin".equals(lower) || "alipays".equals(lower))) {
+            return true;
         }
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, uri));
-        } catch (ActivityNotFoundException ignored) {
-            // 系统没有对应处理程序时保持当前页面。
+        } catch (ActivityNotFoundException | SecurityException ignored) {
+            // 系统没有对应处理程序或权限受限时保持当前页面。
         }
         return true;
     }

@@ -21,3 +21,9 @@ app:
   identity:
     profile-cache:
       namespace: ${USER_PROFILE_CACHE_NAMESPACE:ji:prod}
+  ai:
+    limits:
+      builtin-global: ${AI_LIMIT_BUILTIN_GLOBAL:2000}
+  security:
+    rate-limit:
+      trust-proxy-hops: ${SECURITY_TRUST_PROXY_HOPS:1}

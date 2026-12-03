@@ -1,5 +1,7 @@
 package io.github.dayz316.ji.ai.internal.config;
 
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Component;
 
 /**
@@ -7,7 +9,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class AiConfigurationValidation {
-    public AiConfigurationValidation(AiProperties properties) {
-        properties.validate();
+    public AiConfigurationValidation(AiProperties properties, Environment environment) {
+        properties.validate(environment.acceptsProfiles(Profiles.of("prod")));
     }
 }

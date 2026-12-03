@@ -42,6 +42,9 @@ mybatis-plus:
 server:
   address: ${SERVER_ADDRESS:127.0.0.1}
   port: ${SERVER_PORT:${PORT:8080}}
+  max-http-request-header-size: 16KB
+  tomcat:
+    max-swallow-size: 2MB
   error:
     include-message: never
     include-stacktrace: never
@@ -166,3 +169,27 @@ app:
       output-per-1k: ${AI_POINTS_OUTPUT_PER_1K:2}
       min-per-request: ${AI_POINTS_MIN_REQUEST:1}
       fast-fixed-points: ${AI_POINTS_FAST_FIXED:1}
+  security:
+    rate-limit:
+      enabled: ${RATE_LIMIT_ENABLED:true}
+      trust-proxy-hops: ${SECURITY_TRUST_PROXY_HOPS:0}
+      max-keys: ${RATE_LIMIT_MAX_KEYS:50000}
+      register:
+        max-requests: ${RATE_LIMIT_REGISTER_MAX:5}
+        window: ${RATE_LIMIT_REGISTER_WINDOW:10m}
+      login:
+        max-requests: ${RATE_LIMIT_LOGIN_MAX:20}
+        window: ${RATE_LIMIT_LOGIN_WINDOW:5m}
+      oauth-start:
+        max-requests: ${RATE_LIMIT_OAUTH_MAX:20}
+        window: ${RATE_LIMIT_OAUTH_WINDOW:5m}
+      refresh:
+        max-requests: ${RATE_LIMIT_REFRESH_MAX:30}
+        window: ${RATE_LIMIT_REFRESH_WINDOW:1m}
+      ai-write:
+        max-requests: ${RATE_LIMIT_AI_WRITE_MAX:30}
+        window: ${RATE_LIMIT_AI_WRITE_WINDOW:1m}
+    body-limit:
+      enabled: ${BODY_LIMIT_ENABLED:true}
+      default-max-bytes: ${BODY_LIMIT_DEFAULT_BYTES:262144}
+      meal-parse-max-bytes: ${BODY_LIMIT_MEAL_PARSE_BYTES:4194304}

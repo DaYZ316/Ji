@@ -154,6 +154,7 @@ export function errorTone(error: ErrorDescription): 'info' | 'warning' | 'error'
     'PASSWORD_ALREADY_CONFIGURED',
     'PASSWORD_NOT_CONFIGURED',
     'OAUTH_PROVIDER_FAILED',
+    'RATE_LIMITED',
   ]
   return (
     error.kind === 'local'

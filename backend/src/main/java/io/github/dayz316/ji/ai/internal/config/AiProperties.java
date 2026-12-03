@@ -53,6 +53,13 @@ public record AiProperties(
     }
 
     public void validate() {
+        validate(false);
+    }
+
+    public void validate(boolean production) {
+        if (production && upstream.allowLocal()) {
+            throw new IllegalStateException("AI_ALLOW_LOCAL_API must be false in prod");
+        }
         security.validate();
         upstream.validate();
         builtin.validate(upstream.allowLocal());

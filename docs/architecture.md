@@ -164,6 +164,8 @@ SSE 连接上限按实例保护：SSE 超限返回 429、`AI_STREAM_LIMIT` 和 `
 每个 HTTP 响应带 `X-Request-ID`，只接受 1–64 位字母、数字、`._-`，否则生成新值；ProblemDetail 增加可选 `requestId`。异步和 SSE
 任务从请求线程复制关联 ID，任务结束清除。指标只使用协议、结果、操作类别等有限标签，不以用户、任务、模型名或完整 URL 为标签。
 
+认证写入口（注册、登录、OAuth 启动、刷新）与 AI 写入口受内置固定窗口限流保护（`app.security.rate-limit`，超限返回 `429 RATE_LIMITED` 与 `Retry-After`）；`SECURITY_TRUST_PROXY_HOPS` 控制解析 `X-Forwarded-For` 时从右侧信任的代理跳数（生产默认 `1`），防止客户端伪造来源 IP。`/api/**` 写请求受单请求体字节上限约束（`app.security.body-limit`，普通接口默认 `256 KiB`，`meal-parse` 识图接口默认 `4 MiB`，超限返回 `413 PAYLOAD_TOO_LARGE`）；后端与 Vercel 前端统一下发 `X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy` 与 `Permissions-Policy`，生产 `AI_ALLOW_LOCAL_API` 强制禁止开启，且 `application-prod.yml` 为官方 AI 预设默认全局日上限（`AI_LIMIT_BUILTIN_GLOBAL=2000`）。
+
 ## 数据访问约定
 
 普通 CRUD 使用 BaseMapper、LambdaQueryWrapper、LambdaUpdateWrapper 与 MP Page 编写 Java 数据访问；涉及聚合、窗口或复杂关联的查询允许在所属

@@ -48,10 +48,19 @@ public class ProblemResponses {
 
     public void write(HttpServletRequest request, HttpServletResponse response, int status, String code,
                       String messageKey) throws IOException {
+        write(request, response, status, code, messageKey, 0);
+    }
+
+    public void write(HttpServletRequest request, HttpServletResponse response, int status, String code,
+                      String messageKey, int retryAfterSeconds) throws IOException {
         var result = response(request, status, code, messageKey);
         response.setStatus(status);
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         response.setHeader(HttpHeaders.CONTENT_LANGUAGE, result.getHeaders().getFirst(HttpHeaders.CONTENT_LANGUAGE));
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+        if (retryAfterSeconds > 0) {
+            response.setHeader(HttpHeaders.RETRY_AFTER, Integer.toString(retryAfterSeconds));
+        }
         mapper.writeValue(response.getOutputStream(), result.getBody());
     }
 }

@@ -34,9 +34,11 @@ class ConfigurationBindingTests {
         var ai = bind(environment, "app.ai", AiProperties.class);
         var auth = bind(environment, "app.auth", AuthProperties.class);
         var cache = bind(environment, "app.identity.profile-cache", ProfileCacheProperties.class);
+        var security = bind(environment, "app.security", SecurityHardeningProperties.class);
         ai.validate();
         auth.validate(false);
         cache.validate();
+        security.validate();
         assertEquals(4, ai.tasks().maxConcurrency());
         assertEquals(Duration.ofSeconds(1), ai.tasks().pollInterval());
         assertEquals(8, ai.upstream().maxConcurrency());
@@ -47,6 +49,11 @@ class ConfigurationBindingTests {
         assertEquals(Duration.ofSeconds(10), ai.stream().heartbeatInterval());
         assertEquals(Duration.ofSeconds(60), cache.ttl());
         assertEquals(Duration.ofHours(1), auth.cleanup().interval());
+        assertTrue(security.rateLimit().enabled());
+        assertEquals(0, security.rateLimit().trustProxyHops());
+        assertEquals(5, security.rateLimit().register().maxRequests());
+        assertEquals(262_144L, security.bodyLimit().defaultMaxBytes());
+        assertEquals(4_194_304L, security.bodyLimit().mealParseMaxBytes());
     }
 
     @Test
@@ -55,13 +62,21 @@ class ConfigurationBindingTests {
             .withProperty("AI_TASK_MAX_CONCURRENCY", "9")
             .withProperty("AI_SSE_MAX_CONNECTIONS_PER_USER", "2")
             .withProperty("AI_LIMIT_FREE_BYOK", "3")
-            .withProperty("USER_PROFILE_CACHE_TTL", "90s");
+            .withProperty("USER_PROFILE_CACHE_TTL", "90s")
+            .withProperty("SECURITY_TRUST_PROXY_HOPS", "1")
+            .withProperty("RATE_LIMIT_REGISTER_MAX", "8")
+            .withProperty("BODY_LIMIT_MEAL_PARSE_BYTES", "5242880");
         var ai = bind(environment, "app.ai", AiProperties.class);
         var cache = bind(environment, "app.identity.profile-cache", ProfileCacheProperties.class);
+        var security = bind(environment, "app.security", SecurityHardeningProperties.class);
+        security.validate();
         assertEquals(9, ai.tasks().maxConcurrency());
         assertEquals(3, ai.limits().free().byok());
         assertEquals(2, ai.stream().maxConnectionsPerUser());
         assertEquals(Duration.ofSeconds(90), cache.ttl());
+        assertEquals(1, security.rateLimit().trustProxyHops());
+        assertEquals(8, security.rateLimit().register().maxRequests());
+        assertEquals(5_242_880L, security.bodyLimit().mealParseMaxBytes());
     }
 
     @Test
@@ -76,12 +91,27 @@ class ConfigurationBindingTests {
             "app.ai", AiProperties.class);
         assertTrue(assertThrows(IllegalStateException.class, stream::validate).getMessage()
             .contains("AI_SSE_MAX_CONNECTIONS_PER_USER"));
+        var localProd = bind(environment().withProperty("AI_ALLOW_LOCAL_API", "true"), "app.ai", AiProperties.class);
+        assertTrue(assertThrows(IllegalStateException.class, () -> localProd.validate(true)).getMessage()
+            .contains("AI_ALLOW_LOCAL_API"));
+        var proxyHops = bind(environment().withProperty("SECURITY_TRUST_PROXY_HOPS", "11"),
+            "app.security", SecurityHardeningProperties.class);
+        assertTrue(assertThrows(IllegalStateException.class, proxyHops::validate).getMessage()
+            .contains("SECURITY_TRUST_PROXY_HOPS"));
+        var maxKeys = bind(environment().withProperty("RATE_LIMIT_MAX_KEYS", "10"),
+            "app.security", SecurityHardeningProperties.class);
+        assertTrue(assertThrows(IllegalStateException.class, maxKeys::validate).getMessage()
+            .contains("RATE_LIMIT_MAX_KEYS"));
+        var bodyLimit = bind(environment().withProperty("BODY_LIMIT_MEAL_PARSE_BYTES", "1024"),
+            "app.security", SecurityHardeningProperties.class);
+        assertTrue(assertThrows(IllegalStateException.class, bodyLimit::validate).getMessage()
+            .contains("BODY_LIMIT_MEAL_PARSE_BYTES"));
     }
 
     @Test
     void featureFlagsValidateOnlyWhatTheyEnable() throws Exception {
         var disabled = bind(environment(), "app.ai", AiProperties.class);
-        assertDoesNotThrow(disabled::validate);
+        assertDoesNotThrow(() -> disabled.validate());
 
         var builtin = bind(environment().withProperty("AI_BUILTIN_ENABLED", "true"), "app.ai", AiProperties.class);
         assertTrue(assertThrows(IllegalStateException.class, builtin::validate).getMessage()

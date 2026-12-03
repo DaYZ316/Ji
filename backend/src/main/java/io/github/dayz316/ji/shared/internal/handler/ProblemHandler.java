@@ -2,6 +2,7 @@ package io.github.dayz316.ji.shared.internal.handler;
 
 import io.github.dayz316.ji.shared.api.ApiProblem;
 import io.github.dayz316.ji.shared.api.ProblemResponses;
+import io.github.dayz316.ji.shared.internal.filter.PayloadTooLargeException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.jspecify.annotations.NonNull;
@@ -13,6 +14,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -86,6 +88,29 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
         log.error("Unhandled API failure requestId={} type={} at={}",
             requestId == null ? "-" : requestId, exception.getClass().getSimpleName(), frame);
         return problems.response(request, 500, null, "problem.unexpected");
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(@NonNull HttpMessageNotReadableException exception,
+                                                                  @NonNull HttpHeaders headers, @NonNull HttpStatusCode status,
+                                                                  @NonNull WebRequest request) {
+        if (hasCause(exception, PayloadTooLargeException.class)) {
+            var response = problems.response(((ServletWebRequest) request).getRequest(), 413,
+                "PAYLOAD_TOO_LARGE", "problem.payloadTooLarge");
+            return new ResponseEntity<>(response.getBody(), response.getHeaders(), response.getStatusCode());
+        }
+        return super.handleHttpMessageNotReadable(exception, headers, status, request);
+    }
+
+    private static boolean hasCause(Throwable throwable, Class<? extends Throwable> target) {
+        Throwable current = throwable;
+        while (current != null) {
+            if (target.isInstance(current)) {
+                return true;
+            }
+            current = current.getCause();
+        }
+        return false;
     }
 
     @Override
