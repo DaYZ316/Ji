@@ -11,7 +11,6 @@
 }
 
 .button[data-button-motion] {
-  position: relative;
   isolation: isolate;
   overflow: hidden;
   --button-current-min-width: var(--button-min-width-md);
@@ -28,6 +27,7 @@
 }
 
 :where(.button[data-button-motion]) {
+  position: relative;
   letter-spacing: 0.01em;
   white-space: nowrap;
 }
