@@ -706,11 +706,7 @@ export function ProgressPage() {
   const weightRefreshing = Boolean(weightResult && weightResult.days !== weightDays && !error)
 
   const mobileTab: ProgressMobileTab =
-    location.hash === '#training'
-      ? 'training'
-      : location.hash === '#body'
-        ? 'body'
-        : 'overview'
+    location.hash === '#training' ? 'training' : location.hash === '#body' ? 'body' : 'overview'
   const showOverview = !isMobile || mobileTab === 'overview'
   const showTraining = !isMobile || mobileTab === 'training'
   const showBody = !isMobile || mobileTab === 'body'
@@ -718,7 +714,10 @@ export function ProgressPage() {
   function selectMobileTab(next: ProgressMobileTab) {
     if (next === mobileTab) return
     const nextHash = next === 'overview' ? '' : `#${next}`
-    void navigate({ search: location.search, hash: nextHash }, { replace: true, preventScrollReset: true })
+    void navigate(
+      { search: location.search, hash: nextHash },
+      { replace: true, preventScrollReset: true },
+    )
     if (window.scrollY > 80) {
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' })
@@ -880,329 +879,18 @@ export function ProgressPage() {
                         label: t(($) => $.trend[`days${days}`]),
                       }))}
                       onChange={(value) => setTrendDays(value as (typeof TREND_DAYS)[number])}
-                    variant="option"
-                  />
-                </div>
-              </div>
-            )}
-
-            {statsInitialLoading ? (
-              <div
-                className={styles.chartSkeleton}
-                aria-hidden="true"
-                aria-label={t(($) => $.trend.loading)}
-              >
-                <div className={styles.chartHeaderSkeleton}>
-                  <span className={styles.skeletonChartTitle}>
-                    <Skeleton />
-                  </span>
-                  <div className={styles.skeletonStatGroup}>
-                    <span className={styles.skeletonStatPill}>
-                      <Skeleton />
-                    </span>
-                    <span className={styles.skeletonStatPill}>
-                      <Skeleton />
-                    </span>
+                      variant="option"
+                    />
                   </div>
                 </div>
-                <ChartCanvasSkeleton />
-                <dl className={styles.trendHighlights}>
-                  {[0, 1, 2].map((slot) => (
-                    <div key={slot} className={styles.runwaySkeletonItem}>
-                      <dt>
-                        <span className={styles.skeletonRunwayLabel}>
-                          <Skeleton />
-                        </span>
-                      </dt>
-                      <dd>
-                        <span className={styles.skeletonRunwayFigure}>
-                          <Skeleton />
-                        </span>
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            ) : exercises && exercises.length === 0 ? (
-              <div className={styles.trendEmpty}>
-                <svg
-                  className={styles.emptyChartIcon}
-                  viewBox="0 0 64 44"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path d="M6 34h52" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                  <path
-                    className={styles.emptyChartAccent}
-                    d="M10 28 24 19l14 4 16-13"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <circle cx="54" cy="10" r="3" fill="currentColor" />
-                </svg>
-                <p className={styles.empty}>{t(($) => $.trend.noRecent)}</p>
-                <div className={styles.emptyActions}>
-                  <ButtonLink motion="expand" to="/training">
-                    {t(($) => $.trend.startTraining)}
-                    <ArrowIcon direction="right" />
-                  </ButtonLink>
-                  <TextButtonLink to="/exercises">
-                    {t(($) => $.library)}
-                    <ArrowIcon direction="up-right" />
-                  </TextButtonLink>
-                </div>
-              </div>
-            ) : (
-              <>
-                <E1rmTrendChart
-                  className={styles.embeddedChart}
-                  points={stats?.e1rmTrend ?? []}
-                  title={selectedExercise?.name ?? t(($) => $.trend.title)}
-                  unitLabel={t(($) => $.trend.unit)}
-                  emptyLabel={t(($) => $.trend.empty)}
-                  latestLabel={t(($) => $.trend.latest)}
-                  peakLabel={t(($) => $.trend.peak)}
-                  deltaLabel={t(($) => $.trend.delta)}
-                  loading={statsRefreshing}
-                />
+              )}
 
-                {stats && (
-                  <dl className={styles.trendHighlights}>
-                    <div>
-                      <dt>{t(($) => $.trend.bestWeight)}</dt>
-                      <dd>
-                        <strong className={styles.highlightFigure}>
-                          {stats.bestWeight !== null ? (
-                            <AnimatedNumber
-                              value={stats.bestWeight}
-                              decimals={1}
-                              active={trendRevealed}
-                              delay={140}
-                              duration={580}
-                              format={formatMetricValue}
-                            />
-                          ) : (
-                            '—'
-                          )}
-                        </strong>
-                        {stats.bestWeight !== null && (
-                          <span className={styles.unit}>{t(($) => $.trend.unit)}</span>
-                        )}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{t(($) => $.trend.bestVolume)}</dt>
-                      <dd>
-                        <strong className={styles.highlightFigure}>
-                          {stats.bestSetVolume !== null ? (
-                            <AnimatedNumber
-                              value={stats.bestSetVolume}
-                              decimals={1}
-                              active={trendRevealed}
-                              delay={210}
-                              duration={580}
-                              format={formatMetricValue}
-                            />
-                          ) : (
-                            '—'
-                          )}
-                        </strong>
-                        {stats.bestSetVolume !== null && (
-                          <span className={styles.unit}>{t(($) => $.trend.unit)}</span>
-                        )}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{t(($) => $.trend.effectiveSets)}</dt>
-                      <dd>
-                        <strong className={styles.highlightFigure}>
-                          <AnimatedNumber
-                            value={stats.totalEffectiveSets}
-                            active={trendRevealed}
-                            delay={280}
-                            duration={540}
-                          />
-                        </strong>
-                        <span className={styles.unit}>{t(($) => $.trend.setsUnit)}</span>
-                      </dd>
-                    </div>
-                  </dl>
-                )}
-              </>
-            )}
-          </section>
-
-          <section
-            ref={muscleReveal}
-            className={styles.focusPanel}
-            data-layout-item=""
-            aria-labelledby="progress-muscle-title"
-            aria-busy={(muscles === undefined && !error) || musclesRefreshing}
-          >
-            <div className={styles.sectionHeading}>
-              <div className={styles.headingWithAccent}>
-                <h2 id="progress-muscle-title">{t(($) => $.muscles.title)}</h2>
-                <p className={styles.sectionNote}>{t(($) => $.muscles.subtitle)}</p>
-              </div>
-              <div className={styles.rangeSwitch}>
-                <SegmentedControl
-                  label={t(($) => $.muscles.rangeLabel)}
-                  value={muscleDays}
-                  options={MUSCLE_DAYS.map((days) => ({
-                    value: days,
-                    label: t(($) => $.muscles[`days${days}`]),
-                  }))}
-                  onChange={(value) => setMuscleDays(value as (typeof MUSCLE_DAYS)[number])}
-                  variant="option"
-                />
-              </div>
-            </div>
-            {musclesInitialLoading ? (
-              <div className={styles.chartSkeleton} aria-hidden="true">
-                <div className={styles.chartHeaderSkeleton}>
-                  <span className={styles.skeletonChartTitle}>
-                    <Skeleton />
-                  </span>
-                  <div className={styles.skeletonStatGroup}>
-                    <span className={styles.skeletonStatPill}>
-                      <Skeleton />
-                    </span>
-                    <span className={styles.skeletonStatPill}>
-                      <Skeleton />
-                    </span>
-                  </div>
-                </div>
-                <div className={styles.muscleSkeletonBody}>
-                  <div className={styles.muscleBarsSkeleton}>
-                    {[0, 1, 2, 3, 4].map((slot) => (
-                      <div key={slot} className={styles.muscleBarRowSkeleton}>
-                        <div className={styles.muscleBarHeadSkeleton}>
-                          <span className={styles.skeletonRunwayLabel}>
-                            <Skeleton />
-                          </span>
-                          <span className={styles.skeletonStatPill}>
-                            <Skeleton />
-                          </span>
-                        </div>
-                        <span className={styles.skeletonProgressTrack}>
-                          <Skeleton />
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className={styles.muscleMapSkeleton}>
-                    <Skeleton shape="rectangle" />
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <MuscleDistributionChart
-                className={styles.embeddedChart}
-                items={(muscles?.muscles ?? []).map((entry) => ({
-                  key: entry.muscle,
-                  label: muscleName(entry.muscle),
-                  primarySets: entry.primarySets,
-                  secondarySets: entry.secondarySets,
-                }))}
-                title={t(($) => $.muscles.workouts, { count: muscles?.workoutCount ?? 0 })}
-                unitLabel={t(($) => $.muscles.setsUnit)}
-                emptyLabel={t(($) => $.muscles.empty)}
-                totalOverride={muscles?.totalEffectiveSets}
-                primaryLegendLabel={t(($) => $.muscles.primaryLegend)}
-                secondaryLegendLabel={t(($) => $.muscles.secondaryLegend)}
-                frontLabel={t(($) => $.muscles.frontLabel)}
-                backLabel={t(($) => $.muscles.backLabel)}
-                loading={musclesRefreshing}
-              />
-            )}
-          </section>
-          </div>
-        )}
-
-        {showBody && (
-          <section
-            ref={weightRef}
-            className={
-              isMobile ? `${styles.weightSection} ${styles.mobileTabPanel}` : styles.weightSection
-            }
-            data-layout-item=""
-            aria-labelledby="progress-weight-title"
-            aria-busy={weightInitialLoading || weightRefreshing}
-          >
-          <div className={styles.sectionHeading}>
-            <div className={styles.headingWithAccent}>
-              <h2 id="progress-weight-title">{t(($) => $.weight.title)}</h2>
-              <p className={styles.sectionNote}>{t(($) => $.weight.subtitle)}</p>
-            </div>
-            <div className={styles.weightControls}>
-              <div className={styles.rangeSwitch}>
-                <SegmentedControl
-                  label={t(($) => $.weight.rangeLabel)}
-                  value={weightDays}
-                  options={WEIGHT_DAYS.map((days) => ({
-                    value: days,
-                    label: t(($) => $.weight[`days${days}`]),
-                  }))}
-                  onChange={(value) => {
-                    setWeightDays(value as (typeof WEIGHT_DAYS)[number])
-                    // Reset the editor against the new window instead of keeping a stale date.
-                    weightDateRequest.current = ''
-                    setWeightEditorOpen(false)
-                    setWeightDeleteOpen(false)
-                    setWeightDate(today)
-                    setWeightOutsideEntry(undefined)
-                    setWeightFormError(undefined)
-                    weightAttempt.current = null
-                  }}
-                  variant="option"
-                />
-              </div>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                motion="rise"
-                className={styles.raisedAction}
-                onClick={() => openWeightEditor()}
-              >
-                {t(($) => $.weight.record)}
-              </Button>
-            </div>
-          </div>
-
-          <WeeklyMetabolismReportBanner
-            report={weeklyReport}
-            applying={reportApplying}
-            dismissing={reportDismissing}
-            onApply={(report) => void applyWeeklyCalibration(report)}
-            onDismiss={(report) => void dismissWeeklyCalibration(report)}
-          />
-
-          <div className={styles.weightGrid}>
-            <div className={styles.weightChartColumn} data-layout-item="">
-              {weightInitialLoading ? (
+              {statsInitialLoading ? (
                 <div
-                  className={styles.weightChartSkeleton}
+                  className={styles.chartSkeleton}
                   aria-hidden="true"
-                  aria-label={t(($) => $.weight.loading)}
+                  aria-label={t(($) => $.trend.loading)}
                 >
-                  <dl className={styles.weightMetrics}>
-                    {[0, 1, 2, 3].map((slot) => (
-                      <div key={slot} className={styles.runwaySkeletonItem}>
-                        <dt>
-                          <span className={styles.skeletonRunwayLabel}>
-                            <Skeleton />
-                          </span>
-                        </dt>
-                        <dd>
-                          <span className={styles.skeletonRunwayFigure}>
-                            <Skeleton />
-                          </span>
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
                   <div className={styles.chartHeaderSkeleton}>
                     <span className={styles.skeletonChartTitle}>
                       <Skeleton />
@@ -1217,155 +905,471 @@ export function ProgressPage() {
                     </div>
                   </div>
                   <ChartCanvasSkeleton />
+                  <dl className={styles.trendHighlights}>
+                    {[0, 1, 2].map((slot) => (
+                      <div key={slot} className={styles.runwaySkeletonItem}>
+                        <dt>
+                          <span className={styles.skeletonRunwayLabel}>
+                            <Skeleton />
+                          </span>
+                        </dt>
+                        <dd>
+                          <span className={styles.skeletonRunwayFigure}>
+                            <Skeleton />
+                          </span>
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              ) : exercises && exercises.length === 0 ? (
+                <div className={styles.trendEmpty}>
+                  <svg
+                    className={styles.emptyChartIcon}
+                    viewBox="0 0 64 44"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M6 34h52"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      className={styles.emptyChartAccent}
+                      d="M10 28 24 19l14 4 16-13"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <circle cx="54" cy="10" r="3" fill="currentColor" />
+                  </svg>
+                  <p className={styles.empty}>{t(($) => $.trend.noRecent)}</p>
+                  <div className={styles.emptyActions}>
+                    <ButtonLink motion="expand" to="/training">
+                      {t(($) => $.trend.startTraining)}
+                      <ArrowIcon direction="right" />
+                    </ButtonLink>
+                    <TextButtonLink to="/exercises">
+                      {t(($) => $.library)}
+                      <ArrowIcon direction="up-right" />
+                    </TextButtonLink>
+                  </div>
                 </div>
               ) : (
                 <>
-                  {weight && weight.points.length > 0 && (
-                    <dl className={styles.weightMetrics}>
+                  <E1rmTrendChart
+                    className={styles.embeddedChart}
+                    points={stats?.e1rmTrend ?? []}
+                    title={selectedExercise?.name ?? t(($) => $.trend.title)}
+                    unitLabel={t(($) => $.trend.unit)}
+                    emptyLabel={t(($) => $.trend.empty)}
+                    latestLabel={t(($) => $.trend.latest)}
+                    peakLabel={t(($) => $.trend.peak)}
+                    deltaLabel={t(($) => $.trend.delta)}
+                    loading={statsRefreshing}
+                  />
+
+                  {stats && (
+                    <dl className={styles.trendHighlights}>
                       <div>
-                        <dt>
-                          {t(($) => $.weight.latestTrend)}
-                          <MetricHint content={t(($) => $.weight.latestTrendHint)} />
-                        </dt>
+                        <dt>{t(($) => $.trend.bestWeight)}</dt>
                         <dd>
                           <strong className={styles.highlightFigure}>
-                            {weight.latestTrendWeightKg !== null ? (
+                            {stats.bestWeight !== null ? (
                               <AnimatedNumber
-                                value={weight.latestTrendWeightKg}
+                                value={stats.bestWeight}
                                 decimals={1}
-                                active={weightRevealed}
-                                duration={600}
+                                active={trendRevealed}
+                                delay={140}
+                                duration={580}
                                 format={formatMetricValue}
                               />
                             ) : (
                               '—'
                             )}
                           </strong>
-                          <span className={styles.unit}>{t(($) => $.weight.unit)}</span>
+                          {stats.bestWeight !== null && (
+                            <span className={styles.unit}>{t(($) => $.trend.unit)}</span>
+                          )}
                         </dd>
                       </div>
                       <div>
-                        <dt>
-                          {t(($) => $.weight.trendChange)}
-                          <MetricHint content={t(($) => $.weight.trendChangeHint)} />
-                        </dt>
+                        <dt>{t(($) => $.trend.bestVolume)}</dt>
                         <dd>
                           <strong className={styles.highlightFigure}>
-                            {weight.trendChangeKg !== null ? (
+                            {stats.bestSetVolume !== null ? (
                               <AnimatedNumber
-                                value={weight.trendChangeKg}
+                                value={stats.bestSetVolume}
                                 decimals={1}
-                                active={weightRevealed}
-                                delay={70}
+                                active={trendRevealed}
+                                delay={210}
                                 duration={580}
-                                format={signedValue}
+                                format={formatMetricValue}
                               />
                             ) : (
                               '—'
                             )}
                           </strong>
-                          <span className={styles.unit}>{t(($) => $.weight.unit)}</span>
+                          {stats.bestSetVolume !== null && (
+                            <span className={styles.unit}>{t(($) => $.trend.unit)}</span>
+                          )}
                         </dd>
                       </div>
                       <div>
-                        <dt>
-                          {t(($) => $.weight.weeklyRate)}
-                          <MetricHint content={t(($) => $.weight.weeklyRateHint)} />
-                        </dt>
+                        <dt>{t(($) => $.trend.effectiveSets)}</dt>
                         <dd>
                           <strong className={styles.highlightFigure}>
-                            {weight.weeklyRateKg !== null ? (
-                              <AnimatedNumber
-                                value={weight.weeklyRateKg}
-                                decimals={1}
-                                active={weightRevealed}
-                                delay={140}
-                                duration={580}
-                                format={signedValue}
-                              />
-                            ) : (
-                              '—'
-                            )}
+                            <AnimatedNumber
+                              value={stats.totalEffectiveSets}
+                              active={trendRevealed}
+                              delay={280}
+                              duration={540}
+                            />
                           </strong>
-                          <span className={styles.unit}>{t(($) => $.weight.perWeek)}</span>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>
-                          {t(($) => $.weight.weightRange)}
-                          <MetricHint content={t(($) => $.weight.weightRangeHint)} />
-                        </dt>
-                        <dd>
-                          <strong className={styles.highlightFigure}>
-                            {weight.lowestWeightKg !== null && weight.highestWeightKg !== null ? (
-                              <>
-                                <AnimatedNumber
-                                  value={weight.lowestWeightKg}
-                                  decimals={1}
-                                  active={weightRevealed}
-                                  delay={210}
-                                  duration={580}
-                                  format={formatMetricValue}
-                                />
-                                –
-                                <AnimatedNumber
-                                  value={weight.highestWeightKg}
-                                  decimals={1}
-                                  active={weightRevealed}
-                                  delay={210}
-                                  duration={580}
-                                  format={formatMetricValue}
-                                />
-                              </>
-                            ) : (
-                              '—'
-                            )}
-                          </strong>
-                          <span className={styles.unit}>{t(($) => $.weight.unit)}</span>
+                          <span className={styles.unit}>{t(($) => $.trend.setsUnit)}</span>
                         </dd>
                       </div>
                     </dl>
                   )}
-                  <WeightTrendChart
-                    className={styles.embeddedChart}
-                    points={weight?.points ?? []}
-                    title={t(($) => $.weight.chartTitle)}
-                    unitLabel={t(($) => $.weight.unit)}
-                    emptyLabel={t(($) => $.weight.empty)}
-                    trendLabel={t(($) => $.weight.trendLabel)}
-                    rawLabel={t(($) => $.weight.rawLabel)}
-                    deltaLabel={t(($) => $.weight.deltaLabel)}
-                    currentLabel={t(($) => $.weight.currentPoint)}
-                    selectedLabel={t(($) => $.weight.selectedPoint)}
-                    selectedHint={t(($) => $.weight.selectedHint)}
-                    editLabel={t(($) => $.weight.editDay)}
-                    onEditDate={(date) => openWeightEditor(date)}
-                    loading={weightRefreshing}
-                  />
                 </>
               )}
+            </section>
+
+            <section
+              ref={muscleReveal}
+              className={styles.focusPanel}
+              data-layout-item=""
+              aria-labelledby="progress-muscle-title"
+              aria-busy={(muscles === undefined && !error) || musclesRefreshing}
+            >
+              <div className={styles.sectionHeading}>
+                <div className={styles.headingWithAccent}>
+                  <h2 id="progress-muscle-title">{t(($) => $.muscles.title)}</h2>
+                  <p className={styles.sectionNote}>{t(($) => $.muscles.subtitle)}</p>
+                </div>
+                <div className={styles.rangeSwitch}>
+                  <SegmentedControl
+                    label={t(($) => $.muscles.rangeLabel)}
+                    value={muscleDays}
+                    options={MUSCLE_DAYS.map((days) => ({
+                      value: days,
+                      label: t(($) => $.muscles[`days${days}`]),
+                    }))}
+                    onChange={(value) => setMuscleDays(value as (typeof MUSCLE_DAYS)[number])}
+                    variant="option"
+                  />
+                </div>
+              </div>
+              {musclesInitialLoading ? (
+                <div className={styles.chartSkeleton} aria-hidden="true">
+                  <div className={styles.chartHeaderSkeleton}>
+                    <span className={styles.skeletonChartTitle}>
+                      <Skeleton />
+                    </span>
+                    <div className={styles.skeletonStatGroup}>
+                      <span className={styles.skeletonStatPill}>
+                        <Skeleton />
+                      </span>
+                      <span className={styles.skeletonStatPill}>
+                        <Skeleton />
+                      </span>
+                    </div>
+                  </div>
+                  <div className={styles.muscleSkeletonBody}>
+                    <div className={styles.muscleBarsSkeleton}>
+                      {[0, 1, 2, 3, 4].map((slot) => (
+                        <div key={slot} className={styles.muscleBarRowSkeleton}>
+                          <div className={styles.muscleBarHeadSkeleton}>
+                            <span className={styles.skeletonRunwayLabel}>
+                              <Skeleton />
+                            </span>
+                            <span className={styles.skeletonStatPill}>
+                              <Skeleton />
+                            </span>
+                          </div>
+                          <span className={styles.skeletonProgressTrack}>
+                            <Skeleton />
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className={styles.muscleMapSkeleton}>
+                      <Skeleton shape="rectangle" />
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <MuscleDistributionChart
+                  className={styles.embeddedChart}
+                  items={(muscles?.muscles ?? []).map((entry) => ({
+                    key: entry.muscle,
+                    label: muscleName(entry.muscle),
+                    primarySets: entry.primarySets,
+                    secondarySets: entry.secondarySets,
+                  }))}
+                  title={t(($) => $.muscles.workouts, { count: muscles?.workoutCount ?? 0 })}
+                  unitLabel={t(($) => $.muscles.setsUnit)}
+                  emptyLabel={t(($) => $.muscles.empty)}
+                  totalOverride={muscles?.totalEffectiveSets}
+                  primaryLegendLabel={t(($) => $.muscles.primaryLegend)}
+                  secondaryLegendLabel={t(($) => $.muscles.secondaryLegend)}
+                  frontLabel={t(($) => $.muscles.frontLabel)}
+                  backLabel={t(($) => $.muscles.backLabel)}
+                  loading={musclesRefreshing}
+                />
+              )}
+            </section>
+          </div>
+        )}
+
+        {showBody && (
+          <section
+            ref={weightRef}
+            className={
+              isMobile ? `${styles.weightSection} ${styles.mobileTabPanel}` : styles.weightSection
+            }
+            data-layout-item=""
+            aria-labelledby="progress-weight-title"
+            aria-busy={weightInitialLoading || weightRefreshing}
+          >
+            <div className={styles.sectionHeading}>
+              <div className={styles.headingWithAccent}>
+                <h2 id="progress-weight-title">{t(($) => $.weight.title)}</h2>
+                <p className={styles.sectionNote}>{t(($) => $.weight.subtitle)}</p>
+              </div>
+              <div className={styles.weightControls}>
+                <div className={styles.rangeSwitch}>
+                  <SegmentedControl
+                    label={t(($) => $.weight.rangeLabel)}
+                    value={weightDays}
+                    options={WEIGHT_DAYS.map((days) => ({
+                      value: days,
+                      label: t(($) => $.weight[`days${days}`]),
+                    }))}
+                    onChange={(value) => {
+                      setWeightDays(value as (typeof WEIGHT_DAYS)[number])
+                      // Reset the editor against the new window instead of keeping a stale date.
+                      weightDateRequest.current = ''
+                      setWeightEditorOpen(false)
+                      setWeightDeleteOpen(false)
+                      setWeightDate(today)
+                      setWeightOutsideEntry(undefined)
+                      setWeightFormError(undefined)
+                      weightAttempt.current = null
+                    }}
+                    variant="option"
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  motion="rise"
+                  className={styles.raisedAction}
+                  onClick={() => openWeightEditor()}
+                >
+                  {t(($) => $.weight.record)}
+                </Button>
+              </div>
             </div>
 
-            <div data-layout-item="">
-              <AdaptiveTdeePanel
-                adaptive={adaptive}
+            <WeeklyMetabolismReportBanner
+              report={weeklyReport}
+              applying={reportApplying}
+              dismissing={reportDismissing}
+              onApply={(report) => void applyWeeklyCalibration(report)}
+              onDismiss={(report) => void dismissWeeklyCalibration(report)}
+            />
+
+            <div className={styles.weightGrid}>
+              <div className={styles.weightChartColumn} data-layout-item="">
+                {weightInitialLoading ? (
+                  <div
+                    className={styles.weightChartSkeleton}
+                    aria-hidden="true"
+                    aria-label={t(($) => $.weight.loading)}
+                  >
+                    <dl className={styles.weightMetrics}>
+                      {[0, 1, 2, 3].map((slot) => (
+                        <div key={slot} className={styles.runwaySkeletonItem}>
+                          <dt>
+                            <span className={styles.skeletonRunwayLabel}>
+                              <Skeleton />
+                            </span>
+                          </dt>
+                          <dd>
+                            <span className={styles.skeletonRunwayFigure}>
+                              <Skeleton />
+                            </span>
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <div className={styles.chartHeaderSkeleton}>
+                      <span className={styles.skeletonChartTitle}>
+                        <Skeleton />
+                      </span>
+                      <div className={styles.skeletonStatGroup}>
+                        <span className={styles.skeletonStatPill}>
+                          <Skeleton />
+                        </span>
+                        <span className={styles.skeletonStatPill}>
+                          <Skeleton />
+                        </span>
+                      </div>
+                    </div>
+                    <ChartCanvasSkeleton />
+                  </div>
+                ) : (
+                  <>
+                    {weight && weight.points.length > 0 && (
+                      <dl className={styles.weightMetrics}>
+                        <div>
+                          <dt>
+                            {t(($) => $.weight.latestTrend)}
+                            <MetricHint content={t(($) => $.weight.latestTrendHint)} />
+                          </dt>
+                          <dd>
+                            <strong className={styles.highlightFigure}>
+                              {weight.latestTrendWeightKg !== null ? (
+                                <AnimatedNumber
+                                  value={weight.latestTrendWeightKg}
+                                  decimals={1}
+                                  active={weightRevealed}
+                                  duration={600}
+                                  format={formatMetricValue}
+                                />
+                              ) : (
+                                '—'
+                              )}
+                            </strong>
+                            <span className={styles.unit}>{t(($) => $.weight.unit)}</span>
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>
+                            {t(($) => $.weight.trendChange)}
+                            <MetricHint content={t(($) => $.weight.trendChangeHint)} />
+                          </dt>
+                          <dd>
+                            <strong className={styles.highlightFigure}>
+                              {weight.trendChangeKg !== null ? (
+                                <AnimatedNumber
+                                  value={weight.trendChangeKg}
+                                  decimals={1}
+                                  active={weightRevealed}
+                                  delay={70}
+                                  duration={580}
+                                  format={signedValue}
+                                />
+                              ) : (
+                                '—'
+                              )}
+                            </strong>
+                            <span className={styles.unit}>{t(($) => $.weight.unit)}</span>
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>
+                            {t(($) => $.weight.weeklyRate)}
+                            <MetricHint content={t(($) => $.weight.weeklyRateHint)} />
+                          </dt>
+                          <dd>
+                            <strong className={styles.highlightFigure}>
+                              {weight.weeklyRateKg !== null ? (
+                                <AnimatedNumber
+                                  value={weight.weeklyRateKg}
+                                  decimals={1}
+                                  active={weightRevealed}
+                                  delay={140}
+                                  duration={580}
+                                  format={signedValue}
+                                />
+                              ) : (
+                                '—'
+                              )}
+                            </strong>
+                            <span className={styles.unit}>{t(($) => $.weight.perWeek)}</span>
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>
+                            {t(($) => $.weight.weightRange)}
+                            <MetricHint content={t(($) => $.weight.weightRangeHint)} />
+                          </dt>
+                          <dd>
+                            <strong className={styles.highlightFigure}>
+                              {weight.lowestWeightKg !== null && weight.highestWeightKg !== null ? (
+                                <>
+                                  <AnimatedNumber
+                                    value={weight.lowestWeightKg}
+                                    decimals={1}
+                                    active={weightRevealed}
+                                    delay={210}
+                                    duration={580}
+                                    format={formatMetricValue}
+                                  />
+                                  –
+                                  <AnimatedNumber
+                                    value={weight.highestWeightKg}
+                                    decimals={1}
+                                    active={weightRevealed}
+                                    delay={210}
+                                    duration={580}
+                                    format={formatMetricValue}
+                                  />
+                                </>
+                              ) : (
+                                '—'
+                              )}
+                            </strong>
+                            <span className={styles.unit}>{t(($) => $.weight.unit)}</span>
+                          </dd>
+                        </div>
+                      </dl>
+                    )}
+                    <WeightTrendChart
+                      className={styles.embeddedChart}
+                      points={weight?.points ?? []}
+                      title={t(($) => $.weight.chartTitle)}
+                      unitLabel={t(($) => $.weight.unit)}
+                      emptyLabel={t(($) => $.weight.empty)}
+                      trendLabel={t(($) => $.weight.trendLabel)}
+                      rawLabel={t(($) => $.weight.rawLabel)}
+                      deltaLabel={t(($) => $.weight.deltaLabel)}
+                      currentLabel={t(($) => $.weight.currentPoint)}
+                      selectedLabel={t(($) => $.weight.selectedPoint)}
+                      selectedHint={t(($) => $.weight.selectedHint)}
+                      editLabel={t(($) => $.weight.editDay)}
+                      onEditDate={(date) => openWeightEditor(date)}
+                      loading={weightRefreshing}
+                    />
+                  </>
+                )}
+              </div>
+
+              <div data-layout-item="">
+                <AdaptiveTdeePanel
+                  adaptive={adaptive}
+                  loading={weightInitialLoading}
+                  revealed={weightRevealed}
+                  calibrating={calibrating}
+                  onCalibrate={() => void calibrateTarget()}
+                />
+              </div>
+            </div>
+
+            <div className={styles.measurementsSlot} data-layout-item="">
+              <BodyMeasurementsPanel
+                summary={weight?.latestMeasurements}
                 loading={weightInitialLoading}
                 revealed={weightRevealed}
-                calibrating={calibrating}
-                onCalibrate={() => void calibrateTarget()}
+                onRecord={() => openWeightEditor(today, true)}
               />
             </div>
-          </div>
-
-          <div className={styles.measurementsSlot} data-layout-item="">
-            <BodyMeasurementsPanel
-              summary={weight?.latestMeasurements}
-              loading={weightInitialLoading}
-              revealed={weightRevealed}
-              onRecord={() => openWeightEditor(today, true)}
-            />
-          </div>
-        </section>
+          </section>
         )}
       </div>
 

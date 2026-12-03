@@ -244,8 +244,7 @@ function TrainingWorkspace() {
       ]}
       onChange={(view) => {
         if (workout.busy) return
-        const nextHash =
-          view === 'history' ? historyHash : view === 'schedule' ? scheduleHash : ''
+        const nextHash = view === 'history' ? historyHash : view === 'schedule' ? scheduleHash : ''
         void navigate({ search, hash: nextHash }, { preventScrollReset: true })
         if (mobile && window.scrollY > 80) {
           const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches

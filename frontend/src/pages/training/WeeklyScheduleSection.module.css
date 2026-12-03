@@ -2004,12 +2004,14 @@
     min-height: 3.125rem;
   }
 
-  .pillarsGrid .pillar[data-today='true']:not([data-selected='true'], [data-swap-source='true'])::before {
+  .pillarsGrid
+    .pillar[data-today='true']:not([data-selected='true'], [data-swap-source='true'])::before {
     background: var(--primary);
     transform: scaleX(0.72);
   }
 
-  .pillarsGrid .pillar[data-today='true']:not([data-selected='true'], [data-swap-source='true'])
+  .pillarsGrid
+    .pillar[data-today='true']:not([data-selected='true'], [data-swap-source='true'])
     .pillarDayShort {
     color: var(--primary);
     font-weight: var(--weight-bold);
