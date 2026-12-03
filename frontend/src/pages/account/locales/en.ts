@@ -339,6 +339,9 @@ export default {
       title: 'Plan comparison',
       note: 'Compare official credit pools, channel routing, and task billing across all four tiers',
       featureColumn: 'Capability',
+      mobileSwitchLabel: 'Select a plan to compare',
+      included: 'Included',
+      notIncluded: 'Not included',
       rows: [
         {
           label: 'Reference price',

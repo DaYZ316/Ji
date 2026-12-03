@@ -443,6 +443,9 @@ export default {
       title: '权益细项对照',
       note: '四档方案的积分额度、渠道能力与计费规则一目了然',
       featureColumn: '权益项',
+      mobileSwitchLabel: '选择要对比的会员方案',
+      included: '支持',
+      notIncluded: '不支持',
       rows: [
         {
           label: '参考定价',

@@ -38,7 +38,7 @@ GitHub 接入已实现，OAuth App 已注册并保存线上 / 本地两条精确
 | GET /membership/me              | tier、status、subscriptionTier、startsAt、expiresAt                                             |
 
 错误为 Spring ProblemDetail，带稳定 code。字段校验错误带 fields。认证响应不在 JSON 中返回刷新凭据。
-前端路径为 /pricing、/login、/register、/welcome、/home、/profile、/account、/membership、/users、/users/:id。/pricing 与 /membership 均支持未登录匿名浏览四档参考定价、权益细项对照与规则说明，未登录时不请求账号或会员私有接口，登录后再读取当前会员等级与实时双池积分余额；/home 是独立的登录后主页，登录默认进入该页，未完成引导的账号先进入资料引导，returnTo 只接受安全站内路径。公开首页 / 不随登录状态切换为业务主页。已登录但尚未完成引导时先进入 welcome，完成后返回原目标。个人资料由 `/profile` 管理，设置由 `/account` 承载（`/settings` 重定向至此）。第三方绑定及密码相关回跳仍为 `/account` 。页面边界见[视觉设计](visual-design.md#首页结构与产品构想)。
+前端路径为 /pricing、/login、/register、/welcome、/home、/profile、/account、/membership、/users、/users/:id。/pricing 与 /membership 均支持未登录匿名浏览四档参考定价、权益细项对照与规则说明，未登录时不请求账号或会员私有接口，点击 Go / Plus / Direct 订阅操作跳转登录页（带 `returnTo=/membership`），登录后再读取当前会员等级与实时双池积分余额；手机端权益对照折叠为单方案能力清单并配对比区作用域内吸底切换栏。/home 是独立的登录后主页，登录默认进入该页，未完成引导的账号先进入资料引导，returnTo 只接受安全站内路径。公开首页 / 不随登录状态切换为业务主页。已登录但尚未完成引导时先进入 welcome，完成后返回原目标。个人资料由 `/profile` 管理，设置由 `/account` 承载（`/settings` 重定向至此）。第三方绑定及密码相关回跳仍为 `/account` 。页面边界见[视觉设计](visual-design.md#首页结构与产品构想)。
 
 ## 个人训练资料（2026-11-04）
 

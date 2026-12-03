@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { type KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { useAiPlan } from '@/shared/account/aiPlan'
@@ -234,6 +234,9 @@ export function MembershipPage() {
   const { data } = useAccountData(signedIn)
   const plan = useAiPlan(signedIn ? data?.user.id : undefined)
   const [directDialogOpen, setDirectDialogOpen] = useState(false)
+  const [selectedCompareTier, setSelectedCompareTier] = useState<Tier | null>(null)
+  const compareTabIdPrefix = useId()
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
 
   const { ref: gridRef, revealed: gridRevealed } = useRevealState<HTMLUListElement>()
   const comparisonReveal = useReveal<HTMLElement>()
@@ -306,6 +309,109 @@ export function MembershipPage() {
   const comparisonRows = t(($) => $.membership.comparison.rows, { returnObjects: true })
   const faqItems = t(($) => $.membership.faq.items, { returnObjects: true })
   const activeTier = signedIn ? data?.membership.tier : undefined
+  const compareTier: Tier = selectedCompareTier ?? activeTier ?? 'PREMIUM'
+  const compareTierIndex = ALL_TIERS.indexOf(compareTier)
+  const tierMeta: Record<Tier, { price: string; cycle: string; recommended?: boolean }> = {
+    FREE: { price: officialTiers[0].price, cycle: officialTiers[0].cycle },
+    MEMBER: { price: officialTiers[1].price, cycle: officialTiers[1].cycle },
+    PREMIUM: {
+      price: officialTiers[2].price,
+      cycle: officialTiers[2].cycle,
+      recommended: officialTiers[2].recommended,
+    },
+    DIRECT: { price: directTier.price, cycle: directTier.cycle },
+  }
+  const activeCompareMeta = tierMeta[compareTier]
+
+  function renderTierAction(tier: Tier) {
+    if (tier === 'FREE') {
+      if (activeTier === 'FREE') {
+        return (
+          <Button variant="secondary" width="full" disabled>
+            {t(($) => $.membership.currentAction)}
+          </Button>
+        )
+      }
+      if (signedIn) {
+        return (
+          <Button variant="secondary" width="full" disabled>
+            {t(($) => $.membership.freeDefaultAction)}
+          </Button>
+        )
+      }
+      return (
+        <ButtonLink variant="secondary" width="full" to="/register?returnTo=%2Fmembership">
+          <ArrowButtonContent direction="right" label={t(($) => $.membership.startFree)} />
+        </ButtonLink>
+      )
+    }
+
+    if (tier === 'DIRECT') {
+      if (activeTier === 'DIRECT') {
+        return (
+          <ButtonLink variant="primary" width="full" to="/account#ai">
+            <ArrowButtonContent
+              direction="right"
+              label={t(($) => $.membership.configureChannels)}
+            />
+          </ButtonLink>
+        )
+      }
+      if (!signedIn) {
+        return (
+          <ButtonLink variant="primary" width="full" to="/login?returnTo=%2Fmembership">
+            <ArrowButtonContent direction="right" label={t(($) => $.membership.selectDirect)} />
+          </ButtonLink>
+        )
+      }
+      return (
+        <Button variant="primary" width="full" onClick={() => setDirectDialogOpen(true)}>
+          <ArrowButtonContent direction="right" label={t(($) => $.membership.selectDirect)} />
+        </Button>
+      )
+    }
+
+    const label =
+      tier === 'PREMIUM' ? t(($) => $.membership.selectPlus) : t(($) => $.membership.selectGo)
+    const variant = tier === 'PREMIUM' ? 'accent' : 'primary'
+
+    if (activeTier === tier) {
+      return (
+        <Button variant="secondary" width="full" disabled>
+          {t(($) => $.membership.currentAction)}
+        </Button>
+      )
+    }
+    if (!signedIn) {
+      return (
+        <ButtonLink variant={variant} width="full" to="/login?returnTo=%2Fmembership">
+          <ArrowButtonContent direction="right" label={label} />
+        </ButtonLink>
+      )
+    }
+    return (
+      <Button variant={variant} width="full" onClick={notifyUnavailable}>
+        <ArrowButtonContent direction="right" label={label} />
+      </Button>
+    )
+  }
+
+  function handleCompareTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let nextIndex: number | undefined
+    if (event.key === 'ArrowRight') {
+      nextIndex = (index + 1) % ALL_TIERS.length
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = (index - 1 + ALL_TIERS.length) % ALL_TIERS.length
+    } else if (event.key === 'Home') {
+      nextIndex = 0
+    } else if (event.key === 'End') {
+      nextIndex = ALL_TIERS.length - 1
+    }
+    if (nextIndex === undefined) return
+    event.preventDefault()
+    setSelectedCompareTier(ALL_TIERS[nextIndex])
+    tabRefs.current[nextIndex]?.focus()
+  }
 
   function renderCurrentFooter(tier: Tier) {
     if (activeTier !== tier || !data) return null
@@ -433,38 +539,7 @@ export function MembershipPage() {
                     <p className={styles.cardSummary}>{item.summary}</p>
                   </div>
 
-                  <div className={styles.cardAction}>
-                    {isCurrent ? (
-                      <Button variant="secondary" width="full" disabled>
-                        {t(($) => $.membership.currentAction)}
-                      </Button>
-                    ) : item.tier === 'FREE' ? (
-                      signedIn ? (
-                        <Button variant="secondary" width="full" disabled>
-                          {item.actionLabel}
-                        </Button>
-                      ) : (
-                        <ButtonLink
-                          variant="secondary"
-                          width="full"
-                          to="/register?returnTo=%2Fmembership"
-                        >
-                          <ArrowButtonContent
-                            direction="right"
-                            label={t(($) => $.membership.startFree)}
-                          />
-                        </ButtonLink>
-                      )
-                    ) : (
-                      <Button
-                        variant={item.recommended ? 'accent' : 'primary'}
-                        width="full"
-                        onClick={notifyUnavailable}
-                      >
-                        <ArrowButtonContent direction="right" label={item.actionLabel} />
-                      </Button>
-                    )}
-                  </div>
+                  <div className={styles.cardAction}>{renderTierAction(item.tier)}</div>
 
                   <dl className={styles.quotaStrip}>
                     <div>
@@ -522,20 +597,7 @@ export function MembershipPage() {
                 <p className={styles.cardSummary}>{directTier.summary}</p>
               </div>
 
-              <div className={styles.cardAction}>
-                {isDirectCurrent ? (
-                  <ButtonLink variant="primary" width="full" to="/account#ai">
-                    <ArrowButtonContent
-                      direction="right"
-                      label={t(($) => $.membership.configureChannels)}
-                    />
-                  </ButtonLink>
-                ) : (
-                  <Button variant="primary" width="full" onClick={() => setDirectDialogOpen(true)}>
-                    <ArrowButtonContent direction="right" label={directTier.actionLabel} />
-                  </Button>
-                )}
-              </div>
+              <div className={styles.cardAction}>{renderTierAction('DIRECT')}</div>
 
               <div className={styles.directCaution}>
                 <p className={styles.directCautionTitle}>
@@ -575,7 +637,7 @@ export function MembershipPage() {
             </div>
           </div>
 
-          <div className={styles.comparisonPanel}>
+          <div className={`${styles.comparisonPanel} ${styles.comparisonDesktop}`}>
             <div className={styles.tableScroll}>
               <table className={styles.comparisonTable}>
                 <thead>
@@ -629,6 +691,100 @@ export function MembershipPage() {
               </table>
             </div>
           </div>
+
+          <div className={styles.comparisonMobile}>
+            <div
+              className={styles.mobileComparePanel}
+              role="tabpanel"
+              id={`${compareTabIdPrefix}-panel`}
+              aria-labelledby={`${compareTabIdPrefix}-tab-${compareTier}`}
+            >
+              <div className={styles.mobileCompareHeader}>
+                <div className={styles.mobileCompareIdentity}>
+                  <h3>{tierName(compareTier)}</h3>
+                  {activeTier === compareTier ? (
+                    <span className={styles.currentPill}>
+                      {t(($) => $.membership.currentLabel)}
+                    </span>
+                  ) : activeCompareMeta.recommended ? (
+                    <span className={styles.recommendedPill}>
+                      {t(($) => $.membership.recommended)}
+                    </span>
+                  ) : compareTier === 'DIRECT' ? (
+                    <span className={styles.parallelPill}>
+                      {t(($) => $.membership.parallelBadge)}
+                    </span>
+                  ) : null}
+                </div>
+                <div className={styles.mobileComparePrice}>
+                  <strong className={styles.mobileCompareFigure}>{activeCompareMeta.price}</strong>
+                  <span className={styles.priceCycle}>{activeCompareMeta.cycle}</span>
+                </div>
+              </div>
+
+              <dl key={compareTier} className={styles.mobileCompareList}>
+                {comparisonRows.map((row) => {
+                  const cell = row.values[compareTier]
+                  return (
+                    <div key={row.label} className={styles.mobileCompareRow}>
+                      <dt>{row.label}</dt>
+                      <dd>
+                        {typeof cell === 'boolean' ? (
+                          <span
+                            className={styles.mobileCompareBool}
+                            data-excluded={!cell || undefined}
+                          >
+                            <FeatureGlyph included={cell} className={styles.matrixIcon} />
+                            <span>
+                              {cell
+                                ? t(($) => $.membership.comparison.included)
+                                : t(($) => $.membership.comparison.notIncluded)}
+                            </span>
+                          </span>
+                        ) : (
+                          cell
+                        )}
+                      </dd>
+                    </div>
+                  )
+                })}
+              </dl>
+            </div>
+
+            <div className={styles.mobileCompareDock}>
+              <div
+                className={styles.mobileTierTabs}
+                role="tablist"
+                aria-label={t(($) => $.membership.comparison.mobileSwitchLabel)}
+                data-active-index={String(compareTierIndex)}
+              >
+                <span className={styles.mobileTierThumb} aria-hidden="true" />
+                {ALL_TIERS.map((tier, index) => {
+                  const selected = tier === compareTier
+                  return (
+                    <button
+                      key={tier}
+                      ref={(node) => {
+                        tabRefs.current[index] = node
+                      }}
+                      id={`${compareTabIdPrefix}-tab-${tier}`}
+                      type="button"
+                      role="tab"
+                      className={styles.mobileTierTab}
+                      aria-selected={selected}
+                      aria-controls={`${compareTabIdPrefix}-panel`}
+                      tabIndex={selected ? 0 : -1}
+                      onClick={() => setSelectedCompareTier(tier)}
+                      onKeyDown={(event) => handleCompareTabKeyDown(event, index)}
+                    >
+                      {tierName(tier)}
+                    </button>
+                  )
+                })}
+              </div>
+              <div className={styles.mobileDockAction}>{renderTierAction(compareTier)}</div>
+            </div>
+          </div>
         </section>
 
         <section ref={faqReveal} className={styles.faqLayout} aria-labelledby="faq-title">
@@ -639,8 +795,10 @@ export function MembershipPage() {
 
           <Accordion
             className={styles.faqAccordion}
-            items={faqItems.map((item) => ({
-              id: item.question,
+            defaultOpenIds={['faq-0']}
+            multiple={false}
+            items={faqItems.map((item, index) => ({
+              id: `faq-${index}`,
               title: item.question,
               content: item.answer,
             }))}
