@@ -425,20 +425,65 @@ export function MonthlyCadencePanel({
 
       {!loaded ? (
         <div
-          className={styles.monthSkeletonWrap}
+          className={styles.monthContent}
           aria-hidden="true"
           aria-label={t(($) => $.month.loading)}
         >
-          <div className={styles.monthSkeleton}>
+          <dl className={styles.monthStats} data-skeleton="true">
             {[0, 1, 2, 3].map((slot) => (
-              <div key={slot} className={styles.monthSkeletonItem}>
-                <Skeleton />
-                <Skeleton />
+              <div key={slot} className={styles.runwaySkeletonItem}>
+                <dt>
+                  <span className={styles.monthSkeletonLabel}>
+                    <Skeleton />
+                  </span>
+                </dt>
+                <dd>
+                  <span className={styles.monthSkeletonFigure}>
+                    <Skeleton />
+                  </span>
+                </dd>
+                <dd className={styles.statSubMeta}>
+                  <span className={styles.monthSkeletonMeta}>
+                    <Skeleton />
+                  </span>
+                </dd>
               </div>
             ))}
-          </div>
-          <div className={styles.cadenceSkeleton}>
-            <Skeleton />
+          </dl>
+
+          <div className={styles.cadenceMatrix}>
+            <div className={styles.cadenceBar}>
+              <div className={styles.cadenceLegendSkeleton}>
+                {[0, 1, 2].map((slot) => (
+                  <span key={slot} className={styles.skeletonLegendItem}>
+                    <Skeleton />
+                  </span>
+                ))}
+              </div>
+              <div className={styles.cadenceSpotlight}>
+                <span className={styles.cadenceHintSkeleton}>
+                  <Skeleton />
+                </span>
+              </div>
+            </div>
+
+            <div className={styles.cadenceChartSkeleton}>
+              <div className={styles.cadenceSkeletonUp}>
+                {Array.from({ length: 18 }, (_, index) => (
+                  <span key={index} className={styles.cadenceSkeletonBar}>
+                    <Skeleton shape="rectangle" />
+                  </span>
+                ))}
+              </div>
+              <span className={styles.cadenceSkeletonAxis} />
+              <div className={styles.cadenceSkeletonDown}>
+                {Array.from({ length: 18 }, (_, index) => (
+                  <span key={index} className={styles.cadenceSkeletonBar}>
+                    <Skeleton shape="rectangle" />
+                  </span>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       ) : (

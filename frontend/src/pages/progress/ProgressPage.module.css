@@ -443,14 +443,157 @@
   border-radius: var(--radius-label);
 }
 
-.chartCanvasSkeleton {
-  --skeleton-delay: 80ms;
+.trendControlsSkeleton {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
 }
 
-.chartCanvasSkeleton > span {
+.exercisePillsSkeleton {
+  display: flex;
+  flex: 1 1 260px;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.exercisePillSkeleton {
+  display: block;
+  width: 4.75rem;
+}
+
+.exercisePillSkeleton:nth-child(2) {
+  width: 5.5rem;
+  --skeleton-delay: 60ms;
+}
+
+.exercisePillSkeleton:nth-child(3) {
+  width: 4.25rem;
+  --skeleton-delay: 120ms;
+}
+
+.exercisePillSkeleton:nth-child(4) {
+  width: 5rem;
+  --skeleton-delay: 180ms;
+}
+
+.exercisePillSkeleton > span {
   width: 100%;
-  height: 210px;
-  border-radius: var(--radius-control);
+  height: 40px;
+  border-radius: var(--radius-button);
+}
+
+.rangeSwitchSkeleton {
+  display: block;
+  width: 11rem;
+}
+
+.rangeSwitchSkeleton > span {
+  width: 100%;
+  height: 36px;
+  border-radius: var(--radius-button);
+}
+
+.chartCanvasSkeleton {
+  --skeleton-delay: 80ms;
+
+  display: grid;
+  gap: var(--space-2);
+}
+
+.chartPlotSkeleton {
+  position: relative;
+  height: 186px;
+  padding-top: var(--space-2);
+}
+
+.chartGuidesSkeleton {
+  position: absolute;
+  inset: 0;
+  border-bottom: var(--stroke-width) solid var(--border);
+  background-image: linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+  background-size: 100% 33.333%;
+}
+
+.chartColumnsSkeleton {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--space-3);
+  height: 100%;
+  padding-inline: var(--space-2);
+}
+
+.chartColumnSkeleton {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+
+.chartColumnSkeleton > span {
+  width: 100%;
+  max-width: 18px;
+  height: 42%;
+  margin-inline: auto;
+  border-radius: var(--radius-control) var(--radius-control) 2px 2px;
+}
+
+.chartColumnSkeleton:nth-child(2) > span {
+  height: 58%;
+  --skeleton-delay: 50ms;
+}
+
+.chartColumnSkeleton:nth-child(3) > span {
+  height: 52%;
+  --skeleton-delay: 100ms;
+}
+
+.chartColumnSkeleton:nth-child(4) > span {
+  height: 70%;
+  --skeleton-delay: 150ms;
+}
+
+.chartColumnSkeleton:nth-child(5) > span {
+  height: 64%;
+  --skeleton-delay: 200ms;
+}
+
+.chartColumnSkeleton:nth-child(6) > span {
+  height: 82%;
+  --skeleton-delay: 250ms;
+}
+
+.chartColumnSkeleton:nth-child(7) > span {
+  height: 74%;
+  --skeleton-delay: 300ms;
+}
+
+.chartColumnSkeleton:nth-child(8) > span {
+  height: 92%;
+  --skeleton-delay: 350ms;
+}
+
+.chartTicksSkeleton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.chartTickSkeleton {
+  display: block;
+  width: 2.5rem;
+}
+
+.chartTickSkeleton > span {
+  width: 100%;
+  height: 0.7rem;
 }
 
 .runwaySkeletonItem:nth-child(2) {
@@ -545,29 +688,152 @@
   border-radius: var(--radius-control);
 }
 
-.monthSkeletonWrap {
-  display: grid;
-  gap: var(--space-4);
+.monthSkeletonLabel {
+  display: block;
+  width: 3.75rem;
 }
 
-.monthSkeleton {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-4);
-  padding-top: var(--space-4);
-  border-top: var(--stroke-width) solid var(--border);
+.monthSkeletonLabel > span {
+  width: 100%;
+  height: 0.85rem;
 }
 
-.monthSkeletonItem {
-  display: grid;
-  gap: var(--space-2);
+.monthSkeletonFigure {
+  display: block;
+  width: 4.75rem;
 }
 
-.cadenceSkeleton > span {
+.monthSkeletonFigure > span {
+  width: 100%;
+  height: 2.1rem;
+}
+
+.monthSkeletonMeta {
+  display: block;
+  width: 4rem;
+}
+
+.monthSkeletonMeta > span {
+  width: 100%;
+  height: 0.75rem;
+}
+
+.cadenceLegendSkeleton {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.skeletonLegendItem {
+  display: block;
+  width: 3.5rem;
+}
+
+.skeletonLegendItem:last-child {
+  width: 2.75rem;
+}
+
+.skeletonLegendItem > span {
+  width: 100%;
+  height: 0.75rem;
+  border-radius: var(--radius-label);
+}
+
+.cadenceHintSkeleton {
+  display: block;
+  width: min(100%, 12rem);
+}
+
+.cadenceHintSkeleton > span {
+  width: 100%;
+  height: 0.85rem;
+}
+
+.cadenceChartSkeleton {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 1px minmax(0, 1fr);
+  gap: var(--space-1);
+  height: 142px;
+  padding-block: var(--space-3) var(--space-5);
+}
+
+.cadenceSkeletonUp,
+.cadenceSkeletonDown {
+  display: grid;
+  grid-template-columns: repeat(18, minmax(0, 1fr));
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.cadenceSkeletonAxis {
   display: block;
   width: 100%;
-  height: 112px;
-  border-radius: var(--radius-control);
+  height: 1px;
+  background: var(--border-strong);
+}
+
+.cadenceSkeletonBar {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+
+.cadenceSkeletonUp .cadenceSkeletonBar {
+  align-items: flex-end;
+}
+
+.cadenceSkeletonDown .cadenceSkeletonBar {
+  align-items: flex-start;
+}
+
+.cadenceSkeletonBar > span {
+  width: 100%;
+  max-width: 10px;
+  height: 28%;
+  margin-inline: auto;
+  border-radius: var(--radius-label);
+}
+
+.cadenceSkeletonUp .cadenceSkeletonBar:nth-child(3n + 1) > span {
+  height: 56%;
+}
+
+.cadenceSkeletonUp .cadenceSkeletonBar:nth-child(5n + 2) > span {
+  height: 84%;
+}
+
+.cadenceSkeletonUp .cadenceSkeletonBar:nth-child(4n) > span {
+  height: 42%;
+}
+
+.cadenceSkeletonUp .cadenceSkeletonBar:nth-child(7n) > span {
+  height: 94%;
+}
+
+.cadenceSkeletonUp .cadenceSkeletonBar:nth-child(6n + 3) > span {
+  height: 16%;
+}
+
+.cadenceSkeletonDown .cadenceSkeletonBar:nth-child(2n) > span {
+  height: 64%;
+}
+
+.cadenceSkeletonDown .cadenceSkeletonBar:nth-child(3n + 1) > span {
+  height: 46%;
+}
+
+.cadenceSkeletonDown .cadenceSkeletonBar:nth-child(5n) > span {
+  height: 82%;
+}
+
+.cadenceSkeletonBar:nth-child(3n) {
+  --skeleton-delay: 80ms;
+}
+
+.cadenceSkeletonBar:nth-child(3n + 2) {
+  --skeleton-delay: 160ms;
 }
 
 .monthContent {
@@ -622,7 +888,7 @@
   margin: var(--space-1) 0 0;
 }
 
-.monthPanel:not([data-revealed='true']) .monthStats dd {
+.monthPanel:not([data-revealed='true']) .monthStats:not([data-skeleton='true']) dd {
   opacity: 0;
 }
 
@@ -1389,15 +1655,63 @@
     font-size: var(--font-id);
   }
 
-  .cadenceSkeleton > span {
+  .monthSkeletonLabel > span {
+    height: 0.75rem;
+  }
+
+  .monthSkeletonFigure > span {
+    height: 1.55rem;
+  }
+
+  .cadenceLegendSkeleton {
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .cadenceChartSkeleton {
     height: 158px;
+  }
+
+  .trendControlsSkeleton {
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+
+  .exercisePillsSkeleton {
+    flex: none;
+    flex-wrap: nowrap;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .exercisePillSkeleton {
+    flex: none;
+  }
+
+  .rangeSwitchSkeleton {
+    width: 100%;
+  }
+
+  .chartSkeleton,
+  .weightChartSkeleton {
+    gap: var(--space-3);
+  }
+
+  .chartPlotSkeleton {
+    height: 156px;
+  }
+
+  .skeletonRunwayFigure > span {
+    height: 1.45rem;
+  }
+
+  .muscleMapSkeleton > span {
+    height: 156px;
   }
 
   .rangeSwitch {
     width: 100%;
   }
 
-  .monthSkeleton,
   .monthStats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2) var(--space-3);

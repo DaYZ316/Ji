@@ -836,6 +836,21 @@ export function ProgressPage() {
                 )}
               </div>
 
+              {!exercisesLoaded && (
+                <div className={styles.trendControlsSkeleton} aria-hidden="true">
+                  <div className={styles.exercisePillsSkeleton}>
+                    {[0, 1, 2, 3].map((slot) => (
+                      <span key={slot} className={styles.exercisePillSkeleton}>
+                        <Skeleton />
+                      </span>
+                    ))}
+                  </div>
+                  <span className={styles.rangeSwitchSkeleton}>
+                    <Skeleton />
+                  </span>
+                </div>
+              )}
+
               {exercises && exercises.length > 0 && (
                 <div className={styles.trendControls}>
                   <div
@@ -890,9 +905,7 @@ export function ProgressPage() {
                     </span>
                   </div>
                 </div>
-                <div className={styles.chartCanvasSkeleton}>
-                  <Skeleton shape="rectangle" />
-                </div>
+                <ChartCanvasSkeleton />
                 <dl className={styles.trendHighlights}>
                   {[0, 1, 2].map((slot) => (
                     <div key={slot} className={styles.runwaySkeletonItem}>
@@ -1203,9 +1216,7 @@ export function ProgressPage() {
                       </span>
                     </div>
                   </div>
-                  <div className={styles.chartCanvasSkeleton}>
-                    <Skeleton shape="rectangle" />
-                  </div>
+                  <ChartCanvasSkeleton />
                 </div>
               ) : (
                 <>
@@ -1564,5 +1575,29 @@ export function ProgressPage() {
         }}
       />
     </Shell>
+  )
+}
+
+function ChartCanvasSkeleton() {
+  return (
+    <div className={styles.chartCanvasSkeleton}>
+      <div className={styles.chartPlotSkeleton}>
+        <div className={styles.chartGuidesSkeleton} />
+        <div className={styles.chartColumnsSkeleton}>
+          {Array.from({ length: 8 }, (_, index) => (
+            <span key={index} className={styles.chartColumnSkeleton}>
+              <Skeleton shape="rectangle" />
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className={styles.chartTicksSkeleton}>
+        {[0, 1, 2, 3].map((slot) => (
+          <span key={slot} className={styles.chartTickSkeleton}>
+            <Skeleton />
+          </span>
+        ))}
+      </div>
+    </div>
   )
 }
