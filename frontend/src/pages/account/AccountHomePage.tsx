@@ -306,6 +306,8 @@ export function AccountHomePage() {
   const briefData = brief.data
   const todaySchedule = briefData?.todaySchedule ?? null
   const recommended = !current ? (briefData?.recommendedPlan ?? null) : null
+  const visiblePlans = useMemo(() => plans.data?.slice(0, 3) ?? [], [plans.data])
+  const visiblePlanTotal = String(visiblePlans.length).padStart(2, '0')
   const noPlans = plans.data?.length === 0
   const recoveryItems: MuscleRecovery[] = useMemo(
     () =>
@@ -1488,29 +1490,53 @@ export function AccountHomePage() {
               <ArrowIcon direction="up-right" />
             </TextButtonLink>
           </div>
-          {plans.data && plans.data.length > 0 && (
+          {visiblePlans.length > 0 && (
             <ol className={styles.planGrid}>
-              {plans.data.slice(0, 3).map((plan, index) => (
-                <li key={plan.id} className={styles.planCell}>
-                  <Link
-                    className={styles.planLink}
-                    to={`/training/plans/${encodeURIComponent(plan.id)}/read`}
-                  >
-                    <span className={styles.planCellHead}>
-                      <span className={styles.planIndex} aria-hidden="true">
-                        {String(index + 1).padStart(2, '0')}
+              {visiblePlans.map((plan, index) => {
+                const tickCount = Math.min(Math.max(plan.exerciseCount, 0), 8)
+                return (
+                  <li key={plan.id} className={styles.planCell}>
+                    <Link
+                      className={styles.planLink}
+                      to={`/training/plans/${encodeURIComponent(plan.id)}/read`}
+                    >
+                      <span className={styles.planCellHead}>
+                        <span className={styles.planOrdinal} aria-hidden="true">
+                          <span className={styles.planIndex}>
+                            {String(index + 1).padStart(2, '0')}
+                          </span>
+                          <span className={styles.planTotal}>/ {visiblePlanTotal}</span>
+                        </span>
+                        <span className={styles.planArrow} aria-hidden="true">
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.75"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M6 18 18 6M6 6h12v12" />
+                          </svg>
+                        </span>
                       </span>
-                      <span className={styles.planArrow} aria-hidden="true">
-                        <ArrowIcon direction="up-right" />
+                      <span className={styles.planName}>{plan.name}</span>
+                      <span className={styles.planFooter}>
+                        <span className={styles.planMeta}>
+                          {t(($) => $.home.plans.exercises, { count: plan.exerciseCount })}
+                        </span>
+                        {tickCount > 0 && (
+                          <span className={styles.planTicks} aria-hidden="true">
+                            {Array.from({ length: tickCount }, (_, tick) => (
+                              <span key={tick} className={styles.planTick} />
+                            ))}
+                          </span>
+                        )}
                       </span>
-                    </span>
-                    <span className={styles.planName}>{plan.name}</span>
-                    <span className={styles.planMeta}>
-                      {t(($) => $.home.plans.exercises, { count: plan.exerciseCount })}
-                    </span>
-                  </Link>
-                </li>
-              ))}
+                    </Link>
+                  </li>
+                )
+              })}
             </ol>
           )}
           {!plans.loaded && (
@@ -1518,15 +1544,22 @@ export function AccountHomePage() {
               {[0, 1, 2].map((cell) => (
                 <div key={cell} className={styles.planCell}>
                   <div className={styles.planSkeleton}>
-                    <span className={styles.planIndexSkeleton}>
-                      <Skeleton />
-                    </span>
+                    <div className={styles.planCellHead}>
+                      <span className={styles.planIndexSkeleton}>
+                        <Skeleton />
+                      </span>
+                      <span className={styles.planArrowSkeleton}>
+                        <Skeleton shape="circle" />
+                      </span>
+                    </div>
                     <span className={styles.planNameSkeleton}>
                       <Skeleton />
                     </span>
-                    <span className={styles.planMetaSkeleton}>
-                      <Skeleton />
-                    </span>
+                    <div className={styles.planFooter}>
+                      <span className={styles.planMetaSkeleton}>
+                        <Skeleton />
+                      </span>
+                    </div>
                   </div>
                 </div>
               ))}
