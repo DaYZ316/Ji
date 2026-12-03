@@ -200,8 +200,61 @@
   color: var(--button-hover-foreground);
 }
 
+@media (max-width: 767px) {
+  .popup {
+    top: auto;
+    right: 0;
+    bottom: var(--mobile-keyboard-inset, 0);
+    left: 0;
+    width: 100%;
+    max-height: min(74dvh, 26rem);
+    padding: var(--space-4) max(16px, var(--safe-right)) max(var(--space-4), var(--safe-bottom))
+      max(16px, var(--safe-left));
+    border-radius: var(--radius-large) var(--radius-large) 0 0;
+    box-shadow: var(--shadow-lg);
+    transform: translateY(100%);
+  }
+
+  .popup:popover-open {
+    transform: translateY(0);
+  }
+
+  .popup::backdrop {
+    background: var(--backdrop);
+    opacity: 0;
+    transition:
+      opacity var(--motion-feedback) var(--ease-out),
+      display var(--motion-feedback) allow-discrete,
+      overlay var(--motion-feedback) allow-discrete;
+  }
+
+  .popup:popover-open::backdrop {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .popup:popover-open {
+      opacity: 0;
+      transform: translateY(100%);
+    }
+
+    .popup:popover-open::backdrop {
+      opacity: 0;
+    }
+  }
+
+  .actions {
+    margin-top: var(--space-3);
+  }
+
+  .actions button {
+    flex: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .popup,
+  .popup::backdrop,
   .option {
     transition: none;
   }

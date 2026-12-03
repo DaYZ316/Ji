@@ -710,8 +710,15 @@
 
 @media (max-width: 767px) {
   .tabs {
+    position: sticky;
+    top: var(--header-height);
+    z-index: 4;
+    margin-inline: calc(max(16px, var(--safe-left)) * -1) calc(max(16px, var(--safe-right)) * -1);
+    padding: var(--space-1-5, var(--space-2)) max(16px, var(--safe-right))
+      var(--space-1-5, var(--space-2)) max(16px, var(--safe-left));
+    border-bottom: var(--stroke-width) solid var(--border);
+    background: var(--ground);
     gap: var(--space-1);
-    padding-block: var(--space-1);
     overscroll-behavior-x: contain;
   }
 

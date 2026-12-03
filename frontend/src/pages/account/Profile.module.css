@@ -1141,10 +1141,32 @@ button.inlineBack:disabled > :last-child {
 }
 
 @media (max-width: 767px) {
+  .editDialog {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - var(--mobile-keyboard-inset, 0px) - var(--space-6));
+    margin: auto 0 0;
+    border-radius: var(--radius-large) var(--radius-large) 0 0;
+    translate: 0 100%;
+    scale: 1;
+  }
+
+  .editDialog[open] {
+    translate: 0 0;
+    scale: 1;
+  }
+
+  @starting-style {
+    .editDialog[open] {
+      opacity: 0;
+      translate: 0 100%;
+      scale: 1;
+    }
+  }
+
   .dialogHeading,
-  .editDialog .dialogFields,
-  .dialogActions {
-    padding: var(--space-5);
+  .editDialog .dialogFields {
+    padding: var(--space-4);
   }
 
   .trainingFields {
@@ -1153,6 +1175,7 @@ button.inlineBack:disabled > :last-child {
 
   .dialogActions {
     gap: var(--space-2);
+    padding: var(--space-4) var(--space-4) max(var(--space-4), var(--safe-bottom));
   }
 
   .dialogActions > button {
