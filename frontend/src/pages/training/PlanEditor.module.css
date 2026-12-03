@@ -758,6 +758,92 @@
   white-space: nowrap;
 }
 
+.mobileOutlineRail {
+  display: none;
+}
+
+.mobileOutlineList {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.mobileOutlineList .mobileOutlinePill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 14rem;
+  min-height: 36px;
+  padding: var(--space-1-5, var(--space-2)) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--raised);
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  text-transform: none;
+  white-space: nowrap;
+  transform: none;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.mobileOutlineIndex {
+  display: inline-block;
+  color: var(--brand-ink);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  transform: skewX(var(--figure-slant));
+}
+
+.mobileOutlineName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobileOutlineCount {
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-variant-numeric: tabular-nums;
+}
+
+.mobileOutlineList .mobileOutlinePill:focus-visible {
+  background: var(--raised);
+  color: var(--ink);
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--space-0-5);
+}
+
+.mobileOutlineList .mobileOutlinePill:active {
+  background: var(--raised);
+  color: var(--ink);
+  transform: none;
+}
+
+.mobileOutlineList .mobileOutlinePill[data-current='true'] {
+  background: var(--primary);
+  color: var(--button-hover-foreground);
+}
+
+.mobileOutlineList .mobileOutlinePill[data-current='true'] .mobileOutlineIndex,
+.mobileOutlineList .mobileOutlinePill[data-current='true'] .mobileOutlineCount {
+  color: inherit;
+}
+
+@media (hover: hover) {
+  .mobileOutlineList .mobileOutlinePill:not([data-current='true']):hover {
+    background: var(--border);
+    color: var(--ink);
+  }
+}
+
 .notice {
   margin: 0;
   padding: var(--space-4);
@@ -1000,7 +1086,7 @@
 
   .editorLayout .summary {
     order: -1;
-    margin-bottom: var(--space-5);
+    margin-bottom: var(--space-4);
     padding: var(--space-3) var(--space-4);
     border-bottom: 0;
     border-radius: var(--radius-panel);
@@ -1011,26 +1097,56 @@
     order: 0;
   }
 
+  .mobileOutlineRail {
+    display: block;
+    position: sticky;
+    top: var(--header-height);
+    z-index: 4;
+    margin-inline: calc(max(16px, var(--safe-left)) * -1) calc(max(16px, var(--safe-right)) * -1);
+    margin-bottom: var(--space-3);
+    border-block: var(--stroke-width) solid var(--border);
+    background: var(--surface);
+  }
+
+  .mobileOutlineList {
+    padding: var(--space-2) max(16px, var(--safe-right)) var(--space-2) max(16px, var(--safe-left));
+  }
+
+  .editorSection {
+    margin-top: var(--space-5);
+  }
+
+  .sectionHeader {
+    margin-bottom: var(--space-3);
+  }
+
+  .exerciseSlot {
+    padding-bottom: var(--space-3);
+    scroll-margin-top: calc(var(--header-height) + 64px);
+  }
+
   .editorLayout .editorActions {
     position: sticky;
     bottom: var(--mobile-keyboard-inset, 0);
     z-index: 2;
     order: 1;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: var(--space-2);
+    margin-inline: calc(max(16px, var(--safe-left)) * -1) calc(max(16px, var(--safe-right)) * -1);
     margin-top: var(--space-4);
-    padding-block: var(--space-3) max(var(--space-3), var(--safe-bottom));
+    padding: var(--space-2-5, var(--space-3)) max(16px, var(--safe-right))
+      max(var(--space-2-5, var(--space-3)), var(--safe-bottom)) max(16px, var(--safe-left));
     border-top: 1px solid var(--border);
     background: var(--ground);
   }
 
   .editorLayout .editorAdd {
-    grid-column: 1 / -1;
+    grid-column: auto;
   }
 
   .editorLayout .editorActions .mobileCancel {
-    display: inline-flex;
+    display: none;
   }
 
   .editorLayout .editorActions > * {
@@ -1064,7 +1180,36 @@
   }
 
   .basicsCard {
-    padding: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .notesField {
+    min-height: var(--control-height);
+  }
+
+  .pickerDialog {
+    width: 100%;
+    max-width: none;
+    height: min(92dvh, calc(100dvh - var(--mobile-keyboard-inset, 0px) - var(--space-4)));
+    margin: auto 0 0;
+    border-inline: 0;
+    border-bottom: 0;
+    border-radius: var(--radius-large) var(--radius-large) 0 0;
+    translate: 0 100%;
+    scale: 1;
+  }
+
+  .pickerDialog[open] {
+    translate: 0 0;
+    scale: 1;
+  }
+
+  @starting-style {
+    .pickerDialog[open] {
+      opacity: 0;
+      translate: 0 100%;
+      scale: 1;
+    }
   }
 }
 
@@ -1114,11 +1259,6 @@
     font-weight: var(--weight-semibold);
   }
 
-  .pickerDialog {
-    width: calc(100vw - var(--space-4));
-    height: min(92dvh, 100dvh - var(--space-4));
-  }
-
   .pickerHeader {
     grid-template-columns: minmax(0, 1fr) auto;
     padding: var(--space-3) var(--space-4);
@@ -1140,6 +1280,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .mobileOutlineList .mobileOutlinePill,
   .exerciseSlot,
   .exerciseCard,
   .exerciseCard::after,

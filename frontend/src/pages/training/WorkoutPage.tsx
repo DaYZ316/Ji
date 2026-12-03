@@ -198,6 +198,15 @@ function muscleDisplayName(
   }
 }
 
+function nudgeSetValue(current: Values, field: 'weight' | 'reps', delta: number): Values {
+  const limits = valueFieldLimits(field)
+  const base = current[field] ?? 0
+  const raw = base + delta
+  const clamped = Math.max(limits.min, Math.min(limits.max, raw))
+  const next = field === 'reps' ? Math.round(clamped) : Math.round(clamped * 1000) / 1000
+  return { ...current, [field]: next }
+}
+
 function buildAdjustedValues(
   recordType: RecordType,
   base: Values,
@@ -1676,7 +1685,7 @@ function Workout({ initial }: { initial: Session }) {
 
         {session.exercises.length > 0 && (
           <nav className={styles.mobileRail} aria-label={t(($) => $.exerciseNavLabel)}>
-            <div ref={mobileRailListRef} className={styles.mobileRailList}>
+            <div ref={mobileRailListRef} className={styles.mobileRailList} data-scrollbar="hidden">
               {session.exercises.map((exercise, index) => {
                 const handled = exercise.sets.filter(
                   (set) => !['PENDING', 'RUNNING'].includes(set.status),
@@ -2087,8 +2096,14 @@ function Workout({ initial }: { initial: Session }) {
                                   !paused &&
                                   setType !== 'WARMUP' &&
                                   (set.status === 'RUNNING' || set.status === 'COMPLETED')
+                                const showQuickAdjust =
+                                  isCurrent &&
+                                  !paused &&
+                                  editable &&
+                                  (fields.includes('weight') || fields.includes('reps'))
                                 const rpeExpanded = canEditRpe && expandedRpeSetId === set.id
-                                const hasExtras = canEditRpe || (!canEditRpe && set.rpe != null)
+                                const hasExtras =
+                                  canEditRpe || (!canEditRpe && set.rpe != null) || showQuickAdjust
                                 return (
                                   <li key={set.id}>
                                     <form
@@ -2306,6 +2321,74 @@ function Workout({ initial }: { initial: Session }) {
                                       </div>
                                       {hasExtras && (
                                         <div className={styles.setExtras}>
+                                          {showQuickAdjust && (
+                                            <div
+                                              className={styles.quickAdjustRow}
+                                              role="group"
+                                              aria-label={t(($) => $.quickAdjustLabel)}
+                                            >
+                                              {fields.includes('weight') && (
+                                                <>
+                                                  <button
+                                                    type="button"
+                                                    className={styles.quickAdjustButton}
+                                                    disabled={frozen}
+                                                    onClick={() =>
+                                                      setValue(
+                                                        set.id,
+                                                        nudgeSetValue(value, 'weight', -2.5),
+                                                      )
+                                                    }
+                                                  >
+                                                    {t(($) => $.weightStepMinus)}
+                                                  </button>
+                                                  <button
+                                                    type="button"
+                                                    className={styles.quickAdjustButton}
+                                                    disabled={frozen}
+                                                    onClick={() =>
+                                                      setValue(
+                                                        set.id,
+                                                        nudgeSetValue(value, 'weight', 2.5),
+                                                      )
+                                                    }
+                                                  >
+                                                    {t(($) => $.weightStepPlus)}
+                                                  </button>
+                                                </>
+                                              )}
+                                              {fields.includes('reps') && (
+                                                <>
+                                                  <button
+                                                    type="button"
+                                                    className={styles.quickAdjustButton}
+                                                    disabled={frozen}
+                                                    onClick={() =>
+                                                      setValue(
+                                                        set.id,
+                                                        nudgeSetValue(value, 'reps', -1),
+                                                      )
+                                                    }
+                                                  >
+                                                    {t(($) => $.repsStepMinus)}
+                                                  </button>
+                                                  <button
+                                                    type="button"
+                                                    className={styles.quickAdjustButton}
+                                                    disabled={frozen}
+                                                    onClick={() =>
+                                                      setValue(
+                                                        set.id,
+                                                        nudgeSetValue(value, 'reps', 1),
+                                                      )
+                                                    }
+                                                  >
+                                                    {t(($) => $.repsStepPlus)}
+                                                  </button>
+                                                </>
+                                              )}
+                                            </div>
+                                          )}
                                           {canEditRpe && (
                                             <div className={styles.rpeSection}>
                                               <div className={styles.rpeMetaRow}>
@@ -2523,27 +2606,47 @@ function Workout({ initial }: { initial: Session }) {
             />
           </svg>
           <div className={styles.mobileDockMain}>
-            <div className={styles.mobileDockInfo}>
-              <div className={styles.mobileDockTimerRow}>
-                <strong
-                  className={styles.mobileDockTimer}
-                  data-rest={(!!rest && restSeconds !== undefined) || undefined}
-                >
-                  {rest && restSeconds !== undefined
-                    ? shortTimerLabel(restSeconds)
-                    : timerLabel(timer)}
-                </strong>
-                <span className={styles.mobileDockPhase}>{phaseLabel}</span>
+            {current && currentDisplayExercise ? (
+              <button
+                type="button"
+                className={styles.mobileDockInfo}
+                aria-label={t(($) => $.jumpToCurrentSet)}
+                onClick={() => jumpToExercise(current.exercise.id)}
+              >
+                <div className={styles.mobileDockTimerRow}>
+                  <strong
+                    className={styles.mobileDockTimer}
+                    data-rest={(!!rest && restSeconds !== undefined) || undefined}
+                  >
+                    {rest && restSeconds !== undefined
+                      ? shortTimerLabel(restSeconds)
+                      : timerLabel(timer)}
+                  </strong>
+                  <span className={styles.mobileDockPhase}>{phaseLabel}</span>
+                </div>
+                <span className={styles.mobileDockContext}>
+                  {`${exerciseName(currentDisplayExercise, getLocale())} · ${t(($) => $.setOf, {
+                    number: current.set.position + 1,
+                    total: current.exercise.sets.length,
+                  })}`}
+                </span>
+              </button>
+            ) : (
+              <div className={styles.mobileDockInfo}>
+                <div className={styles.mobileDockTimerRow}>
+                  <strong
+                    className={styles.mobileDockTimer}
+                    data-rest={(!!rest && restSeconds !== undefined) || undefined}
+                  >
+                    {rest && restSeconds !== undefined
+                      ? shortTimerLabel(restSeconds)
+                      : timerLabel(timer)}
+                  </strong>
+                  <span className={styles.mobileDockPhase}>{phaseLabel}</span>
+                </div>
+                <span className={styles.mobileDockContext}>{t(($) => $.allSetsHandled)}</span>
               </div>
-              <span className={styles.mobileDockContext}>
-                {current && currentDisplayExercise
-                  ? `${exerciseName(currentDisplayExercise, getLocale())} · ${t(($) => $.setOf, {
-                      number: current.set.position + 1,
-                      total: current.exercise.sets.length,
-                    })}`
-                  : t(($) => $.allSetsHandled)}
-              </span>
-            </div>
+            )}
             <Button
               className={styles.mobileDockAction}
               size="sm"

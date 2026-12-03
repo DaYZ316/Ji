@@ -1650,11 +1650,25 @@
 
 @media (max-width: 767px) {
   .headerBand {
-    padding-bottom: var(--space-4);
+    gap: var(--space-3);
+    padding-bottom: var(--space-3);
   }
 
   .headerTools {
     justify-content: flex-start;
+  }
+
+  .headerActions {
+    flex-wrap: nowrap;
+    width: 100%;
+    padding-bottom: var(--space-1);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  .headerActions > * {
+    flex: none;
+    white-space: nowrap;
   }
 
   .cadenceStage {
@@ -1944,6 +1958,13 @@
 
 .volumeCell[data-zone='HIGH'] .volumeMiniFill {
   fill: var(--negative);
+}
+
+@media (max-width: 767px) {
+  .mesocycleStrip,
+  .volumeSummaryStrip {
+    padding: var(--space-3) var(--space-4);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

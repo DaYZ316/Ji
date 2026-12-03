@@ -935,7 +935,7 @@ export function WeeklyScheduleSection({
                   </dd>
                 </dl>
 
-                <div className={styles.headerActions}>
+                <div className={styles.headerActions} data-scrollbar="hidden">
                   <Button
                     type="button"
                     variant={swapMode ? 'accent' : 'secondary'}

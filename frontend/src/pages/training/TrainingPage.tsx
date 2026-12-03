@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useJio } from '@/shared/jio/context'
 import { workoutRoute } from '@/shared/training/currentWorkout'
 import { Shell } from '@/shared/layout/Shell'
+import { useIsMobile } from '@/shared/layout/useMobileViewport'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { Button, ButtonLink } from '@/shared/ui/Button'
@@ -34,7 +35,6 @@ import { useTrainingResource } from './useTrainingResource'
 import emptyStyles from './Training.module.css'
 import styles from './TrainingPage.module.css'
 
-const mobileTrainingQuery = '(max-width: 767px)'
 const scheduleHash = '#schedule'
 
 function trackPlanActions(actions: HTMLDivElement | null) {
@@ -95,7 +95,7 @@ function TrainingWorkspace() {
   const headerReveal = useReveal<HTMLElement>()
   const planHeadingReveal = useReveal<HTMLElement>()
   const listReveal = useReveal<HTMLUListElement>()
-  const [mobile, setMobile] = useState(() => window.matchMedia(mobileTrainingQuery).matches)
+  const mobile = useIsMobile()
   const [pending, setPending] = useState<{ id: string; action: 'copy' | 'delete' }>()
   const [deleteTarget, setDeleteTarget] = useState<PlanSummary>()
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -117,13 +117,6 @@ function TrainingWorkspace() {
   const selected = list.find((plan) => plan.id === previewId) ?? list[0]
   const selectedId = selected?.id
   const showPreview = !mobile && (!!selected || !plans.loaded)
-
-  useEffect(() => {
-    const viewport = window.matchMedia(mobileTrainingQuery)
-    const change = (event: MediaQueryListEvent) => setMobile(event.matches)
-    viewport.addEventListener('change', change)
-    return () => viewport.removeEventListener('change', change)
-  }, [])
 
   useEffect(() => {
     const onSchedule = () => {
@@ -238,27 +231,34 @@ function TrainingWorkspace() {
   const showNewPlan = currentView === 'plans' && list.length > 0
   const plansPending = currentView === 'plans' && !plans.loaded
 
+  const viewSwitchControl = (
+    <SegmentedControl
+      label={t(($) => $.title)}
+      value={currentView}
+      options={[
+        { value: 'plans', label: t(($) => $.planView) },
+        { value: 'schedule', label: t(($) => $.scheduleView) },
+        { value: 'history', label: t(($) => $.historyView) },
+      ]}
+      onChange={(view) => {
+        if (workout.busy) return
+        const nextHash =
+          view === 'history' ? historyHash : view === 'schedule' ? scheduleHash : ''
+        void navigate({ search, hash: nextHash }, { preventScrollReset: true })
+        if (mobile && window.scrollY > 80) {
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' })
+        }
+      }}
+    />
+  )
+
   return (
     <Shell wide>
+      {mobile && <div className={styles.mobileViewBar}>{viewSwitchControl}</div>}
       <header ref={headerReveal} className={styles.pageHeader}>
         <h1 className={styles.pageTitle}>{t(($) => $.title)}</h1>
-        <div className={styles.viewSwitch}>
-          <SegmentedControl
-            label={t(($) => $.title)}
-            value={currentView}
-            options={[
-              { value: 'plans', label: t(($) => $.planView) },
-              { value: 'schedule', label: t(($) => $.scheduleView) },
-              { value: 'history', label: t(($) => $.historyView) },
-            ]}
-            onChange={(view) => {
-              if (workout.busy) return
-              const nextHash =
-                view === 'history' ? historyHash : view === 'schedule' ? scheduleHash : ''
-              void navigate({ search, hash: nextHash }, { preventScrollReset: true })
-            }}
-          />
-        </div>
+        {!mobile && <div className={styles.viewSwitch}>{viewSwitchControl}</div>}
         <div className={styles.headerActions}>
           <TextButtonLink to="/exercises">
             {common(($) => $.navigation.exercises)}

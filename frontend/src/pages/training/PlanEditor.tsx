@@ -103,13 +103,22 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
   const formId = useId()
   const list = useRef<HTMLOListElement>(null)
   const outlineRef = useRef<HTMLOListElement>(null)
+  const mobileOutlineListRef = useRef<HTMLDivElement>(null)
+  const mobileOutlineRefs = useRef(new Map<string, HTMLButtonElement>())
   const pickerDialog = useRef<HTMLDialogElement>(null)
   const positions = useRef<{ moved: string; focused: boolean; tops: Map<string, number> }>(null)
   const timers = useRef(new Set<number>())
   const bannerTimer = useRef<number | undefined>(undefined)
   const focusEmptyAfterRemove = useRef(false)
 
-  const [collapsedIds, setCollapsedIds] = useState<Set<string>>(() => new Set())
+  const [collapsedIds, setCollapsedIds] = useState<Set<string>>(() =>
+    !planning &&
+    initial.exercises.length >= 2 &&
+    typeof window !== 'undefined' &&
+    window.matchMedia('(max-width: 767px)').matches
+      ? new Set(initial.exercises.slice(1).map((item) => item.id))
+      : new Set(),
+  )
   const [enteringItemId, setEnteringItemId] = useState('')
   const [enteringSetKey, setEnteringSetKey] = useState('')
   const [removingItemIds, setRemovingItemIds] = useState<Set<string>>(() => new Set())
@@ -269,6 +278,20 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
       nav.scrollTop += linkRect.top - navRect.top - 4
     } else if (linkRect.bottom > navRect.bottom - 4) {
       nav.scrollTop += linkRect.bottom - navRect.bottom + 4
+    }
+  }, [activeOutlineId])
+
+  useEffect(() => {
+    const container = mobileOutlineListRef.current
+    if (!container || !activeOutlineId) return
+    const pill = mobileOutlineRefs.current.get(activeOutlineId)
+    if (!pill) return
+    const cRect = container.getBoundingClientRect()
+    const pRect = pill.getBoundingClientRect()
+    if (pRect.left < cRect.left + 8) {
+      container.scrollLeft += pRect.left - cRect.left - 8
+    } else if (pRect.right > cRect.right - 8) {
+      container.scrollLeft += pRect.right - cRect.right + 8
     }
   }, [activeOutlineId])
 
@@ -793,6 +816,48 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
                     </div>
                   )}
                 </div>
+
+                {!planning && activeExercises.length >= 2 && (
+                  <nav className={styles.mobileOutlineRail} aria-label={t(($) => $.outlineTitle)}>
+                    <div
+                      ref={mobileOutlineListRef}
+                      className={styles.mobileOutlineList}
+                      data-scrollbar="hidden"
+                    >
+                      {activeExercises.map((item, index) => {
+                        const keys = setKeys[item.id] ?? []
+                        const activeCount = item.sets.filter(
+                          (_, setIdx) => !removingSetKeys.has(keys[setIdx] ?? ''),
+                        ).length
+                        const isCurrent = activeOutlineId === item.id
+                        return (
+                          <button
+                            key={item.id}
+                            ref={(node) => {
+                              if (node) mobileOutlineRefs.current.set(item.id, node)
+                              else mobileOutlineRefs.current.delete(item.id)
+                            }}
+                            type="button"
+                            className={styles.mobileOutlinePill}
+                            data-current={isCurrent || undefined}
+                            aria-current={isCurrent ? 'location' : undefined}
+                            onClick={() => jumpToExercise(item.id)}
+                          >
+                            <span className={styles.mobileOutlineIndex} aria-hidden="true">
+                              {padded(index + 1)}
+                            </span>
+                            <span className={styles.mobileOutlineName}>
+                              {exerciseName(item, locale)}
+                            </span>
+                            <span className={styles.mobileOutlineCount}>
+                              {t(($) => $.setCount, { count: activeCount })}
+                            </span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </nav>
+                )}
 
                 {draft.exercises.length === 0 ? (
                   <div className={styles.emptyExercises}>
