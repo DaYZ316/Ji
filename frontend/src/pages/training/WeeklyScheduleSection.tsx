@@ -935,7 +935,7 @@ export function WeeklyScheduleSection({
                   </dd>
                 </dl>
 
-                <div className={styles.headerActions} data-scrollbar="hidden">
+                <div className={styles.headerActions}>
                   <Button
                     type="button"
                     variant={swapMode ? 'accent' : 'secondary'}
@@ -985,6 +985,7 @@ export function WeeklyScheduleSection({
                   <TextButton
                     type="button"
                     size="sm"
+                    className={styles.clearAction}
                     disabled={clearing || swapping}
                     onClick={() => setClearOpen(true)}
                   >
