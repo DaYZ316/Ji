@@ -18,8 +18,7 @@ export function CircleOrbitLoader({ busy, children }: { busy: boolean; children:
           <g className={styles.orbitStage}>
             <circle className={styles.orbitTrack} cx="22" cy="22" r="20" />
             <g className={styles.orbitRotor}>
-              <circle className={styles.orbitTail} cx="22" cy="22" r="20" pathLength={100} />
-              <circle className={styles.orbitHead} cx="22" cy="22" r="20" pathLength={100} />
+              <circle className={styles.orbitArc} cx="22" cy="22" r="20" pathLength={100} />
             </g>
           </g>
         </svg>

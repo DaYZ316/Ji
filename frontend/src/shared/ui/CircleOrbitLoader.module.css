@@ -66,34 +66,22 @@
   transform-origin: center;
 }
 
-.orbitTail,
-.orbitHead {
+.orbitArc {
+  stroke: var(--loading-orbit-accent, var(--primary));
   stroke-width: 2.5;
   stroke-linecap: round;
-}
-
-.orbitTail {
-  stroke: currentColor;
-  stroke-dasharray: 36 64;
-  stroke-dashoffset: -8;
-}
-
-.orbitHead {
-  stroke: var(--loading-orbit-accent, var(--primary));
-  stroke-dasharray: 18 82;
-  stroke-dashoffset: -43;
+  stroke-dasharray: 64 36;
+  stroke-dashoffset: -12;
 }
 
 .host[data-orbit-active='true'] .orbitRotor {
-  animation: orbitSpin 1680ms linear infinite;
+  animation: orbitSpin 2040ms linear infinite;
 }
 
-.host[data-orbit-active='true'] .orbitTail {
-  animation: orbitTail 1440ms cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
-}
-
-.host[data-orbit-active='true'] .orbitHead {
-  animation: orbitHead 1440ms cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+.host[data-orbit-active='true'] .orbitArc {
+  animation:
+    orbitDash 1440ms ease-in-out infinite,
+    orbitColor 2880ms linear infinite;
 }
 
 @keyframes orbitSpin {
@@ -102,37 +90,36 @@
   }
 }
 
-@keyframes orbitTail {
+@keyframes orbitDash {
   0% {
-    stroke-dasharray: 12 88;
+    stroke-dasharray: 2 98;
     stroke-dashoffset: 0;
   }
 
-  45% {
-    stroke-dasharray: 44 56;
-    stroke-dashoffset: -14;
+  50% {
+    stroke-dasharray: 74 26;
+    stroke-dashoffset: -18;
   }
 
   100% {
-    stroke-dasharray: 12 88;
+    stroke-dasharray: 2 98;
     stroke-dashoffset: -100;
   }
 }
 
-@keyframes orbitHead {
-  0% {
-    stroke-dasharray: 9 91;
-    stroke-dashoffset: -11;
+@keyframes orbitColor {
+  0%,
+  46% {
+    stroke: currentColor;
   }
 
-  45% {
-    stroke-dasharray: 21 79;
-    stroke-dashoffset: -57;
+  50%,
+  96% {
+    stroke: var(--loading-orbit-accent, var(--primary));
   }
 
   100% {
-    stroke-dasharray: 9 91;
-    stroke-dashoffset: -111;
+    stroke: currentColor;
   }
 }
 
@@ -146,7 +133,7 @@
     transform: none;
   }
 
-  .host[data-orbit-active='true'] :is(.orbitRotor, .orbitTail, .orbitHead) {
+  .host[data-orbit-active='true'] :is(.orbitRotor, .orbitArc) {
     animation: none;
   }
 }
