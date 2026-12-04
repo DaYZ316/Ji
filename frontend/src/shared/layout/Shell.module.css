@@ -1342,35 +1342,7 @@
   gap: var(--space-1);
   flex: none;
   margin-inline-start: auto;
-  margin-inline-end: calc(0px - var(--space-1-5));
-  padding: var(--space-0-5) var(--space-1-5);
-  border-radius: var(--radius-label);
-  color: var(--ink);
-  text-decoration: none;
-  transition:
-    color var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
-}
-
-.accountIdentityPoints:is(:hover, :focus-visible) {
-  background: var(--hover);
-  color: var(--brand-ink);
-}
-
-.accountIdentityPoints:is(:hover, :focus-visible) .accountPointsMark,
-.accountIdentityPoints:is(:hover, :focus-visible) .accountPointsValue {
-  color: var(--brand-ink);
-}
-
-.accountIdentityPoints:active {
-  background: var(--hover);
-  color: var(--brand-ink);
-  transform: scale(var(--press-scale));
-}
-
-.accountIdentityPoints:focus-visible {
-  outline: var(--stroke-width) solid var(--primary);
-  outline-offset: var(--stroke-width);
+  color: var(--primary);
 }
 
 .accountIdentity::after,
@@ -1897,8 +1869,7 @@
 .accountPointsMark {
   width: 14px;
   height: 14px;
-  color: var(--muted);
-  transition: color var(--motion-feedback) var(--ease-out);
+  color: var(--primary);
 }
 
 .accountCheckinMark svg,
@@ -2067,12 +2038,11 @@
 
 .accountPointsValue {
   flex: none;
-  color: var(--ink);
+  color: var(--primary);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   line-height: var(--leading-heading);
-  transition: color var(--motion-feedback) var(--ease-out);
 }
 
 .accountCheckinMenuBtn {
@@ -2763,9 +2733,6 @@
   .accountCheckinPanel,
   .accountCheckinPanel[hidden],
   .accountCheckinClose,
-  .accountIdentityPoints,
-  .accountPointsMark,
-  .accountPointsValue,
   .accountCheckinMenuBtn {
     transition: none;
   }
