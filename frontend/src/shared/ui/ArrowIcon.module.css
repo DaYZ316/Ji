@@ -84,25 +84,19 @@
   }
 
   @media (hover: hover) {
-    :global(
-        :is(button, a[href]):not(:disabled, [aria-disabled='true'], [aria-busy='true']):hover
-      )
+    :global(:is(button, a[href]):not(:disabled, [aria-disabled='true'], [aria-busy='true']):hover)
       .icon[data-arrow-motion]
       .current {
       translate: var(--arrow-out-x) var(--arrow-out-y);
     }
 
-    :global(
-        :is(button, a[href]):not(:disabled, [aria-disabled='true'], [aria-busy='true']):hover
-      )
+    :global(:is(button, a[href]):not(:disabled, [aria-disabled='true'], [aria-busy='true']):hover)
       .icon[data-arrow-motion]
       .incoming {
       translate: var(--arrow-rest-x, 0) 0;
     }
 
-    :global(
-        :is(button, a[href]):not(:disabled, [aria-disabled='true'], [aria-busy='true']):hover
-      )
+    :global(:is(button, a[href]):not(:disabled, [aria-disabled='true'], [aria-busy='true']):hover)
       .content[data-arrow-swap]
       > .label {
       translate: var(--arrow-label-shift) 0;

@@ -24,9 +24,7 @@
   left: 0;
 }
 
-:global(button):enabled:not([aria-busy='true']):is(:focus-visible, [data-touch-hover])
-  .icon
-  > span,
+:global(button):enabled:not([aria-busy='true']):is(:focus-visible, [data-touch-hover]) .icon > span,
 :global(a[href]):not([aria-disabled='true']):is(:focus-visible, [data-touch-hover]) .icon > span {
   transform: translateY(-100%);
 }

@@ -15,10 +15,7 @@ export function useCircleHover(held = false) {
     (element: HTMLElement, clientX: number, clientY: number) => {
       const rect = element.getBoundingClientRect()
       const angle =
-        Math.atan2(
-          clientY - rect.top - rect.height / 2,
-          clientX - rect.left - rect.width / 2,
-        ) -
+        Math.atan2(clientY - rect.top - rect.height / 2, clientX - rect.left - rect.width / 2) -
         Math.PI / 2
       direction.current = { x: -Math.sin(angle), y: Math.cos(angle) }
     },

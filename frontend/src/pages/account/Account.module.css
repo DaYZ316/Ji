@@ -927,11 +927,7 @@
     transition: none;
   }
 
-  .loginSubmit:not(:disabled, [aria-busy='true']):is(
-      :focus-visible,
-      :active,
-      [data-touch-hover]
-    )
+  .loginSubmit:not(:disabled, [aria-busy='true']):is(:focus-visible, :active, [data-touch-hover])
     .loginSubmitArrow
     > g:first-child {
     visibility: hidden;
