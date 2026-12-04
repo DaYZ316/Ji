@@ -1315,16 +1315,62 @@
 .accountIdentity {
   position: relative;
 
-  /* Name and role share one line so the header stays compact. */
+  /* Name, role, and points share one header row; points stay right-aligned before the track. */
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-1) var(--space-2);
   margin: 0 0 var(--space-1);
-  padding: var(--space-1) calc(var(--account-track-inset) + var(--space-4)) var(--space-3)
+  padding: var(--space-1) calc(var(--account-track-inset) + var(--space-3)) var(--space-3)
     var(--space-4);
   overflow-wrap: anywhere;
   font-size: var(--font-small);
+}
+
+.accountIdentityMain {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+
+.accountIdentityPoints {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+  margin-inline-start: auto;
+  margin-inline-end: calc(0px - var(--space-1-5));
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-label);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
+}
+
+.accountIdentityPoints:is(:hover, :focus-visible) {
+  background: var(--hover);
+  color: var(--brand-ink);
+}
+
+.accountIdentityPoints:is(:hover, :focus-visible) .accountPointsMark,
+.accountIdentityPoints:is(:hover, :focus-visible) .accountPointsValue {
+  color: var(--brand-ink);
+}
+
+.accountIdentityPoints:active {
+  background: var(--hover);
+  color: var(--brand-ink);
+  transform: scale(var(--press-scale));
+}
+
+.accountIdentityPoints:focus-visible {
+  outline: var(--stroke-width) solid var(--primary);
+  outline-offset: var(--stroke-width);
 }
 
 .accountIdentity::after,
@@ -1849,6 +1895,8 @@
 }
 
 .accountPointsMark {
+  width: 14px;
+  height: 14px;
   color: var(--muted);
   transition: color var(--motion-feedback) var(--ease-out);
 }
@@ -1984,7 +2032,7 @@
   }
 }
 
-/* In-menu points balance and daily check-in rows between identity and navigation links. */
+/* In-menu daily check-in row between identity and navigation links. */
 .accountCheckinMenu {
   position: relative;
   z-index: 1;
@@ -2003,7 +2051,6 @@
   border-top: var(--stroke-width) solid var(--border);
 }
 
-.accountPointsRow,
 .accountCheckinMenuBtn,
 .accountCheckinMenuDone {
   display: flex;
@@ -2018,45 +2065,13 @@
   font-weight: var(--button-font-weight);
 }
 
-.accountPointsRow {
-  color: var(--ink);
-  text-decoration: none;
-  transition:
-    color var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
-}
-
-.accountPointsRow:lang(en) {
-  font-weight: var(--button-font-weight-en);
-}
-
-.accountPointsRow:is(:hover, :focus-visible) {
-  background: var(--hover);
-  color: var(--brand-ink);
-}
-
-.accountPointsRow:is(:hover, :focus-visible) .accountPointsMark,
-.accountPointsRow:is(:hover, :focus-visible) .accountPointsValue {
-  color: var(--brand-ink);
-}
-
-.accountPointsRow:active {
-  background: var(--hover);
-  color: var(--brand-ink);
-  transform: scale(var(--press-scale));
-}
-
-.accountPointsRow:focus-visible {
-  outline: var(--stroke-width) solid var(--primary);
-  outline-offset: var(--stroke-width);
-}
-
 .accountPointsValue {
   flex: none;
   color: var(--ink);
-  font-size: var(--font-small);
+  font-size: var(--font-id);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
+  line-height: var(--leading-heading);
   transition: color var(--motion-feedback) var(--ease-out);
 }
 
@@ -2748,7 +2763,7 @@
   .accountCheckinPanel,
   .accountCheckinPanel[hidden],
   .accountCheckinClose,
-  .accountPointsRow,
+  .accountIdentityPoints,
   .accountPointsMark,
   .accountPointsValue,
   .accountCheckinMenuBtn {
