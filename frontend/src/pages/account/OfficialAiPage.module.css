@@ -74,6 +74,10 @@
   font-size: var(--font-small);
 }
 
+.quota[data-compact] {
+  padding-top: 0;
+}
+
 .quotaHeading,
 .quotaReading {
   display: flex;

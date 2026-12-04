@@ -83,6 +83,7 @@ export function ServiceListItem({
   address,
   active = false,
   activeLabel,
+  activeControl,
   modelWarning = false,
   actions,
   selectionAction,
@@ -96,6 +97,7 @@ export function ServiceListItem({
   address?: string
   active?: boolean
   activeLabel?: string
+  activeControl?: ReactNode
   modelWarning?: boolean
   actions: ReactNode
   selectionAction?: ReactNode
@@ -129,12 +131,22 @@ export function ServiceListItem({
           >
             {selectionAction ? (
               <div className={styles.selectionSwitch} data-active={active || undefined}>
-                <span
-                  className={`${styles.currentTag} ${styles.selectionCurrent}`}
-                  aria-hidden={!active || undefined}
-                >
-                  {activeLabel}
-                </span>
+                {activeControl ? (
+                  <div
+                    className={styles.selectionCurrent}
+                    aria-hidden={!active || undefined}
+                    inert={!active || undefined}
+                  >
+                    {activeControl}
+                  </div>
+                ) : (
+                  <span
+                    className={`${styles.currentTag} ${styles.selectionCurrent}`}
+                    aria-hidden={!active || undefined}
+                  >
+                    {activeLabel}
+                  </span>
+                )}
                 <div
                   className={styles.selectionAction}
                   aria-hidden={active || undefined}
@@ -144,7 +156,9 @@ export function ServiceListItem({
                 </div>
               </div>
             ) : (
-              active && activeLabel && <span className={styles.currentTag}>{activeLabel}</span>
+              active &&
+              (activeControl ||
+                (activeLabel && <span className={styles.currentTag}>{activeLabel}</span>))
             )}
             {actions}
           </div>

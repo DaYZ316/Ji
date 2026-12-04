@@ -4,6 +4,7 @@ export default {
   source: 'Source',
   notConfigured: 'Not configured',
   selected: 'Selected',
+  quotaCheck: 'Quota',
   edit: 'Edit',
   deleteConfirm: 'Delete this connection?',
   confirm: 'Confirm deletion',

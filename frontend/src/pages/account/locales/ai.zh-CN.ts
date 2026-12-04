@@ -4,6 +4,7 @@ export default {
   source: '调用来源',
   notConfigured: '尚未配置',
   selected: '当前使用',
+  quotaCheck: '额度查询',
   edit: '编辑',
   deleteConfirm: '确认删除此配置？',
   confirm: '确认删除',

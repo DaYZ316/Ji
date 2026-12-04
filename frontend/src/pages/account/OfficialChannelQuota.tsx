@@ -12,12 +12,14 @@ export function OfficialChannelQuota({
   view,
   busy,
   onRefresh,
+  compact = false,
 }: {
   id: string
   name: string
   view: QuotaView | null | undefined
   busy: boolean
   onRefresh: (id: string) => void
+  compact?: boolean
 }) {
   const { t } = useTranslation('officialAi')
   const { t: ai } = useTranslation('ai')
@@ -45,6 +47,7 @@ export function OfficialChannelQuota({
   return (
     <section
       className={styles.quota}
+      data-compact={compact || undefined}
       aria-label={t(($) => $.quota.channel, { name })}
       aria-busy={busy || view === undefined}
     >

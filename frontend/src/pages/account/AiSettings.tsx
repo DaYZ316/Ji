@@ -5,7 +5,15 @@ import { Button, ButtonLink } from '@/shared/ui/Button'
 import { EditIconButton } from '@/shared/ui/EditIconButton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { describeError, requestJson } from '@/shared/api/client'
@@ -30,6 +38,7 @@ import { acceptAgentPreferences, type AgentPreferences } from '@/shared/jio/outp
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { ConnectionMark } from './ConnectionMark'
 import { OfficialChannelQuota } from './OfficialChannelQuota'
+import type { QuotaView } from './aiUsage'
 import { useOfficialQuotas } from './useOfficialQuotas'
 import { AiOutputSettings } from './AiOutputSettings'
 import { ServiceList, ServiceListItem, ServiceIconButton } from '@/shared/ui/ServiceList'
@@ -87,6 +96,168 @@ export function SubmitContent({ label }: { label: string }) {
       iconClassName={welcomeStyles.submitArrow}
       strokeWidth="2.4"
     />
+  )
+}
+
+function QuotaDialIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M5.2 17.8a8.4 8.4 0 1 1 13.6 0"
+        stroke="currentColor"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+      <path d="M12 13.2 14.4 8.8" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
+      <circle cx="12" cy="13.2" r="1.7" fill="currentColor" />
+    </svg>
+  )
+}
+
+function ConnectionQuotaPopover({
+  active,
+  id,
+  name,
+  view,
+  busy,
+  onRefresh,
+}: {
+  active: boolean
+  id: string
+  name: string
+  view: QuotaView | null | undefined
+  busy: boolean
+  onRefresh: (id: string) => void
+}) {
+  const { t } = useTranslation('ai')
+  const { t: official } = useTranslation('officialAi')
+  const panelId = useId()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  if (!active && open) {
+    setOpen(false)
+  }
+  const effectiveOpen = open && active
+
+  const position = useCallback(() => {
+    const button = trigger.current
+    const menu = panel.current
+    if (!button || !menu || !menu.matches(':popover-open')) return
+    const rect = button.getBoundingClientRect()
+    if (!rect.width || !rect.height) {
+      menu.hidePopover()
+      return
+    }
+    const width = Math.min(336, window.innerWidth - 24)
+    const above = rect.top - 16
+    const below = window.innerHeight - rect.bottom - 16
+    const top = below < Math.min(260, above) && above > below
+    menu.dataset.side = top ? 'top' : 'bottom'
+    menu.style.setProperty('--quota-width', width + 'px')
+    menu.style.setProperty(
+      '--quota-height',
+      Math.max(120, Math.min(380, top ? above : below)) + 'px',
+    )
+    const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12))
+    menu.style.setProperty('--quota-left', left + 'px')
+    const height = menu.getBoundingClientRect().height
+    const topOffset = top
+      ? Math.max(12, rect.top - height - 8)
+      : Math.min(window.innerHeight - height - 12, rect.bottom + 8)
+    menu.style.setProperty('--quota-top', Math.max(12, topOffset) + 'px')
+  }, [])
+
+  useLayoutEffect(() => {
+    const menu = panel.current
+    if (!menu) return
+    if (!effectiveOpen) {
+      if (typeof menu.hidePopover === 'function' && menu.matches(':popover-open')) {
+        menu.hidePopover()
+      }
+      return
+    }
+    if (typeof menu.showPopover === 'function' && !menu.matches(':popover-open')) {
+      menu.showPopover()
+    }
+    position()
+    const observer = new ResizeObserver(position)
+    if (trigger.current) observer.observe(trigger.current)
+    observer.observe(menu)
+    window.addEventListener('resize', position)
+    window.addEventListener('scroll', position, true)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', position)
+      window.removeEventListener('scroll', position, true)
+    }
+  }, [effectiveOpen, position, view, busy])
+
+  useEffect(() => {
+    if (!effectiveOpen) return
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target
+      if (target instanceof Element && target.closest('[data-scrollbar-track], [role="tooltip"]')) {
+        return
+      }
+      if (
+        target instanceof Node &&
+        !trigger.current?.contains(target) &&
+        !panel.current?.contains(target)
+      ) {
+        setOpen(false)
+      }
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      setOpen(false)
+      trigger.current?.focus({ preventScroll: true })
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [effectiveOpen])
+
+  return (
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        className={styles.quotaTrigger}
+        aria-label={official(($) => $.quota.channel, { name })}
+        aria-expanded={effectiveOpen}
+        aria-controls={panelId}
+        aria-haspopup="dialog"
+        data-open={effectiveOpen || undefined}
+        onClick={() => setOpen((current) => !current)}
+      >
+        <QuotaDialIcon />
+        <span>{t(($) => $.quotaCheck)}</span>
+      </button>
+      <div
+        ref={panel}
+        id={panelId}
+        popover="manual"
+        className={styles.quotaPopover}
+        role="dialog"
+        aria-label={official(($) => $.quota.channel, { name })}
+        aria-hidden={!effectiveOpen || undefined}
+      >
+        <OfficialChannelQuota
+          compact
+          id={id}
+          name={name}
+          view={view}
+          busy={busy}
+          onRefresh={onRefresh}
+        />
+      </div>
+    </>
   )
 }
 
@@ -810,6 +981,16 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                     address={item.baseUrl}
                     active={selected}
                     activeLabel={t(($) => $.selected)}
+                    activeControl={
+                      <ConnectionQuotaPopover
+                        active={selected && !confirmingDelete}
+                        id={item.id}
+                        name={displayName}
+                        view={quotas.views[item.id]}
+                        busy={quotas.loading[item.id] ?? false}
+                        onRefresh={quotas.refresh}
+                      />
+                    }
                     confirming={confirmingDelete}
                     selectionAction={
                       <Tooltip content={t(($) => $.useSource, { name: displayName })}>
@@ -894,16 +1075,6 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
             ))}
         </fieldset>
       </section>
-
-      {active?.source === 'BYOK' && connection && (
-        <OfficialChannelQuota
-          id={connection.id}
-          name={connectionName(connection, settings.presets, t)}
-          view={quotas.views[connection.id]}
-          busy={quotas.loading[connection.id] ?? false}
-          onRefresh={quotas.refresh}
-        />
-      )}
     </section>
   )
 }

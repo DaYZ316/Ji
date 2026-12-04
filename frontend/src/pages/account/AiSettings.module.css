@@ -671,6 +671,115 @@
   }
 }
 
+/* 列表激活行内的「额度查询」冒泡按钮与弹出面板 */
+.quotaTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-height: var(--button-height-sm);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-button);
+  background: color-mix(in srgb, var(--button-hover-foreground) 18%, transparent);
+  color: var(--button-hover-foreground);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
+}
+
+.quotaTrigger:lang(en) {
+  font-weight: var(--weight-bold);
+}
+
+.quotaTrigger svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+@media (hover: hover) {
+  .quotaTrigger:hover {
+    background: var(--on-primary);
+    color: var(--button-hover-foreground);
+  }
+}
+
+.quotaTrigger:focus-visible,
+.quotaTrigger[data-open] {
+  background: var(--on-primary);
+  color: var(--button-hover-foreground);
+}
+
+.quotaTrigger:active {
+  transform: scale(var(--press-scale));
+}
+
+.quotaTrigger:focus-visible {
+  outline: var(--focus-width) solid var(--button-hover-foreground);
+  outline-offset: 2px;
+}
+
+.quotaPopover {
+  display: none;
+  position: fixed;
+  inset: var(--quota-top, 0) auto auto var(--quota-left, 0);
+  z-index: 400;
+  width: var(--quota-width, 336px);
+  max-height: var(--quota-height, 380px);
+  margin: 0;
+  padding: var(--space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: var(--stroke-width) solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font-size: var(--font-small);
+  opacity: 0;
+  transform: translateY(calc(var(--space-1) * -1));
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    display var(--motion-move) allow-discrete,
+    overlay var(--motion-move) allow-discrete;
+}
+
+.quotaPopover::backdrop {
+  background: transparent;
+}
+
+.quotaPopover[data-side='top'] {
+  transform: translateY(var(--space-1));
+}
+
+.quotaPopover:popover-open {
+  display: grid;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.quotaPopover[aria-hidden='true'] {
+  pointer-events: none;
+}
+
+@starting-style {
+  .quotaPopover:popover-open {
+    opacity: 0;
+    transform: translateY(calc(var(--space-1) * -1));
+  }
+
+  .quotaPopover:popover-open[data-side='top'] {
+    transform: translateY(var(--space-1));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .stadiumInner,
   .stadiumGateStart,
@@ -680,7 +789,9 @@
   .stadiumPacer,
   .quotaStat,
   .quotaBreakdown dt,
-  .quotaBreakdown dd {
+  .quotaBreakdown dd,
+  .quotaTrigger,
+  .quotaPopover {
     transition: none;
   }
 }
