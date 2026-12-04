@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, type ReactNode, type Ref } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode, type Ref } from 'react'
 import { Button } from '@/shared/ui/Button'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import styles from './ExerciseGuide.module.css'
@@ -81,95 +81,124 @@ export function ExerciseGuideButton({
   )
 }
 
-/** 以触发按钮为圆心进行圆形扩散展开/收拢的动作教学容器。 */
-export function ExerciseGuideReveal({
+/** 以触发按钮中心为圆心圆形扩散、直接覆盖原动作模块的教学面板。 */
+export function ExerciseGuideOverlay({
   id,
   open,
   getTrigger,
   title,
+  exerciseTitle,
   summary,
   headingId,
   className,
-  cardExpanded,
+  onClose,
   children,
 }: {
   id: string
   open: boolean
   getTrigger: () => HTMLButtonElement | null
   title: string
+  exerciseTitle: string
   summary?: string
   headingId: string
   className?: string
-  cardExpanded?: boolean
+  onClose?: () => void
   children: ReactNode
 }) {
-  const surfaceRef = useRef<HTMLDivElement>(null)
+  const overlayRef = useRef<HTMLElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const cardRef = useRef<HTMLElement | null>(null)
   const getTriggerRef = useRef(getTrigger)
   getTriggerRef.current = getTrigger
 
-  const syncCircleGeometry = useCallback(() => {
-    const surface = surfaceRef.current
-    if (!surface) return
+  const syncOverlayGeometry = useCallback(() => {
+    const overlay = overlayRef.current
+    const content = contentRef.current
+    const card = overlay?.offsetParent instanceof HTMLElement ? overlay.offsetParent : null
+    if (!overlay || !card) return
 
-    const width = surface.offsetWidth
-    const height = surface.offsetHeight
-    const surfaceRect = surface.getBoundingClientRect()
+    cardRef.current = card
+    const cardRect = card.getBoundingClientRect()
+    const contentHeight = content ? content.scrollHeight : 0
     const trigger = getTriggerRef.current()
 
-    let originX = Math.max(0, width - 20)
+    let originX = Math.max(0, Math.round(cardRect.width - 36))
+    let originY = 36
     if (trigger) {
       const triggerRect = trigger.getBoundingClientRect()
-      if (triggerRect.width > 0 && surfaceRect.width > 0) {
-        originX = Math.round(triggerRect.left + triggerRect.width / 2 - surfaceRect.left)
+      if (triggerRect.width > 0 && cardRect.width > 0) {
+        originX = Math.round(triggerRect.left + triggerRect.width / 2 - cardRect.left)
+        originY = Math.round(triggerRect.top + triggerRect.height / 2 - cardRect.top)
       }
     }
 
-    const maxDx = Math.max(Math.abs(originX), Math.abs(width - originX))
-    const radius = Math.ceil(Math.hypot(maxDx, height)) + 8
+    card.style.setProperty('--guide-card-min-height', open ? `${contentHeight}px` : '0px')
 
-    surface.style.setProperty('--guide-origin-x', `${originX}px`)
-    surface.style.setProperty('--guide-origin-y', '0px')
-    surface.style.setProperty('--guide-radius', `${radius}px`)
-  }, [])
+    const targetHeight = open ? Math.max(cardRect.height, contentHeight) : cardRect.height
+    const maxDx = Math.max(Math.abs(originX), Math.abs(cardRect.width - originX))
+    const maxDy = Math.max(Math.abs(originY), Math.abs(targetHeight - originY))
+    const radius = Math.ceil(Math.hypot(maxDx, maxDy)) + 8
+
+    overlay.style.setProperty('--guide-origin-x', `${originX}px`)
+    overlay.style.setProperty('--guide-origin-y', `${originY}px`)
+    overlay.style.setProperty('--guide-radius', `${radius}px`)
+  }, [open])
 
   useLayoutEffect(() => {
-    syncCircleGeometry()
+    syncOverlayGeometry()
     if (!open) return
 
-    const surface = surfaceRef.current
-    if (!surface) return
+    const content = contentRef.current
+    const card = cardRef.current
+    if (!content && !card) return
 
     const observer =
-      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncCircleGeometry) : null
-    observer?.observe(surface)
-    window.addEventListener('resize', syncCircleGeometry)
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncOverlayGeometry) : null
+    if (content) observer?.observe(content)
+    if (card) observer?.observe(card)
+    window.addEventListener('resize', syncOverlayGeometry)
 
     return () => {
       observer?.disconnect()
-      window.removeEventListener('resize', syncCircleGeometry)
+      window.removeEventListener('resize', syncOverlayGeometry)
     }
-  }, [open, syncCircleGeometry])
+  }, [open, syncOverlayGeometry])
+
+  useEffect(() => {
+    return () => {
+      cardRef.current?.style.setProperty('--guide-card-min-height', '0px')
+    }
+  }, [])
 
   return (
-    <div
+    <section
+      ref={overlayRef}
       id={id}
-      className={`${styles.reveal}${className ? ' ' + className : ''}`}
+      className={`${styles.overlay}${className ? ' ' + className : ''}`}
       data-open={open || undefined}
-      data-card-expanded={cardExpanded || undefined}
+      aria-labelledby={headingId}
       aria-hidden={!open || undefined}
       inert={!open}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && open && onClose) {
+          event.stopPropagation()
+          onClose()
+          getTriggerRef.current()?.focus({ preventScroll: true })
+        }
+      }}
     >
-      <div className={styles.revealClip}>
-        <section ref={surfaceRef} className={styles.surface} aria-labelledby={headingId}>
-          <header className={styles.surfaceHead}>
-            <h3 id={headingId} className={styles.surfaceTitle}>
-              {title}
+      <div ref={contentRef} className={styles.overlayInner}>
+        <header className={styles.overlayHead}>
+          <div className={styles.overlayTitleGroup}>
+            <span className={styles.overlayEyebrow}>{title}</span>
+            <h3 id={headingId} className={styles.overlayTitle}>
+              {exerciseTitle}
             </h3>
-            {summary && <span className={styles.surfaceSummary}>{summary}</span>}
-          </header>
-          <div className={styles.surfaceBody}>{children}</div>
-        </section>
+          </div>
+          {summary && <span className={styles.overlaySummary}>{summary}</span>}
+        </header>
+        <div className={styles.overlayBody}>{children}</div>
       </div>
-    </div>
+    </section>
   )
 }

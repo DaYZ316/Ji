@@ -530,7 +530,15 @@
 
 /* Exercise reading cards */
 .exercise {
+  position: relative;
+  isolation: isolate;
   container-type: inline-size;
+  min-height: var(--guide-card-min-height, 0px);
+  transition: min-height var(--motion-resize) var(--ease-out);
+}
+
+.exerciseUnderlying {
+  min-width: 0;
 }
 
 .exerciseHeading {
@@ -1437,6 +1445,7 @@
     animation: none;
   }
 
+  .exercise,
   .contents a,
   .rulerFill,
   .mobileRulerFill,

@@ -68,7 +68,7 @@ import {
 } from './workoutCommandQueue'
 import { activeSeconds, shortTimerLabel, timerLabel } from './timing'
 import { exerciseLines, exerciseName } from './exerciseName'
-import { ExerciseGuideButton, ExerciseGuideReveal } from './ExerciseGuide'
+import { ExerciseGuideButton, ExerciseGuideOverlay } from './ExerciseGuide'
 import { historyReturnTo } from './historyCalendar'
 import { countTutorialParts } from './planReadingModel'
 import { WorkoutActions } from './WorkoutActions'
@@ -1889,6 +1889,8 @@ function Workout({ initial }: { initial: Session }) {
                           className={styles.exerciseToggle}
                           aria-expanded={expanded}
                           aria-controls={bodyId}
+                          aria-hidden={guideOpen || undefined}
+                          inert={guideOpen}
                           aria-label={
                             expanded
                               ? t(($) => $.collapseExercise, { name: exerciseLabel })
@@ -1933,19 +1935,37 @@ function Workout({ initial }: { initial: Session }) {
                           <WorkoutIcon kind="chevron" className={styles.chevron} />
                         </button>
                         <div className={styles.exerciseHeaderActions}>
-                          {open && showSubstitute && (
-                            <span className={styles.substituteInline}>
-                              <span className={styles.substitutePrompt}>
-                                {t(($) => $.inlineAi.substitutePrompt)}
-                              </span>
-                              <TextButton
-                                className={styles.substituteAction}
-                                aria-expanded={substituteOpen}
-                                onClick={() => toggleSubstitutePopover(exercise)}
-                              >
-                                {t(($) => $.inlineAi.substituteTrigger)}
-                              </TextButton>
-                            </span>
+                          {open && (showSubstitute || exerciseActions.length > 0) && (
+                            <div
+                              className={styles.exerciseSecondaryActions}
+                              aria-hidden={guideOpen || undefined}
+                              inert={guideOpen}
+                            >
+                              {showSubstitute && (
+                                <span className={styles.substituteInline}>
+                                  <span className={styles.substitutePrompt}>
+                                    {t(($) => $.inlineAi.substitutePrompt)}
+                                  </span>
+                                  <TextButton
+                                    className={styles.substituteAction}
+                                    aria-expanded={substituteOpen}
+                                    onClick={() => toggleSubstitutePopover(exercise)}
+                                  >
+                                    {t(($) => $.inlineAi.substituteTrigger)}
+                                  </TextButton>
+                                </span>
+                              )}
+                              {exerciseActions.length > 0 && (
+                                <WorkoutActions
+                                  label={t(($) => $.workoutExerciseActions, {
+                                    name: exerciseLabel,
+                                  })}
+                                  disabled={frozen}
+                                  actions={exerciseActions}
+                                  onSelect={act}
+                                />
+                              )}
+                            </div>
                           )}
                           <ExerciseGuideButton
                             buttonRef={(node) => {
@@ -1973,40 +1993,14 @@ function Workout({ initial }: { initial: Session }) {
                               })
                             }
                           />
-                          {open && exerciseActions.length > 0 && (
-                            <WorkoutActions
-                              label={t(($) => $.workoutExerciseActions, {
-                                name: exerciseLabel,
-                              })}
-                              disabled={frozen}
-                              actions={exerciseActions}
-                              onSelect={act}
-                            />
-                          )}
                         </div>
                       </div>
-                      <ExerciseGuideReveal
-                        id={guideId}
-                        open={guideOpen}
-                        getTrigger={() => guideButtonRefs.current.get(exercise.id) ?? null}
-                        title={t(($) => $.teaching)}
-                        summary={guideSummary || undefined}
-                        headingId={guideHeadingId}
-                        className={styles.guideRevealHost}
-                        cardExpanded={expanded}
-                      >
-                        <TeachingContent
-                          exercise={exercise}
-                          label={exerciseLabel}
-                          onOpenImage={openImage}
-                        />
-                      </ExerciseGuideReveal>
                       <div
                         id={bodyId}
                         className={styles.exerciseCollapse}
                         data-open={expanded || undefined}
-                        aria-hidden={!expanded || undefined}
-                        inert={!expanded}
+                        aria-hidden={!expanded || guideOpen || undefined}
+                        inert={!expanded || guideOpen}
                       >
                         <div className={styles.exerciseCollapseInner}>
                           <div className={styles.exerciseBody}>
@@ -2516,6 +2510,30 @@ function Workout({ initial }: { initial: Session }) {
                           </div>
                         </div>
                       </div>
+                      <ExerciseGuideOverlay
+                        id={guideId}
+                        open={guideOpen}
+                        getTrigger={() => guideButtonRefs.current.get(exercise.id) ?? null}
+                        title={t(($) => $.teaching)}
+                        exerciseTitle={exerciseLabel}
+                        summary={guideSummary || undefined}
+                        headingId={guideHeadingId}
+                        className={styles.guideOverlayHost}
+                        onClose={() =>
+                          setOpenGuides((current) => {
+                            if (!current.has(exercise.id)) return current
+                            const next = new Set(current)
+                            next.delete(exercise.id)
+                            return next
+                          })
+                        }
+                      >
+                        <TeachingContent
+                          exercise={exercise}
+                          label={exerciseLabel}
+                          onOpenImage={openImage}
+                        />
+                      </ExerciseGuideOverlay>
                     </article>
                   </li>
                 )

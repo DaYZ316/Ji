@@ -721,8 +721,12 @@
 .exerciseCard {
   --disclosure-tab-background: var(--surface);
 
+  position: relative;
+  isolation: isolate;
+  min-height: var(--guide-card-min-height, 0px);
   border-radius: var(--radius-panel);
   background: var(--surface);
+  transition: min-height var(--motion-resize) var(--ease-out);
 }
 
 .exerciseHeader {
@@ -766,8 +770,9 @@
   transform: none;
 }
 
-.exerciseHeaderActions {
-  display: flex;
+.exerciseHeaderActions,
+.exerciseSecondaryActions {
+  display: inline-flex;
   flex: none;
   align-items: center;
   gap: var(--space-1);
@@ -1629,14 +1634,8 @@
   margin-top: var(--space-3);
 }
 
-.guideRevealHost {
-  --guide-clip-padding-inline: var(--space-5);
-  --guide-surface-margin-top: 0;
-  --guide-surface-margin-bottom: var(--space-4);
-}
-
-.guideRevealHost:not([data-card-expanded]) {
-  --guide-surface-margin-bottom: var(--space-5);
+.guideOverlayHost {
+  --guide-overlay-padding: var(--space-5);
 }
 
 .teachingContent {
@@ -2502,12 +2501,8 @@
     border-top: 1px solid var(--border);
   }
 
-  .guideRevealHost {
-    --guide-clip-padding-inline: var(--space-3);
-  }
-
-  .guideRevealHost:not([data-card-expanded]) {
-    --guide-surface-margin-bottom: var(--space-4);
+  .guideOverlayHost {
+    --guide-overlay-padding: var(--space-4);
   }
 
   .media {
@@ -2672,7 +2667,8 @@
     font-size: var(--font-heading-small);
   }
 
-  .exerciseHeaderActions {
+  .exerciseHeaderActions,
+  .exerciseSecondaryActions {
     gap: var(--space-0-5);
   }
 
@@ -2693,6 +2689,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .exerciseCard,
   .phaseLabel,
   .cadenceSegment,
   .cadenceSvgValue,

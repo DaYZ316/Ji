@@ -19,7 +19,7 @@ import { sourceLink } from '@/shared/exercises/api'
 import { ExerciseCreditsDisclosure } from '@/shared/exercises/ExerciseCreditsDisclosure'
 import { workoutRoute } from '@/shared/training/currentWorkout'
 import { type Plan, type PlanItem, type SetType, planPath } from './api'
-import { ExerciseGuideButton, ExerciseGuideReveal } from './ExerciseGuide'
+import { ExerciseGuideButton, ExerciseGuideOverlay } from './ExerciseGuide'
 import { exerciseLines, exerciseName } from './exerciseName'
 import {
   collectExerciseCredits,
@@ -1001,7 +1001,10 @@ function ReadingExercise({
         <span className={styles.exerciseIndex} aria-hidden="true">
           {padded(index + 1)}
         </span>
-        <div className={styles.exerciseIdentity}>
+        <div
+          className={styles.exerciseIdentity}
+          aria-hidden={tutorialExpanded || undefined}
+        >
           <h2 id={sectionId + '-title'}>{name}</h2>
           <p className={styles.exerciseMeta}>
             {primaryMuscles.length > 0 && <span>{primaryMuscles.join(' / ')}</span>}
@@ -1011,7 +1014,10 @@ function ReadingExercise({
             </span>
           </p>
         </div>
-        <div className={styles.exercisePills}>
+        <div
+          className={styles.exercisePills}
+          aria-hidden={tutorialExpanded || undefined}
+        >
           <span className={styles.metaPill}>
             {t(($) => $.setCount, { count: exercise.sets.length })}
           </span>
@@ -1040,27 +1046,15 @@ function ReadingExercise({
         )}
       </header>
 
-      {tutorialParts.hasAny && (
-        <ExerciseGuideReveal
-          id={sectionId + '-tutorial-body'}
-          open={tutorialExpanded}
-          getTrigger={() => guideButtonRef.current}
-          title={t(($) => $.teaching)}
-          summary={tutorialSummary || undefined}
-          headingId={sectionId + '-teaching'}
-        >
-          {tutorialBody}
-        </ExerciseGuideReveal>
-      )}
+      <div className={styles.exerciseUnderlying} inert={tutorialExpanded}>
+        {exercise.notes.trim() && (
+          <section className={styles.exerciseNotes} aria-labelledby={sectionId + '-notes'}>
+            <h3 id={sectionId + '-notes'}>{t(($) => $.reading.exerciseNotes)}</h3>
+            <p>{exercise.notes}</p>
+          </section>
+        )}
 
-      {exercise.notes.trim() && (
-        <section className={styles.exerciseNotes} aria-labelledby={sectionId + '-notes'}>
-          <h3 id={sectionId + '-notes'}>{t(($) => $.reading.exerciseNotes)}</h3>
-          <p>{exercise.notes}</p>
-        </section>
-      )}
-
-      <section className={styles.arrangement} aria-labelledby={sectionId + '-arrangement'}>
+        <section className={styles.arrangement} aria-labelledby={sectionId + '-arrangement'}>
         <div className={styles.sectionHeading}>
           <h3 id={sectionId + '-arrangement'}>{t(($) => $.reading.arrangement)}</h3>
           <p>{t(($) => $.reading.defaultRest, { seconds: exercise.restSeconds })}</p>
@@ -1164,7 +1158,23 @@ function ReadingExercise({
         </div>
       </section>
 
-      <ReadingCredits exercise={exercise} />
+        <ReadingCredits exercise={exercise} />
+      </div>
+
+      {tutorialParts.hasAny && (
+        <ExerciseGuideOverlay
+          id={sectionId + '-tutorial-body'}
+          open={tutorialExpanded}
+          getTrigger={() => guideButtonRef.current}
+          title={t(($) => $.teaching)}
+          exerciseTitle={name}
+          summary={tutorialSummary || undefined}
+          headingId={sectionId + '-teaching'}
+          onClose={onToggleTutorial}
+        >
+          {tutorialBody}
+        </ExerciseGuideOverlay>
+      )}
     </article>
   )
 }
