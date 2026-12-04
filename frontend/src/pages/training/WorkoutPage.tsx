@@ -1684,6 +1684,28 @@ function Workout({ initial }: { initial: Session }) {
               )}
             </nav>
           )}
+          {open && (
+            <section className={styles.workoutOptionsCard} aria-label={t(($) => $.workoutOptions)}>
+              <div className={styles.secondaryActions}>
+                <Button
+                  variant="secondary"
+                  width="auto"
+                  motion="rise"
+                  onClick={() => finish('END_EARLY')}
+                >
+                  {t(($) => $.endEarly)}
+                </Button>
+                <Button
+                  variant="danger-soft"
+                  width="auto"
+                  motion="rise"
+                  onClick={() => finish('ABANDON')}
+                >
+                  {t(($) => $.abandon)}
+                </Button>
+              </div>
+            </section>
+          )}
         </aside>
 
         {session.exercises.length > 0 && (
@@ -2619,21 +2641,6 @@ function Workout({ initial }: { initial: Session }) {
                 ))}
               </ol>
             </details>
-            {open && (
-              <details className={styles.disclosure}>
-                <summary className={disclosureStyles.trigger}>
-                  <DisclosureLabel>{t(($) => $.workoutOptions)}</DisclosureLabel>
-                </summary>
-                <div className={styles.secondaryActions}>
-                  <Button variant="secondary" motion="rise" onClick={() => finish('END_EARLY')}>
-                    {t(($) => $.endEarly)}
-                  </Button>
-                  <Button variant="danger-soft" motion="rise" onClick={() => finish('ABANDON')}>
-                    {t(($) => $.abandon)}
-                  </Button>
-                </div>
-              </details>
-            )}
           </div>
         </div>
       </div>
