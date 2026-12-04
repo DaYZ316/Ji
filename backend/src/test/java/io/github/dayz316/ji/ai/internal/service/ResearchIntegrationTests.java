@@ -7,6 +7,7 @@ import io.github.dayz316.ji.ai.internal.mapper.AiPlanOperationMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiResearchCacheMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiToolCallMapper;
 import io.github.dayz316.ji.identity.internal.service.IdentityService;
+import io.github.dayz316.ji.shared.api.ApiProblem;
 import io.github.dayz316.ji.membership.api.MembershipTier;
 import io.github.dayz316.ji.membership.internal.service.MembershipService;
 import io.github.dayz316.ji.support.InfrastructureTestSupport;
@@ -67,7 +68,7 @@ class ResearchIntegrationTests extends InfrastructureTestSupport {
         var task = tasks.create(user, new TaskModels.Create(UUID.randomUUID(), 0, TaskModels.TaskType.AGENT, null, null, null));
         var operation = UUID.randomUUID();
         tasks.submit(user, task.id(), new PlanningModels.TurnInput(operation, task.version(), "训练依据测试"));
-        return new AgentModels.Context(user, task.id(), operation, List.of(), Map.of());
+        return new AgentModels.Context(user, task.id(), operation, false);
     }
 
     void record(AgentModels.Context ctx, String name, Object result) {
@@ -144,12 +145,12 @@ class ResearchIntegrationTests extends InfrastructureTestSupport {
         var ctx = context();
         var other = context();
         var candidate = candidate(ctx, "https://example.org/private-search");
-        assertThrows(ToolFeedback.class, () -> research.read(other, new Read(List.of(candidate.id()))));
+        assertThrows(ApiProblem.class, () -> research.read(other, new Read(List.of(candidate.id()))));
         var source = TavilyClient.source(candidate, jsonMapper.valueToTree(Map.of("raw_content", "actual evidence")), Instant.now().toString());
         record(ctx, "research_read", new Outcome<>("OK", "", "", List.of(source)));
         var claim = new ClaimInput("建议", "条件", "局限", List.of(new Reference(source.id(), source.snapshotHash(), source.text())));
         assertEquals(1, research.validate(ctx, List.of(claim)).size());
-        assertThrows(ToolFeedback.class, () -> research.validate(other, List.of(claim)));
+        assertThrows(ApiProblem.class, () -> research.validate(other, List.of(claim)));
         verifyNoInteractions(tavily);
     }
 

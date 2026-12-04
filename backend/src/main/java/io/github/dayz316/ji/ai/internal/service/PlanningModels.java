@@ -23,11 +23,7 @@ public final class PlanningModels {
     }
 
     public record TurnInput(@NotNull UUID operationId, @Min(0) long version,
-                            @NotBlank @Size(max = 4000) String message,
-                            @Valid @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) AgentModels.PendingConfirmation pendingConfirmation) {
-        public TurnInput(UUID operationId, long version, String message) {
-            this(operationId, version, message, null);
-        }
+                            @NotBlank @Size(max = 4000) String message) {
     }
 
     public record DraftInput(@NotNull UUID operationId, @Min(0) long version, @NotNull @Valid Draft draft) {

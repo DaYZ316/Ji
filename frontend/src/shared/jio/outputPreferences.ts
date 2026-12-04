@@ -8,7 +8,7 @@ export type OutputPreferences = {
   autoCollapse: boolean
 }
 export type AgentPreferences = {
-  trustLevel: 'READ_ONLY' | 'CONFIRM' | 'TRUSTED'
+  trustLevel?: 'READ_ONLY' | 'CONFIRM' | 'TRUSTED'
   version: number
   output: OutputPreferences
 }

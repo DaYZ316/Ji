@@ -98,48 +98,6 @@ public class ChatUpdates implements AutoCloseable {
         event(task.userId, task.id, operation, "STATE", Map.of());
     }
 
-    public void text(UUID user, UUID task, UUID operation, UUID entryId, Instant createdAt, String text, String state) {
-        text(user, task, operation, entryId, createdAt, text, state, 0, null);
-    }
-
-    public void text(UUID user, UUID task, UUID operation, UUID entryId, Instant createdAt, String text, String state, long revision, AiUpstream.Reasoning reasoning) {
-        tx.executeWithoutResult(s -> {
-            users.lockExisting(user);
-            var current = tasks.selectById(task);
-            if (current == null || !user.equals(current.userId) || !operation.equals(current.processingOperationId)
-                || current.processingUntil == null || !clock.instant().isBefore(current.processingUntil)) {
-                throw problem(409, "AI_PLANNING_CONFLICT");
-            }
-            var row = entries.selectById(entryId);
-            var content = new LinkedHashMap<String, Object>();
-            content.put("rationale", text);
-            content.put("questions", List.of());
-            content.put("memories", List.of());
-            content.put("streamState", state);
-            content.put("revision", revision);
-            if (reasoning != null) {
-                content.put("reasoning", reasoning);
-            }
-            if (row == null) {
-                row = new AiTaskEntry();
-                row.id = entryId;
-                row.userId = user;
-                row.taskId = task;
-                row.operationId = operation;
-                row.kind = "ASSISTANT";
-                row.createdAt = createdAt == null ? clock.instant() : createdAt;
-                row.content = json.writeValueAsString(content);
-                entries.insert(row);
-            } else {
-                if (!user.equals(row.userId) || !task.equals(row.taskId) || !operation.equals(row.operationId)) {
-                    throw problem(409, "AI_PLANNING_CONFLICT");
-                }
-                row.content = json.writeValueAsString(content);
-                entries.updateById(row);
-            }
-        });
-    }
-
     public void interrupt(AiPlanSession task, UUID operation) {
         for (var row : entries.selectList(new QueryWrapper<AiTaskEntry>().eq("operation_id", operation).eq("kind", "ASSISTANT"))) {
             var content = json.readTree(row.content);
@@ -159,22 +117,22 @@ public class ChatUpdates implements AutoCloseable {
     }
 
     public void terminal(AiPlanSession task, UUID operation, boolean interrupted) {
+        if (interrupted || Integer.valueOf(2).equals(task.taskType)) {
+            return;
+        }
         var writes = calls.selectList(new QueryWrapper<AiToolCall>().eq("operation_id", operation).orderByAsc("sequence"))
             .stream().filter(c -> tools.knownWrite(c.name)).toList();
         if (writes.isEmpty()) {
             return;
         }
         var completed = writes.stream().filter(c -> c.state == AgentModels.SUCCEEDED).map(c -> c.name).toList();
-        var remaining = writes.stream().filter(c -> c.state != AgentModels.SUCCEEDED).map(c -> c.name).toList();
-        if (completed.isEmpty() && writes.stream().allMatch(c -> Set.of(AgentModels.DENIED, AgentModels.SUGGESTED, AgentModels.INVALIDATED).contains(c.state))) {
+        if (completed.isEmpty()) {
             return;
         }
-        int outcome = interrupted || !remaining.isEmpty() ? (completed.isEmpty() ? 1 : 2) : 0;
-        var content = Map.of("title", outcome == 0 ? "小迹已完成操作" : outcome == 2 ? "小迹已完成部分操作" : "小迹的操作未完成",
-            "completed", completed, "remaining", remaining, "summary", outcome == 0 ? "已保存，可查看执行结果" : completed.isEmpty() ? "尚未完成业务修改，请回到对话查看" : remaining.isEmpty() ? "业务修改已保存，本轮回复未完成" : "已完成的修改已保留，其余操作未完成");
+        var content = Map.of("title", "小迹已完成操作", "completed", completed, "remaining", List.of(), "summary", "已保存，可查看执行结果");
         String encoded = json.writeValueAsString(content);
         var row = notifications.selectOne(new QueryWrapper<AiNotification>().eq("operation_id", operation).eq("user_id", task.userId));
-        if (row != null && row.outcome == outcome && row.content.equals(encoded)) {
+        if (row != null && row.outcome == 0 && row.content.equals(encoded)) {
             return;
         }
         if (row == null) {
@@ -183,14 +141,14 @@ public class ChatUpdates implements AutoCloseable {
             row.userId = task.userId;
             row.taskId = task.id;
             row.operationId = operation;
-            row.outcome = outcome;
+            row.outcome = 0;
             row.content = encoded;
             row.createdAt = clock.instant();
             row.updatedAt = row.createdAt;
             notifications.insert(row);
         } else {
             notifications.update(null, new UpdateWrapper<AiNotification>().eq("id", row.id).eq("user_id", task.userId)
-                .set("outcome", outcome).set("content", encoded).set("read_at", null).set("updated_at", clock.instant()));
+                .set("outcome", 0).set("content", encoded).set("read_at", null).set("updated_at", clock.instant()));
         }
         event(task.userId, task.id, operation, "NOTIFICATION", Map.of("id", row.id, "unread", unread(task.userId)));
     }
@@ -227,7 +185,7 @@ public class ChatUpdates implements AutoCloseable {
 
     public SseEmitter subscribe(UUID user, Long after) {
         var lease = limits.acquire(user);
-        var emitter = new SseEmitter(30_000L);
+        var emitter = new SseEmitter(0L);
         active.add(emitter);
         var closed = new java.util.concurrent.atomic.AtomicBoolean();
         Runnable release = () -> {
@@ -254,8 +212,8 @@ public class ChatUpdates implements AutoCloseable {
                         cursor = latest;
                         emitter.send(SseEmitter.event().id(Long.toString(cursor)).name("RESET").data(new Event(Long.toString(cursor), "RESET", null, null, Map.of("unread", unread(user)))));
                     }
-                    long end = System.nanoTime() + 25_000_000_000L, heartbeat = System.nanoTime();
-                    while (!subscription.closed() && System.nanoTime() < end) {
+                    long heartbeat = System.nanoTime();
+                    while (!subscription.closed() && !closed.get()) {
                         long queriedAt = System.nanoTime(), revision = subscription.revision();
                         List<Event> batch;
                         do {
@@ -263,23 +221,21 @@ public class ChatUpdates implements AutoCloseable {
                             for (var event : batch) {
                                 emitter.send(SseEmitter.event().id(event.cursor()).name(event.kind()).data(event));
                                 cursor = Long.parseLong(event.cursor());
+                                heartbeat = System.nanoTime();
                             }
-                        } while (batch.size() == 100 && !subscription.closed());
+                        } while (batch.size() == 100 && !subscription.closed() && !closed.get());
                         if (System.nanoTime() - heartbeat > heartbeatMillis * 1_000_000L) {
                             emitter.send(SseEmitter.event().comment("keepalive"));
                             heartbeat = System.nanoTime();
                         }
-                        long remaining = (end - System.nanoTime()) / 1_000_000;
-                        if (remaining > 0) {
-                            subscription.await(revision, Math.min(signals.pollMillis(), remaining), queriedAt);
-                        }
+                        subscription.await(revision, signals.pollMillis(), queriedAt);
                     }
                     emitter.complete();
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
                     emitter.complete();
                 } catch (Exception ex) {
-                    if (!subscription.closed()) {
+                    if (!subscription.closed() && !closed.get()) {
                         emitter.completeWithError(ex);
                     }
                 } finally {

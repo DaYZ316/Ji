@@ -59,9 +59,15 @@ class AgentStreamDecoderTests {
     }
 
     @Test
-    void incompleteMalformedAndOversizedStreamsNeverBecomeExecutableCalls() {
+    void lengthTruncationAndEofWithoutDoneKeepPartialTextWhileRejectingInvalidToolCalls() throws Exception {
+        var truncated = decode(chunk(Map.of("content", "被截断"), "length") + "data: [DONE]\n\n", new ArrayList<>());
+        assertEquals("被截断", truncated.content());
+
+        var eofPartial = decode(chunk(Map.of("content", "流式部分输出"), null), new ArrayList<>());
+        assertEquals("流式部分输出", eofPartial.content());
+
         String unfinished = chunk(Map.of("tool_calls", List.of(Map.of("index", 0, "id", "c", "type", "function", "function", Map.of("name", "plan_delete", "arguments", "{")))), "tool_calls");
-        for (String wire : List.of(unfinished, unfinished + "data: [DONE]\n\n", chunk(Map.of("content", "被截断"), "length") + "data: [DONE]\n\n", "data: invalid\n\n", ":" + "x".repeat(1_048_577)))
+        for (String wire : List.of(unfinished, unfinished + "data: [DONE]\n\n", "data: invalid\n\n", ":" + "x".repeat(2_097_153)))
             assertThrows(ApiProblem.class, () -> decode(wire, new ArrayList<>()));
     }
 }

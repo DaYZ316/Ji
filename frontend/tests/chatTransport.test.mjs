@@ -135,3 +135,83 @@ test('a session change blocks late stream events from the previous account', asy
     globalThis.fetch = original
   }
 })
+
+test('requestEvents bounds only handshake with connectTimeoutMs and keeps SSE open on keepalive', async () => {
+  const originalFetch = globalThis.fetch
+  const originalTimers = {
+    setTimeout: globalThis.setTimeout,
+    clearTimeout: globalThis.clearTimeout,
+  }
+  const encoder = new TextEncoder()
+  let controllerRef
+  let fetchAborted = false
+  const body = new ReadableStream({
+    start(controller) {
+      controllerRef = controller
+    },
+  })
+  globalThis.fetch = async (_url, init) => {
+    init.signal.addEventListener('abort', () => {
+      fetchAborted = true
+      controllerRef?.error(new DOMException('Aborted', 'AbortError'))
+    })
+    return new Response(body, {
+      status: 200,
+      headers: { 'Content-Type': 'text/event-stream' },
+    })
+  }
+  const clientMod = await import('../src/shared/api/client.ts')
+  const events = []
+  const callerAbort = new AbortController()
+  const promise = clientMod.requestEvents(
+    '/api/v1/ai/tasks/t1/stream',
+    (value, name) => events.push({ name, value }),
+    callerAbort.signal,
+    30,
+    120,
+  )
+  await new Promise((r) => originalTimers.setTimeout(r, 50))
+  assert.equal(fetchAborted, false, 'connect timeout must be cleared once headers arrive')
+  controllerRef.enqueue(encoder.encode(': keepalive\n\n'))
+  await new Promise((r) => originalTimers.setTimeout(r, 50))
+  controllerRef.enqueue(encoder.encode('event: title_updated\ndata: {"title":"完成"}\n\n'))
+  await new Promise((r) => originalTimers.setTimeout(r, 30))
+  assert.equal(events.length, 1)
+  assert.equal(events[0].name, 'title_updated')
+
+  // Caller abort cancels the underlying fetch stream immediately.
+  callerAbort.abort()
+  await assert.rejects(() => promise)
+  assert.equal(fetchAborted, true)
+  globalThis.fetch = originalFetch
+})
+
+test('requestEvents idle watchdog aborts stalled SSE connections after idleTimeoutMs', async () => {
+  const originalFetch = globalThis.fetch
+  let controllerRef
+  let fetchAborted = false
+  const body = new ReadableStream({
+    start(controller) {
+      controllerRef = controller
+    },
+  })
+  globalThis.fetch = async (_url, init) => {
+    init.signal.addEventListener('abort', () => {
+      fetchAborted = true
+      controllerRef?.error(new DOMException('Aborted', 'AbortError'))
+    })
+    return new Response(body, {
+      status: 200,
+      headers: { 'Content-Type': 'text/event-stream' },
+    })
+  }
+  const clientMod = await import('../src/shared/api/client.ts')
+  const callerAbort = new AbortController()
+  await assert.rejects(
+    () =>
+      clientMod.requestEvents('/api/v1/ai/tasks/t1/stream', () => {}, callerAbort.signal, 200, 40),
+    (err) => err?.kind === 'timeout',
+  )
+  assert.equal(fetchAborted, true)
+  globalThis.fetch = originalFetch
+})

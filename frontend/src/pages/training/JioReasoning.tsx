@@ -1,27 +1,17 @@
-import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  type Reasoning,
-  replyChannel,
-  replyKey,
-  replyScope,
-  subscribeReplyScope,
-} from '@/shared/jio/replyMessages'
 import { useOutputPreferences } from '@/shared/jio/outputPreferences'
+import type { Reasoning } from './jioApi'
 import { JioProcess } from './JioProcess'
 import { JioMarkdown } from './JioMarkdown'
 import styles from './JioProcess.module.css'
 
 export function JioReasoning({
-  taskId,
-  entryId,
   reasoning,
   interrupted,
   settled = false,
   onProgress,
 }: {
-  taskId: string
-  entryId: string
   reasoning?: Reasoning
   interrupted?: boolean
   settled?: boolean
@@ -29,25 +19,18 @@ export function JioReasoning({
 }) {
   const { t } = useTranslation('jio')
   const { expandReasoning } = useOutputPreferences()
-  const scope = useSyncExternalStore(subscribeReplyScope, replyScope, replyScope)
-  const channel = useMemo(
-    () => replyChannel(replyKey(taskId, entryId, scope)),
-    [taskId, entryId, scope],
-  )
-  const snapshot = useSyncExternalStore(channel.subscribe, channel.get, channel.get)
-  const value = snapshot?.reasoning ?? reasoning
   useEffect(() => {
     onProgress?.()
-  }, [value, onProgress])
-  if (!value?.text) return null
+  }, [reasoning?.text, reasoning?.state, onProgress])
+  if (!reasoning?.text) return null
   const state =
-    value.state === 'STREAMING'
+    reasoning.state === 'STREAMING'
       ? interrupted
         ? 'INTERRUPTED'
         : settled
           ? 'COMPLETE'
           : 'STREAMING'
-      : value.state
+      : reasoning.state
   const running = state === 'STREAMING'
   return (
     <JioProcess
@@ -56,7 +39,7 @@ export function JioReasoning({
       onProgress={onProgress}
       title={
         <>
-          {value.kind === 'SUMMARY' ? t(($) => $.reasoningSummary) + ' · ' : ''}
+          {reasoning.kind === 'SUMMARY' ? t(($) => $.reasoningSummary) + ' · ' : ''}
           {t(($) =>
             running
               ? $.reasoningActive
@@ -68,7 +51,7 @@ export function JioReasoning({
       }
     >
       <div className={styles.reasoning}>
-        <JioMarkdown text={value.text} streaming={running} compact onRendered={onProgress} />
+        <JioMarkdown text={reasoning.text} streaming={running} compact onRendered={onProgress} />
       </div>
     </JioProcess>
   )

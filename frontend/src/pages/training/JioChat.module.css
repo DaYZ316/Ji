@@ -132,11 +132,10 @@
 }
 
 .timeline > li,
-.entry,
-.turnProcess {
+.entry {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -145,9 +144,67 @@
   display: none;
 }
 
-.turnProcess,
-.turnProcess .entry {
+.assistantBody {
+  display: grid;
   gap: var(--space-2);
+  min-width: 0;
+}
+
+.toolStepList {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-small);
+}
+
+.toolStepRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--ink);
+}
+
+.toolStepState {
+  color: var(--muted);
+}
+
+.toolStepRow[data-state='FAILED'] .toolStepState {
+  color: var(--negative);
+}
+
+.thinkingRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 800px;
+  margin: var(--space-3) auto 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+
+.thinkingDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+  animation: thinkingPulse 1200ms ease-in-out infinite;
+}
+
+@keyframes thinkingPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .user {
@@ -159,17 +216,6 @@
   background: var(--raised);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.userAnswers {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.userAnswers dd {
-  margin: var(--space-1) 0 0;
-  color: var(--muted);
-  font-size: var(--font-small);
 }
 
 .userMessage {
@@ -299,20 +345,8 @@
   color: var(--negative);
 }
 
-.messages > .caption,
-.inlineAction {
+.messages > .caption {
   margin-block-start: var(--space-4);
-}
-
-.inlineAction {
-  display: flex;
-}
-
-.savedPlanHost {
-  width: 100%;
-  max-width: 800px;
-  margin-block-start: var(--space-4);
-  margin-inline: auto;
 }
 
 .dock {
@@ -333,14 +367,10 @@
   text-align: center;
 }
 
-.older,
-.inlineAction {
-  font-size: var(--font-small);
-}
-
 .older {
   display: flex;
   margin: 0 auto var(--space-4);
+  font-size: var(--font-small);
 }
 
 .dock > button.newMessages {
@@ -364,6 +394,10 @@
   .userActions,
   .userEditor {
     transition: none;
+  }
+
+  .thinkingDot {
+    animation: none;
   }
 }
 

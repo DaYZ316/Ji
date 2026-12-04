@@ -37,21 +37,6 @@
   line-height: var(--leading-body);
 }
 
-/* 新对话默认权限：一行紧凑设置，不单独占一节 */
-.preference {
-  display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-  padding-bottom: var(--space-1);
-}
-
-.preference > p {
-  max-width: 440px;
-  color: var(--muted);
-  font-size: var(--font-small);
-  line-height: var(--leading-body);
-}
-
 /* 每个分区以一条跑道线开场 */
 .group {
   display: grid;

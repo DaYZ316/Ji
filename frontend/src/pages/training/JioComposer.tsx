@@ -47,7 +47,7 @@ export function JioComposer({
   canSend: boolean
   busy?: boolean
   stopping?: { disabled: boolean; onStop: () => void }
-  options: ReactNode
+  options?: ReactNode
   actions?: ReactNode
   onChange: (value: string) => void
   onSubmit: (event: FormEvent<HTMLFormElement>) => void

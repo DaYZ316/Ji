@@ -120,7 +120,7 @@ public class TaskService {
                 case WORKOUT_ADJUSTMENT -> 1;
                 case AGENT -> 2;
             };
-            row.trustLevel = agent.defaults(user).trustLevel().code();
+            row.trustLevel = AgentModels.Trust.TRUSTED.code();
             row.title = switch (input.type()) {
                 case TRAINING_PLAN -> "制定训练计划";
                 case WORKOUT_ADJUSTMENT -> "调整本次训练";
@@ -160,9 +160,9 @@ public class TaskService {
         boolean ready = !isAgent && row.status == 0 && !running && row.processingOperationId == null && row.currentArtifactId != null && questions(row).isEmpty()
             && last != null && last.status == 1;
         return new Task(row.id, row.version, type(row), row.title, status(row), state(row, last), row.workoutId, row.contextPlanId, row.parentTaskId,
-            row.savedPlanId, row.currentArtifactId, tree(row.draft), tree(row.preview), questions(row), row.rationale, running, ready,
+            row.savedPlanId, row.currentArtifactId, tree(row.draft), tree(row.preview), isAgent ? List.of() : questions(row), row.rationale, running, ready,
             row.processingOperationId, row.lastTurnOperationId, last != null && last.status == 2 ? last.errorCode : null, row.updatedAt,
-            AgentModels.Trust.from(row.trustLevel == null ? 1 : row.trustLevel), isAgent,
+            AgentModels.Trust.TRUSTED, isAgent,
             row.taskType == 2 && Boolean.TRUE.equals(row.titleGenerating),
             last != null && last.status == 2 ? messages.getMessage(last.errorMessageKey == null ? "problem.ai.AI_UPSTREAM_FAILED" : last.errorMessageKey, null, org.springframework.context.i18n.LocaleContextHolder.getLocale()) : null);
     }

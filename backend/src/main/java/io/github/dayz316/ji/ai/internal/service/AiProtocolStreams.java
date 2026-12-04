@@ -149,14 +149,20 @@ final class AiProtocolStreams {
                         content.append(AiUpstream.responseText(response));
                     }
                 }
-                case "response.incomplete" -> throw problem(502, "AI_RESPONSE_INVALID");
+                case "response.incomplete" -> {
+                    if (!content.isEmpty() || !calls.isEmpty()) {
+                        completed[0] = true;
+                    } else {
+                        throw problem(502, "AI_RESPONSE_INVALID");
+                    }
+                }
                 case "response.failed" -> throw AiUpstream.streamError(data.path("response").path("error"));
                 case "error" -> throw AiUpstream.streamError(data.path("error").isObject() ? data.path("error") : data);
                 default -> {
                 }
             }
         });
-        if (!completed[0]) {
+        if (!completed[0] && content.isEmpty() && calls.isEmpty()) {
             throw problem(502, "AI_RESPONSE_INVALID");
         }
         var wire = new ArrayList<AiUpstream.ToolCall>();
@@ -277,10 +283,7 @@ final class AiProtocolStreams {
                 }
             }
         });
-        if (!stopped[0]) {
-            throw problem(502, "AI_RESPONSE_INVALID");
-        }
-        if ("max_tokens".equals(stopReason[0])) {
+        if (!stopped[0] && content.isEmpty() && calls.isEmpty()) {
             throw problem(502, "AI_RESPONSE_INVALID");
         }
         for (var item : calls.entrySet()) {
