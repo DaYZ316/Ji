@@ -582,6 +582,67 @@ export function AccountMenu() {
           ) : !error ? (
             <p className={styles.accountIdentity}>{t(($) => $.header.userLoading)}</p>
           ) : null}
+          {showMenuCredits && (
+            <div className={styles.accountCheckinMenu}>
+              {showMenuPoints && plan?.totalPoints !== null && plan?.totalPoints !== undefined && (
+                <NavLink
+                  to="/membership"
+                  state={closingState}
+                  className={styles.accountPointsRow}
+                  onClick={(event) => {
+                    stayOnCurrentPage(event)
+                    setOpen(false)
+                  }}
+                >
+                  <span className={styles.accountCheckinMenuLabel}>
+                    <span className={styles.accountPointsMark} aria-hidden="true">
+                      <PointsBalanceIcon />
+                    </span>
+                    <span>{t(($) => $.dailyCheckin.menuBalance)}</span>
+                  </span>
+                  <span className={styles.accountPointsValue}>
+                    {formatNumber(plan.totalPoints, locale)}
+                  </span>
+                </NavLink>
+              )}
+              {showMenuCheckin &&
+                (plan?.dailyClaimable ? (
+                  <button
+                    type="button"
+                    className={styles.accountCheckinMenuBtn}
+                    disabled={claiming}
+                    aria-busy={claiming}
+                    onClick={() => void handleClaim('menu')}
+                  >
+                    <span className={styles.accountCheckinMenuLabel}>
+                      <span className={styles.accountCheckinMark} aria-hidden="true">
+                        <CheckinSparkIcon />
+                      </span>
+                      <span>
+                        {claiming
+                          ? t(($) => $.dailyCheckin.claiming)
+                          : t(($) => $.dailyCheckin.menuClaim)}
+                      </span>
+                    </span>
+                    <span className={styles.accountCheckinMenuPill}>
+                      +{formatNumber(plan.dailyGrantPoints, locale)}
+                    </span>
+                  </button>
+                ) : (
+                  <div className={styles.accountCheckinMenuDone}>
+                    <span className={styles.accountCheckinMenuLabel}>
+                      <span className={styles.accountCheckinDoneMark} aria-hidden="true">
+                        <CheckinDoneIcon />
+                      </span>
+                      <span>{t(($) => $.dailyCheckin.menuClaimed)}</span>
+                    </span>
+                    <span className={styles.accountCheckinMenuAmount}>
+                      +{formatNumber(plan?.dailyGrantPoints ?? 0, locale)}
+                    </span>
+                  </div>
+                ))}
+            </div>
+          )}
           <nav
             className={styles.accountLinks}
             aria-label={t(($) => $.navigation.account)}
@@ -642,67 +703,6 @@ export function AccountMenu() {
             )}
           </nav>
         </div>
-        {showMenuCredits && (
-          <div className={styles.accountCheckinMenu}>
-            {showMenuPoints && plan?.totalPoints !== null && plan?.totalPoints !== undefined && (
-              <NavLink
-                to="/membership"
-                state={closingState}
-                className={styles.accountPointsRow}
-                onClick={(event) => {
-                  stayOnCurrentPage(event)
-                  setOpen(false)
-                }}
-              >
-                <span className={styles.accountCheckinMenuLabel}>
-                  <span className={styles.accountPointsMark} aria-hidden="true">
-                    <PointsBalanceIcon />
-                  </span>
-                  <span>{t(($) => $.dailyCheckin.menuBalance)}</span>
-                </span>
-                <span className={styles.accountPointsValue}>
-                  {formatNumber(plan.totalPoints, locale)}
-                </span>
-              </NavLink>
-            )}
-            {showMenuCheckin &&
-              (plan?.dailyClaimable ? (
-                <button
-                  type="button"
-                  className={styles.accountCheckinMenuBtn}
-                  disabled={claiming}
-                  aria-busy={claiming}
-                  onClick={() => void handleClaim('menu')}
-                >
-                  <span className={styles.accountCheckinMenuLabel}>
-                    <span className={styles.accountCheckinMark} aria-hidden="true">
-                      <CheckinSparkIcon />
-                    </span>
-                    <span>
-                      {claiming
-                        ? t(($) => $.dailyCheckin.claiming)
-                        : t(($) => $.dailyCheckin.menuClaim)}
-                    </span>
-                  </span>
-                  <span className={styles.accountCheckinMenuPill}>
-                    +{formatNumber(plan.dailyGrantPoints, locale)}
-                  </span>
-                </button>
-              ) : (
-                <div className={styles.accountCheckinMenuDone}>
-                  <span className={styles.accountCheckinMenuLabel}>
-                    <span className={styles.accountCheckinDoneMark} aria-hidden="true">
-                      <CheckinDoneIcon />
-                    </span>
-                    <span>{t(($) => $.dailyCheckin.menuClaimed)}</span>
-                  </span>
-                  <span className={styles.accountCheckinMenuAmount}>
-                    +{formatNumber(plan?.dailyGrantPoints ?? 0, locale)}
-                  </span>
-                </div>
-              ))}
-          </div>
-        )}
         <button
           type="button"
           ref={logoutButton}
