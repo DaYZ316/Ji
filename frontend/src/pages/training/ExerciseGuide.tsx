@@ -109,7 +109,10 @@ export function ExerciseGuideOverlay({
   const contentRef = useRef<HTMLDivElement>(null)
   const cardRef = useRef<HTMLElement | null>(null)
   const getTriggerRef = useRef(getTrigger)
-  getTriggerRef.current = getTrigger
+
+  useLayoutEffect(() => {
+    getTriggerRef.current = getTrigger
+  })
 
   const syncOverlayGeometry = useCallback(() => {
     const overlay = overlayRef.current
