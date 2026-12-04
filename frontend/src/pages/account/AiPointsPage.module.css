@@ -2,7 +2,7 @@
 .page {
   display: grid;
   gap: var(--layout-gap);
-  max-width: 1120px;
+  width: 100%;
   min-width: 0;
 }
 
@@ -32,7 +32,7 @@
 /* 总览头部：左侧运动大数与状态，右侧跑道线摘要 */
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(340px, 1fr);
   align-items: center;
   gap: var(--space-6);
 }
@@ -103,11 +103,11 @@
 }
 
 .heroNote {
-  max-width: 48ch;
   margin: 0;
   color: var(--muted);
   font-size: var(--font-small);
   line-height: var(--leading-body);
+  text-wrap: pretty;
 }
 
 .heroSummary {
