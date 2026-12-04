@@ -1342,7 +1342,7 @@
   gap: var(--space-1);
   flex: none;
   margin-inline-start: auto;
-  color: var(--primary);
+  color: var(--ink);
 }
 
 .accountIdentity::after,
@@ -1867,9 +1867,9 @@
 }
 
 .accountPointsMark {
-  width: 14px;
-  height: 14px;
-  color: var(--primary);
+  width: 20px;
+  height: 20px;
+  color: var(--ink);
 }
 
 .accountCheckinMark svg,

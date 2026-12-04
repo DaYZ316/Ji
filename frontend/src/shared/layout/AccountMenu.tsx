@@ -27,15 +27,20 @@ import styles from './Shell.module.css'
 
 const autoShownCheckins = new Set<string>()
 
+// Branded Ji points icon: 32x32 open orbit stroke in ink with orange Ji dot and energy spark.
 function PointsBalanceIcon() {
   return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.5" />
+    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
       <path
-        d="M8 5 9.15 6.85 11 8 9.15 9.15 8 11 6.85 9.15 5 8 6.85 6.85 8 5Z"
+        d="M25.7 12.1a10.5 10.5 0 1 1-5.8-5.8"
         stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinejoin="round"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+      />
+      <circle cx="23.4" cy="8.6" r="2.3" fill="var(--primary)" />
+      <path
+        d="M16 10.4c.6 3.2 2.4 5 5.6 5.6-3.2.6-5 2.4-5.6 5.6-.6-3.2-2.4-5-5.6-5.6 3.2-.6 5-2.4 5.6-5.6Z"
+        fill="var(--primary)"
       />
     </svg>
   )
