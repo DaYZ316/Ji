@@ -189,19 +189,6 @@
     background-color var(--motion-feedback) var(--ease-out);
 }
 
-.exerciseCard::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: var(--space-5);
-  bottom: var(--space-5);
-  width: 3px;
-  border-radius: var(--radius-label);
-  background: var(--primary);
-  opacity: 0;
-  pointer-events: none;
-}
-
 .exerciseSlot[data-entering] > .exerciseCard {
   animation: laneEnter 480ms cubic-bezier(0.22, 1.2, 0.36, 1) backwards;
 }
@@ -213,10 +200,6 @@
 
 .exerciseSlot:is([data-just-moved], [data-highlighted]) > .exerciseCard {
   animation: laneFlash 880ms var(--ease-out);
-}
-
-.exerciseSlot:is([data-just-moved], [data-highlighted]) > .exerciseCard::after {
-  animation: lanePulse 880ms var(--ease-out);
 }
 
 .cardHeader {
@@ -1020,21 +1003,6 @@
   }
 }
 
-@keyframes lanePulse {
-  0% {
-    opacity: 0;
-    transform: scaleY(0.35);
-  }
-  24% {
-    opacity: 1;
-    transform: scaleY(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scaleY(0.75);
-  }
-}
-
 @keyframes setEnter {
   from {
     opacity: 0;
@@ -1283,7 +1251,6 @@
   .mobileOutlineList .mobileOutlinePill,
   .exerciseSlot,
   .exerciseCard,
-  .exerciseCard::after,
   .cardBody,
   .setSlot,
   .setRow,
@@ -1297,7 +1264,6 @@
   .figure,
   .exerciseSlot[data-entering] > .exerciseCard,
   .exerciseSlot:is([data-just-moved], [data-highlighted]) > .exerciseCard,
-  .exerciseSlot:is([data-just-moved], [data-highlighted]) > .exerciseCard::after,
   .setSlot[data-entering] > .setRow,
   .setSlot[data-synced] > .setRow {
     animation: none;

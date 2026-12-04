@@ -221,21 +221,6 @@
   background: color-mix(in srgb, var(--surface) 58%, var(--ground));
 }
 
-.pillarsGrid .pillar::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  background: transparent;
-  transform-origin: center;
-  transform: scaleX(0);
-  pointer-events: none;
-  transition:
-    transform var(--motion-move) var(--ease-out),
-    opacity var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
-}
-
 /* Pointer-origin radial brand fill matching shared Button / OAuth / AgentQuestions */
 .pillarsGrid .pillar::after {
   content: '';
@@ -249,26 +234,6 @@
   transition:
     clip-path var(--motion-feedback) var(--ease-out),
     background-color var(--motion-feedback) var(--ease-out);
-}
-
-.pillarsGrid .pillar[data-kind='TRAINING']::before {
-  background: color-mix(in srgb, var(--primary) 48%, transparent);
-  transform: scaleX(0.36);
-}
-
-.pillarsGrid .pillar[data-kind='REST']::before {
-  background: var(--border-strong);
-  transform: scaleX(0.24);
-}
-
-.pillarsGrid .pillar[data-completed='true']::before {
-  background: var(--positive);
-  transform: scaleX(0.48);
-}
-
-.pillarsGrid .pillar[data-missing='true']::before {
-  background: var(--warning);
-  transform: scaleX(0.48);
 }
 
 /* Explicitly override global button :hover / :focus-visible / :active / :disabled on all devices */
@@ -295,10 +260,6 @@
 .pillarsGrid .pillar[data-kind='REST']:focus-visible {
   background: color-mix(in srgb, var(--surface) 58%, var(--ground));
   color: var(--button-hover-foreground);
-}
-
-.pillarsGrid .pillar:not(:disabled):focus-visible::before {
-  opacity: 0;
 }
 
 .pillarsGrid .pillar:not(:disabled):focus-visible::after {
@@ -335,10 +296,6 @@
     transform: translateY(-4px);
   }
 
-  .pillarsGrid .pillar:not(:disabled):hover::before {
-    opacity: 0;
-  }
-
   .pillarsGrid .pillar:not(:disabled):hover::after {
     clip-path: circle(150% at var(--pillar-hover-x, 50%) var(--pillar-hover-y, 50%));
   }
@@ -354,10 +311,6 @@
   transform: translateY(-8px);
 }
 
-.pillarsGrid .pillar[data-selected='true']::before {
-  opacity: 0;
-}
-
 .pillarsGrid .pillar[data-selected='true']::after {
   clip-path: circle(150% at var(--pillar-hover-x, 50%) var(--pillar-hover-y, 50%));
 }
@@ -370,10 +323,6 @@
   border-color: transparent;
   color: var(--button-hover-foreground);
   transform: translateY(-8px);
-}
-
-.pillarsGrid .pillar[data-swap-source='true']::before {
-  opacity: 0;
 }
 
 .pillarsGrid .pillar[data-swap-source='true']::after {
@@ -1153,20 +1102,6 @@
   min-height: 3.75rem;
 }
 
-.editorRail .editorPillar::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  background: var(--border-strong);
-  transform: scaleX(0.35);
-  pointer-events: none;
-  transition:
-    transform var(--motion-move) var(--ease-out),
-    opacity var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
-}
-
 .editorRail .editorPillar::after {
   content: '';
   position: absolute;
@@ -1181,11 +1116,6 @@
     background-color var(--motion-feedback) var(--ease-out);
 }
 
-.editorRail .editorPillar[data-kind='TRAINING']::before {
-  background: color-mix(in srgb, var(--primary) 50%, transparent);
-  transform: scaleX(0.5);
-}
-
 .editorRail .editorPillar:hover {
   background: var(--ground);
   border-color: transparent;
@@ -1198,10 +1128,6 @@
   color: var(--button-hover-foreground);
   outline: var(--focus-width) solid var(--primary);
   outline-offset: var(--focus-offset);
-}
-
-.editorRail .editorPillar:focus-visible::before {
-  opacity: 0;
 }
 
 .editorRail .editorPillar:focus-visible::after {
@@ -1225,10 +1151,6 @@
     color: var(--button-hover-foreground);
   }
 
-  .editorRail .editorPillar:hover::before {
-    opacity: 0;
-  }
-
   .editorRail .editorPillar:hover::after {
     clip-path: circle(150% at var(--pillar-hover-x, 50%) var(--pillar-hover-y, 50%));
   }
@@ -1244,21 +1166,12 @@
   transform: none;
 }
 
-.editorRail .editorPillar[data-selected='true']::before {
-  opacity: 0;
-}
-
 .editorRail .editorPillar[data-selected='true']::after {
   clip-path: circle(150% at var(--pillar-hover-x, 50%) var(--pillar-hover-y, 50%));
 }
 
 .editorRail .editorPillar[data-error='true']:not([data-selected='true']) {
   background: var(--negative-bg);
-}
-
-.editorRail .editorPillar[data-error='true']::before {
-  background: var(--negative);
-  transform: scaleX(1);
 }
 
 .editorPillarTop {
@@ -1614,21 +1527,6 @@
 .skeletonPillar[data-kind='REST'] {
   min-height: 6.75rem;
   background: color-mix(in srgb, var(--surface) 58%, var(--ground));
-}
-
-.skeletonPillar::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  background: var(--border-strong);
-  transform-origin: center;
-  transform: scaleX(0.36);
-  pointer-events: none;
-}
-
-.skeletonPillar[data-kind='REST']::before {
-  transform: scaleX(0.24);
 }
 
 .skeletonPillar[data-stagger='0'],
@@ -2002,12 +1900,6 @@
 
   .pillarsGrid .pillar[data-kind='REST'] {
     min-height: 3.125rem;
-  }
-
-  .pillarsGrid
-    .pillar[data-today='true']:not([data-selected='true'], [data-swap-source='true'])::before {
-    background: var(--primary);
-    transform: scaleX(0.72);
   }
 
   .pillarsGrid
@@ -2451,13 +2343,11 @@
 @media (prefers-reduced-motion: reduce) {
   .swapBannerWrap,
   .pillarsGrid .pillar,
-  .pillarsGrid .pillar::before,
   .pillarsGrid .pillar::after,
   .pillarNum,
   .runwayIndicator,
   .muscleBarFill,
   .editorRail .editorPillar,
-  .editorRail .editorPillar::before,
   .editorRail .editorPillar::after {
     transition: none;
   }

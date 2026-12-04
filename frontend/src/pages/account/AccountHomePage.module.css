@@ -217,19 +217,6 @@
   padding: var(--space-2) var(--space-6) var(--space-2) 0;
 }
 
-.today[data-state='active'] {
-  padding-top: var(--space-4);
-}
-
-.today[data-state='active']::before {
-  content: '';
-  position: absolute;
-  inset: 0 var(--space-6) auto 0;
-  height: 2px;
-  background: var(--primary);
-  pointer-events: none;
-}
-
 .todayBody {
   display: grid;
   align-content: start;
@@ -1253,10 +1240,6 @@
     padding-inline: 0;
   }
 
-  .today[data-state='active']::before {
-    inset-inline-end: 0;
-  }
-
   .nutrition {
     padding: var(--space-6) 0 0;
     border-inline-start: 0;
@@ -1344,14 +1327,6 @@
 .page[data-layout='mobile'] .today {
   gap: var(--space-5);
   padding: 0;
-}
-
-.page[data-layout='mobile'] .today[data-state='active'] {
-  padding-top: var(--space-3);
-}
-
-.page[data-layout='mobile'] .today[data-state='active']::before {
-  inset-inline-end: 0;
 }
 
 .page[data-layout='mobile'] .todayTitle {

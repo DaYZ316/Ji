@@ -492,7 +492,6 @@ export function ExerciseShowcase() {
                     <span className={styles.rosterName}>{itemName}</span>
                     <span className={styles.rosterMuscle}>{itemMuscle}</span>
                   </span>
-                  <span className={styles.rosterRunner} aria-hidden="true" />
                 </button>
               )
             })}

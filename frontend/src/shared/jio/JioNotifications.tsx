@@ -259,7 +259,7 @@ export function JioNotifications() {
     }
   }, [user, open, page, toast])
 
-  // Anchor the panel transform-origin and top signal crown directly to the bell center.
+  // Anchor the panel transform-origin directly to the bell center.
   useLayoutEffect(() => {
     if (!open || !portalHost) return
     const rootNode = root.current
@@ -430,7 +430,6 @@ export function JioNotifications() {
       aria-label={t(($) => $.notifications)}
       hidden={!open}
       inert={!open || jio.open}
-      data-refreshing={refreshing || undefined}
       onKeyDown={handlePanelKeyDown}
     >
       <header className={styles.heading}>

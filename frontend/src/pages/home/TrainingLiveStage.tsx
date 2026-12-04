@@ -85,8 +85,6 @@ export function TrainingLiveStage() {
   const { ref: consoleRevealRef, revealed: consoleRevealed } = useHomeReveal<HTMLDivElement>()
   const { ref: stepsRevealRef, revealed: stepsRevealed } = useHomeReveal<HTMLOListElement>()
   const { ref: weekRevealRef, revealed: weekRevealed } = useHomeReveal<HTMLDivElement>()
-  const progressFillRef = useRef<HTMLSpanElement>(null)
-
   const [swappedExercise, setSwappedExercise] = useState(false)
   const [sets, setSets] = useState<SimSet[]>(initialSets)
   const [restSeconds, setRestSeconds] = useState(0)
@@ -96,15 +94,6 @@ export function TrainingLiveStage() {
 
   const activeIndex = sets.findIndex((s) => !s.completed)
   const allCompleted = activeIndex === -1
-  const completedCount = sets.filter((s) => s.completed).length
-  const progressPct = Math.round((completedCount / sets.length) * 100)
-
-  useEffect(() => {
-    progressFillRef.current?.style.setProperty(
-      '--sim-progress',
-      consoleRevealed ? `${progressPct}%` : '0%',
-    )
-  }, [progressPct, consoleRevealed])
 
   useEffect(() => {
     if (restSeconds <= 0) return
@@ -234,10 +223,6 @@ export function TrainingLiveStage() {
             </div>
 
             <div className={styles.console}>
-              <div className={styles.progressTrack} aria-hidden="true">
-                <span ref={progressFillRef} className={styles.progressFill} />
-              </div>
-
               <div className={styles.consoleBody}>
                 <div className={styles.exerciseHead}>
                   <div className={styles.exerciseIdentity}>

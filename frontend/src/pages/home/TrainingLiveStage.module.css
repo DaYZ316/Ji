@@ -129,23 +129,8 @@
   user-select: none;
 }
 
-.progressTrack {
-  position: relative;
-  height: 3px;
-  background: var(--border);
-}
-
-.progressFill {
-  position: absolute;
-  inset-block: 0;
-  left: 0;
-  width: var(--sim-progress, 50%);
-  background: var(--primary);
-  transition: width var(--motion-resize) var(--ease-out);
-}
-
 .consoleBody {
-  padding: var(--space-5) var(--space-6) var(--space-6);
+  padding: var(--space-6);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
@@ -1312,7 +1297,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .progressFill,
   .pillar,
   .rpeCollapse,
   .bannerCollapse,

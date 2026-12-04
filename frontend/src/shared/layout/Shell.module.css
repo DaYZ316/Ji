@@ -1819,19 +1819,6 @@
     display var(--motion-move) allow-discrete;
 }
 
-.accountCheckinPanel::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: calc(var(--header-control-size) / 2 - 14px);
-  width: 28px;
-  height: 2px;
-  border-radius: var(--radius-label);
-  background: var(--primary);
-  opacity: 0.92;
-  pointer-events: none;
-}
-
 .accountCheckinPanel[hidden] {
   display: none;
   opacity: 0;

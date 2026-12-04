@@ -621,26 +621,6 @@
   color: var(--brand-ink);
 }
 
-.rosterRunner {
-  position: absolute;
-  inset-inline: var(--space-3);
-  bottom: 0;
-  height: 2px;
-  border-radius: var(--radius-label);
-  background: var(--primary);
-  transform-origin: center;
-  transform: scaleX(0);
-  opacity: 0;
-  transition:
-    transform var(--motion-move) var(--ease-sprint),
-    opacity var(--motion-feedback) var(--ease-out);
-}
-
-.rosterItem[aria-pressed='true'] .rosterRunner {
-  transform: scaleX(1);
-  opacity: 1;
-}
-
 /* Bottom 3-Column Capability Runway */
 .pillars {
   position: relative;
@@ -861,8 +841,7 @@
   .cueNum,
   .cuePoseLabel,
   .rosterItem,
-  .rosterThumb img,
-  .rosterRunner {
+  .rosterThumb img {
     transition: none;
   }
 
