@@ -191,6 +191,9 @@
   align-items: center;
   column-gap: calc(var(--space-2) * var(--plan-actions-expanded));
   padding-block: var(--space-2);
+  transition:
+    grid-template-columns var(--motion-resize) var(--ease-out),
+    column-gap var(--motion-resize) var(--ease-out);
 }
 
 .planRow:has(> .planLink[aria-current='true']),
@@ -334,6 +337,13 @@
   );
 
   scale: calc(0.86 + 0.14 * var(--plan-actions-expanded));
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-press) var(--ease-out),
+    scale var(--motion-move) var(--ease-out),
+    margin-inline-end var(--motion-resize) var(--ease-out);
 }
 
 /* 收合时两枚圆钮叠在胶囊末端，间距展开后各自露出。 */
@@ -663,6 +673,8 @@
   .planLink,
   .planCount,
   .planRowActions,
+  .listStart,
+  .moreButton,
   .planIconAccent,
   .menu {
     transition: none;

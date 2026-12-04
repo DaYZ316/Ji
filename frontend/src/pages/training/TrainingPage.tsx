@@ -60,6 +60,9 @@ function trackPlanActions(actions: HTMLDivElement | null) {
   for (const event of ['transitionrun', 'transitionend', 'transitioncancel'] as const) {
     row.addEventListener(event, syncPointerAvailability, { signal: controller.signal })
   }
+  for (const event of ['pointerenter', 'pointerleave', 'focusin', 'focusout'] as const) {
+    row.addEventListener(event, () => syncPointerAvailability(), { signal: controller.signal })
+  }
   syncPointerAvailability()
   return () => controller.abort()
 }
