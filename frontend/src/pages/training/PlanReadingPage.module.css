@@ -521,7 +521,6 @@
 
 .hint,
 .snapshotHint,
-.noTutorial,
 .empty p {
   margin: 0;
   color: var(--muted);
@@ -539,6 +538,15 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
   gap: var(--space-4);
+}
+
+.exerciseHeading[data-has-guide='true'] {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+
+.guideButton {
+  align-self: start;
+  justify-self: end;
 }
 
 .exerciseIndex {
@@ -603,8 +611,7 @@
   background: var(--raised);
 }
 
-.arrangement,
-.tutorial {
+.arrangement {
   margin-top: var(--space-6);
 }
 
@@ -616,8 +623,7 @@
   gap: var(--space-2) var(--space-4);
 }
 
-.sectionHeading h3,
-.tutorialHeading {
+.sectionHeading h3 {
   margin: 0;
   font-size: var(--font-heading-small);
   font-weight: var(--weight-semibold);
@@ -772,67 +778,10 @@
   font-size: var(--font-id);
 }
 
-/* Collapsible tutorial section in full view */
-.exercise .tutorialToggle {
-  --disclosure-tab-background: var(--surface);
-
-  min-height: 48px;
-  padding: var(--space-2) 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--ink);
-  transform: none;
-}
-
-.exercise .tutorialToggle:is(:hover, :focus-visible, :active) {
-  border-color: transparent;
-  background: transparent;
-  color: var(--ink);
-  transform: none;
-}
-
-.exercise .tutorialToggle:focus-visible {
-  outline: var(--focus-width) solid var(--primary);
-  outline-offset: var(--space-1);
-}
-
-.tutorialTriggerLabel {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-3);
-}
-
-.tutorialSummary {
-  color: var(--muted);
-  font-size: var(--font-small);
-  font-weight: 400;
-}
-
-.tutorialReveal {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition:
-    grid-template-rows var(--motion-resize) var(--ease-out),
-    opacity var(--motion-feedback) var(--ease-out);
-}
-
-.tutorialReveal[data-open='true'] {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
-
-.tutorialRevealInner {
-  min-height: 0;
-  overflow: hidden;
-}
-
 .lesson {
   display: grid;
   gap: var(--space-5);
-  margin-top: var(--space-4);
+  margin-top: 0;
 }
 
 .lesson[data-media='true'][data-has-instructions='true'] {
@@ -876,7 +825,7 @@
   overflow: hidden;
   border: 0;
   border-radius: var(--radius-control);
-  background: var(--raised);
+  background: var(--surface);
   color: var(--ink);
   cursor: zoom-in;
   transform: none;
@@ -884,7 +833,7 @@
 
 .media .mediaButton:is(:hover, :focus-visible, :active) {
   border-color: transparent;
-  background: var(--raised);
+  background: var(--surface);
   color: var(--ink);
 }
 
@@ -964,7 +913,7 @@
   margin: 0;
   padding: var(--space-3);
   border-radius: var(--radius-control);
-  background: var(--raised);
+  background: var(--surface);
   color: var(--muted);
   font-size: var(--font-small);
   text-align: center;
@@ -1366,6 +1315,16 @@
     gap: var(--space-3);
   }
 
+  .exerciseHeading[data-has-guide='true'] {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .guideButton {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+
   .exerciseHeading h2 {
     font-size: var(--font-section);
   }
@@ -1482,7 +1441,6 @@
   .rulerFill,
   .mobileRulerFill,
   .mobileRail .railPill,
-  .tutorialReveal,
   .media img,
   .mediaZoom,
   .index,

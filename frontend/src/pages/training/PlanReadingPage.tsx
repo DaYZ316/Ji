@@ -6,8 +6,6 @@ import { PageHeader } from '@/shared/layout/PageHeader'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { BackLink } from '@/shared/ui/BackLink'
 import { Button, ButtonLink } from '@/shared/ui/Button'
-import { DisclosureLabel } from '@/shared/ui/DisclosureLabel'
-import disclosureStyles from '@/shared/ui/DisclosureLabel.module.css'
 import { ImageViewer } from '@/shared/ui/ImageViewer'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
@@ -21,6 +19,7 @@ import { sourceLink } from '@/shared/exercises/api'
 import { ExerciseCreditsDisclosure } from '@/shared/exercises/ExerciseCreditsDisclosure'
 import { workoutRoute } from '@/shared/training/currentWorkout'
 import { type Plan, type PlanItem, type SetType, planPath } from './api'
+import { ExerciseGuideButton, ExerciseGuideReveal } from './ExerciseGuide'
 import { exerciseLines, exerciseName } from './exerciseName'
 import {
   collectExerciseCredits,
@@ -259,7 +258,7 @@ function PlanReading({ plan }: { plan: Plan }) {
   const [mode, setMode] = useState<ReadingMode>('all')
   const [focusedId, setFocusedId] = useState(() => plan.exercises[0]?.id ?? '')
   const [handoffDirection, setHandoffDirection] = useState<HandoffDirection>('none')
-  const [collapsedTutorials, setCollapsedTutorials] = useState<Set<string>>(() => new Set())
+  const [expandedTutorials, setExpandedTutorials] = useState<Set<string>>(() => new Set())
   const [viewerImage, setViewerImage] = useState<ViewerImage>()
   const viewerRef = useRef<HTMLDialogElement>(null)
   const focusStageRef = useRef<HTMLDivElement>(null)
@@ -349,20 +348,20 @@ function PlanReading({ plan }: { plan: Plan }) {
   const tutorialExercises = plan.exercises.filter(
     (exercise) => countTutorialParts(exercise, locale).hasAny,
   )
-  const allTutorialsCollapsed =
+  const allTutorialsExpanded =
     tutorialExercises.length > 0 &&
-    tutorialExercises.every((exercise) => collapsedTutorials.has(exercise.id))
+    tutorialExercises.every((exercise) => expandedTutorials.has(exercise.id))
 
   function toggleAllTutorials() {
-    if (allTutorialsCollapsed) {
-      setCollapsedTutorials(new Set())
+    if (allTutorialsExpanded) {
+      setExpandedTutorials(new Set())
     } else {
-      setCollapsedTutorials(new Set(tutorialExercises.map((exercise) => exercise.id)))
+      setExpandedTutorials(new Set(tutorialExercises.map((exercise) => exercise.id)))
     }
   }
 
   function toggleExerciseTutorial(exerciseId: string) {
-    setCollapsedTutorials((current) => {
+    setExpandedTutorials((current) => {
       const next = new Set(current)
       if (next.has(exerciseId)) next.delete(exerciseId)
       else next.add(exerciseId)
@@ -731,9 +730,9 @@ function PlanReading({ plan }: { plan: Plan }) {
                   />
                   {mode === 'all' && tutorialExercises.length > 0 && (
                     <TextButton tone="brand" onClick={toggleAllTutorials}>
-                      {allTutorialsCollapsed
-                        ? t(($) => $.reading.expandAllTutorials)
-                        : t(($) => $.reading.collapseAllTutorials)}
+                      {allTutorialsExpanded
+                        ? t(($) => $.reading.collapseAllTutorials)
+                        : t(($) => $.reading.expandAllTutorials)}
                     </TextButton>
                   )}
                 </div>
@@ -761,8 +760,7 @@ function PlanReading({ plan }: { plan: Plan }) {
                   plan={plan}
                   exercise={exercise}
                   index={index}
-                  mode="all"
-                  tutorialExpanded={!collapsedTutorials.has(exercise.id)}
+                  tutorialExpanded={expandedTutorials.has(exercise.id)}
                   onToggleTutorial={() => toggleExerciseTutorial(exercise.id)}
                   onOpenImage={openImage}
                 />
@@ -802,8 +800,8 @@ function PlanReading({ plan }: { plan: Plan }) {
                     plan={plan}
                     exercise={focusedExercise}
                     index={resolvedFocusIndex}
-                    mode="focus"
-                    tutorialExpanded
+                    tutorialExpanded={expandedTutorials.has(focusedExercise.id)}
+                    onToggleTutorial={() => toggleExerciseTutorial(focusedExercise.id)}
                     onOpenImage={openImage}
                   />
                 </div>
@@ -866,7 +864,6 @@ function ReadingExercise({
   plan,
   exercise,
   index,
-  mode,
   tutorialExpanded,
   onToggleTutorial,
   onOpenImage,
@@ -874,13 +871,13 @@ function ReadingExercise({
   plan: Plan
   exercise: PlanItem
   index: number
-  mode: ReadingMode
   tutorialExpanded: boolean
-  onToggleTutorial?: () => void
+  onToggleTutorial: () => void
   onOpenImage: (src: string, alt: string) => void
 }) {
   const { t } = useTranslation('training')
   const locale = getLocale()
+  const guideButtonRef = useRef<HTMLButtonElement>(null)
   const name = exerciseName(exercise, locale)
   const snapshot = exercise.snapshot
   const sectionId = 'plan-reading-' + exercise.id
@@ -997,7 +994,10 @@ function ReadingExercise({
       aria-labelledby={sectionId + '-title'}
       tabIndex={-1}
     >
-      <header className={styles.exerciseHeading}>
+      <header
+        className={styles.exerciseHeading}
+        data-has-guide={tutorialParts.hasAny || undefined}
+      >
         <span className={styles.exerciseIndex} aria-hidden="true">
           {padded(index + 1)}
         </span>
@@ -1019,7 +1019,39 @@ function ReadingExercise({
             {t(($) => $.reading.defaultRestShort, { seconds: exercise.restSeconds })}
           </span>
         </div>
+        {tutorialParts.hasAny && (
+          <ExerciseGuideButton
+            buttonRef={guideButtonRef}
+            expanded={tutorialExpanded}
+            controlsId={sectionId + '-tutorial-body'}
+            label={
+              tutorialExpanded
+                ? `${name}：${t(($) => $.reading.collapseTutorial)}`
+                : `${name}：${t(($) => $.reading.expandTutorial)}`
+            }
+            tooltip={
+              tutorialExpanded
+                ? t(($) => $.reading.collapseTutorial)
+                : t(($) => $.reading.expandTutorial)
+            }
+            className={styles.guideButton}
+            onClick={onToggleTutorial}
+          />
+        )}
       </header>
+
+      {tutorialParts.hasAny && (
+        <ExerciseGuideReveal
+          id={sectionId + '-tutorial-body'}
+          open={tutorialExpanded}
+          getTrigger={() => guideButtonRef.current}
+          title={t(($) => $.teaching)}
+          summary={tutorialSummary || undefined}
+          headingId={sectionId + '-teaching'}
+        >
+          {tutorialBody}
+        </ExerciseGuideReveal>
+      )}
 
       {exercise.notes.trim() && (
         <section className={styles.exerciseNotes} aria-labelledby={sectionId + '-notes'}>
@@ -1130,55 +1162,6 @@ function ReadingExercise({
             </tbody>
           </table>
         </div>
-      </section>
-
-      <section className={styles.tutorial} aria-labelledby={sectionId + '-teaching'}>
-        {!tutorialParts.hasAny ? (
-          <p className={styles.noTutorial} id={sectionId + '-teaching'}>
-            {t(($) => $.reading.noTutorial)}
-          </p>
-        ) : mode === 'focus' ? (
-          <>
-            <h3 id={sectionId + '-teaching'} className={styles.tutorialHeading}>
-              {t(($) => $.teaching)}
-            </h3>
-            {tutorialBody}
-          </>
-        ) : (
-          <>
-            <button
-              type="button"
-              id={sectionId + '-teaching'}
-              className={`${disclosureStyles.trigger} ${styles.tutorialToggle}`}
-              aria-expanded={tutorialExpanded}
-              aria-controls={sectionId + '-tutorial-body'}
-              aria-label={
-                tutorialExpanded
-                  ? `${name}：${t(($) => $.reading.collapseTutorial)}`
-                  : `${name}：${t(($) => $.reading.expandTutorial)}`
-              }
-              onClick={onToggleTutorial}
-            >
-              <DisclosureLabel>
-                <span className={styles.tutorialTriggerLabel}>
-                  <span>{t(($) => $.teaching)}</span>
-                  {!tutorialExpanded && tutorialSummary && (
-                    <span className={styles.tutorialSummary}>{tutorialSummary}</span>
-                  )}
-                </span>
-              </DisclosureLabel>
-            </button>
-            <div
-              id={sectionId + '-tutorial-body'}
-              className={styles.tutorialReveal}
-              data-open={tutorialExpanded || undefined}
-              aria-hidden={!tutorialExpanded || undefined}
-              inert={!tutorialExpanded}
-            >
-              <div className={styles.tutorialRevealInner}>{tutorialBody}</div>
-            </div>
-          </>
-        )}
       </section>
 
       <ReadingCredits exercise={exercise} />

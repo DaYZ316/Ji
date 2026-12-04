@@ -106,7 +106,10 @@ export function summarizePlanReading(plan: Plan): PlanReadingSummary {
   }
 }
 
-export function countTutorialParts(exercise: PlanItem, locale: Locale): TutorialParts {
+export function countTutorialParts(
+  exercise: Pick<PlanItem, 'snapshot'>,
+  locale: Locale,
+): TutorialParts {
   const mediaCount = exercise.snapshot.media?.length ?? 0
   const stepCount = exerciseLines(exercise, 'instructions', locale).length
   const hasNotes =

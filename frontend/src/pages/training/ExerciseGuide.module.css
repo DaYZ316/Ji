@@ -1,0 +1,188 @@
+.button {
+  --guide-icon-accent: var(--primary);
+
+  flex: none;
+}
+
+.button:is(:focus-visible, :active, [data-guide-open='true']) {
+  --guide-icon-accent: var(--on-primary);
+}
+
+@media (hover: hover) {
+  .button:hover {
+    --guide-icon-accent: var(--on-primary);
+  }
+}
+
+.icon {
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+}
+
+.accent {
+  color: var(--guide-icon-accent);
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
+}
+
+.pose {
+  transform-box: view-box;
+  transform-origin: center;
+  transition: transform var(--motion-press) var(--ease-out);
+}
+
+.pageLeft,
+.pageRight {
+  transform-origin: 16px 24.5px;
+  transition: transform var(--motion-move) var(--ease-out);
+}
+
+.cueLines {
+  opacity: 0.78;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button:focus-visible .pageLeft {
+    transform: rotate(-4deg);
+  }
+
+  .button:focus-visible .pageRight {
+    transform: rotate(4deg);
+  }
+
+  .button:focus-visible .accent {
+    transform: translateY(-1.2px);
+  }
+
+  @media (hover: hover) {
+    .button:hover .pageLeft {
+      transform: rotate(-4deg);
+    }
+
+    .button:hover .pageRight {
+      transform: rotate(4deg);
+    }
+
+    .button:hover .accent {
+      transform: translateY(-1.2px);
+    }
+  }
+
+  .button[data-guide-open='true'] .pageLeft {
+    transform: rotate(-6deg);
+  }
+
+  .button[data-guide-open='true'] .pageRight {
+    transform: rotate(6deg);
+  }
+
+  .button[data-guide-open='true'] .accent {
+    transform: translateY(-1.8px);
+  }
+
+  .button:active .pose {
+    transform: scale(0.92);
+  }
+}
+
+.reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--motion-resize) var(--ease-out);
+}
+
+.reveal[data-open='true'] {
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--motion-move) var(--ease-sprint);
+}
+
+.revealClip {
+  min-height: 0;
+  overflow: hidden;
+  padding-inline: var(--guide-clip-padding-inline, 0);
+}
+
+.surface {
+  margin-top: var(--guide-surface-margin-top, var(--space-4));
+  margin-bottom: var(--guide-surface-margin-bottom, 0);
+  padding: var(--space-5);
+  border-radius: var(--radius-group);
+  background: var(--ground);
+  clip-path: circle(0px at var(--guide-origin-x, calc(100% - 20px)) var(--guide-origin-y, 0px));
+  opacity: 0;
+  transition:
+    clip-path var(--motion-move) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out);
+}
+
+.reveal[data-open='true'] .surface {
+  clip-path: circle(
+    var(--guide-radius, 150%) at var(--guide-origin-x, calc(100% - 20px))
+      var(--guide-origin-y, 0px)
+  );
+  opacity: 1;
+  transition:
+    clip-path var(--motion-resize) var(--ease-out),
+    opacity var(--motion-press) var(--ease-out);
+}
+
+.surfaceHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.surfaceTitle {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-body);
+  font-weight: var(--weight-semibold);
+}
+
+.surfaceSummary {
+  color: var(--muted);
+  font-size: var(--font-small);
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .button[data-button-shape='circle'][data-button-size='sm'] {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 767px) {
+  .surface {
+    padding: var(--space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .accent,
+  .pose,
+  .pageLeft,
+  .pageRight,
+  .reveal,
+  .surface {
+    transition: none;
+  }
+
+  .button:is(:focus-visible, :hover, :active, [data-guide-open='true'])
+    :is(.pose, .pageLeft, .pageRight, .accent) {
+    transform: none;
+  }
+
+  .reveal[data-open='true'] .surface {
+    clip-path: none;
+    opacity: 1;
+  }
+}

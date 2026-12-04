@@ -68,7 +68,9 @@ import {
 } from './workoutCommandQueue'
 import { activeSeconds, shortTimerLabel, timerLabel } from './timing'
 import { exerciseLines, exerciseName } from './exerciseName'
+import { ExerciseGuideButton, ExerciseGuideReveal } from './ExerciseGuide'
 import { historyReturnTo } from './historyCalendar'
+import { countTutorialParts } from './planReadingModel'
 import { WorkoutActions } from './WorkoutActions'
 import { valueFieldLimits, valueFields } from './values'
 import { NumberField } from '@/shared/ui/NumberField'
@@ -427,6 +429,8 @@ function Workout({ initial }: { initial: Session }) {
   const [finishAction, setFinishAction] = useState<'FINISH' | 'END_EARLY' | 'ABANDON'>('FINISH')
   const [finishOpen, setFinishOpen] = useState(false)
   const [expandedRpeSetId, setExpandedRpeSetId] = useState<string | null>(null)
+  const [openGuides, setOpenGuides] = useState<Set<string>>(() => new Set())
+  const guideButtonRefs = useRef(new Map<string, HTMLButtonElement>())
   const [jumpExerciseId, setJumpExerciseId] = useState<string | undefined>(undefined)
 
   // 添加动作原生弹窗与连续加入提示状态
@@ -1821,10 +1825,30 @@ function Workout({ initial }: { initial: Session }) {
                   durationSeconds: t(($) => $.seconds),
                   distanceMeters: t(($) => $.meters),
                 }
+                const locale = getLocale()
                 const fields = valueFields(exercise.recordType)
                 const expanded = expansion.overrides[exercise.id] ?? (isActive || !open)
-                const exerciseLabel = exerciseName(exercise, getLocale())
+                const exerciseLabel = exerciseName(exercise, locale)
                 const bodyId = `${pickerId}-exercise-${exercise.id}`
+                const guideOpen = openGuides.has(exercise.id)
+                const guideId = `${pickerId}-guide-${exercise.id}`
+                const guideHeadingId = `${pickerId}-guide-title-${exercise.id}`
+                const tutorialParts = countTutorialParts(exercise, locale)
+                const guideSummarySegments: string[] = []
+                if (tutorialParts.mediaCount > 0) {
+                  guideSummarySegments.push(
+                    t(($) => $.reading.tutorialSummaryImages, { count: tutorialParts.mediaCount }),
+                  )
+                }
+                if (tutorialParts.stepCount > 0) {
+                  guideSummarySegments.push(
+                    t(($) => $.reading.tutorialSummarySteps, { count: tutorialParts.stepCount }),
+                  )
+                }
+                if (tutorialParts.hasNotes) {
+                  guideSummarySegments.push(t(($) => $.reading.tutorialSummaryTips))
+                }
+                const guideSummary = guideSummarySegments.join(' · ')
                 const exerciseActions = [
                   ...(isActive && !paused
                     ? [
@@ -1844,7 +1868,6 @@ function Workout({ initial }: { initial: Session }) {
                       ]
                     : []),
                 ]
-                const hasHeaderActions = open && (exerciseActions.length > 0 || showSubstitute)
                 return (
                   <li
                     key={exercise.id}
@@ -1909,35 +1932,75 @@ function Workout({ initial }: { initial: Session }) {
                           </span>
                           <WorkoutIcon kind="chevron" className={styles.chevron} />
                         </button>
-                        {hasHeaderActions && (
-                          <div className={styles.exerciseHeaderActions}>
-                            {showSubstitute && (
-                              <span className={styles.substituteInline}>
-                                <span className={styles.substitutePrompt}>
-                                  {t(($) => $.inlineAi.substitutePrompt)}
-                                </span>
-                                <TextButton
-                                  className={styles.substituteAction}
-                                  aria-expanded={substituteOpen}
-                                  onClick={() => toggleSubstitutePopover(exercise)}
-                                >
-                                  {t(($) => $.inlineAi.substituteTrigger)}
-                                </TextButton>
+                        <div className={styles.exerciseHeaderActions}>
+                          {open && showSubstitute && (
+                            <span className={styles.substituteInline}>
+                              <span className={styles.substitutePrompt}>
+                                {t(($) => $.inlineAi.substitutePrompt)}
                               </span>
-                            )}
-                            {exerciseActions.length > 0 && (
-                              <WorkoutActions
-                                label={t(($) => $.workoutExerciseActions, {
-                                  name: exerciseLabel,
-                                })}
-                                disabled={frozen}
-                                actions={exerciseActions}
-                                onSelect={act}
-                              />
-                            )}
-                          </div>
-                        )}
+                              <TextButton
+                                className={styles.substituteAction}
+                                aria-expanded={substituteOpen}
+                                onClick={() => toggleSubstitutePopover(exercise)}
+                              >
+                                {t(($) => $.inlineAi.substituteTrigger)}
+                              </TextButton>
+                            </span>
+                          )}
+                          <ExerciseGuideButton
+                            buttonRef={(node) => {
+                              if (node) guideButtonRefs.current.set(exercise.id, node)
+                              else guideButtonRefs.current.delete(exercise.id)
+                            }}
+                            expanded={guideOpen}
+                            controlsId={guideId}
+                            label={
+                              guideOpen
+                                ? `${exerciseLabel}：${t(($) => $.reading.collapseTutorial)}`
+                                : `${exerciseLabel}：${t(($) => $.reading.expandTutorial)}`
+                            }
+                            tooltip={
+                              guideOpen
+                                ? t(($) => $.reading.collapseTutorial)
+                                : t(($) => $.reading.expandTutorial)
+                            }
+                            onClick={() =>
+                              setOpenGuides((current) => {
+                                const next = new Set(current)
+                                if (next.has(exercise.id)) next.delete(exercise.id)
+                                else next.add(exercise.id)
+                                return next
+                              })
+                            }
+                          />
+                          {open && exerciseActions.length > 0 && (
+                            <WorkoutActions
+                              label={t(($) => $.workoutExerciseActions, {
+                                name: exerciseLabel,
+                              })}
+                              disabled={frozen}
+                              actions={exerciseActions}
+                              onSelect={act}
+                            />
+                          )}
+                        </div>
                       </div>
+                      <ExerciseGuideReveal
+                        id={guideId}
+                        open={guideOpen}
+                        getTrigger={() => guideButtonRefs.current.get(exercise.id) ?? null}
+                        title={t(($) => $.teaching)}
+                        summary={guideSummary || undefined}
+                        headingId={guideHeadingId}
+                        className={styles.guideRevealHost}
+                        cardExpanded={expanded}
+                      >
+                        <TeachingContent
+                          exercise={exercise}
+                          label={exerciseLabel}
+                          onOpenImage={openImage}
+                        />
+                      </ExerciseGuideReveal>
                       <div
                         id={bodyId}
                         className={styles.exerciseCollapse}
@@ -2450,11 +2513,6 @@ function Workout({ initial }: { initial: Session }) {
                                 <AddIcon />
                               </Button>
                             )}
-                            <Teaching
-                              exercise={exercise}
-                              label={exerciseLabel}
-                              onOpenImage={openImage}
-                            />
                           </div>
                         </div>
                       </div>
@@ -3183,7 +3241,7 @@ function WorkoutIcon({
   )
 }
 
-function Teaching({
+function TeachingContent({
   exercise,
   label,
   onOpenImage,
@@ -3193,13 +3251,20 @@ function Teaching({
   onOpenImage: (src: string, alt: string) => void
 }) {
   const { t } = useTranslation('training')
+  const locale = getLocale()
   const snapshot = exercise.snapshot
-  const instructions = exerciseLines(exercise, 'instructions', getLocale())
+  const instructions = exerciseLines(exercise, 'instructions', locale)
+  const tips = exerciseLines(exercise, 'tips', locale)
+  const mistakes = exerciseLines(exercise, 'mistakes', locale)
+  const hasAny =
+    Boolean(snapshot.media?.length) ||
+    instructions.length > 0 ||
+    tips.length > 0 ||
+    mistakes.length > 0
+
   return (
-    <details className={styles.disclosure}>
-      <summary className={disclosureStyles.trigger}>
-        <DisclosureLabel>{t(($) => $.teaching)}</DisclosureLabel>
-      </summary>
+    <div className={styles.teachingContent}>
+      {!hasAny && <p className={styles.muted}>{t(($) => $.reading.noTutorial)}</p>}
       {!!snapshot.media?.length && (
         <div className={styles.media}>
           {snapshot.media.map((image, index) => {
@@ -3221,16 +3286,40 @@ function Teaching({
         </div>
       )}
       {instructions.length > 0 && (
-        <ol>
+        <ol className={styles.teachingSteps}>
           {instructions.map((line, index) => (
             <li key={index}>{line}</li>
           ))}
         </ol>
       )}
+      {(tips.length > 0 || mistakes.length > 0) && (
+        <div className={styles.teachingTips}>
+          {tips.length > 0 && (
+            <section className={styles.teachingTipBlock}>
+              <h4>{t(($) => $.reading.tips)}</h4>
+              <ul>
+                {tips.map((line, index) => (
+                  <li key={index}>{line}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {mistakes.length > 0 && (
+            <section className={styles.teachingTipBlock} data-note-kind="mistakes">
+              <h4>{t(($) => $.reading.mistakes)}</h4>
+              <ul>
+                {mistakes.map((line, index) => (
+                  <li key={index}>{line}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      )}
       <TextButtonLink to={'/exercises/' + exercise.exerciseId} className={styles.teachingLink}>
-        {exerciseName(exercise, getLocale())}
+        {exerciseName(exercise, locale)}
         <ArrowIcon direction="up-right" />
       </TextButtonLink>
-    </details>
+    </div>
   )
 }
