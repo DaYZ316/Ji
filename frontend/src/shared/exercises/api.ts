@@ -1,5 +1,6 @@
 import type { RecordType } from './catalog'
 import { requestJson } from '@/shared/api/client'
+import { invalidateTags } from '@/shared/api/queryCache'
 
 export type Metadata = {
   muscles: Record<string, string>
@@ -117,7 +118,7 @@ export function fetchExerciseStats(id: string, days = 90, signal?: AbortSignal) 
   return requestJson<ExerciseStats>(exerciseStatsPath(id, days), { signal })
 }
 
-export function saveExercise(
+export async function saveExercise(
   input: ExerciseInput,
   id: string | undefined,
   admin: boolean,
@@ -154,7 +155,7 @@ export function saveExercise(
     mistakes,
     copiedFromId,
   }
-  return requestJson<ExerciseDetail>(
+  const saved = await requestJson<ExerciseDetail>(
     id ? exercisePath(id, admin) : `/api/v1/${admin ? 'admin/' : ''}exercises`,
     {
       method: id ? 'PUT' : 'POST',
@@ -162,6 +163,8 @@ export function saveExercise(
       signal,
     },
   )
+  invalidateTags(['exercises:list', 'exercises:detail'])
+  return saved
 }
 
 export async function setFavorite(id: string, favorite: boolean, signal: AbortSignal) {
@@ -169,6 +172,7 @@ export async function setFavorite(id: string, favorite: boolean, signal: AbortSi
     method: favorite ? 'PUT' : 'DELETE',
     signal,
   })
+  invalidateTags(['exercises:list', 'exercises:detail'])
   for (const listener of favoriteListeners) listener()
 }
 
@@ -181,17 +185,20 @@ export function subscribeFavorites(listener: () => void) {
   }
 }
 
-export const setExerciseStatus = (
+export const setExerciseStatus = async (
   id: string,
   status: string,
   admin: boolean,
   signal: AbortSignal,
-) =>
-  requestJson<ExerciseDetail>(exercisePath(id, admin) + '/status', {
+) => {
+  const updated = await requestJson<ExerciseDetail>(exercisePath(id, admin) + '/status', {
     method: 'PUT',
     body: JSON.stringify({ status }),
     signal,
   })
+  invalidateTags(['exercises:list', 'exercises:detail'])
+  return updated
+}
 
 export function exerciseReturn(value: string | null, admin: boolean) {
   const base = admin ? '/admin/exercises' : '/exercises'

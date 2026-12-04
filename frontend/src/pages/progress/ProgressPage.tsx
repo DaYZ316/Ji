@@ -25,6 +25,9 @@ import {
   fetchProfile,
   fetchWeightTrend,
   localDateString,
+  readCachedCalendar as readCachedMealCalendar,
+  readCachedLatestWeeklyReport,
+  readCachedWeightTrend,
   saveProfile,
   saveWeightEntry,
 } from '@/shared/nutrition/api'
@@ -42,6 +45,10 @@ import {
   fetchMuscleStats,
   fetchRecentExercises,
   fetchWorkoutCalendar,
+  readCachedExerciseProgressStats,
+  readCachedMuscleStats,
+  readCachedRecentExercises,
+  readCachedWorkoutCalendar,
 } from '@/shared/training/progress'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { AnimatedNumber } from '@/shared/ui/AnimatedNumber'
@@ -151,24 +158,43 @@ export function ProgressPage() {
   const [month, setMonth] = useState(currentMonth)
   const [monthDirection, setMonthDirection] = useState<'prev' | 'next' | null>(null)
   const [trendDays, setTrendDays] = useState<(typeof TREND_DAYS)[number]>('180')
-  const [exercises, setExercises] = useState<RecentExercise[]>()
-  const [exercisesLoaded, setExercisesLoaded] = useState(false)
-  const [selected, setSelected] = useState<string>()
-  const [statsResult, setStatsResult] = useState<{ key: string; data: ExerciseStats }>()
+  const [exercises, setExercises] = useState<RecentExercise[] | undefined>(() =>
+    readCachedRecentExercises(6),
+  )
+  const [exercisesLoaded, setExercisesLoaded] = useState(
+    () => readCachedRecentExercises(6) !== undefined,
+  )
+  const [selected, setSelected] = useState<string | undefined>(
+    () => readCachedRecentExercises(6)?.[0]?.id,
+  )
+  const [statsState, setStatsResult] = useState<{ key: string; data: ExerciseStats }>()
   const [muscleDays, setMuscleDays] = useState<(typeof MUSCLE_DAYS)[number]>('7')
-  const [muscleResult, setMuscleResult] = useState<{
-    days: string
-    data: MuscleDistribution
-  }>()
-  const [monthResult, setMonthResult] = useState<{
+  const [muscleState, setMuscleResult] = useState<
+    | {
+        days: string
+        data: MuscleDistribution
+      }
+    | undefined
+  >(() => {
+    const cached = readCachedMuscleStats(7, timeZone)
+    return cached ? { days: '7', data: cached } : undefined
+  })
+  const [monthState, setMonthResult] = useState<{
     month: string
     training: WorkoutCalendar
     meal: MealCalendar
   }>()
-  const [revision, setRevision] = useState(0)
+  const [trainingRev, setTrainingRev] = useState(0)
+  const [mealRev, setMealRev] = useState(0)
+  const [weightRev, setWeightRev] = useState(0)
   const [error, setError] = useState<ErrorDescription>()
   const [weightDays, setWeightDays] = useState<(typeof WEIGHT_DAYS)[number]>('90')
-  const [weightResult, setWeightResult] = useState<{ days: string; data: WeightTrend }>()
+  const [weightState, setWeightResult] = useState<{ days: string; data: WeightTrend } | undefined>(
+    () => {
+      const cached = readCachedWeightTrend(90, timeZone)
+      return cached ? { days: '90', data: cached } : undefined
+    },
+  )
   const [weightEditorOpen, setWeightEditorOpen] = useState(false)
   const [weightDate, setWeightDate] = useState(today)
   const [weightValue, setWeightValue] = useState('')
@@ -188,7 +214,9 @@ export function ProgressPage() {
     date: string
     entry: WeightEntry | null
   }>()
-  const [weeklyReport, setWeeklyReport] = useState<WeeklyMetabolismReport | null>(null)
+  const [weeklyReport, setWeeklyReport] = useState<WeeklyMetabolismReport | null>(
+    () => readCachedLatestWeeklyReport(timeZone) ?? null,
+  )
   const [reportApplying, setReportApplying] = useState(false)
   const [reportDismissing, setReportDismissing] = useState(false)
   const [calibrating, setCalibrating] = useState(false)
@@ -223,16 +251,26 @@ export function ProgressPage() {
   }, [weightEditorOpen])
 
   useEffect(() => {
-    const refresh = () => setRevision((value) => value + 1)
-    window.addEventListener('ji:workout-updated', refresh)
-    window.addEventListener('ji:nutrition-updated', refresh)
-    window.addEventListener('ji:agent-data-updated', refresh)
-    window.addEventListener('ji:weight-updated', refresh)
+    const onWorkout = () => setTrainingRev((value) => value + 1)
+    const onNutrition = () => {
+      setMealRev((value) => value + 1)
+      setWeightRev((value) => value + 1)
+    }
+    const onWeight = () => setWeightRev((value) => value + 1)
+    const onAgent = () => {
+      setTrainingRev((value) => value + 1)
+      setMealRev((value) => value + 1)
+      setWeightRev((value) => value + 1)
+    }
+    window.addEventListener('ji:workout-updated', onWorkout)
+    window.addEventListener('ji:nutrition-updated', onNutrition)
+    window.addEventListener('ji:agent-data-updated', onAgent)
+    window.addEventListener('ji:weight-updated', onWeight)
     return () => {
-      window.removeEventListener('ji:workout-updated', refresh)
-      window.removeEventListener('ji:nutrition-updated', refresh)
-      window.removeEventListener('ji:agent-data-updated', refresh)
-      window.removeEventListener('ji:weight-updated', refresh)
+      window.removeEventListener('ji:workout-updated', onWorkout)
+      window.removeEventListener('ji:nutrition-updated', onNutrition)
+      window.removeEventListener('ji:agent-data-updated', onAgent)
+      window.removeEventListener('ji:weight-updated', onWeight)
     }
   }, [])
 
@@ -253,7 +291,7 @@ export function ProgressPage() {
         setError(describeError(reason))
       })
     return () => controller.abort()
-  }, [revision])
+  }, [trainingRev])
 
   useEffect(() => {
     if (!selected) return
@@ -270,7 +308,7 @@ export function ProgressPage() {
         setError(describeError(reason))
       })
     return () => controller.abort()
-  }, [selected, timeZone, trendDays, revision])
+  }, [selected, timeZone, trendDays, trainingRev])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -284,7 +322,7 @@ export function ProgressPage() {
         if (!controller.signal.aborted) setError(describeError(reason))
       })
     return () => controller.abort()
-  }, [muscleDays, timeZone, revision])
+  }, [muscleDays, timeZone, trainingRev])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -302,7 +340,7 @@ export function ProgressPage() {
         setError(describeError(reason))
       })
     return () => controller.abort()
-  }, [month, timeZone, revision])
+  }, [month, timeZone, trainingRev, mealRev])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -321,7 +359,7 @@ export function ProgressPage() {
         setError(describeError(reason))
       })
     return () => controller.abort()
-  }, [weightDays, timeZone, revision])
+  }, [weightDays, timeZone, weightRev])
 
   function handleMonthChange(nextMonth: string) {
     const clamped = nextMonth > currentMonth ? currentMonth : nextMonth
@@ -334,6 +372,38 @@ export function ProgressPage() {
     return isMuscle(code) ? training(($) => $.muscles[code]) : code
   }
 
+  const requestedStatsKey = selected ? `${selected}:${trendDays}` : null
+  const cachedStats = selected
+    ? readCachedExerciseProgressStats(selected, timeZone, Number(trendDays))
+    : undefined
+  const statsResult =
+    statsState?.key === requestedStatsKey
+      ? statsState
+      : cachedStats && requestedStatsKey
+        ? { key: requestedStatsKey, data: cachedStats }
+        : statsState
+  const cachedMuscle = readCachedMuscleStats(Number(muscleDays) as 7 | 30, timeZone)
+  const muscleResult =
+    muscleState?.days === muscleDays
+      ? muscleState
+      : cachedMuscle
+        ? { days: muscleDays, data: cachedMuscle }
+        : muscleState
+  const cachedTrainingCal = readCachedWorkoutCalendar(month, timeZone)
+  const cachedMealCal = readCachedMealCalendar(month)
+  const monthResult =
+    monthState?.month === month
+      ? monthState
+      : cachedTrainingCal && cachedMealCal
+        ? { month, training: cachedTrainingCal, meal: cachedMealCal }
+        : monthState
+  const cachedWeight = readCachedWeightTrend(Number(weightDays), timeZone)
+  const weightResult =
+    weightState?.days === weightDays
+      ? weightState
+      : cachedWeight
+        ? { days: weightDays, data: cachedWeight }
+        : weightState
   const weight = weightResult?.data
   const adaptive = weight?.adaptiveTdee
   const weightEntryForDate =
@@ -687,7 +757,6 @@ export function ProgressPage() {
   }
 
   const selectedExercise = exercises?.find((item) => item.id === selected)
-  const requestedStatsKey = selected ? `${selected}:${trendDays}` : null
   const stats = statsResult?.data
   const statsInitialLoading =
     !exercisesLoaded || (Boolean(requestedStatsKey) && !statsResult && !error)

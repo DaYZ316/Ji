@@ -31,6 +31,9 @@ import {
   localDateString,
   logTemplate,
   parseMeal,
+  readCachedDaily,
+  readCachedProfile,
+  readCachedTemplates,
   refineMeal,
   saveProfile,
   saveWeightEntry,
@@ -153,11 +156,18 @@ export function NutritionPage() {
   const today = localDateString()
   const date = validDateParam(searchParams.get('date')) ?? today
   const [dateDirection, setDateDirection] = useState<'prev' | 'next' | null>(null)
-  const [daily, setDaily] = useState<Daily>()
-  const [profile, setProfile] = useState<NutritionProfile>()
-  const [templates, setTemplates] = useState<Template[]>()
+  const [dailyState, setDaily] = useState<Daily | undefined>(() => readCachedDaily(date, timeZone))
+  const [profile, setProfile] = useState<NutritionProfile | undefined>(() =>
+    readCachedProfile(timeZone),
+  )
+  const [templates, setTemplates] = useState<Template[] | undefined>(() => readCachedTemplates())
   const [calendarDays, setCalendarDays] = useState<Record<string, MealCalendarDay>>({})
-  const [revision, setRevision] = useState(0)
+  const [dailyRev, setDailyRev] = useState(0)
+  const [calendarRev, setCalendarRev] = useState(0)
+  const [profileRev, setProfileRev] = useState(0)
+  const [templatesRev, setTemplatesRev] = useState(0)
+  const daily =
+    dailyState?.date === date ? dailyState : (readCachedDaily(date, timeZone) ?? dailyState)
   const [dailyError, setDailyError] = useState<ErrorDescription>()
   const [profileLoadError, setProfileLoadError] = useState<ErrorDescription>()
   const [templatesError, setTemplatesError] = useState<ErrorDescription>()
@@ -269,7 +279,7 @@ export function NutritionPage() {
         if (!controller.signal.aborted) setDailyError(describeError(error))
       })
     return () => controller.abort()
-  }, [date, timeZone, revision])
+  }, [date, timeZone, dailyRev])
 
   useEffect(() => {
     const months = weekMonthsKey ? weekMonthsKey.split('|') : []
@@ -297,7 +307,7 @@ export function NutritionPage() {
         // Calendar dots are supplemental; primary errors are surfaced by daily/profile fetches.
       })
     return () => controller.abort()
-  }, [weekMonthsKey, revision])
+  }, [weekMonthsKey, calendarRev])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -311,7 +321,7 @@ export function NutritionPage() {
         if (!controller.signal.aborted) setProfileLoadError(describeError(error))
       })
     return () => controller.abort()
-  }, [revision, timeZone])
+  }, [profileRev, timeZone])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -325,17 +335,29 @@ export function NutritionPage() {
         if (!controller.signal.aborted) setTemplatesError(describeError(error))
       })
     return () => controller.abort()
-  }, [revision])
+  }, [templatesRev])
 
   useEffect(() => {
-    const onUpdated = () => setRevision((value) => value + 1)
-    window.addEventListener('ji:nutrition-updated', onUpdated)
-    window.addEventListener('ji:workout-updated', onUpdated)
-    window.addEventListener('ji:weight-updated', onUpdated)
+    const onNutrition = () => {
+      setDailyRev((value) => value + 1)
+      setCalendarRev((value) => value + 1)
+      setProfileRev((value) => value + 1)
+      setTemplatesRev((value) => value + 1)
+    }
+    const onWorkout = () => setDailyRev((value) => value + 1)
+    const onWeight = () => {
+      setDailyRev((value) => value + 1)
+      setProfileRev((value) => value + 1)
+    }
+    window.addEventListener('ji:nutrition-updated', onNutrition)
+    window.addEventListener('ji:workout-updated', onWorkout)
+    window.addEventListener('ji:weight-updated', onWeight)
+    window.addEventListener('ji:agent-data-updated', onNutrition)
     return () => {
-      window.removeEventListener('ji:nutrition-updated', onUpdated)
-      window.removeEventListener('ji:workout-updated', onUpdated)
-      window.removeEventListener('ji:weight-updated', onUpdated)
+      window.removeEventListener('ji:nutrition-updated', onNutrition)
+      window.removeEventListener('ji:workout-updated', onWorkout)
+      window.removeEventListener('ji:weight-updated', onWeight)
+      window.removeEventListener('ji:agent-data-updated', onNutrition)
     }
   }, [])
 

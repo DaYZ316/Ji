@@ -6,6 +6,7 @@ import { Link, useLocation, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
+import { fetchQuery, readQuery } from '@/shared/api/queryCache'
 import { formatNumber } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import type { Locale } from '@/shared/i18n/locale'
@@ -30,6 +31,7 @@ import {
   type ExerciseStats,
   exercisePath,
   exerciseReturn,
+  exerciseStatsPath,
   fetchExerciseStats,
   type Media,
   type Metadata,
@@ -87,8 +89,13 @@ export function ExerciseDetail({
     loaded: boolean
     error?: ErrorDescription
   }>()
-  const currentStats =
+  const statsKey = id ? exerciseStatsPath(id, statsDays) : ''
+  const cachedStats = statsKey ? readQuery<ExerciseStats>(statsKey) : undefined
+  const activeStats =
     statsResult?.id === id && statsResult.days === statsDays ? statsResult : undefined
+  const currentStats =
+    activeStats ??
+    (cachedStats ? { id, days: statsDays, data: cachedStats.data, loaded: true } : undefined)
   useErrorNotification('exercise-stats-' + id, showProgress ? currentStats?.error : undefined)
 
   useEffect(() => {
@@ -104,8 +111,15 @@ export function ExerciseDetail({
 
   useEffect(() => {
     if (!showProgress || !id) return
+    const key = exerciseStatsPath(id, statsDays)
+    if (statsRevision === 0 && readQuery<ExerciseStats>(key)?.fresh) return
     const controller = new AbortController()
-    fetchExerciseStats(id, statsDays, controller.signal)
+    fetchQuery(key, (signal) => fetchExerciseStats(id, statsDays, signal), {
+      staleMs: 60_000,
+      tags: ['exercises:stats', 'progress:training'],
+      signal: controller.signal,
+      force: statsRevision > 0,
+    })
       .then((stats) => {
         if (!controller.signal.aborted) {
           setStatsResult({ id, days: statsDays, data: stats, loaded: true })
@@ -116,7 +130,10 @@ export function ExerciseDetail({
           setStatsResult((previous) => ({
             id,
             days: statsDays,
-            data: previous?.id === id && previous.days === statsDays ? previous.data : undefined,
+            data:
+              previous?.id === id && previous.days === statsDays
+                ? previous.data
+                : readQuery<ExerciseStats>(key)?.data,
             loaded: true,
             error: describeError(fetchError),
           }))

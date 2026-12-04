@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { describeError, requestJson } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
+import { fetchQuery, readQuery } from '@/shared/api/queryCache'
 import type { Daily } from '@/shared/nutrition/api'
 import type { WorkoutSummary } from '@/shared/training/currentWorkout'
 import { SCHEDULE_UPDATED_EVENT, type TodaySchedule } from '@/shared/training/weeklySchedule'
@@ -149,57 +150,123 @@ function homeCalendarPath(month: string) {
   return '/api/v1/workouts/calendar?' + new URLSearchParams({ month, timeZone }).toString()
 }
 
-function useHomeResource<T>(key: string, path: string) {
+const HOME_EVENTS_PLANS = [
+  'ji:agent-data-updated',
+  'ji:plans-updated',
+  SCHEDULE_UPDATED_EVENT,
+] as const
+const HOME_EVENTS_CALENDAR = ['ji:agent-data-updated', 'ji:workout-updated'] as const
+const HOME_EVENTS_BRIEF = [
+  'ji:agent-data-updated',
+  'ji:workout-updated',
+  'ji:plans-updated',
+  SCHEDULE_UPDATED_EVENT,
+] as const
+const HOME_EVENTS_NUTRITION = [
+  'ji:agent-data-updated',
+  'ji:nutrition-updated',
+  'ji:weight-updated',
+  'ji:workout-updated',
+] as const
+
+function useHomeResource<T>(
+  key: string,
+  path: string,
+  options: {
+    staleMs: number
+    maxAgeMs?: number
+    tags: readonly string[]
+    events: readonly string[]
+  },
+) {
+  const { staleMs, maxAgeMs, tags, events } = options
   const [revision, setRevision] = useState(0)
   const [result, setResult] = useState<Resource<T>>()
-  const current = result?.path === path ? result : undefined
+  const cached = readQuery<T>(path)
+  const current =
+    result?.path === path ? result : cached ? { path, data: cached.data, loaded: true } : undefined
   useStartupTask(key, !!current?.loaded)
   useErrorNotification(key, current?.error)
 
   useEffect(() => {
     const refresh = () => setRevision((value) => value + 1)
-    window.addEventListener('ji:agent-data-updated', refresh)
-    window.addEventListener('ji:workout-updated', refresh)
-    window.addEventListener('ji:nutrition-updated', refresh)
-    window.addEventListener('ji:weight-updated', refresh)
-    window.addEventListener(SCHEDULE_UPDATED_EVENT, refresh)
-    return () => {
-      window.removeEventListener('ji:agent-data-updated', refresh)
-      window.removeEventListener('ji:workout-updated', refresh)
-      window.removeEventListener('ji:nutrition-updated', refresh)
-      window.removeEventListener('ji:weight-updated', refresh)
-      window.removeEventListener(SCHEDULE_UPDATED_EVENT, refresh)
+    for (const eventName of events) {
+      window.addEventListener(eventName, refresh)
     }
-  }, [])
+    return () => {
+      for (const eventName of events) {
+        window.removeEventListener(eventName, refresh)
+      }
+    }
+  }, [events])
 
   useEffect(() => {
+    const existing = readQuery<T>(path)
+    if (revision === 0 && existing?.fresh) {
+      return
+    }
     const controller = new AbortController()
-    requestJson<T>(path, { signal: controller.signal })
+    fetchQuery(path, (signal) => requestJson<T>(path, { signal }), {
+      staleMs,
+      maxAgeMs,
+      tags,
+      signal: controller.signal,
+      force: revision > 0,
+    })
       .then((data) => {
         if (!controller.signal.aborted) setResult({ path, data, loaded: true })
       })
       .catch((error: unknown) => {
-        if (!controller.signal.aborted)
-          setResult({ path, loaded: true, error: describeError(error) })
+        if (!controller.signal.aborted) {
+          setResult({
+            path,
+            data: readQuery<T>(path)?.data,
+            loaded: true,
+            error: describeError(error),
+          })
+        }
       })
     return () => controller.abort()
-  }, [path, revision])
+  }, [path, revision, staleMs, maxAgeMs, tags])
 
   return { data: current?.data, loaded: !!current?.loaded, error: current?.error }
 }
 
+const PLANS_TAGS = ['training:plans'] as const
+const CALENDAR_TAGS = ['training:history', 'progress:training'] as const
+const BRIEF_TAGS = ['training:brief'] as const
+const NUTRITION_TAGS = ['nutrition', 'nutrition:daily', 'home:nutrition'] as const
+
 export function useHomePlans() {
-  return useHomeResource<HomePlan[]>('home:plans', homePlansPath)
+  return useHomeResource<HomePlan[]>('home:plans', homePlansPath, {
+    staleMs: 30_000,
+    tags: PLANS_TAGS,
+    events: HOME_EVENTS_PLANS,
+  })
 }
 
 export function useHomeCalendar(month: string) {
-  return useHomeResource<HomeCalendar>('home:calendar', homeCalendarPath(month))
+  const isCurrent = month === currentMonth()
+  return useHomeResource<HomeCalendar>('home:calendar', homeCalendarPath(month), {
+    staleMs: isCurrent ? 60_000 : 600_000,
+    maxAgeMs: isCurrent ? 300_000 : 1_800_000,
+    tags: CALENDAR_TAGS,
+    events: HOME_EVENTS_CALENDAR,
+  })
 }
 
 export function useHomeBrief() {
-  return useHomeResource<DailyBrief>('home:brief', dailyBriefPath())
+  return useHomeResource<DailyBrief>('home:brief', dailyBriefPath(), {
+    staleMs: 20_000,
+    tags: BRIEF_TAGS,
+    events: HOME_EVENTS_BRIEF,
+  })
 }
 
 export function useHomeNutrition() {
-  return useHomeResource<Daily>('home:nutrition', nutritionDailyPath())
+  return useHomeResource<Daily>('home:nutrition', nutritionDailyPath(), {
+    staleMs: 20_000,
+    tags: NUTRITION_TAGS,
+    events: HOME_EVENTS_NUTRITION,
+  })
 }

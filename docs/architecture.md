@@ -220,3 +220,10 @@ iOS 原生构建阶段需要 macOS/Xcode 环境；封装成功与真机适配验
 接入表；V22 新增两张规划表并增加 training::api 依赖，V24
 演进为任务及操作并增加历史、成果版本与记忆。模型调用在数据库事务之外执行；小迹通过数据库排队和处理租约恢复，确认保存 /
 应用与任务关联在短事务完成；规则和验证边界见 [AI 接入](ai.md)。
+
+## 缓存策略与边界（2026-12-04）
+
+- **统一红线**：认证凭据、会话、账号状态、角色与会员权益判断不缓存；`/api/**` 继续下发 `Cache-Control: no-store`；个人业务数据不落 `localStorage`；执行中的训练会话（`/api/v1/workouts/{id}`）不读旧缓存。
+- **前端内存 SWR 缓存**：`frontend/src/shared/api/queryCache.ts` 维护 200 条 LRU、可配置 `staleMs` / `maxAgeMs`、in-flight 请求去重与共享取消保护、按业务标签局部失效及领域事件失效桥；`client.ts` 在登录、登出、OAuth 换 Token 与跨标签页认证事件时清空缓存并推进 epoch，防止旧请求回填或跨账号串数据。
+- **Vercel 静态资源缓存**：`frontend/vercel.json` 为 `/assets/(.*)` 与 `/fonts/(.*)` 配置 `public, max-age=31536000, immutable`，为 `/exercise-media/(.*)` 与 `/brand/(.*)` 配置带 `stale-while-revalidate=86400` 的长期缓存，`/api/:path*` 保持无缓存。
+- **后端进程内有界缓存**：个人资料继续使用可选 Redis 缓存（见[个人资料缓存](account-membership.md#个人资料缓存2026-11-02)）；官方动作目录（`ExerciseCatalogCache`，1000 条 LRU / 10m TTL、写事务绕过、`afterCommit` 失效且不存个人收藏）、动作元数据（`ExercisesController` 按语言缓存）、AI 渠道额度（`AiQuotaService`，512 条 LRU / 30m 滞留）、官方通道公开摘要（`AiOfficialChannels.builtin()` 30s TTL，不含密钥）与管理员 Flyway 静态 SQL（`AdminFlywayController`）采用进程内有界缓存。

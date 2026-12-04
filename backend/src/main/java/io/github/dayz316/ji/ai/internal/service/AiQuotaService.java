@@ -26,11 +26,19 @@ import static io.github.dayz316.ji.ai.internal.service.AiModels.*;
 public class AiQuotaService {
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final long QUOTA_TIMEOUT_NANOS = 6_000_000_000L;
+    static final int MAX_CACHE_ENTRIES = 512;
+    static final Duration CACHE_RETENTION = Duration.ofMinutes(30);
     private final AiConnectionMapper connections;
     private final AiProperties properties;
     private final Clock clock;
     private final AiUpstream upstream;
-    private final Map<Key, Cached> cache = new ConcurrentHashMap<>();
+    private final Object cacheLock = new Object();
+    private final Map<ScopeKey, Cached> cache = new LinkedHashMap<>(64, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<ScopeKey, Cached> eldest) {
+            return size() > MAX_CACHE_ENTRIES;
+        }
+    };
     private final Map<Key, CompletableFuture<QuotaView>> inFlight = new ConcurrentHashMap<>();
 
     public AiQuotaService(AiConnectionMapper connections, AiProperties properties, Clock clock, AiUpstream upstream) {
@@ -577,7 +585,37 @@ public class AiQuotaService {
         if (connectionId == null) {
             return;
         }
-        cache.keySet().removeIf(key -> key.userId().equals(user) && key.connectionId().equals(connectionId));
+        synchronized (cacheLock) {
+            cache.remove(new ScopeKey(user, connectionId, false));
+            cache.remove(new ScopeKey(user, connectionId, true));
+        }
+    }
+
+    int cachedSize() {
+        synchronized (cacheLock) {
+            return cache.size();
+        }
+    }
+
+    private Cached getCached(ScopeKey scopeKey, String snapshot, Instant now) {
+        synchronized (cacheLock) {
+            var cached = cache.get(scopeKey);
+            if (cached == null) {
+                return null;
+            }
+            if (!cached.snapshot().equals(snapshot) || !now.isBefore(cached.outboundAt().plus(CACHE_RETENTION))) {
+                cache.remove(scopeKey);
+                return null;
+            }
+            return cached;
+        }
+    }
+
+    private void putCached(ScopeKey scopeKey, Cached entry, Instant now) {
+        synchronized (cacheLock) {
+            cache.entrySet().removeIf(item -> !now.isBefore(item.getValue().outboundAt().plus(CACHE_RETENTION)));
+            cache.put(scopeKey, entry);
+        }
     }
 
     public QuotaView view(UUID user, UUID connectionId, boolean refresh) {
@@ -602,15 +640,9 @@ public class AiQuotaService {
             return new QuotaView(connection.id, target.provider(), QuotaStatus.CONSOLE_AUTH_REQUIRED, null,
                 List.of(), now, now, false, target.consoleUrl());
         }
-        var key = new Key(connection.scope(), connection.id(), connection.official(), connection.snapshot());
+        var scopeKey = new ScopeKey(connection.scope(), connection.id(), connection.official());
         String snapshot = connection.snapshot();
-        cache.keySet().removeIf(old -> old.userId().equals(key.userId()) && old.connectionId().equals(key.connectionId())
-            && old.official() == key.official() && !old.snapshot().equals(snapshot));
-        var cached = cache.get(key);
-        if (cached != null && !cached.snapshot().equals(snapshot)) {
-            cache.remove(key);
-            cached = null;
-        }
+        var cached = getCached(scopeKey, snapshot, now);
         if (cached != null) {
             if (!refresh && cached.result().status() == QuotaStatus.OK
                 && now.isBefore(cached.outboundAt().plusSeconds(60))) {
@@ -620,13 +652,14 @@ public class AiQuotaService {
                 return cached.result();
             }
         }
+        var key = new Key(connection.scope(), connection.id(), connection.official(), snapshot);
         var future = new CompletableFuture<QuotaView>();
         var existing = inFlight.putIfAbsent(key, future);
         if (existing != null) {
             return await(existing);
         }
         try {
-            var result = query(connection, target, snapshot, key, now);
+            var result = query(connection, target, snapshot, scopeKey, now);
             future.complete(result);
             return result;
         } catch (RuntimeException e) {
@@ -637,7 +670,7 @@ public class AiQuotaService {
         }
     }
 
-    private QuotaView query(QueryConnection connection, Target target, String snapshot, Key key, Instant now) {
+    private QuotaView query(QueryConnection connection, Target target, String snapshot, ScopeKey scopeKey, Instant now) {
         QuotaView result;
         try {
             String apiKey = connection.apiKey().get();
@@ -646,12 +679,12 @@ public class AiQuotaService {
         } catch (RuntimeException e) {
             result = failure(target.provider(), QuotaStatus.UNAVAILABLE);
         }
-        var previous = cache.get(key);
+        var previous = getCached(scopeKey, snapshot, now);
         boolean transientFailure = result.status() == QuotaStatus.AUTH_FAILED || result.status() == QuotaStatus.UNAVAILABLE;
         if (result.status() == QuotaStatus.OK) {
             result = new QuotaView(connection.id, target.provider(), result.status(), result.plan(),
                 result.windows(), now, now, false, null, result.balances());
-            cache.put(key, new Cached(snapshot, result, result, now));
+            putCached(scopeKey, new Cached(snapshot, result, result, now), now);
             return result;
         }
         var lastSuccess = transientFailure && previous != null ? previous.lastSuccess() : null;
@@ -662,11 +695,25 @@ public class AiQuotaService {
             result = new QuotaView(connection.id, target.provider(), result.status(), result.plan(),
                 result.windows(), now, now, false, null);
         }
-        cache.put(key, new Cached(snapshot, result, lastSuccess, now));
+        putCached(scopeKey, new Cached(snapshot, result, lastSuccess, now), now);
         return result;
     }
 
     record QueryConnection(UUID scope, UUID id, String baseUrl, String snapshot, Supplier<String> apiKey, boolean official) {
+    }
+
+    private record ScopeKey(UUID userId, UUID connectionId, boolean official) {
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof ScopeKey(UUID otherUserId, UUID otherConnectionId, boolean otherOfficial)
+                && userId.equals(otherUserId) && connectionId.equals(otherConnectionId)
+                && official == otherOfficial;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(userId, connectionId, official);
+        }
     }
 
     private record Key(UUID userId, UUID connectionId, boolean official, String snapshot) {

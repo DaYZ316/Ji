@@ -7,6 +7,7 @@ import io.github.dayz316.ji.shared.api.ApiProblem;
 import io.github.dayz316.ji.training.api.ExerciseAdministration;
 import io.github.dayz316.ji.training.internal.entity.*;
 import io.github.dayz316.ji.training.internal.mapper.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,11 +35,13 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
     private final Clock clock;
     private final ExerciseLocalization localization;
     private final ExerciseStorage storage;
+    private final ExerciseCatalogCache catalogCache;
 
+    @Autowired
     public ExerciseService(ExerciseMapper exercises, ExerciseAliasMapper aliases, ExerciseMuscleMapper muscles,
                            ExerciseEquipmentMapper equipment, ExerciseMediaMapper media,
                            ExerciseFavoriteMapper favorites, UserDirectory users, Clock clock, ExerciseLocalization localization,
-                           ExerciseStorage storage) {
+                           ExerciseStorage storage, ExerciseCatalogCache catalogCache) {
         this.exercises = exercises;
         this.aliases = aliases;
         this.muscles = muscles;
@@ -49,6 +52,15 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
         this.clock = clock;
         this.localization = localization;
         this.storage = storage;
+        this.catalogCache = catalogCache;
+    }
+
+    public ExerciseService(ExerciseMapper exercises, ExerciseAliasMapper aliases, ExerciseMuscleMapper muscles,
+                           ExerciseEquipmentMapper equipment, ExerciseMediaMapper media,
+                           ExerciseFavoriteMapper favorites, UserDirectory users, Clock clock, ExerciseLocalization localization,
+                           ExerciseStorage storage) {
+        this(exercises, aliases, muscles, equipment, media, favorites, users, clock, localization, storage,
+            new ExerciseCatalogCache(clock));
     }
 
     private static Reference reference(Detail detail) {
@@ -204,11 +216,19 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
     @Override
     @Transactional(readOnly = true)
     public Detail detail(UUID user, UUID id) {
+        var cached = catalogCache.get(id);
+        if (cached != null && cached.exercise().status == Status.ACTIVE) {
+            return toDetail(cached, isFavorite(user, id), true);
+        }
         return details(List.of(accessible(user, id, false)), user).getFirst();
     }
 
     @Transactional(readOnly = true)
     public Optional<Detail> planningDetail(UUID user, UUID id) {
+        var cached = catalogCache.get(id);
+        if (cached != null && cached.exercise().status == Status.ACTIVE) {
+            return Optional.of(toDetail(cached, isFavorite(user, id), true));
+        }
         var e = exercises.selectOne(Wrappers.lambdaQuery(Exercise.class).eq(Exercise::getId, id).and(w ->
             w.eq(Exercise::getOrigin, Origin.SYSTEM).eq(Exercise::getStatus, Status.ACTIVE)
                 .or(x -> x.eq(Exercise::getOwnerId, user))));
@@ -426,6 +446,7 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
             m.changes = clean(c.changes());
             storage.insert(m, Origin.SYSTEM);
         }
+        catalogCache.evictAfterCommit(e.id);
         return systemDetail(e.id);
     }
 
@@ -440,6 +461,7 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
         e.status = status;
         e.updatedAt = clock.instant();
         storage.save(e, false);
+        catalogCache.evictAfterCommit(e.id);
         return systemDetail(id);
     }
 
@@ -548,6 +570,11 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
         return e;
     }
 
+    private boolean isFavorite(UUID user, UUID exerciseId) {
+        return user != null && favorites.selectCount(Wrappers.lambdaQuery(ExerciseFavorite.class)
+            .eq(ExerciseFavorite::getUserId, user).eq(ExerciseFavorite::getExerciseId, exerciseId)) > 0;
+    }
+
     private List<Detail> details(List<Exercise> items, UUID user) {
         return details(items, user, true);
     }
@@ -557,36 +584,80 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
             return List.of();
         }
         var ids = items.stream().map(e -> e.id).toList();
-        var translations = localization.translations(ids);
-        var sources = localization.sources(ids);
-        var a = aliases.selectList(Wrappers.lambdaQuery(ExerciseAlias.class).in(ExerciseAlias::getExerciseId, ids).orderByAsc(ExerciseAlias::getNormalizedName))
-            .stream().collect(Collectors.groupingBy(x -> x.exerciseId));
-        var m = muscles.selectList(Wrappers.lambdaQuery(ExerciseMuscle.class).in(ExerciseMuscle::getExerciseId, ids).orderByAsc(ExerciseMuscle::getMuscle))
-            .stream().collect(Collectors.groupingBy(x -> x.exerciseId));
-        var d = equipment.selectList(Wrappers.lambdaQuery(ExerciseEquipment.class).in(ExerciseEquipment::getExerciseId, ids).orderByAsc(ExerciseEquipment::getEquipment))
-            .stream().collect(Collectors.groupingBy(x -> x.exerciseId));
-        var images = media.selectList(Wrappers.lambdaQuery(ExerciseMedia.class).in(ExerciseMedia::getExerciseId, ids).orderByAsc(ExerciseMedia::getPosition))
-            .stream().collect(Collectors.groupingBy(x -> x.exerciseId));
+        var cachedEntries = new HashMap<UUID, ExerciseCatalogCache.OfficialEntry>();
+        var uncachedIds = new ArrayList<UUID>(items.size());
+        for (var e : items) {
+            if (e.origin == Origin.SYSTEM) {
+                var cached = catalogCache.get(e.id);
+                if (cached != null) {
+                    cachedEntries.put(e.id, cached);
+                    continue;
+                }
+            }
+            uncachedIds.add(e.id);
+        }
+        Map<UUID, Map<String, Translation>> translations = Map.of();
+        Map<UUID, ExerciseContentMapper.SourceRow> sources = Map.of();
+        Map<UUID, List<ExerciseAlias>> a = Map.of();
+        Map<UUID, List<ExerciseMuscle>> m = Map.of();
+        Map<UUID, List<ExerciseEquipment>> d = Map.of();
+        Map<UUID, List<ExerciseMedia>> images = Map.of();
+        if (!uncachedIds.isEmpty()) {
+            translations = localization.translations(uncachedIds);
+            sources = localization.sources(uncachedIds);
+            a = aliases.selectList(Wrappers.lambdaQuery(ExerciseAlias.class).in(ExerciseAlias::getExerciseId, uncachedIds).orderByAsc(ExerciseAlias::getNormalizedName))
+                .stream().collect(Collectors.groupingBy(x -> x.exerciseId));
+            m = muscles.selectList(Wrappers.lambdaQuery(ExerciseMuscle.class).in(ExerciseMuscle::getExerciseId, uncachedIds).orderByAsc(ExerciseMuscle::getMuscle))
+                .stream().collect(Collectors.groupingBy(x -> x.exerciseId));
+            d = equipment.selectList(Wrappers.lambdaQuery(ExerciseEquipment.class).in(ExerciseEquipment::getExerciseId, uncachedIds).orderByAsc(ExerciseEquipment::getEquipment))
+                .stream().collect(Collectors.groupingBy(x -> x.exerciseId));
+            images = media.selectList(Wrappers.lambdaQuery(ExerciseMedia.class).in(ExerciseMedia::getExerciseId, uncachedIds).orderByAsc(ExerciseMedia::getPosition))
+                .stream().collect(Collectors.groupingBy(x -> x.exerciseId));
+        }
         Set<UUID> starred = user == null ? Set.of() : favorites.selectList(Wrappers.lambdaQuery(ExerciseFavorite.class)
             .eq(ExerciseFavorite::getUserId, user).in(ExerciseFavorite::getExerciseId, ids)).stream().map(f -> f.exerciseId).collect(Collectors.toSet());
-        return items.stream().map(e -> {
-            var texts = e.origin == Origin.SYSTEM ? translations.getOrDefault(e.id, Map.of()) : Map.<String, Translation>of();
-            var text = localized && e.origin == Origin.SYSTEM ? localization.display(e, texts) : new Translation(e.name, e.instructions, e.tips, e.mistakes);
-            var source = sources.get(e.id);
-            return new Detail(e.id, text.name(), localized ? localization.englishName(e, texts) : e.englishName, e.origin, e.status,
-                a.getOrDefault(e.id, List.of()).stream().map(x -> x.name).toList(),
-                m.getOrDefault(e.id, List.of()).stream().filter(x -> x.isPrimary).map(x -> x.muscle).sorted(Comparator.comparing(Enum::name)).toList(),
-                m.getOrDefault(e.id, List.of()).stream().filter(x -> !x.isPrimary).map(x -> x.muscle).sorted(Comparator.comparing(Enum::name)).toList(),
-                d.getOrDefault(e.id, List.of()).stream().map(x -> x.equipment).sorted(Comparator.comparing(Enum::name)).toList(), e.category, e.recordType,
-                text.instructions(), text.tips(), text.mistakes(), starred.contains(e.id), credit(e),
-                images.getOrDefault(e.id, List.of()).stream().map(x -> new Media(x.path, x.caption,
-                    new Credit(x.sourceName, x.sourceUrl, x.author, x.license, x.licenseUrl, x.changes))).toList(), e.updatedAt,
-                source == null ? "ji" : source.source(), source == null ? null : source.sourceId(),
-                source == null || source.difficulty() == null ? null : List.of("BEGINNER", "INTERMEDIATE", "EXPERT").get(source.difficulty()),
-                texts, source == null ? null : new Credit(source.source(), "https://github.com/yuhonas/free-exercise-db/tree/" + source.revision(),
-                "free-exercise-db contributors / wrkout", "Unlicense", "https://unlicense.org/", "Imported text; normalized classifications; see separate media credits"),
-                e.copiedFromId == null ? null : new Provenance(e.copiedFromId, e.officialSourceId, e.copiedFromName));
-        }).toList();
+        var toCache = new LinkedHashMap<UUID, ExerciseCatalogCache.OfficialEntry>();
+        var result = new ArrayList<Detail>(items.size());
+        for (var e : items) {
+            var entry = cachedEntries.get(e.id);
+            if (entry == null) {
+                var texts = e.origin == Origin.SYSTEM ? translations.getOrDefault(e.id, Map.of()) : Map.<String, Translation>of();
+                var muscleRows = m.getOrDefault(e.id, List.of());
+                entry = new ExerciseCatalogCache.OfficialEntry(
+                    e,
+                    a.getOrDefault(e.id, List.of()).stream().map(x -> x.name).toList(),
+                    muscleRows.stream().filter(x -> x.isPrimary).map(x -> x.muscle).sorted(Comparator.comparing(Enum::name)).toList(),
+                    muscleRows.stream().filter(x -> !x.isPrimary).map(x -> x.muscle).sorted(Comparator.comparing(Enum::name)).toList(),
+                    d.getOrDefault(e.id, List.of()).stream().map(x -> x.equipment).sorted(Comparator.comparing(Enum::name)).toList(),
+                    images.getOrDefault(e.id, List.of()).stream().map(x -> new Media(x.path, x.caption,
+                        new Credit(x.sourceName, x.sourceUrl, x.author, x.license, x.licenseUrl, x.changes))).toList(),
+                    texts,
+                    sources.get(e.id),
+                    clock.instant());
+                if (e.origin == Origin.SYSTEM) {
+                    toCache.put(e.id, entry);
+                }
+            }
+            result.add(toDetail(entry, starred.contains(e.id), localized));
+        }
+        catalogCache.putAll(toCache);
+        return List.copyOf(result);
+    }
+
+    private Detail toDetail(ExerciseCatalogCache.OfficialEntry entry, boolean favorite, boolean localized) {
+        var e = entry.exercise();
+        var texts = entry.translations();
+        var text = localized && e.origin == Origin.SYSTEM ? localization.display(e, texts)
+            : new Translation(e.name, e.instructions, e.tips, e.mistakes);
+        var source = entry.source();
+        return new Detail(e.id, text.name(), localized ? localization.englishName(e, texts) : e.englishName, e.origin, e.status,
+            entry.aliases(), entry.primaryMuscles(), entry.secondaryMuscles(), entry.equipment(), e.category, e.recordType,
+            text.instructions(), text.tips(), text.mistakes(), favorite, credit(e), entry.media(), e.updatedAt,
+            source == null ? "ji" : source.source(), source == null ? null : source.sourceId(),
+            source == null || source.difficulty() == null ? null : List.of("BEGINNER", "INTERMEDIATE", "EXPERT").get(source.difficulty()),
+            texts, source == null ? null : new Credit(source.source(), "https://github.com/yuhonas/free-exercise-db/tree/" + source.revision(),
+            "free-exercise-db contributors / wrkout", "Unlicense", "https://unlicense.org/", "Imported text; normalized classifications; see separate media credits"),
+            e.copiedFromId == null ? null : new Provenance(e.copiedFromId, e.officialSourceId, e.copiedFromName));
     }
 
     private void validatePublished(Exercise e, List<MediaInput> images) {

@@ -1,4 +1,5 @@
 import { requestJson } from '@/shared/api/client'
+import { invalidateTags } from '@/shared/api/queryCache'
 import type { ExerciseSnapshot, RecordType } from '@/shared/exercises/catalog'
 import type { WorkoutSummary, WorkoutStatus } from '@/shared/training/currentWorkout'
 
@@ -202,19 +203,54 @@ export const stamp = (version = 0, now = Date.now()): Stamp => ({
 })
 export const planPath = (id?: string) =>
   '/api/v1/training-plans' + (id ? '/' + encodeURIComponent(id) : '')
-export const write = <T>(path: string, method: string, body: unknown, signal?: AbortSignal) =>
-  requestJson<T>(path, { method, body: JSON.stringify(body), signal })
+export const write = async <T>(
+  path: string,
+  method: string,
+  body: unknown,
+  signal?: AbortSignal,
+) => {
+  const result = await requestJson<T>(path, { method, body: JSON.stringify(body), signal })
+  if (path.startsWith('/api/v1/training-plans')) {
+    invalidateTags(['training:plans', 'training:brief', 'training:schedule'])
+  } else if (path.startsWith('/api/v1/workouts')) {
+    invalidateTags([
+      'training:workouts',
+      'training:history',
+      'training:brief',
+      'training:schedule',
+      'nutrition:daily',
+      'home:nutrition',
+      'progress:training',
+      'exercises:stats',
+    ])
+  }
+  return result
+}
 
 export function fetchWorkoutSession(id: string, signal?: AbortSignal) {
   return requestJson<Session>('/api/v1/workouts/' + encodeURIComponent(id), { signal })
 }
 
-export function sendWorkoutCommand(id: string, command: Command, signal?: AbortSignal) {
-  return requestJson<Session>('/api/v1/workouts/' + encodeURIComponent(id) + '/commands', {
-    method: 'POST',
-    body: JSON.stringify(command),
-    signal,
-  })
+export async function sendWorkoutCommand(id: string, command: Command, signal?: AbortSignal) {
+  const result = await requestJson<Session>(
+    '/api/v1/workouts/' + encodeURIComponent(id) + '/commands',
+    {
+      method: 'POST',
+      body: JSON.stringify(command),
+      signal,
+    },
+  )
+  invalidateTags([
+    'training:workouts',
+    'training:history',
+    'training:brief',
+    'training:schedule',
+    'nutrition:daily',
+    'home:nutrition',
+    'progress:training',
+    'exercises:stats',
+  ])
+  return result
 }
 
 export function fetchWorkoutSummary(id: string, signal?: AbortSignal) {

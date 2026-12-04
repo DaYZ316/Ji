@@ -2,6 +2,7 @@ package io.github.dayz316.ji.administration.internal.controller;
 
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -10,11 +11,14 @@ import javax.sql.DataSource;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 @RestController
 @RequestMapping("/api/v1/admin/flyway")
@@ -26,15 +30,23 @@ public class AdminFlywayController {
 
     private final Flyway flyway;
     private final DataSource dataSource;
+    private final Clock clock;
+    private final ConcurrentHashMap<String, Optional<String>> sqlCache = new ConcurrentHashMap<>();
     private volatile CacheEntry cache;
 
-    public AdminFlywayController(Flyway flyway, DataSource dataSource) {
+    @Autowired
+    public AdminFlywayController(Flyway flyway, DataSource dataSource, Clock clock) {
         this.flyway = flyway;
         this.dataSource = dataSource;
+        this.clock = clock;
     }
 
-    private static boolean isFresh(CacheEntry entry) {
-        return entry != null && entry.checkedAt().plus(CACHE_TTL).isAfter(Instant.now());
+    public AdminFlywayController(Flyway flyway, DataSource dataSource) {
+        this(flyway, dataSource, Clock.systemUTC());
+    }
+
+    private boolean isFresh(CacheEntry entry) {
+        return entry != null && entry.checkedAt().plus(CACHE_TTL).isAfter(clock.instant());
     }
 
     private static Migration find(CacheEntry entry, String id) {
@@ -57,16 +69,18 @@ public class AdminFlywayController {
             info.getExecutionTime(), info.getChecksum());
     }
 
-    private static String sql(String script) {
+    private String sql(String script) {
         if (script == null || !script.endsWith(".sql") || script.contains("/") || script.contains("\\")
             || script.contains("..")) {
             return null;
         }
-        try (var stream = AdminFlywayController.class.getResourceAsStream("/db/migration/" + script)) {
-            return stream == null ? null : new String(stream.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new IllegalStateException("Unable to read bundled migration", e);
-        }
+        return sqlCache.computeIfAbsent(script, key -> {
+            try (var stream = AdminFlywayController.class.getResourceAsStream("/db/migration/" + key)) {
+                return Optional.ofNullable(stream == null ? null : new String(stream.readAllBytes(), StandardCharsets.UTF_8));
+            } catch (IOException e) {
+                throw new IllegalStateException("Unable to read bundled migration", e);
+            }
+        }).orElse(null);
     }
 
     @GetMapping
@@ -142,7 +156,7 @@ public class AdminFlywayController {
             }
         }
         var migrations = Arrays.stream(info.all()).map(AdminFlywayController::migration).toList();
-        return new CacheEntry(Instant.now(), schema, current == null || current.getVersion() == null
+        return new CacheEntry(clock.instant(), schema, current == null || current.getVersion() == null
             ? null : current.getVersion().toString(), info.pending().length, validation, migrations);
     }
 

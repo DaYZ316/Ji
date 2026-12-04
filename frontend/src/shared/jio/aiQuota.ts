@@ -34,18 +34,47 @@ export type AiQuotaView = {
   balances?: AiQuotaBalance[]
 }
 
-const cache = new Map<string, AiQuotaView>()
+const MAX_QUOTA_ENTRIES = 64
+const MAX_QUOTA_AGE_MS = 10 * 60_000
+const cache = new Map<string, { view: AiQuotaView; storedAt: number }>()
 
 const cacheKey = (userId: string, connectionId: string) => userId + ':' + connectionId
 
 export function readCachedAiQuota(userId: string, connectionId: string): AiQuotaView | undefined {
   if (!userId || !connectionId) return undefined
-  return cache.get(cacheKey(userId, connectionId))
+  const key = cacheKey(userId, connectionId)
+  const entry = cache.get(key)
+  if (!entry) return undefined
+  if (Date.now() - entry.storedAt >= MAX_QUOTA_AGE_MS) {
+    cache.delete(key)
+    return undefined
+  }
+  cache.delete(key)
+  cache.set(key, entry)
+  return entry.view
+}
+
+export function isCachedAiQuotaFresh(
+  userId: string,
+  connectionId: string,
+  maxAgeMs = 60_000,
+): boolean {
+  if (!userId || !connectionId) return false
+  const entry = cache.get(cacheKey(userId, connectionId))
+  if (!entry) return false
+  return Date.now() - entry.storedAt < maxAgeMs
 }
 
 export function writeCachedAiQuota(userId: string, connectionId: string, view: AiQuotaView): void {
   if (!userId || !connectionId) return
-  cache.set(cacheKey(userId, connectionId), view)
+  const key = cacheKey(userId, connectionId)
+  cache.delete(key)
+  cache.set(key, { view, storedAt: Date.now() })
+  while (cache.size > MAX_QUOTA_ENTRIES) {
+    const oldest = cache.keys().next().value
+    if (oldest === undefined) break
+    cache.delete(oldest)
+  }
 }
 
 export function fetchPersonalAiQuota(

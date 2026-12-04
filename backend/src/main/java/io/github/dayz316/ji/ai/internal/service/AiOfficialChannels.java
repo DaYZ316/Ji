@@ -9,10 +9,13 @@ import io.github.dayz316.ji.ai.internal.mapper.AiOfficialChannelMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiOfficialSelectionMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.net.URI;
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -24,6 +27,7 @@ import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
 @Service
 public class AiOfficialChannels {
     private static final UUID CREDENTIAL_SCOPE = UUID.fromString("5f790c11-a77c-4d54-86ba-8c4411b7ce52");
+    private static final Duration BUILTIN_CACHE_TTL = Duration.ofSeconds(30);
     private final AiOfficialChannelMapper channels;
     private final AiOfficialSelectionMapper selections;
     private final AiProperties properties;
@@ -31,6 +35,7 @@ public class AiOfficialChannels {
     private final Clock clock;
     private final AiUpstream upstream;
     private final TransactionTemplate tx;
+    private volatile BuiltinCache builtinCache;
 
     public AiOfficialChannels(AiOfficialChannelMapper channels, AiOfficialSelectionMapper selections,
                               AiProperties properties, AiAddressPolicy addresses, Clock clock,
@@ -67,7 +72,18 @@ public class AiOfficialChannels {
     }
 
     public Builtin builtin() {
-        return builtin(selections.selectById(1));
+        boolean bypass = TransactionSynchronizationManager.isActualTransactionActive()
+            && !TransactionSynchronizationManager.isCurrentTransactionReadOnly();
+        Instant now = clock.instant();
+        var cached = builtinCache;
+        if (!bypass && cached != null && now.isBefore(cached.expiresAt())) {
+            return cached.value();
+        }
+        var loaded = builtin(selections.selectById(1));
+        if (!bypass) {
+            builtinCache = new BuiltinCache(loaded, now.plus(BUILTIN_CACHE_TTL));
+        }
+        return loaded;
     }
 
     private Builtin builtin(AiOfficialSelection selection) {
@@ -83,7 +99,7 @@ public class AiOfficialChannels {
         String base = endpoint(AiPresets.apiBaseUrl(input.baseUrl())).toString().replaceAll("/+$", "");
         String catalog = catalog(base, input.modelCatalogUrl());
         String key = validatedKey(input.apiKey());
-        return tx.execute(status -> {
+        var saved = tx.execute(status -> {
             lock();
             var row = id == null ? new AiOfficialChannel() : channel(id);
             boolean addressChanged = id == null || !base.equals(row.baseUrl);
@@ -127,6 +143,8 @@ public class AiOfficialChannels {
             }
             return view(row);
         });
+        builtinCache = null;
+        return saved;
     }
 
     public void select(UUID id) {
@@ -139,6 +157,7 @@ public class AiOfficialChannels {
                 .set("configured", true).set("channel_id", id);
             selections.update(null, update);
         });
+        builtinCache = null;
     }
 
     public void delete(UUID id) {
@@ -150,6 +169,7 @@ public class AiOfficialChannels {
             }
             channels.deleteById(id);
         });
+        builtinCache = null;
     }
 
     /** A null result means the installation has not yet migrated its environment provider. */
@@ -270,5 +290,8 @@ public class AiOfficialChannels {
             throw problem(400, "AI_INVALID");
         }
         return key;
+    }
+
+    private record BuiltinCache(Builtin value, Instant expiresAt) {
     }
 }

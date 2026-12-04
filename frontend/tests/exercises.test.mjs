@@ -257,3 +257,40 @@ test('an unrecognized exercise field produces a notification instead of silently
   assert.equal(notices.at(-1)[1].message, 'Check your information.')
   assert.equal(notices.at(-1)[1].locale, 'en')
 })
+
+test('official exercise metadata hits session cache per language and skips unrelated favorite refreshes', async () => {
+  const { clearQueryCache } = await import('../src/shared/api/queryCache.ts')
+  clearQueryCache()
+  reset()
+  let metadataCalls = 0
+  const metadataResponder = async (path) => {
+    metadataCalls++
+    return { path, calls: metadataCalls }
+  }
+  responder = metadataResponder
+  render(() => useExerciseResource('/api/v1/exercises/metadata', 'zh-CN'))
+  await flush()
+  assert.equal(metadataCalls, 1)
+  assert.equal(
+    render(() => useExerciseResource('/api/v1/exercises/metadata', 'zh-CN')).data.calls,
+    1,
+  )
+
+  unmount()
+  reset()
+  responder = metadataResponder
+  render(() => useExerciseResource('/api/v1/exercises/metadata', 'zh-CN'))
+  await flush()
+  assert.equal(metadataCalls, 1)
+
+  globalThis.window.dispatchEvent(new Event('ji:agent-data-updated'))
+  await flush()
+  assert.equal(metadataCalls, 1)
+
+  render(() => useExerciseResource('/api/v1/exercises/metadata', 'en'))
+  await flush()
+  assert.equal(metadataCalls, 2)
+  assert.equal(render(() => useExerciseResource('/api/v1/exercises/metadata', 'en')).data.calls, 2)
+  unmount()
+  clearQueryCache()
+})

@@ -1,4 +1,5 @@
 import { getLocale } from '@/shared/i18n/i18n'
+import { clearQueryCache } from './queryCache'
 import { readSse } from './sse'
 import {
   ApiError,
@@ -36,6 +37,7 @@ function clear() {
   epoch++
   restoring?.controller.abort()
   accessToken = null
+  clearQueryCache()
   publish({ status: 'anonymous' })
 }
 
@@ -45,6 +47,7 @@ channel?.addEventListener('message', (event: MessageEvent<unknown>) => {
   if (event.data === 'login') {
     epoch++
     accessToken = null
+    clearQueryCache()
     void restoreSession()
   }
 })
@@ -202,6 +205,7 @@ export async function authenticate(mode: 'login' | 'register', username: string,
     const result = await authPost<AccessResponse>('/api/v1/auth/' + mode, { username, password })
     epoch++
     accessToken = result.accessToken
+    clearQueryCache()
     publish({ status: 'ready' })
     channel?.postMessage('login')
   })
@@ -259,6 +263,7 @@ export async function oauthWrite<T>(
     ) {
       epoch++
       accessToken = result.accessToken
+      clearQueryCache()
       publish({ status: 'ready' })
       channel?.postMessage('login')
     }

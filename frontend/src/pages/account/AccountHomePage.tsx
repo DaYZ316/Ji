@@ -27,6 +27,7 @@ import {
   currentTimeZone,
   dismissWeeklyReport,
   fetchLatestWeeklyReport,
+  readCachedLatestWeeklyReport,
   type Daily,
   type WeeklyMetabolismReport,
 } from '@/shared/nutrition/api'
@@ -217,7 +218,9 @@ export function AccountHomePage() {
 
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<ErrorDescription>()
-  const [weeklyReport, setWeeklyReport] = useState<WeeklyMetabolismReport | null>(null)
+  const [weeklyReport, setWeeklyReport] = useState<WeeklyMetabolismReport | null>(
+    () => readCachedLatestWeeklyReport(currentTimeZone()) ?? null,
+  )
   const [reportApplying, setReportApplying] = useState(false)
   const [reportDismissing, setReportDismissing] = useState(false)
   const [weeklyProgression, setWeeklyProgression] = useState<WeeklyProgressionView | null>(null)

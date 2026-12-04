@@ -64,6 +64,8 @@ export function useOutputPreferences() {
   return useSyncExternalStore(subscribe, () => current?.output ?? defaultOutput)
 }
 
+const FOCUS_REFRESH_COOLDOWN_MS = 30_000
+
 export function useAgentPreferencesSession(userId: string) {
   const toast = useToast()
   useEffect(() => {
@@ -72,18 +74,23 @@ export function useAgentPreferencesSession(userId: string) {
     publish()
     if (!userId) return
     const abort = new AbortController()
-    const refresh = () => {
+    let lastFetchedAt = 0
+    const refresh = (force = false) => {
       if (document.hidden) return
+      const now = Date.now()
+      if (!force && now - lastFetchedAt < FOCUS_REFRESH_COOLDOWN_MS) return
+      lastFetchedAt = now
       void refreshAgentPreferences(abort.signal).catch((failure: unknown) => {
         if (!abort.signal.aborted)
           toast.showError({ id: 'ai-output-preferences', error: describeError(failure) })
       })
     }
-    refresh()
-    window.addEventListener('focus', refresh)
+    const onFocus = () => refresh(false)
+    refresh(true)
+    window.addEventListener('focus', onFocus)
     return () => {
       abort.abort()
-      window.removeEventListener('focus', refresh)
+      window.removeEventListener('focus', onFocus)
       owner = ''
       current = undefined
       publish()

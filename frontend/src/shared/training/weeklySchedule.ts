@@ -1,4 +1,5 @@
 import { requestJson } from '@/shared/api/client'
+import { fetchQuery, invalidateTags, writeQuery } from '@/shared/api/queryCache'
 import type { RecordType } from '@/shared/exercises/catalog'
 
 export type Muscle =
@@ -298,26 +299,30 @@ export function fetchWeeklySchedule(timeZone = currentScheduleTimeZone(), signal
   return requestJson<WeeklyScheduleView>(weeklySchedulePath(timeZone), { signal })
 }
 
-export function saveWeeklySchedule(input: WeeklyScheduleInput, signal?: AbortSignal) {
-  return requestJson<WeeklyScheduleView>('/api/v1/training-schedule', {
+export async function saveWeeklySchedule(input: WeeklyScheduleInput, signal?: AbortSignal) {
+  const saved = await requestJson<WeeklyScheduleView>('/api/v1/training-schedule', {
     method: 'PUT',
     body: JSON.stringify(input),
     signal,
   })
+  invalidateTags(['training:schedule', 'training:plans', 'training:brief'])
+  return saved
 }
 
-export function deleteWeeklySchedule(
+export async function deleteWeeklySchedule(
   input: { operationId: string; occurredAt: string; version: number },
   signal?: AbortSignal,
 ) {
-  return requestJson<void>('/api/v1/training-schedule', {
+  await requestJson<void>('/api/v1/training-schedule', {
     method: 'DELETE',
     body: JSON.stringify(input),
     signal,
   })
+  invalidateTags(['training:schedule', 'training:plans', 'training:brief'])
 }
 
 export function dispatchWeeklyScheduleUpdated() {
+  invalidateTags(['training:schedule', 'training:plans', 'training:brief'])
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(SCHEDULE_UPDATED_EVENT))
   }
@@ -466,72 +471,108 @@ export type WeeklyPlanApplyResult = {
   createdPlans: { id: string; name: string; version: number }[]
 }
 
-export function applyWeeklyPlan(input: WeeklyPlanApplyInput, signal?: AbortSignal) {
-  return requestJson<WeeklyPlanApplyResult>('/api/v1/training-schedule/apply-weekly-plan', {
-    method: 'POST',
-    body: JSON.stringify(input),
-    signal,
-  })
+export async function applyWeeklyPlan(input: WeeklyPlanApplyInput, signal?: AbortSignal) {
+  const applied = await requestJson<WeeklyPlanApplyResult>(
+    '/api/v1/training-schedule/apply-weekly-plan',
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+      signal,
+    },
+  )
+  invalidateTags(['training:schedule', 'training:plans', 'training:brief'])
+  return applied
 }
 
 export function fetchActiveMesocycle(timeZone = currentScheduleTimeZone(), signal?: AbortSignal) {
   const params = new URLSearchParams({ timeZone })
-  return requestJson<MesocycleView | null>(
-    '/api/v1/training-mesocycles/active?' + params.toString(),
+  const path = '/api/v1/training-mesocycles/active?' + params.toString()
+  return fetchQuery(
+    path,
+    (nextSignal) => requestJson<MesocycleView | null>(path, { signal: nextSignal }),
     {
+      staleMs: 60_000,
+      tags: ['training:schedule'],
       signal,
     },
   )
 }
 
-export function createMesocycle(input: MesocycleInput, signal?: AbortSignal) {
-  return requestJson<MesocycleView>('/api/v1/training-mesocycles', {
+export async function createMesocycle(input: MesocycleInput, signal?: AbortSignal) {
+  const created = await requestJson<MesocycleView>('/api/v1/training-mesocycles', {
     method: 'POST',
     body: JSON.stringify(input),
     signal,
   })
+  invalidateTags(['training:schedule', 'training:plans', 'training:brief'])
+  return created
 }
 
-export function archiveMesocycle(
+export async function archiveMesocycle(
   id: string,
   input: { operationId: string; occurredAt: string; version: number },
   signal?: AbortSignal,
 ) {
-  return requestJson<void>('/api/v1/training-mesocycles/' + encodeURIComponent(id) + '/archive', {
+  await requestJson<void>('/api/v1/training-mesocycles/' + encodeURIComponent(id) + '/archive', {
     method: 'POST',
     body: JSON.stringify(input),
     signal,
   })
+  invalidateTags(['training:schedule', 'training:plans', 'training:brief'])
 }
 
 export function fetchLatestProgression(timeZone = currentScheduleTimeZone(), signal?: AbortSignal) {
   const params = new URLSearchParams({ timeZone })
-  return requestJson<WeeklyProgressionView | null>(
-    '/api/v1/training-progressions/latest?' + params.toString(),
-    { signal },
+  const path = '/api/v1/training-progressions/latest?' + params.toString()
+  return fetchQuery(
+    path,
+    (nextSignal) => requestJson<WeeklyProgressionView | null>(path, { signal: nextSignal }),
+    {
+      staleMs: 300_000,
+      tags: ['training:schedule', 'training:plans', 'training:brief'],
+      signal,
+    },
   )
 }
 
-export function applyProgression(
+export async function applyProgression(
   id: string,
   input: { operationId: string; occurredAt: string; version: number },
   signal?: AbortSignal,
 ) {
-  return requestJson<WeeklyProgressionView>(
+  const updated = await requestJson<WeeklyProgressionView>(
     '/api/v1/training-progressions/' + encodeURIComponent(id) + '/apply',
     { method: 'POST', body: JSON.stringify(input), signal },
   )
+  invalidateTags(['training:schedule', 'training:plans', 'training:brief'])
+  const key =
+    '/api/v1/training-progressions/latest?' +
+    new URLSearchParams({ timeZone: currentScheduleTimeZone() }).toString()
+  writeQuery(key, updated, {
+    staleMs: 300_000,
+    tags: ['training:schedule', 'training:plans', 'training:brief'],
+  })
+  return updated
 }
 
-export function dismissProgression(
+export async function dismissProgression(
   id: string,
   input: { operationId: string; occurredAt: string; version: number },
   signal?: AbortSignal,
 ) {
-  return requestJson<WeeklyProgressionView>(
+  const updated = await requestJson<WeeklyProgressionView>(
     '/api/v1/training-progressions/' + encodeURIComponent(id) + '/dismiss',
     { method: 'POST', body: JSON.stringify(input), signal },
   )
+  invalidateTags(['training:schedule', 'training:plans', 'training:brief'])
+  const key =
+    '/api/v1/training-progressions/latest?' +
+    new URLSearchParams({ timeZone: currentScheduleTimeZone() }).toString()
+  writeQuery(key, updated, {
+    staleMs: 300_000,
+    tags: ['training:schedule', 'training:plans', 'training:brief'],
+  })
+  return updated
 }
 
 export function requestAiProgramDraft(input: ProgramDraftRequest, signal?: AbortSignal) {

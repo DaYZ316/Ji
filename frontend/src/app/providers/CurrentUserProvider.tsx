@@ -3,6 +3,7 @@ import { type ReactNode, useCallback, useEffect, useState } from 'react'
 import { useAuth } from '@/shared/auth/useAuth'
 import { getUser, type OnboardingStep, type User } from '@/shared/api/account'
 import { describeError, requestJson } from '@/shared/api/client'
+import { writeQuery } from '@/shared/api/queryCache'
 import { bindLocalePersistence, getLocale, setLocale } from '@/shared/i18n/i18n'
 import { normalizeLocale } from '@/shared/i18n/locale'
 import { CurrentUser } from '@/shared/auth/currentUser'
@@ -25,7 +26,13 @@ function useUserRequest() {
         if (controller.signal.aborted) return
         if (user.locale && getLocale() === initialLocale)
           await setLocale(normalizeLocale(user.locale), false)
-        if (!controller.signal.aborted) setResult({ auth, user })
+        if (!controller.signal.aborted) {
+          writeQuery('/api/v1/users/me', user, {
+            staleMs: 60_000,
+            tags: ['account', 'account:me'],
+          })
+          setResult({ auth, user })
+        }
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setResult({ auth, error: describeError(error) })
@@ -34,31 +41,43 @@ function useUserRequest() {
   }, [auth])
   const updateNickname = useCallback(
     (nickname: string | null) => {
-      setResult((previous) =>
-        previous?.auth === auth && previous.user
-          ? { ...previous, user: { ...previous.user, nickname } }
-          : previous,
-      )
+      setResult((previous) => {
+        if (previous?.auth !== auth || !previous.user) return previous
+        const nextUser = { ...previous.user, nickname }
+        writeQuery('/api/v1/users/me', nextUser, {
+          staleMs: 60_000,
+          tags: ['account', 'account:me'],
+        })
+        return { ...previous, user: nextUser }
+      })
     },
     [auth],
   )
   const updateAvatar = useCallback(
     (avatarUrl: string | null) => {
-      setResult((previous) =>
-        previous?.auth === auth && previous.user
-          ? { ...previous, user: { ...previous.user, avatarUrl } }
-          : previous,
-      )
+      setResult((previous) => {
+        if (previous?.auth !== auth || !previous.user) return previous
+        const nextUser = { ...previous.user, avatarUrl }
+        writeQuery('/api/v1/users/me', nextUser, {
+          staleMs: 60_000,
+          tags: ['account', 'account:me'],
+        })
+        return { ...previous, user: nextUser }
+      })
     },
     [auth],
   )
   const updateOnboardingStep = useCallback(
     (onboardingStep: OnboardingStep) => {
-      setResult((previous) =>
-        previous?.auth === auth && previous.user
-          ? { ...previous, user: { ...previous.user, onboardingStep } }
-          : previous,
-      )
+      setResult((previous) => {
+        if (previous?.auth !== auth || !previous.user) return previous
+        const nextUser = { ...previous.user, onboardingStep }
+        writeQuery('/api/v1/users/me', nextUser, {
+          staleMs: 60_000,
+          tags: ['account', 'account:me'],
+        })
+        return { ...previous, user: nextUser }
+      })
     },
     [auth],
   )

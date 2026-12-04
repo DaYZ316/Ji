@@ -13,10 +13,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static io.github.dayz316.ji.training.api.ExerciseModels.*;
 
@@ -26,6 +28,7 @@ public class ExercisesController {
     private final ExerciseService exercises;
     private final TrainingStatusService status;
     private final MessageSource messages;
+    private final ConcurrentHashMap<String, Metadata> metadataCache = new ConcurrentHashMap<>();
 
     @Autowired
     public ExercisesController(ExerciseService exercises, TrainingStatusService status, MessageSource messages) {
@@ -49,11 +52,16 @@ public class ExercisesController {
 
     @GetMapping("/metadata")
     public Metadata metadata(Locale locale, HttpServletResponse response) {
-        response.setHeader(HttpHeaders.CONTENT_LANGUAGE, "en".equals(locale.getLanguage()) ? "en" : "zh-CN");
+        String lang = "en".equals(locale.getLanguage()) ? "en" : "zh-CN";
+        response.setHeader(HttpHeaders.CONTENT_LANGUAGE, lang);
         response.addHeader(HttpHeaders.VARY, HttpHeaders.ACCEPT_LANGUAGE);
-        return new Metadata(labels(Muscle.values(), "muscles", locale),
-            labels(Equipment.values(), "equipment", locale), labels(Category.values(), "categories", locale),
-            labels(RecordType.values(), "recordTypes", locale), labels(Difficulty.values(), "difficulties", locale));
+        Locale targetLocale = "en".equals(lang) ? Locale.ENGLISH : Locale.SIMPLIFIED_CHINESE;
+        return metadataCache.computeIfAbsent(lang, ignored -> new Metadata(
+            labels(Muscle.values(), "muscles", targetLocale),
+            labels(Equipment.values(), "equipment", targetLocale),
+            labels(Category.values(), "categories", targetLocale),
+            labels(RecordType.values(), "recordTypes", targetLocale),
+            labels(Difficulty.values(), "difficulties", targetLocale)));
     }
 
     @GetMapping("/recent")
@@ -112,6 +120,6 @@ public class ExercisesController {
         for (var value : values) {
             result.put(value.name(), messages.getMessage("exercise." + group + "." + value.name(), null, locale));
         }
-        return result;
+        return Collections.unmodifiableMap(result);
     }
 }

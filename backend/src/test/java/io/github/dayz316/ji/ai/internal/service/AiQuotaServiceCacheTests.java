@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static io.github.dayz316.ji.ai.internal.service.AiModels.QuotaStatus;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -139,6 +140,37 @@ class AiQuotaServiceCacheTests {
         clock.advance(Duration.ofSeconds(1));
         service.view(user, connection.id, false);
         verify(upstream, times(3)).quota(anyString(), anyString(), any(), anyLong());
+    }
+
+    @Test
+    void cacheIsBoundedByCapacityAndDiscardsEntriesPastRetention() {
+        success();
+        for (int i = 0; i < AiQuotaService.MAX_CACHE_ENTRIES + 25; i++) {
+            var c = new AiConnection();
+            c.id = UUID.randomUUID();
+            c.userId = user;
+            c.baseUrl = "https://api.kimi.com/v1";
+            c.model = "kimi-k3";
+            c.protocol = 0;
+            c.updatedAt = clock.instant();
+            var encrypted = new CredentialCipher(Base64.getEncoder().encodeToString(new byte[32]))
+                .encrypt(user, c.id, "sk-kimi");
+            c.keyVersion = encrypted.version();
+            c.keyNonce = encrypted.nonce();
+            c.keyCiphertext = encrypted.ciphertext();
+            when(connections.selectOne(any())).thenReturn(c);
+            service.view(user, c.id, false);
+        }
+        assertEquals(AiQuotaService.MAX_CACHE_ENTRIES, service.cachedSize());
+
+        when(connections.selectOne(any())).thenReturn(connection);
+        service.view(user, connection.id, false);
+        clock.advance(AiQuotaService.CACHE_RETENTION.plusSeconds(1));
+        when(upstream.quota(anyString(), anyString(), any(), anyLong()))
+            .thenReturn(new AiUpstream.QuotaResponse(401, new byte[0]));
+        var expired = service.view(user, connection.id, false);
+        assertEquals(QuotaStatus.AUTH_FAILED, expired.status());
+        assertFalse(expired.stale());
     }
 
     private static final class MutableClock extends Clock {

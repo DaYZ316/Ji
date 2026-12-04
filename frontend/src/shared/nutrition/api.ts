@@ -1,4 +1,5 @@
 import { requestJson } from '@/shared/api/client'
+import { fetchQuery, invalidateTags, readQuery, writeQuery } from '@/shared/api/queryCache'
 
 export type NutritionGoal = 'CUT' | 'MAINTAIN' | 'BULK'
 export type MealType = 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK' | 'POST_WORKOUT'
@@ -373,70 +374,201 @@ export function shiftDate(value: string, days: number) {
   return localDateString(date)
 }
 
-export function fetchProfile(signal?: AbortSignal, timeZone = currentTimeZone()) {
-  const params = new URLSearchParams({ timeZone })
-  return requestJson<NutritionProfile>(base + '/profile?' + params.toString(), { signal })
+function currentMonthString(date = new Date()) {
+  return `${String(date.getFullYear()).padStart(4, '0')}-${String(date.getMonth() + 1).padStart(2, '0')}`
 }
 
-export function saveProfile(input: ProfileInput, timeZone = currentTimeZone()) {
+export function profilePath(timeZone = currentTimeZone()) {
   const params = new URLSearchParams({ timeZone })
-  return requestJson<NutritionProfile>(base + '/profile?' + params.toString(), {
+  return base + '/profile?' + params.toString()
+}
+
+export function dailyPath(date: string, timeZone = currentTimeZone()) {
+  const params = new URLSearchParams({ date, timeZone })
+  return base + '/daily?' + params.toString()
+}
+
+export function calendarPath(month: string) {
+  const params = new URLSearchParams({ month })
+  return base + '/calendar?' + params.toString()
+}
+
+export function templatesPath() {
+  return base + '/templates'
+}
+
+export function weightTrendPath(days: number, timeZone = currentTimeZone()) {
+  const params = new URLSearchParams({ days: String(days), timeZone })
+  return base + '/weights?' + params.toString()
+}
+
+export function latestWeeklyReportPath(timeZone = currentTimeZone()) {
+  const params = new URLSearchParams({ timeZone })
+  return base + '/weekly-reports/latest?' + params.toString()
+}
+
+export function readCachedDaily(date: string, timeZone = currentTimeZone()) {
+  return readQuery<Daily>(dailyPath(date, timeZone))?.data
+}
+
+export function readCachedCalendar(month: string) {
+  return readQuery<MealCalendar>(calendarPath(month))?.data
+}
+
+export function readCachedProfile(timeZone = currentTimeZone()) {
+  return readQuery<NutritionProfile>(profilePath(timeZone))?.data
+}
+
+export function readCachedTemplates() {
+  return readQuery<Template[]>(templatesPath())?.data
+}
+
+export function readCachedWeightTrend(days: number, timeZone = currentTimeZone()) {
+  return readQuery<WeightTrend>(weightTrendPath(days, timeZone))?.data
+}
+
+export function readCachedLatestWeeklyReport(timeZone = currentTimeZone()) {
+  return readQuery<WeeklyMetabolismReport>(latestWeeklyReportPath(timeZone))?.data
+}
+
+export function fetchProfile(signal?: AbortSignal, timeZone = currentTimeZone()) {
+  const path = profilePath(timeZone)
+  return fetchQuery(
+    path,
+    (nextSignal) => requestJson<NutritionProfile>(path, { signal: nextSignal }),
+    {
+      staleMs: 60_000,
+      tags: ['nutrition', 'nutrition:profile'],
+      signal,
+    },
+  )
+}
+
+export async function saveProfile(input: ProfileInput, timeZone = currentTimeZone()) {
+  const path = profilePath(timeZone)
+  const saved = await requestJson<NutritionProfile>(path, {
     method: 'PUT',
     body: JSON.stringify(input),
   })
+  invalidateTags([
+    'nutrition',
+    'nutrition:profile',
+    'nutrition:daily',
+    'home:nutrition',
+    'progress:weight',
+    'progress:report',
+  ])
+  writeQuery(path, saved, { staleMs: 60_000, tags: ['nutrition', 'nutrition:profile'] })
+  return saved
 }
 
 export function fetchDaily(date: string, timeZone = currentTimeZone(), signal?: AbortSignal) {
-  const params = new URLSearchParams({ date, timeZone })
-  return requestJson<Daily>(base + '/daily?' + params.toString(), { signal })
+  const path = dailyPath(date, timeZone)
+  const isToday = date === localDateString()
+  return fetchQuery(path, (nextSignal) => requestJson<Daily>(path, { signal: nextSignal }), {
+    staleMs: isToday ? 20_000 : 300_000,
+    maxAgeMs: isToday ? 300_000 : 1_800_000,
+    tags: ['nutrition', 'nutrition:daily', 'home:nutrition'],
+    signal,
+  })
 }
 
 export function fetchCalendar(month: string, signal?: AbortSignal) {
-  const params = new URLSearchParams({ month })
-  return requestJson<MealCalendar>(base + '/calendar?' + params.toString(), { signal })
+  const path = calendarPath(month)
+  const isCurrent = month === currentMonthString()
+  return fetchQuery(path, (nextSignal) => requestJson<MealCalendar>(path, { signal: nextSignal }), {
+    staleMs: isCurrent ? 60_000 : 600_000,
+    maxAgeMs: isCurrent ? 300_000 : 1_800_000,
+    tags: ['nutrition', 'progress:meals'],
+    signal,
+  })
 }
 
-export function createMeal(input: MealInput) {
-  return requestJson<Meal>(base + '/meals', { method: 'POST', body: JSON.stringify(input) })
+export async function createMeal(input: MealInput) {
+  const created = await requestJson<Meal>(base + '/meals', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+  invalidateTags([
+    'nutrition',
+    'nutrition:daily',
+    'nutrition:profile',
+    'nutrition:templates',
+    'home:nutrition',
+    'progress:meals',
+    'progress:report',
+  ])
+  return created
 }
 
-export function updateMeal(id: string, input: MealInput) {
-  return requestJson<Meal>(base + '/meals/' + encodeURIComponent(id), {
+export async function updateMeal(id: string, input: MealInput) {
+  const updated = await requestJson<Meal>(base + '/meals/' + encodeURIComponent(id), {
     method: 'PUT',
     body: JSON.stringify(input),
   })
+  invalidateTags([
+    'nutrition',
+    'nutrition:daily',
+    'nutrition:profile',
+    'nutrition:templates',
+    'home:nutrition',
+    'progress:meals',
+    'progress:report',
+  ])
+  return updated
 }
 
-export function deleteMeal(id: string, input: Mutation) {
-  return requestJson<void>(base + '/meals/' + encodeURIComponent(id), {
+export async function deleteMeal(id: string, input: Mutation) {
+  await requestJson<void>(base + '/meals/' + encodeURIComponent(id), {
     method: 'DELETE',
     body: JSON.stringify(input),
   })
+  invalidateTags([
+    'nutrition',
+    'nutrition:daily',
+    'nutrition:profile',
+    'home:nutrition',
+    'progress:meals',
+    'progress:report',
+  ])
 }
 
 export function fetchTemplates(signal?: AbortSignal) {
-  return requestJson<Template[]>(base + '/templates', { signal })
+  const path = templatesPath()
+  return fetchQuery(path, (nextSignal) => requestJson<Template[]>(path, { signal: nextSignal }), {
+    staleMs: 120_000,
+    tags: ['nutrition', 'nutrition:templates'],
+    signal,
+  })
 }
 
-export function createTemplate(input: TemplateInput) {
-  return requestJson<Template>(base + '/templates', { method: 'POST', body: JSON.stringify(input) })
+export async function createTemplate(input: TemplateInput) {
+  const created = await requestJson<Template>(base + '/templates', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+  invalidateTags(['nutrition:templates'])
+  return created
 }
 
-export function updateTemplate(id: string, input: TemplateInput) {
-  return requestJson<Template>(base + '/templates/' + encodeURIComponent(id), {
+export async function updateTemplate(id: string, input: TemplateInput) {
+  const updated = await requestJson<Template>(base + '/templates/' + encodeURIComponent(id), {
     method: 'PUT',
     body: JSON.stringify(input),
   })
+  invalidateTags(['nutrition:templates'])
+  return updated
 }
 
-export function deleteTemplate(id: string, input: Mutation) {
-  return requestJson<void>(base + '/templates/' + encodeURIComponent(id), {
+export async function deleteTemplate(id: string, input: Mutation) {
+  await requestJson<void>(base + '/templates/' + encodeURIComponent(id), {
     method: 'DELETE',
     body: JSON.stringify(input),
   })
+  invalidateTags(['nutrition:templates'])
 }
 
-export function logTemplate(
+export async function logTemplate(
   id: string,
   input: {
     operationId: string
@@ -447,10 +579,20 @@ export function logTemplate(
     saveAsTemplate: boolean
   },
 ) {
-  return requestJson<Meal>(base + '/templates/' + encodeURIComponent(id) + '/log', {
+  const created = await requestJson<Meal>(base + '/templates/' + encodeURIComponent(id) + '/log', {
     method: 'POST',
     body: JSON.stringify(input),
   })
+  invalidateTags([
+    'nutrition',
+    'nutrition:daily',
+    'nutrition:profile',
+    'nutrition:templates',
+    'home:nutrition',
+    'progress:meals',
+    'progress:report',
+  ])
+  return created
 }
 
 export function parseMeal(input: MealParseInput, signal?: AbortSignal) {
@@ -488,57 +630,125 @@ export function fetchPostWorkoutSuggestion(
 }
 
 export function announceNutritionUpdated() {
-  window.dispatchEvent(new Event('ji:nutrition-updated'))
+  invalidateTags([
+    'nutrition',
+    'nutrition:daily',
+    'nutrition:profile',
+    'nutrition:templates',
+    'home:nutrition',
+    'progress:meals',
+    'progress:report',
+  ])
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('ji:nutrition-updated'))
 }
 
 export function announceWeightUpdated() {
-  window.dispatchEvent(new Event('ji:weight-updated'))
+  invalidateTags([
+    'nutrition:daily',
+    'nutrition:profile',
+    'home:nutrition',
+    'progress:weight',
+    'progress:report',
+    'account:profile',
+  ])
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('ji:weight-updated'))
 }
 
 export function fetchWeightTrend(days: number, timeZone = currentTimeZone(), signal?: AbortSignal) {
-  const params = new URLSearchParams({ days: String(days), timeZone })
-  return requestJson<WeightTrend>(base + '/weights?' + params.toString(), { signal })
+  const path = weightTrendPath(days, timeZone)
+  return fetchQuery(path, (nextSignal) => requestJson<WeightTrend>(path, { signal: nextSignal }), {
+    staleMs: 60_000,
+    tags: ['progress:weight'],
+    signal,
+  })
 }
 
-export function saveWeightEntry(date: string, input: WeightInput, timeZone = currentTimeZone()) {
+export async function saveWeightEntry(
+  date: string,
+  input: WeightInput,
+  timeZone = currentTimeZone(),
+) {
   const params = new URLSearchParams({ timeZone })
-  return requestJson<WeightEntry>(
+  const saved = await requestJson<WeightEntry>(
     base + '/weights/' + encodeURIComponent(date) + '?' + params.toString(),
     { method: 'PUT', body: JSON.stringify(input) },
   )
+  invalidateTags([
+    'nutrition:daily',
+    'nutrition:profile',
+    'home:nutrition',
+    'progress:weight',
+    'progress:report',
+    'account:profile',
+  ])
+  return saved
 }
 
-export function deleteWeightEntry(date: string, input: Mutation) {
-  return requestJson<void>(base + '/weights/' + encodeURIComponent(date), {
+export async function deleteWeightEntry(date: string, input: Mutation) {
+  await requestJson<void>(base + '/weights/' + encodeURIComponent(date), {
     method: 'DELETE',
     body: JSON.stringify(input),
   })
+  invalidateTags([
+    'nutrition:daily',
+    'nutrition:profile',
+    'home:nutrition',
+    'progress:weight',
+    'progress:report',
+    'account:profile',
+  ])
 }
 
 export function fetchLatestWeeklyReport(timeZone = currentTimeZone(), signal?: AbortSignal) {
-  const params = new URLSearchParams({ timeZone })
-  return requestJson<WeeklyMetabolismReport>(base + '/weekly-reports/latest?' + params.toString(), {
-    signal,
-  })
+  const path = latestWeeklyReportPath(timeZone)
+  return fetchQuery(
+    path,
+    (nextSignal) => requestJson<WeeklyMetabolismReport>(path, { signal: nextSignal }),
+    {
+      staleMs: 300_000,
+      tags: ['progress:report'],
+      signal,
+    },
+  )
 }
 
 export function fetchWeeklyReports(limit = 8, signal?: AbortSignal) {
   const params = new URLSearchParams({ limit: String(limit) })
-  return requestJson<WeeklyMetabolismReport[]>(base + '/weekly-reports?' + params.toString(), {
-    signal,
-  })
+  const path = base + '/weekly-reports?' + params.toString()
+  return fetchQuery(
+    path,
+    (nextSignal) => requestJson<WeeklyMetabolismReport[]>(path, { signal: nextSignal }),
+    {
+      staleMs: 300_000,
+      tags: ['progress:report'],
+      signal,
+    },
+  )
 }
 
-export function applyWeeklyReport(id: string, input: Mutation) {
-  return requestJson<WeeklyMetabolismReport>(
+export async function applyWeeklyReport(id: string, input: Mutation) {
+  const updated = await requestJson<WeeklyMetabolismReport>(
     base + '/weekly-reports/' + encodeURIComponent(id) + '/apply',
     { method: 'POST', body: JSON.stringify(input) },
   )
+  invalidateTags([
+    'progress:report',
+    'nutrition',
+    'nutrition:profile',
+    'nutrition:daily',
+    'home:nutrition',
+    'progress:weight',
+  ])
+  writeQuery(latestWeeklyReportPath(), updated, { staleMs: 300_000, tags: ['progress:report'] })
+  return updated
 }
 
-export function dismissWeeklyReport(id: string, input: Mutation) {
-  return requestJson<WeeklyMetabolismReport>(
+export async function dismissWeeklyReport(id: string, input: Mutation) {
+  const updated = await requestJson<WeeklyMetabolismReport>(
     base + '/weekly-reports/' + encodeURIComponent(id) + '/dismiss',
     { method: 'POST', body: JSON.stringify(input) },
   )
+  invalidateTags(['progress:report'])
+  writeQuery(latestWeeklyReportPath(), updated, { staleMs: 300_000, tags: ['progress:report'] })
+  return updated
 }

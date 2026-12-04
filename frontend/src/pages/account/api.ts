@@ -1,4 +1,5 @@
 import { requestJson } from '@/shared/api/client'
+import { invalidateTags } from '@/shared/api/queryCache'
 import type { OnboardingStep } from '@/shared/api/account'
 
 export type Profile = {
@@ -21,7 +22,7 @@ export type ProfileInput = Omit<Profile, 'updatedAt' | 'avatarUrl' | 'onboarding
 export const getProfile = (signal?: AbortSignal) =>
   requestJson<Profile>('/api/v1/users/me/profile', { signal })
 
-export const saveProfile = (body: ProfileInput, signal?: AbortSignal) => {
+export const saveProfile = async (body: ProfileInput, signal?: AbortSignal) => {
   const {
     nickname,
     email,
@@ -34,7 +35,7 @@ export const saveProfile = (body: ProfileInput, signal?: AbortSignal) => {
     trainingLocation,
     trainingLimitations,
   } = body
-  return requestJson<Profile>('/api/v1/users/me/profile', {
+  const saved = await requestJson<Profile>('/api/v1/users/me/profile', {
     method: 'PUT',
     body: JSON.stringify({
       nickname,
@@ -50,21 +51,32 @@ export const saveProfile = (body: ProfileInput, signal?: AbortSignal) => {
     }),
     signal,
   })
+  invalidateTags(['account:me'])
+  return saved
 }
 
-export const saveOnboardingIdentity = (body: Pick<ProfileInput, 'nickname' | 'email'>) =>
-  requestJson<Profile>('/api/v1/users/me/onboarding/identity', {
+export const saveOnboardingIdentity = async (body: Pick<ProfileInput, 'nickname' | 'email'>) => {
+  const saved = await requestJson<Profile>('/api/v1/users/me/onboarding/identity', {
     method: 'PUT',
     body: JSON.stringify(body),
   })
+  invalidateTags(['account:me'])
+  return saved
+}
 
-export const saveOnboardingBody = (
+export const saveOnboardingBody = async (
   body: Pick<ProfileInput, 'gender' | 'birthDate' | 'heightCm' | 'weightKg'>,
-) =>
-  requestJson<Profile>('/api/v1/users/me/onboarding/body', {
+) => {
+  const saved = await requestJson<Profile>('/api/v1/users/me/onboarding/body', {
     method: 'PUT',
     body: JSON.stringify(body),
   })
+  invalidateTags(['account:me'])
+  return saved
+}
 
-export const skipOnboarding = () =>
-  requestJson<Profile>('/api/v1/users/me/onboarding/skip', { method: 'POST' })
+export const skipOnboarding = async () => {
+  const saved = await requestJson<Profile>('/api/v1/users/me/onboarding/skip', { method: 'POST' })
+  invalidateTags(['account:me'])
+  return saved
+}
