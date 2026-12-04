@@ -586,11 +586,17 @@ export function AccountMenu() {
               </span>
               {showMenuPoints && plan?.totalPoints !== null && plan?.totalPoints !== undefined && (
                 <Tooltip content={t(($) => $.dailyCheckin.menuBalance)} side="bottom">
-                  <span
+                  <NavLink
+                    to="/account/ai/points"
+                    state={closingState}
                     className={styles.accountIdentityPoints}
                     aria-label={t(($) => $.dailyCheckin.totalBalance, {
                       total: formatNumber(plan.totalPoints, locale),
                     })}
+                    onClick={(event) => {
+                      stayOnCurrentPage(event)
+                      setOpen(false)
+                    }}
                   >
                     <span className={styles.accountPointsMark} aria-hidden="true">
                       <PointsBalanceIcon />
@@ -598,7 +604,7 @@ export function AccountMenu() {
                     <span className={styles.accountPointsValue}>
                       {formatNumber(plan.totalPoints, locale)}
                     </span>
-                  </span>
+                  </NavLink>
                 </Tooltip>
               )}
             </div>

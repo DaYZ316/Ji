@@ -1,5 +1,7 @@
 package io.github.dayz316.ji.acceptance;
 
+import io.github.dayz316.ji.ai.internal.service.AiModels.GrantStatus;
+import io.github.dayz316.ji.ai.internal.service.AiModels.GrantType;
 import io.github.dayz316.ji.ai.internal.service.AiModels.Input;
 import io.github.dayz316.ji.ai.internal.service.AiModels.Selection;
 import io.github.dayz316.ji.ai.internal.service.AiModels.Source;
@@ -269,6 +271,54 @@ class AiMembershipTests extends InfrastructureTestSupport {
         ai.delete(user, second.id());
         assertEquals(Source.BYOK, ai.settings(user).selection().source());
         assertNull(ai.settings(user).selection().connectionId());
+    }
+
+    @Test
+    void pointsLedgerExposesGrantsDailyUsageAndBillingRates() {
+        UUID user = user();
+        grant(user, MembershipTier.PREMIUM);
+        ai.claimDailyBonus(user);
+
+        when(upstream.complete(anyString(), anyString(), eq("membership-model"), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("ok", 200L, 100L));
+        var target = ai.selectedTarget(user, Workload.FAST_STRUCTURED);
+        assertEquals("ok", ai.generateFast(user, target, List.of(new AiUpstream.Message("user", "hi")),
+            System.nanoTime() + 5_000_000_000L, s -> s));
+
+        var ledger = ai.pointsLedger(user);
+        assertEquals(MembershipTier.PREMIUM, ledger.plan().tier());
+        assertEquals(1L, ledger.billing().inputPer1k());
+        assertEquals(2L, ledger.billing().outputPer1k());
+        assertEquals(1L, ledger.billing().minPerRequest());
+        assertEquals(1L, ledger.billing().fastFixedPoints());
+        assertEquals(7, ledger.billing().dailyTtlDays());
+        assertEquals("Asia/Shanghai", ledger.timeZone());
+
+        assertEquals(2, ledger.grants().size());
+        var dailyGrant = ledger.grants().stream()
+            .filter(item -> item.type() == GrantType.DAILY_BONUS)
+            .findFirst()
+            .orElseThrow();
+        assertEquals(6L, dailyGrant.amount());
+        assertEquals(1L, dailyGrant.used());
+        assertEquals(5L, dailyGrant.remaining());
+        assertEquals(GrantStatus.ACTIVE, dailyGrant.status());
+        assertNotNull(dailyGrant.expiresAt());
+
+        var monthlyGrant = ledger.grants().stream()
+            .filter(item -> item.type() == GrantType.SUBSCRIPTION_MONTHLY)
+            .findFirst()
+            .orElseThrow();
+        assertEquals(20L, monthlyGrant.amount());
+        assertEquals(0L, monthlyGrant.used());
+        assertEquals(20L, monthlyGrant.remaining());
+        assertEquals(GrantStatus.ACTIVE, monthlyGrant.status());
+
+        assertEquals(1, ledger.dailyUsage().size());
+        var usageDay = ledger.dailyUsage().getFirst();
+        assertEquals(1L, usageDay.points());
+        assertEquals(1L, usageDay.attempts());
+        assertEquals(1L, usageDay.fastAttempts());
     }
 
     static class MutableClock extends Clock {

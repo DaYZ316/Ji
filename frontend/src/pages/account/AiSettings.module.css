@@ -398,7 +398,9 @@
 
 .planAction {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: var(--space-3);
 }
 
 /* 右侧积分跑道舱：1px 跑道线分隔 */

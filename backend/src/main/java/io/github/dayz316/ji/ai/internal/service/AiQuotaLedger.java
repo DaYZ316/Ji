@@ -13,7 +13,13 @@ import io.github.dayz316.ji.ai.internal.mapper.AiDailyBudgetMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiDailyUsageMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiPointGrantMapper;
 import io.github.dayz316.ji.ai.internal.service.AiModels.DailyBonusClaim;
+import io.github.dayz316.ji.ai.internal.service.AiModels.DailyPointUsage;
+import io.github.dayz316.ji.ai.internal.service.AiModels.GrantStatus;
+import io.github.dayz316.ji.ai.internal.service.AiModels.GrantType;
 import io.github.dayz316.ji.ai.internal.service.AiModels.Plan;
+import io.github.dayz316.ji.ai.internal.service.AiModels.PointGrantItem;
+import io.github.dayz316.ji.ai.internal.service.AiModels.PointsBilling;
+import io.github.dayz316.ji.ai.internal.service.AiModels.PointsLedger;
 import io.github.dayz316.ji.ai.internal.service.AiModels.RequestKind;
 import io.github.dayz316.ji.ai.internal.service.AiModels.Source;
 import io.github.dayz316.ji.ai.internal.service.AiModels.Usage;
@@ -267,21 +273,22 @@ public class AiQuotaLedger {
         grants.insert(grant);
     }
 
+    private String activeMonthlyKey(MembershipView view, LocalDate today) {
+        if (view.status() != MembershipStatus.ACTIVE
+            || (view.tier() != MembershipTier.MEMBER && view.tier() != MembershipTier.PREMIUM)) {
+            return null;
+        }
+        var window = pointsWindow(view, today);
+        return window == null ? null : monthlyKey(view.tier(), window.start());
+    }
+
     private List<AiPointGrant> activeGrants(UUID user, MembershipView view, LocalDate today, Instant now) {
         var rows = grants.selectList(new QueryWrapper<AiPointGrant>()
             .eq("user_id", user)
             .gt("remaining", 0L)
             .le("effective_at", now)
             .and(w -> w.isNull("expires_at").or().gt("expires_at", now)));
-        String activeMonthlyKey = null;
-        if (view.status() == MembershipStatus.ACTIVE
-            && (view.tier() == MembershipTier.MEMBER || view.tier() == MembershipTier.PREMIUM)) {
-            var window = pointsWindow(view, today);
-            if (window != null) {
-                activeMonthlyKey = monthlyKey(view.tier(), window.start());
-            }
-        }
-        String expectedMonthlyKey = activeMonthlyKey;
+        String expectedMonthlyKey = activeMonthlyKey(view, today);
         return rows.stream()
             .filter(g -> g.grantType != AiPointGrant.TYPE_SUBSCRIPTION_MONTHLY
                 || (expectedMonthlyKey != null && expectedMonthlyKey.equals(g.grantKey)))
@@ -434,6 +441,99 @@ public class AiQuotaLedger {
             }
             return new DailyBonusClaim(granted, alreadyClaimed, buildPlan(user, view, admin, date, now));
         });
+    }
+
+    static GrantType grantTypeOf(int code) {
+        return switch (code) {
+            case AiPointGrant.TYPE_FREE_WELCOME -> GrantType.FREE_WELCOME;
+            case AiPointGrant.TYPE_SUBSCRIPTION_MONTHLY -> GrantType.SUBSCRIPTION_MONTHLY;
+            case AiPointGrant.TYPE_DAILY_BONUS -> GrantType.DAILY_BONUS;
+            default -> throw new IllegalArgumentException("Unknown point grant type: " + code);
+        };
+    }
+
+    static GrantStatus resolveGrantStatus(AiPointGrant grant, String activeMonthlyKey, Instant now) {
+        if (grant.remaining != null && grant.remaining <= 0L) {
+            return GrantStatus.DEPLETED;
+        }
+        if (grant.expiresAt != null && !grant.expiresAt.isAfter(now)) {
+            return GrantStatus.EXPIRED;
+        }
+        if (grant.grantType != null
+            && grant.grantType == AiPointGrant.TYPE_SUBSCRIPTION_MONTHLY
+            && (activeMonthlyKey == null || !activeMonthlyKey.equals(grant.grantKey))) {
+            return GrantStatus.INACTIVE;
+        }
+        return GrantStatus.ACTIVE;
+    }
+
+    /**
+     * Returns the full official points breakdown, grant batches, recent daily official usage, and
+     * billing rates for the points detail page.
+     */
+    public PointsLedger pointsLedger(UUID user) {
+        Plan currentPlan = plan(user);
+        var view = access.current(user);
+        LocalDate today = today();
+        Instant now = clock.instant();
+        String expectedMonthlyKey = activeMonthlyKey(view, today);
+
+        var grantRows = grants.selectList(new QueryWrapper<AiPointGrant>()
+            .eq("user_id", user)
+            .orderByDesc("created_at")
+            .orderByDesc("id")
+            .last("LIMIT 100"));
+        List<PointGrantItem> grantItems = new ArrayList<>(grantRows.size());
+        for (var row : grantRows) {
+            long amount = row.amount == null ? 0L : row.amount;
+            long remaining = row.remaining == null ? 0L : row.remaining;
+            long used = Math.max(0L, amount - remaining);
+            grantItems.add(new PointGrantItem(
+                row.id,
+                grantTypeOf(row.grantType),
+                row.grantKey,
+                amount,
+                remaining,
+                used,
+                row.effectiveAt,
+                row.expiresAt,
+                row.createdAt,
+                resolveGrantStatus(row, expectedMonthlyKey, now)
+            ));
+        }
+
+        LocalDate usageFrom = today.minusDays(29);
+        var usageRows = usage.selectList(new QueryWrapper<AiDailyUsage>()
+            .eq("user_id", user)
+            .eq("source", Source.BUILTIN.code())
+            .ge("usage_date", usageFrom)
+            .orderByDesc("usage_date"));
+        List<DailyPointUsage> dailyItems = new ArrayList<>(usageRows.size());
+        for (var row : usageRows) {
+            long rowPoints = row.points == null ? 0L : row.points;
+            long rowAttempts = row.attempts == null ? 0L : row.attempts;
+            if (rowPoints <= 0L && rowAttempts <= 0L) {
+                continue;
+            }
+            dailyItems.add(new DailyPointUsage(
+                row.usageDate,
+                rowPoints,
+                rowAttempts,
+                row.fastAttempts == null ? 0L : row.fastAttempts,
+                row.inputTokens,
+                row.outputTokens
+            ));
+        }
+
+        var pointsConfig = properties.points();
+        var billing = new PointsBilling(
+            pointsConfig.inputPer1k(),
+            pointsConfig.outputPer1k(),
+            pointsConfig.minPerRequest(),
+            pointsConfig.fastFixedPoints(),
+            pointsConfig.dailyTtlDays()
+        );
+        return new PointsLedger(currentPlan, billing, grantItems, dailyItems, ZONE.getId());
     }
 
     private Plan buildPlan(UUID user, MembershipView view, boolean admin, LocalDate date, Instant now) {

@@ -10,6 +10,7 @@ import { AiConnectionPage } from '@/pages/account/AiConnectionPage'
 import { OfficialAiPage } from '@/pages/account/OfficialAiPage'
 import { AdminOnly } from '@/pages/users/AdminOnly'
 import { AiUsagePage } from '@/pages/account/AiUsagePage'
+import { AiPointsPage } from '@/pages/account/AiPointsPage'
 import { AccountHomePage } from '@/pages/account/AccountHomePage'
 import { MembershipPage } from '@/pages/account/MembershipPage'
 import { UsersPage } from '@/pages/users/UsersPage'
@@ -521,6 +522,14 @@ export function App() {
             element={
               <Protected>
                 <AiUsagePage />
+              </Protected>
+            }
+          />
+          <Route
+            path="/account/ai/points"
+            element={
+              <Protected>
+                <AiPointsPage />
               </Protected>
             }
           />

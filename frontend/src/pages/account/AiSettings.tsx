@@ -1,4 +1,5 @@
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
+import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { Button, ButtonLink } from '@/shared/ui/Button'
 import { EditIconButton } from '@/shared/ui/EditIconButton'
@@ -459,11 +460,19 @@ function AiPlanCard({
               </dd>
             </div>
           </dl>
-          {!plan.admin && !plan.byokEnabled && (
+          {!plan.admin && (plan.usesPoints || !plan.byokEnabled) && (
             <div className={styles.planAction}>
-              <ButtonLink width="auto" to="/membership">
-                {t(($) => $.plan.upgrade)}
-              </ButtonLink>
+              {plan.usesPoints && (
+                <ButtonLink variant="secondary" width="auto" to="/account/ai/points">
+                  {t(($) => $.plan.pointsDetails)}
+                  <ArrowIcon direction="up-right" />
+                </ButtonLink>
+              )}
+              {!plan.byokEnabled && (
+                <ButtonLink width="auto" to="/membership">
+                  {t(($) => $.plan.upgrade)}
+                </ButtonLink>
+              )}
             </div>
           )}
         </div>

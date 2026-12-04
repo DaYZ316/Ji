@@ -36,6 +36,48 @@ export type DailyBonusClaim = {
   plan: AiPlan
 }
 
+export type PointGrantType = 'FREE_WELCOME' | 'SUBSCRIPTION_MONTHLY' | 'DAILY_BONUS'
+
+export type PointGrantStatus = 'ACTIVE' | 'DEPLETED' | 'EXPIRED' | 'INACTIVE'
+
+export type PointsBilling = {
+  inputPer1k: number
+  outputPer1k: number
+  minPerRequest: number
+  fastFixedPoints: number
+  dailyTtlDays: number
+}
+
+export type PointGrantItem = {
+  id: string
+  type: PointGrantType
+  grantKey: string
+  amount: number
+  remaining: number
+  used: number
+  effectiveAt: string
+  expiresAt: string | null
+  createdAt: string
+  status: PointGrantStatus
+}
+
+export type DailyPointUsage = {
+  date: string
+  points: number
+  attempts: number
+  fastAttempts: number
+  inputTokens: number | null
+  outputTokens: number | null
+}
+
+export type PointsLedger = {
+  plan: AiPlan
+  billing: PointsBilling
+  grants: PointGrantItem[]
+  dailyUsage: DailyPointUsage[]
+  timeZone: string
+}
+
 const AI_PLAN_REFRESH_EVENT = 'ji:ai-plan-refresh'
 const AI_PLAN_CHANNEL_NAME = 'ji-ai-plan'
 const dismissedDailyCheckins = new Set<string>()
@@ -105,6 +147,9 @@ export const loadAiPlan = (signal?: AbortSignal) =>
 
 export const claimDailyBonus = (signal?: AbortSignal) =>
   requestJson<DailyBonusClaim>('/api/v1/ai/daily-bonus/claim', { method: 'POST', signal })
+
+export const loadPointsLedger = (signal?: AbortSignal) =>
+  requestJson<PointsLedger>('/api/v1/ai/points', { signal })
 
 /**
  * Loads the plan once per signed-in account and refreshes on explicit plan events or when the

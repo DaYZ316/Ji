@@ -163,7 +163,7 @@ export default {
     claimedTitle: '已入账 +{{points}} 积分',
     alreadyClaimed: '今日积分已领取',
     totalBalance: '当前可用 {{total}} 积分',
-    menuBalance: '可用积分',
+    menuBalance: '查看积分明细',
     menuClaim: '每日签到',
     menuClaimed: '今日已签到',
     claimedToast: '已领取今日 +{{points}} 积分',

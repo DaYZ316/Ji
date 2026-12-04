@@ -42,6 +42,11 @@ public class AiController {
         return ai.claimDailyBonus(user);
     }
 
+    @GetMapping("/points")
+    public PointsLedger points(@AuthenticationPrincipal UUID user) {
+        return ai.pointsLedger(user);
+    }
+
     @PostMapping("/connections")
     @ResponseStatus(HttpStatus.CREATED)
     public Connection create(@AuthenticationPrincipal UUID user, @Valid @RequestBody Input input) {

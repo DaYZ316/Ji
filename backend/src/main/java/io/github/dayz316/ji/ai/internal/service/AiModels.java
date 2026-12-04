@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -218,6 +219,56 @@ public final class AiModels {
     }
 
     public record DailyBonusClaim(long grantedPoints, boolean alreadyClaimed, Plan plan) {
+    }
+
+    public enum GrantType {
+        FREE_WELCOME, SUBSCRIPTION_MONTHLY, DAILY_BONUS
+    }
+
+    public enum GrantStatus {
+        ACTIVE, DEPLETED, EXPIRED, INACTIVE
+    }
+
+    public record PointsBilling(
+        long inputPer1k,
+        long outputPer1k,
+        long minPerRequest,
+        long fastFixedPoints,
+        int dailyTtlDays
+    ) {
+    }
+
+    public record PointGrantItem(
+        UUID id,
+        GrantType type,
+        String grantKey,
+        long amount,
+        long remaining,
+        long used,
+        Instant effectiveAt,
+        Instant expiresAt,
+        Instant createdAt,
+        GrantStatus status
+    ) {
+    }
+
+    public record DailyPointUsage(
+        LocalDate date,
+        long points,
+        long attempts,
+        long fastAttempts,
+        Long inputTokens,
+        Long outputTokens
+    ) {
+    }
+
+    public record PointsLedger(
+        Plan plan,
+        PointsBilling billing,
+        List<PointGrantItem> grants,
+        List<DailyPointUsage> dailyUsage,
+        String timeZone
+    ) {
     }
 
     public record Settings(Selection selection, Builtin builtin, List<Connection> connections, List<Preset> presets,

@@ -1,6 +1,9 @@
 package io.github.dayz316.ji.ai.internal.service;
 
 import io.github.dayz316.ji.ai.internal.config.AiProperties;
+import io.github.dayz316.ji.ai.internal.entity.AiPointGrant;
+import io.github.dayz316.ji.ai.internal.service.AiModels.GrantStatus;
+import io.github.dayz316.ji.ai.internal.service.AiModels.GrantType;
 import io.github.dayz316.ji.membership.api.MembershipStatus;
 import io.github.dayz316.ji.membership.api.MembershipTier;
 import io.github.dayz316.ji.membership.api.MembershipView;
@@ -75,5 +78,48 @@ class AiPointsTests {
         assertNull(AiQuotaLedger.pointsWindow(expired, LocalDate.of(2026, 2, 2)));
         var none = new MembershipView(MembershipTier.FREE, MembershipStatus.NONE, null, null, null);
         assertNull(AiQuotaLedger.pointsWindow(none, LocalDate.of(2026, 2, 2)));
+    }
+
+    @Test
+    void grantTypeAndStatusReflectRemainingExpiryAndActiveMonthlyKey() {
+        assertEquals(GrantType.FREE_WELCOME, AiQuotaLedger.grantTypeOf(AiPointGrant.TYPE_FREE_WELCOME));
+        assertEquals(GrantType.SUBSCRIPTION_MONTHLY, AiQuotaLedger.grantTypeOf(AiPointGrant.TYPE_SUBSCRIPTION_MONTHLY));
+        assertEquals(GrantType.DAILY_BONUS, AiQuotaLedger.grantTypeOf(AiPointGrant.TYPE_DAILY_BONUS));
+
+        Instant now = Instant.parse("2026-12-04T08:00:00Z");
+
+        var depleted = new AiPointGrant();
+        depleted.grantType = AiPointGrant.TYPE_DAILY_BONUS;
+        depleted.grantKey = "daily:2026-12-04";
+        depleted.amount = 50L;
+        depleted.remaining = 0L;
+        depleted.expiresAt = now.plusSeconds(3600);
+        assertEquals(GrantStatus.DEPLETED, AiQuotaLedger.resolveGrantStatus(depleted, null, now));
+
+        var expired = new AiPointGrant();
+        expired.grantType = AiPointGrant.TYPE_DAILY_BONUS;
+        expired.grantKey = "daily:2026-11-20";
+        expired.amount = 50L;
+        expired.remaining = 20L;
+        expired.expiresAt = now;
+        assertEquals(GrantStatus.EXPIRED, AiQuotaLedger.resolveGrantStatus(expired, null, now));
+
+        var inactiveMonthly = new AiPointGrant();
+        inactiveMonthly.grantType = AiPointGrant.TYPE_SUBSCRIPTION_MONTHLY;
+        inactiveMonthly.grantKey = "monthly:MEMBER:2026-11-01";
+        inactiveMonthly.amount = 3000L;
+        inactiveMonthly.remaining = 1200L;
+        inactiveMonthly.expiresAt = now.plusSeconds(3600);
+        assertEquals(GrantStatus.INACTIVE, AiQuotaLedger.resolveGrantStatus(inactiveMonthly, "monthly:PREMIUM:2026-12-01", now));
+        assertEquals(GrantStatus.INACTIVE, AiQuotaLedger.resolveGrantStatus(inactiveMonthly, null, now));
+        assertEquals(GrantStatus.ACTIVE, AiQuotaLedger.resolveGrantStatus(inactiveMonthly, "monthly:MEMBER:2026-11-01", now));
+
+        var welcome = new AiPointGrant();
+        welcome.grantType = AiPointGrant.TYPE_FREE_WELCOME;
+        welcome.grantKey = "welcome";
+        welcome.amount = 500L;
+        welcome.remaining = 500L;
+        welcome.expiresAt = null;
+        assertEquals(GrantStatus.ACTIVE, AiQuotaLedger.resolveGrantStatus(welcome, null, now));
     }
 }

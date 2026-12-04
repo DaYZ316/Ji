@@ -161,7 +161,7 @@ export default {
     claimedTitle: 'Added +{{points}} credits',
     alreadyClaimed: 'Already claimed today',
     totalBalance: '{{total}} credits available',
-    menuBalance: 'Credits',
+    menuBalance: 'View credit details',
     menuClaim: 'Daily check-in',
     menuClaimed: 'Checked in today',
     claimedToast: 'Claimed +{{points}} daily credits',
