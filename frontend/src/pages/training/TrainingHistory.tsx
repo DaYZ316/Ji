@@ -1,7 +1,7 @@
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { MuscleDistributionChart } from '@/shared/training/MuscleDistributionChart'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
-import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -72,6 +72,36 @@ function bringIntoView(node: HTMLElement | null) {
   const top = node.getBoundingClientRect().top
   if (top >= margin && top <= window.innerHeight * 0.5) return
   node.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'instant' : 'smooth' })
+}
+
+function DurationFigure({ ms }: { ms: number }) {
+  const { t } = useTranslation('training')
+  const minutes = Math.floor(ms / 60000)
+  if (minutes < 1) {
+    return <span className={styles.dayStatFallback}>{t(($) => $.calendar.durationUnderMinute)}</span>
+  }
+  if (minutes < 60) {
+    return (
+      <span className={styles.durationValue}>
+        <span className={styles.durationNumber}>{minutes}</span>
+        <span className={styles.durationUnit}>{t(($) => $.calendar.durationMinutesUnit)}</span>
+      </span>
+    )
+  }
+  const hours = Math.floor(minutes / 60)
+  const restMinutes = minutes % 60
+  return (
+    <span className={styles.durationValue}>
+      <span className={styles.durationNumber}>{hours}</span>
+      <span className={styles.durationUnit}>{t(($) => $.calendar.durationHourUnit)}</span>
+      {restMinutes > 0 && (
+        <>
+          <span className={styles.durationNumber}>{restMinutes}</span>
+          <span className={styles.durationUnit}>{t(($) => $.calendar.durationMinuteUnit)}</span>
+        </>
+      )}
+    </span>
+  )
 }
 
 function useFormatDuration() {
@@ -487,12 +517,14 @@ export function TrainingHistory() {
           <section className={styles.dayPanel} aria-label={t(($) => $.calendar.dayRecords)}>
             {!calendar.loaded && (
               <>
-                <div ref={dayPlaceholderReveal} className={styles.dayHeading} aria-hidden="true">
-                  <span className={styles.dayTitleSkeleton}>
-                    <Skeleton />
-                  </span>
+                <div className={styles.dayOverview}>
+                  <div ref={dayPlaceholderReveal} className={styles.dayHeading} aria-hidden="true">
+                    <span className={styles.dayTitleSkeleton}>
+                      <Skeleton />
+                    </span>
+                  </div>
+                  <DayStatsSkeleton />
                 </div>
-                <DayStatsSkeleton />
                 <HistoryListSkeleton />
               </>
             )}
@@ -694,6 +726,10 @@ function DayRecords({
     }, 150)
   }
 
+  const dateIso = calendarDate(date).toISOString()
+  const formattedDay = formatDate(dateIso, getLocale(), { month: 'long', day: 'numeric' })
+  const formattedWeekday = formatDate(dateIso, getLocale(), { weekday: 'short' })
+
   return (
     <section
       className={styles.dayPanel}
@@ -701,72 +737,80 @@ function DayRecords({
       aria-busy={pending || undefined}
       data-pending={pending || undefined}
     >
-      <header ref={dayHeadingReveal} className={styles.dayHeading}>
-        <h3 id="history-day-title" ref={heading} tabIndex={-1} aria-live="polite">
-          <span key={date} className={styles.dayTitle} data-direction={title.direction}>
-            {formatDate(calendarDate(date).toISOString(), getLocale(), {
-              month: 'long',
-              day: 'numeric',
-              weekday: 'short',
-            })}
-          </span>
-        </h3>
-        {days && days.length > 0 && (
-          <div className={styles.monthActions}>
-            <Button
-              variant="secondary"
-              shape="circle"
-              className={styles.monthArrow}
-              disabled={!adjacent.previous}
-              aria-label={t(($) => $.calendar.previousDay)}
-              onClick={() => step(adjacent.previous)}
-            >
-              <HistoryIcon kind="previous" />
-            </Button>
-            <Button
-              variant="secondary"
-              shape="circle"
-              className={styles.monthArrow}
-              disabled={!adjacent.next}
-              aria-label={t(($) => $.calendar.nextDay)}
-              onClick={() => step(adjacent.next)}
-            >
-              <HistoryIcon kind="next" />
-            </Button>
-          </div>
+      <div className={styles.dayOverview}>
+        <header ref={dayHeadingReveal} className={styles.dayHeading}>
+          <h3 id="history-day-title" ref={heading} tabIndex={-1} aria-live="polite">
+            <span key={date} className={styles.dayTitle} data-direction={title.direction}>
+              <span className={styles.dayDate}>{formattedDay}</span>
+              <span className={styles.dayWeekday}>{formattedWeekday}</span>
+            </span>
+          </h3>
+          {days && days.length > 0 && (
+            <div className={styles.monthActions}>
+              <Button
+                variant="secondary"
+                shape="circle"
+                size="sm"
+                className={styles.dayNavButton}
+                disabled={!adjacent.previous}
+                aria-label={t(($) => $.calendar.previousDay)}
+                onClick={() => step(adjacent.previous)}
+              >
+                <ArrowIcon direction="left" className={styles.dayNavIcon} strokeWidth="2" />
+              </Button>
+              <Button
+                variant="secondary"
+                shape="circle"
+                size="sm"
+                className={styles.dayNavButton}
+                disabled={!adjacent.next}
+                aria-label={t(($) => $.calendar.nextDay)}
+                onClick={() => step(adjacent.next)}
+              >
+                <ArrowIcon direction="right" className={styles.dayNavIcon} strokeWidth="2" />
+              </Button>
+            </div>
+          )}
+        </header>
+        {!history.loaded && !data ? (
+          <DayStatsSkeleton />
+        ) : (
+          data &&
+          data.totalElements > 0 && (
+            <dl className={styles.dayStats} aria-label={t(($) => $.calendar.dayStats)}>
+              <div>
+                <dt>{t(($) => $.calendar.dayWorkouts)}</dt>
+                <dd className={styles.dayStatPrimary}>
+                  <span className={styles.statNumber}>
+                    <RollingFigure value={data.totalElements} />
+                  </span>
+                </dd>
+              </div>
+              <div>
+                <dt>{t(($) => $.calendar.daySets)}</dt>
+                <dd>
+                  <span className={styles.statNumber}>
+                    <RollingFigure value={daySets} />
+                  </span>
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  {data.totalPages > 1
+                    ? t(($) => $.calendar.pageDuration)
+                    : t(($) => $.calendar.dayDuration)}
+                </dt>
+                <dd>
+                  <RollingFigure
+                    value={Math.floor(pageDuration / 60000)}
+                    render={(mins) => <DurationFigure ms={Number(mins) * 60000} />}
+                  />
+                </dd>
+              </div>
+            </dl>
+          )
         )}
-      </header>
-      {!history.loaded && !data ? (
-        <DayStatsSkeleton />
-      ) : (
-        data &&
-        data.totalElements > 0 && (
-          <dl className={styles.dayStats} aria-label={t(($) => $.calendar.dayStats)}>
-            <div>
-              <dt>{t(($) => $.calendar.dayWorkouts)}</dt>
-              <dd className={styles.dayStatPrimary}>
-                <RollingFigure value={data.totalElements} />
-              </dd>
-            </div>
-            <div>
-              <dt>{t(($) => $.calendar.daySets)}</dt>
-              <dd>
-                <RollingFigure value={daySets} />
-              </dd>
-            </div>
-            <div>
-              <dt>
-                {data.totalPages > 1
-                  ? t(($) => $.calendar.pageDuration)
-                  : t(($) => $.calendar.dayDuration)}
-              </dt>
-              <dd className={styles.dayStatText}>
-                <RollingFigure value={formatDuration(pageDuration)} />
-              </dd>
-            </div>
-          </dl>
-        )
-      )}
+      </div>
       <LoadingRegion
         pending={!history.loaded && !data}
         label={t(($) => $.loadingHistory)}
@@ -811,17 +855,22 @@ function DayRecords({
               const open = expandedId === item.id
               const session = cache.get(workoutPath(item.id))
               const recordUrl = workoutRoute(item.id) + '?' + recordQuery
+              const detailId = 'history-record-detail-' + item.id
               return (
                 <li
                   key={item.id}
                   className={styles.record}
                   data-record-id={item.id}
                   data-status={item.status}
+                  data-open={open || undefined}
                   data-removing={removingId === item.id || undefined}
                 >
-                  <details className={styles.recordDisclosure} open={open}>
-                    <summary
-                      className={styles.recordSummary}
+                  <div className={styles.recordHeader}>
+                    <button
+                      type="button"
+                      className={styles.recordTrigger}
+                      aria-expanded={open}
+                      aria-controls={detailId}
                       aria-label={t(
                         ($) => (open ? $.calendar.closeRecord : $.calendar.openRecord),
                         {
@@ -832,23 +881,19 @@ function DayRecords({
                       onPointerLeave={() => window.clearTimeout(prefetchTimer.current)}
                       onFocus={() => prefetch(item.id)}
                       onBlur={() => window.clearTimeout(prefetchTimer.current)}
-                      onClick={(event) => {
-                        event.preventDefault()
+                      onClick={() => {
                         window.clearTimeout(prefetchTimer.current)
                         setExpanded(open ? undefined : { id: item.id, key: viewKey, revision })
                       }}
                     >
                       <span className={styles.recordMain}>
-                        <strong className={styles.recordName}>{item.name}</strong>
-                        <span className={styles.recordMeta}>
-                          <span className={styles.status}>
-                            <span
-                              className={styles.mark}
-                              data-status={item.status}
-                              aria-hidden="true"
-                            />
+                        <span className={styles.recordTitleRow}>
+                          <strong className={styles.recordName}>{item.name}</strong>
+                          <span className={styles.statusBadge} data-status={item.status}>
                             {t(($) => $.statuses[item.status])}
                           </span>
+                        </span>
+                        <span className={styles.recordMeta}>
                           <span>
                             <time dateTime={item.startedAt}>
                               {formatDate(item.startedAt, getLocale(), {
@@ -882,15 +927,60 @@ function DayRecords({
                         </span>
                       </span>
                       <span className={styles.score}>
-                        <span>
-                          <strong>{item.completedSets}</strong>
-                          <span> / {item.totalSets}</span>
+                        <span className={styles.scoreHeadline}>
+                          <strong className={styles.scoreCompleted}>{item.completedSets}</strong>
+                          <span className={styles.scoreTotal}>/ {item.totalSets}</span>
+                          <span className={styles.scoreUnit}>{t(($) => $.setsUnit)}</span>
                         </span>
-                        <span>{t(($) => $.historySetsLabel)}</span>
+                        <progress
+                          className={styles.scoreMeter}
+                          value={item.completedSets}
+                          max={Math.max(1, item.totalSets)}
+                          aria-hidden="true"
+                        />
                       </span>
                       <HistoryIcon kind="expand" />
-                    </summary>
-                    <div className={styles.recordBody}>
+                    </button>
+                    <div className={styles.recordActions}>
+                      <Tooltip content={t(($) => $.historyDetail)}>
+                        <ButtonLink
+                          variant="secondary"
+                          shape="circle"
+                          size="sm"
+                          className={styles.detailLink}
+                          motion="rise"
+                          to={recordUrl}
+                          aria-label={t(($) => $.calendar.openDetail, { name: item.name })}
+                        >
+                          <ArrowIcon direction="up-right" className={styles.actionIcon} />
+                        </ButtonLink>
+                      </Tooltip>
+                      <Tooltip content={t(($) => $.deleteHistoryLabel, { name: item.name })}>
+                        <Button
+                          shape="circle"
+                          size="sm"
+                          className={styles.deleteButton}
+                          motion="rise"
+                          aria-label={t(($) => $.deleteHistoryLabel, { name: item.name })}
+                          aria-haspopup="dialog"
+                          disabled={deleting || !!removingId}
+                          onClick={() => {
+                            setTarget(item)
+                            setDeleting(true)
+                          }}
+                        >
+                          <HistoryIcon kind="delete" />
+                        </Button>
+                      </Tooltip>
+                    </div>
+                  </div>
+                  <div
+                    id={detailId}
+                    className={styles.recordBody}
+                    data-open={open || undefined}
+                    inert={!open}
+                  >
+                    <div className={styles.recordBodyInner}>
                       <LoadingRegion
                         pending={open && !detail.loaded}
                         label={t(($) => $.loadingWorkout)}
@@ -899,44 +989,15 @@ function DayRecords({
                         {session && <RecordDetail session={session} />}
                       </LoadingRegion>
                     </div>
-                  </details>
-                  <div className={styles.recordActions}>
-                    <Tooltip content={t(($) => $.historyDetail)}>
-                      <ButtonLink
-                        variant="secondary"
-                        shape="circle"
-                        className={styles.detailLink}
-                        motion="rise"
-                        to={recordUrl}
-                        aria-label={t(($) => $.calendar.openDetail, { name: item.name })}
-                      >
-                        <ArrowIcon direction="up-right" />
-                      </ButtonLink>
-                    </Tooltip>
-                    <Tooltip content={t(($) => $.deleteHistoryLabel, { name: item.name })}>
-                      <Button
-                        shape="circle"
-                        className={styles.deleteButton}
-                        motion="rise"
-                        aria-label={t(($) => $.deleteHistoryLabel, { name: item.name })}
-                        aria-haspopup="dialog"
-                        disabled={deleting || !!removingId}
-                        onClick={() => {
-                          setTarget(item)
-                          setDeleting(true)
-                        }}
-                      >
-                        <HistoryIcon kind="delete" />
-                      </Button>
-                    </Tooltip>
                   </div>
                 </li>
               )
             })}
           </ol>
         )}
-        {data && data.totalElements > 0 && (
+        {data && data.totalPages > 1 && (
           <Pagination
+            className={styles.pagination}
             page={page}
             totalPages={data.totalPages}
             disabled={deleting || pending}
@@ -1004,13 +1065,18 @@ function RecordDetail({ session }: { session: Session }) {
         </section>
       )}
       <ol className={styles.exercises}>
-        {session.exercises.map((exercise) => {
+        {session.exercises.map((exercise, index) => {
           const progress = exerciseProgress(exercise)
           const volume = exerciseVolume(exercise)
           return (
             <li key={exercise.id}>
               <div className={styles.exerciseHeading}>
-                <h4>{exerciseName(exercise, getLocale())}</h4>
+                <div className={styles.exerciseTitle}>
+                  <span className={styles.exerciseIndex} aria-hidden="true">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <h4>{exerciseName(exercise, getLocale())}</h4>
+                </div>
                 <span className={styles.exerciseMeta}>
                   <span>{t(($) => $.calendar.exerciseSets, progress)}</span>
                   {volume !== undefined && (
@@ -1018,25 +1084,31 @@ function RecordDetail({ session }: { session: Session }) {
                   )}
                 </span>
               </div>
+              <div className={styles.setsHeader} aria-hidden="true">
+                <span>{t(($) => $.reading.setColumn)}</span>
+                <span>{t(($) => $.calendar.statusColumn)}</span>
+                <span>{t(($) => $.target)}</span>
+                <span>{t(($) => $.actual)}</span>
+              </div>
               <ol className={styles.sets}>
                 {exercise.sets.map((set) => (
                   <li key={set.id} className={styles.setRow} data-status={set.status}>
-                    <div>
-                      <strong>{t(($) => $.set, { number: set.position + 1 })}</strong>
-                      <span>
-                        {t(($) => $.setStatuses[set.status])}
-                        {set.setType && set.setType !== 'NORMAL'
-                          ? ` · ${t(($) => $.setTypes[set.setType!])}`
-                          : ''}
-                        {set.rpe != null ? ` · ${t(($) => $.rpeValue, { value: set.rpe })}` : ''}
-                      </span>
-                    </div>
-                    <div>
-                      <span>{t(($) => $.target)}</span>
+                    <span className={styles.setNumber}>
+                      {t(($) => $.set, { number: set.position + 1 })}
+                    </span>
+                    <span className={styles.setMeta}>
+                      {t(($) => $.setStatuses[set.status])}
+                      {set.setType && set.setType !== 'NORMAL'
+                        ? ` · ${t(($) => $.setTypes[set.setType!])}`
+                        : ''}
+                      {set.rpe != null ? ` · ${t(($) => $.rpeValue, { value: set.rpe })}` : ''}
+                    </span>
+                    <div className={styles.setValue}>
+                      <span className={styles.setFieldLabel}>{t(($) => $.target)}</span>
                       <ValuesText type={exercise.recordType} value={set.target} />
                     </div>
-                    <div>
-                      <span>{t(($) => $.actual)}</span>
+                    <div className={styles.setValue}>
+                      <span className={styles.setFieldLabel}>{t(($) => $.actual)}</span>
                       <ValuesText type={exercise.recordType} value={set.actual} />
                     </div>
                   </li>
@@ -1051,7 +1123,13 @@ function RecordDetail({ session }: { session: Session }) {
 }
 
 /** 数值变化时旧值上移退出、新值自下接入；首次渲染或减少动态时直接呈现。 */
-function RollingFigure({ value }: { value: number | string }) {
+function RollingFigure({
+  value,
+  render,
+}: {
+  value: number | string
+  render?: (val: number | string) => ReactNode
+}) {
   const [state, setState] = useState<{
     value: number | string
     previous?: number | string
@@ -1078,11 +1156,11 @@ function RollingFigure({ value }: { value: number | string }) {
             )
           }
         >
-          {state.previous}
+          {render ? render(state.previous) : state.previous}
         </span>
       )}
       <span key={'in' + turn} className={turn ? styles.figureIn : undefined}>
-        {state.value}
+        {render ? render(state.value) : state.value}
       </span>
     </span>
   )
@@ -1198,7 +1276,7 @@ function HistoryIcon({ kind }: { kind: 'previous' | 'next' | 'expand' | 'delete'
   if (kind === 'delete') {
     return (
       <TrashIcon
-        className={styles.icon}
+        className={styles.actionIcon}
         lidClassName={styles.binLid}
         accentClassName={styles.iconAccent}
       />
@@ -1291,21 +1369,30 @@ function HistoryListSkeleton() {
     <ol ref={reveal} className={`${styles.records} ${styles.recordsSkeleton}`} aria-hidden="true">
       {[0, 1, 2].map((row) => (
         <li key={row} className={styles.record}>
-          <div className={styles.recordSummary}>
-            <span className={styles.recordMain}>
-              <Skeleton />
-              <span className={styles.recordMeta}>
+          <div className={styles.recordHeader}>
+            <div className={styles.recordTrigger}>
+              <span className={styles.recordMain}>
+                <span className={styles.recordTitleRow}>
+                  <Skeleton />
+                  <Skeleton />
+                </span>
+                <span className={styles.recordMeta}>
+                  <Skeleton />
+                  <Skeleton />
+                </span>
+              </span>
+              <span className={styles.score}>
                 <Skeleton />
                 <Skeleton />
               </span>
-            </span>
-            <span className={styles.score}>
-              <Skeleton />
-              <Skeleton />
-            </span>
-            <span className={styles.chevron}>
+              <span className={styles.chevron}>
+                <Skeleton shape="circle" />
+              </span>
+            </div>
+            <div className={styles.recordActions}>
               <Skeleton shape="circle" />
-            </span>
+              <Skeleton shape="circle" />
+            </div>
           </div>
         </li>
       ))}
@@ -1365,24 +1452,28 @@ function MuscleStatsSkeleton() {
 
 function HistoryDetailSkeleton() {
   return (
-    <div className={`${styles.exercises} ${styles.detailSkeleton}`} aria-hidden="true">
-      <div className={styles.exerciseHeading}>
-        <h4>
-          <Skeleton />
-        </h4>
-      </div>
-      <ol className={styles.sets}>
-        {[0, 1].map((row) => (
-          <li key={row} className={styles.setRow}>
-            {[0, 1, 2].map((column) => (
-              <div key={column}>
-                <Skeleton />
+    <div className={`${styles.detail} ${styles.detailSkeleton}`} aria-hidden="true">
+      <div className={styles.exercises}>
+        <div className={styles.exerciseHeading}>
+          <h4>
+            <Skeleton />
+          </h4>
+        </div>
+        <ol className={styles.sets}>
+          {[0, 1].map((row) => (
+            <li key={row} className={styles.setRow}>
+              <Skeleton />
+              <Skeleton />
+              <div className={styles.setValue}>
                 <Skeleton />
               </div>
-            ))}
-          </li>
-        ))}
-      </ol>
+              <div className={styles.setValue}>
+                <Skeleton />
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
     </div>
   )
 }
