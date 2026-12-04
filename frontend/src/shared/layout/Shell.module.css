@@ -2038,9 +2038,11 @@
 
 .accountPointsValue {
   flex: none;
-  color: var(--primary);
-  font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
+  padding-inline-end: 0.08em;
+  color: var(--ink);
+  font-size: var(--font-body);
+  font-style: italic;
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
   line-height: var(--leading-heading);
 }
