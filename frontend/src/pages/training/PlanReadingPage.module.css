@@ -141,11 +141,6 @@
     color var(--motion-feedback) var(--ease-out);
 }
 
-.contents .overviewLink {
-  display: block;
-  font-weight: var(--weight-semibold);
-}
-
 .contents a:is(:hover, :focus-visible) {
   background: var(--raised);
   color: var(--ink);

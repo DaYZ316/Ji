@@ -520,7 +520,10 @@ function PlanReading({ plan }: { plan: Plan }) {
               aria-current={activeSection === 'plan-reading-overview' ? 'location' : undefined}
               onClick={() => handleRailSelect('plan-reading-overview')}
             >
-              {t(($) => $.overview)}
+              <span className={styles.railIndex} aria-hidden="true">
+                {padded(0)}
+              </span>
+              <span className={styles.railName}>{t(($) => $.overview)}</span>
             </button>
             {plan.exercises.map((exercise, index) => {
               const targetId = 'plan-reading-' + exercise.id
@@ -571,13 +574,15 @@ function PlanReading({ plan }: { plan: Plan }) {
               <div ref={trackRef} className={styles.contentsTrack}>
                 <span ref={thumbRef} className={styles.contentsThumb} aria-hidden="true" />
                 <a
-                  className={styles.overviewLink}
                   href="#plan-reading-overview"
                   data-reading-target="plan-reading-overview"
                   aria-current={activeSection === 'plan-reading-overview' ? 'location' : undefined}
                   onClick={(event) => handleDirectorySelect(event, 'plan-reading-overview')}
                 >
-                  {t(($) => $.overview)}
+                  <span className={styles.index} aria-hidden="true">
+                    {padded(0)}
+                  </span>
+                  <span className={styles.contentsName}>{t(($) => $.overview)}</span>
                 </a>
                 <ol>
                   {plan.exercises.map((exercise, index) => {
