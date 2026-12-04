@@ -647,6 +647,47 @@
   background: var(--surface);
 }
 
+/* 置顶只读训练备注卡 */
+.workoutNotesCard {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.workoutNotesHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.workoutNotesTitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-heading);
+}
+
+.workoutNotesText {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-small);
+  line-height: var(--leading-comfortable);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.workoutNotesText[data-clamped] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
 /* 小迹组间负荷调整提示条 */
 .aiAdjustmentChip {
   display: grid;
@@ -1762,22 +1803,6 @@
   border-top: 1px solid var(--border);
 }
 
-.notesForm {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.formFields {
-  min-width: 0;
-  padding: 0;
-  margin: 0;
-  border: 0;
-}
-
-.notesForm > button {
-  justify-self: start;
-}
-
 .recordRow {
   display: flex;
   flex-wrap: wrap;
@@ -2544,6 +2569,10 @@
 
   .quickAdjustRow .quickAdjustButton {
     min-height: 38px;
+  }
+
+  .workoutNotesCard {
+    padding: var(--space-3) var(--space-4);
   }
 
   .reportSection {

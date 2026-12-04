@@ -528,7 +528,6 @@ export default {
     },
   },
   workoutNotes: 'Workout notes',
-  saveNotes: 'Save notes',
   statuses: {
     IN_PROGRESS: 'In progress',
     PAUSED: 'Paused',

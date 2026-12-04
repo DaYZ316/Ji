@@ -11,7 +11,6 @@ import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { ImageViewer } from '@/shared/ui/ImageViewer'
-import { FloatingField } from '@/shared/ui/FloatingField'
 import { DisclosureLabel } from '@/shared/ui/DisclosureLabel'
 import disclosureStyles from '@/shared/ui/DisclosureLabel.module.css'
 import { AddIcon } from '@/shared/ui/AddIcon'
@@ -424,7 +423,7 @@ function Workout({ initial }: { initial: Session }) {
   const [offline, setOffline] = useState(() => !navigator.onLine)
   const [conflict, setConflict] = useState(false)
   const [drafts, setDrafts] = useState<Record<string, Values>>({})
-  const [notes, setNotes] = useState(initial.notes)
+  const [notesExpanded, setNotesExpanded] = useState(true)
   const [sound, setSound] = useState(false)
   const [finishAction, setFinishAction] = useState<'FINISH' | 'END_EARLY' | 'ABANDON'>('FINISH')
   const [finishOpen, setFinishOpen] = useState(false)
@@ -762,9 +761,11 @@ function Workout({ initial }: { initial: Session }) {
         (set.status === 'PENDING' || set.status === 'RUNNING') && drafts[set.id] !== undefined,
     )
   usePageExitWarning(
-    snapshot.queue.length > 0 || unsavedInput || (open && notes !== session.notes),
+    snapshot.queue.length > 0 || unsavedInput,
     t(($) => $.notSavedWarning),
   )
+  const workoutNotes = session.notes.trim()
+  const longWorkoutNotes = workoutNotes.length > 120 || workoutNotes.split('\n').length > 3
 
   useEffect(() => {
     if (!open) return
@@ -1798,6 +1799,32 @@ function Workout({ initial }: { initial: Session }) {
             />
           )}
 
+          {workoutNotes && (
+            <section className={styles.workoutNotesCard} aria-labelledby="workout-notes-title">
+              <div className={styles.workoutNotesHeader}>
+                <h2 id="workout-notes-title" className={styles.workoutNotesTitle}>
+                  {t(($) => $.workoutNotes)}
+                </h2>
+                {longWorkoutNotes && (
+                  <TextButton
+                    size="sm"
+                    tone="brand"
+                    aria-expanded={notesExpanded}
+                    onClick={() => setNotesExpanded((value) => !value)}
+                  >
+                    {notesExpanded ? t(($) => $.calendar.showLess) : t(($) => $.calendar.showMore)}
+                  </TextButton>
+                )}
+              </div>
+              <p
+                className={styles.workoutNotesText}
+                data-clamped={(longWorkoutNotes && !notesExpanded) || undefined}
+              >
+                {workoutNotes}
+              </p>
+            </section>
+          )}
+
           <section ref={setLineup} className={styles.lineup} aria-labelledby="workout-lineup-title">
             <div className={styles.sectionHeading}>
               <div className={styles.sectionHeadingMain}>
@@ -2564,35 +2591,6 @@ function Workout({ initial }: { initial: Session }) {
           </section>
 
           <div ref={recordsReveal} className={styles.records}>
-            <details className={styles.disclosure}>
-              <summary className={disclosureStyles.trigger}>
-                <DisclosureLabel>{t(($) => $.workoutNotes)}</DisclosureLabel>
-              </summary>
-              {open ? (
-                <form
-                  className={styles.notesForm}
-                  onSubmit={(event) => {
-                    event.preventDefault()
-                    act({ action: 'NOTES', notes })
-                  }}
-                >
-                  <fieldset className={styles.formFields} disabled={frozen}>
-                    <FloatingField label={t(($) => $.notes)}>
-                      <textarea
-                        value={notes}
-                        maxLength={2000}
-                        onChange={(event) => setNotes(event.target.value)}
-                      />
-                    </FloatingField>
-                  </fieldset>
-                  <Button type="submit" variant="secondary" disabled={frozen}>
-                    {t(($) => $.saveNotes)}
-                  </Button>
-                </form>
-              ) : (
-                <p>{session.notes || '—'}</p>
-              )}
-            </details>
             <details className={styles.disclosure}>
               <summary className={disclosureStyles.trigger}>
                 <DisclosureLabel count={session.rests.length}>

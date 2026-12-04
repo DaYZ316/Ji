@@ -494,7 +494,6 @@ export default {
     },
   },
   workoutNotes: '本次训练备注',
-  saveNotes: '保存备注',
   statuses: {
     IN_PROGRESS: '进行中',
     PAUSED: '已暂停',
