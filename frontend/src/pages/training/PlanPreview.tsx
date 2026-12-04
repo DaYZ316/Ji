@@ -3,7 +3,7 @@ import { formatDate } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
-import { TextButtonLink } from '@/shared/ui/TextButton'
+import { ButtonLink } from '@/shared/ui/Button'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { type Plan, type PlanSummary, planPath } from './api'
 import { exerciseName } from './exerciseName'
@@ -18,22 +18,28 @@ export function PlanPreview({ summary, busy }: { summary: PlanSummary; busy: boo
   return (
     <section className={styles.preview} aria-labelledby="plan-preview-title">
       <header ref={headingReveal} className={styles.heading}>
-        <h2 id="plan-preview-title" aria-live="polite">
-          {summary.name}
-        </h2>
-        <div className={styles.metadata}>
-          <p className={styles.updated}>
-            {t(($) => $.planUpdated)}{' '}
-            <time dateTime={summary.updatedAt}>
-              {formatDate(summary.updatedAt, getLocale(), {
-                year: 'numeric',
-                month: 'numeric',
-                day: 'numeric',
-              })}
-            </time>
-          </p>
-          <TextButtonLink
-            tone="ink"
+        <div className={styles.headingTop}>
+          <div className={styles.headingMain}>
+            <h2 id="plan-preview-title" aria-live="polite">
+              {summary.name}
+            </h2>
+            <p className={styles.updated}>
+              {t(($) => $.planUpdated)}{' '}
+              <time dateTime={summary.updatedAt}>
+                {formatDate(summary.updatedAt, getLocale(), {
+                  year: 'numeric',
+                  month: 'numeric',
+                  day: 'numeric',
+                })}
+              </time>
+            </p>
+          </div>
+          <ButtonLink
+            variant="secondary"
+            size="sm"
+            width="compact"
+            motion="rise"
+            className={styles.detailButton}
             to={planDetailRoute(summary.id)}
             aria-disabled={busy || undefined}
             onClick={(event) => {
@@ -42,7 +48,7 @@ export function PlanPreview({ summary, busy }: { summary: PlanSummary; busy: boo
           >
             {t(($) => $.previewDetail)}
             <ArrowIcon direction="up-right" />
-          </TextButtonLink>
+          </ButtonLink>
         </div>
         {summary.notes.trim() && <p className={styles.notes}>{summary.notes}</p>}
       </header>
@@ -91,6 +97,7 @@ function Lineup({ plan, grid = false }: { plan: Plan; grid?: boolean }) {
       minutes ? t(($) => $.minutesUnit) : t(($) => $.seconds),
     ],
   ] as const
+  const hasThumbnails = plan.exercises.some((item) => Boolean(item.snapshot.thumbnail))
   return (
     <div ref={reveal}>
       <dl className={grid ? `${styles.readings} ${styles.readingsEmbedded}` : styles.readings}>
@@ -104,17 +111,22 @@ function Lineup({ plan, grid = false }: { plan: Plan; grid?: boolean }) {
         ))}
       </dl>
       <h3 className={styles.lineupTitle}>{t(($) => $.previewExercises)}</h3>
-      <ol className={grid ? `${styles.lineup} ${styles.lineupGrid}` : styles.lineup} role="list">
+      <ol
+        className={grid ? `${styles.lineup} ${styles.lineupGrid}` : styles.lineup}
+        data-thumbs={hasThumbnails || undefined}
+        role="list"
+      >
         {plan.exercises.map((item, index) => (
           <li key={item.id}>
             <span className={styles.index} aria-hidden="true">
               {String(index + 1).padStart(2, '0')}
             </span>
-            {item.snapshot.thumbnail ? (
-              <img className={styles.thumb} src={item.snapshot.thumbnail} loading="lazy" alt="" />
-            ) : (
-              <span className={styles.thumb} aria-hidden="true" />
-            )}
+            {hasThumbnails &&
+              (item.snapshot.thumbnail ? (
+                <img className={styles.thumb} src={item.snapshot.thumbnail} loading="lazy" alt="" />
+              ) : (
+                <span className={styles.thumbPlaceholder} aria-hidden="true" />
+              ))}
             <span className={styles.exercise}>
               <strong>{exerciseName(item, locale)}</strong>
               <span>
@@ -135,11 +147,17 @@ export function PreviewSkeleton() {
   const headingReveal = useReveal<HTMLDivElement>()
   return (
     <div className={styles.preview} aria-hidden="true">
-      <div ref={headingReveal} className={styles.headingSkeleton}>
-        <Skeleton />
-        <div className={styles.metadata}>
-          <Skeleton />
-          <Skeleton />
+      <div ref={headingReveal} className={`${styles.heading} ${styles.headingSkeleton}`}>
+        <div className={styles.headingTop}>
+          <div className={styles.headingMain}>
+            <Skeleton />
+            <div className={styles.updated}>
+              <Skeleton />
+            </div>
+          </div>
+          <span className={styles.detailButtonSkeleton}>
+            <Skeleton />
+          </span>
         </div>
       </div>
       <PreviewLineupSkeleton rowCount={3} />
@@ -170,7 +188,7 @@ function PreviewLineupSkeleton({ rowCount, grid = false }: { rowCount: number; g
           </div>
         ))}
       </dl>
-      <div className={styles.lineupTitle}>
+      <div className={`${styles.lineupTitle} ${styles.lineupTitleSkeleton}`}>
         <Skeleton />
       </div>
       <ol
@@ -184,9 +202,6 @@ function PreviewLineupSkeleton({ rowCount, grid = false }: { rowCount: number; g
           <li key={row}>
             <span className={styles.index}>
               <Skeleton />
-            </span>
-            <span className={styles.thumb}>
-              <Skeleton shape="rectangle" />
             </span>
             <span className={styles.exercise}>
               <Skeleton />
