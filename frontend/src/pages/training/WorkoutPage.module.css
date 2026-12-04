@@ -155,9 +155,6 @@
   z-index: 2;
   display: grid;
   gap: var(--space-4);
-  max-height: calc(100dvh - var(--space-10));
-  overflow-y: auto;
-  overscroll-behavior: contain;
   min-width: 0;
 }
 
@@ -2239,8 +2236,6 @@
 
   .telemetryAside {
     position: static;
-    max-height: none;
-    overflow-y: visible;
   }
 
   .exerciseRail {
@@ -2267,7 +2262,6 @@
   .telemetryAside,
   .mobileRail {
     position: static;
-    max-height: none;
   }
 }
 
