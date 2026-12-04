@@ -444,9 +444,14 @@ function TrainingWorkspace() {
                               aria-hidden="true"
                             >
                               <g className={styles.startGlyph}>
-                                <path d="m21 11.8-9.8-5.6a2.4 2.4 0 0 0-3.6 2.1v15.4a2.4 2.4 0 0 0 3.6 2.1l9.8-5.6" />
+                                <path
+                                  className={styles.startGlyphBody}
+                                  pathLength={1}
+                                  d="m21 11.8-9.8-5.6a2.4 2.4 0 0 0-3.6 2.1v15.4a2.4 2.4 0 0 0 3.6 2.1l9.8-5.6"
+                                />
                                 <path
                                   className={styles.planIconAccent}
+                                  pathLength={1}
                                   d="m21 11.8 3.5 2a2.5 2.5 0 0 1 0 4.4l-3.5 2"
                                 />
                               </g>

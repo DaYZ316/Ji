@@ -357,8 +357,13 @@
   transition: color var(--motion-feedback) var(--ease-out);
 }
 
-.listStart:disabled .planIconAccent {
+.listStart:disabled:not([aria-busy='true']) .planIconAccent {
   color: inherit;
+}
+
+.startGlyphBody {
+  stroke-dasharray: 1.02 1.02;
+  stroke-dashoffset: calc(var(--circle-busy-progress, 0) * 1.12);
 }
 
 .listStart:enabled:is(:hover, :focus-visible, :active) .planIconAccent {
@@ -661,5 +666,9 @@
   .planIconAccent,
   .menu {
     transition: none;
+  }
+
+  .startGlyphBody {
+    stroke-dashoffset: 0;
   }
 }

@@ -150,6 +150,44 @@ export function LoadingPreviewPage() {
               <LoadingButton busy={active} busyLabel="删除中" variant="danger-soft">
                 危险次级
               </LoadingButton>
+              <LoadingButton
+                busy={active}
+                busyLabel="开始训练"
+                variant="secondary"
+                shape="circle"
+                aria-label="开始训练"
+              >
+                <svg
+                  className={styles.circlePlayIcon}
+                  viewBox="0 0 32 32"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    className={styles.circlePlayBody}
+                    pathLength={1}
+                    d="m21 11.8-9.8-5.6a2.4 2.4 0 0 0-3.6 2.1v15.4a2.4 2.4 0 0 0 3.6 2.1l9.8-5.6"
+                  />
+                  <path
+                    className={styles.circlePlayAccent}
+                    pathLength={1}
+                    d="m21 11.8 3.5 2a2.5 2.5 0 0 1 0 4.4l-3.5 2"
+                  />
+                </svg>
+              </LoadingButton>
+              <LoadingButton
+                busy={active}
+                busyLabel="继续"
+                variant="primary"
+                shape="circle"
+                aria-label="继续"
+              >
+                <ArrowIcon direction="right" />
+              </LoadingButton>
               <Button width="compact" variant="outline">
                 紧凑
               </Button>

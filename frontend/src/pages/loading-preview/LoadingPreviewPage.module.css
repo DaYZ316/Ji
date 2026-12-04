@@ -81,6 +81,27 @@
   max-width: 24rem;
 }
 
+.circlePlayIcon {
+  display: block;
+  width: calc(var(--button-height) * 0.625);
+  height: calc(var(--button-height) * 0.625);
+}
+
+.circlePlayBody {
+  stroke-dasharray: 1.02 1.02;
+  stroke-dashoffset: calc(var(--circle-busy-progress, 0) * 1.12);
+}
+
+.circlePlayAccent {
+  color: var(--brand-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .circlePlayBody {
+    stroke-dashoffset: 0;
+  }
+}
+
 @media (max-width: 600px) {
   .examples {
     grid-template-columns: minmax(0, 1fr);

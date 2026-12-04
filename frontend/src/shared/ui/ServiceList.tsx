@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react'
 import { Button } from './Button'
-import { PageTransitionDots } from './PageTransition'
+import { CircleOrbitLoader } from './CircleOrbitLoader'
 import { Tooltip } from './tooltip/Tooltip'
 import { TrashIcon } from './TrashIcon'
 import styles from './ServiceList.module.css'
@@ -185,44 +185,42 @@ export function ServiceIconButton({
       aria-busy={busy || undefined}
       className={`${styles.iconAction}${action === 'delete' ? ' ' + styles.deleteAction : ''}`}
     >
-      {busy ? (
-        <span className={styles.selectionLoader}>
-          <PageTransitionDots size="button" count={3} />
-        </span>
-      ) : action === 'check' ? (
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <circle cx="12" cy="12" r="9" />
-          <path className={styles.iconAccent} d="M5.5 12h3l2-4 3 8 2-4h3" />
-        </svg>
-      ) : action === 'delete' ? (
-        <TrashIcon
-          lidClassName={styles.binLid}
-          bodyClassName={styles.binBody}
-          accentClassName={styles.iconAccent}
-        />
-      ) : (
-        <svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
-          <path
-            fill="currentColor"
-            d="M47 13h13a8 8 0 0 1 8 8v38a8 8 0 0 1-8 8H47a3 3 0 0 1 0-6h13a2 2 0 0 0 2-2V21a2 2 0 0 0-2-2H47a3 3 0 0 1 0-6Z"
+      <CircleOrbitLoader busy={busy}>
+        {action === 'check' ? (
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path className={styles.iconAccent} d="M5.5 12h3l2-4 3 8 2-4h3" />
+          </svg>
+        ) : action === 'delete' ? (
+          <TrashIcon
+            lidClassName={styles.binLid}
+            bodyClassName={styles.binBody}
+            accentClassName={styles.iconAccent}
           />
-          <g transform={action === 'disable' ? 'translate(61 0) scale(-1 1)' : undefined}>
+        ) : (
+          <svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
             <path
-              className={`${styles.useArrow} ${styles.iconAccent}`}
               fill="currentColor"
-              d="M10 36h28.3l-8.1-8.1a4 4 0 0 1 5.6-5.6l15 14.9a4 4 0 0 1 0 5.6l-15 14.9a4 4 0 0 1-5.6-5.6l8.1-8.1H10a4 4 0 0 1 0-8Z"
+              d="M47 13h13a8 8 0 0 1 8 8v38a8 8 0 0 1-8 8H47a3 3 0 0 1 0-6h13a2 2 0 0 0 2-2V21a2 2 0 0 0-2-2H47a3 3 0 0 1 0-6Z"
             />
-          </g>
-        </svg>
-      )}
+            <g transform={action === 'disable' ? 'translate(61 0) scale(-1 1)' : undefined}>
+              <path
+                className={`${styles.useArrow} ${styles.iconAccent}`}
+                fill="currentColor"
+                d="M10 36h28.3l-8.1-8.1a4 4 0 0 1 5.6-5.6l15 14.9a4 4 0 0 1 0 5.6l-15 14.9a4 4 0 0 1-5.6-5.6l8.1-8.1H10a4 4 0 0 1 0-8Z"
+              />
+            </g>
+          </svg>
+        )}
+      </CircleOrbitLoader>
     </Button>
   )
 }

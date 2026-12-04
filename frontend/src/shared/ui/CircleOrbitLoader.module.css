@@ -1,0 +1,152 @@
+@property --circle-busy-progress {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.host {
+  --circle-busy-progress: 0;
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  transition: --circle-busy-progress var(--motion-resize) var(--ease-out);
+}
+
+.host[data-busy='true'] {
+  --circle-busy-progress: 1;
+}
+
+.iconSlot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: clamp(0, calc(1 - var(--circle-busy-progress) * 1.9), 1);
+  transform: scale(calc(1 + var(--circle-busy-progress) * 0.22))
+    rotate(calc(var(--circle-busy-progress) * 60deg));
+}
+
+.orbitLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.host[data-orbit-active='true'] .orbitLayer {
+  visibility: visible;
+}
+
+/* Higher specificity overrides button-level icon SVG sizing (e.g. .listStart svg). */
+.host .orbitLayer > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.orbitStage {
+  transform-box: view-box;
+  transform-origin: center;
+  opacity: clamp(0, calc((var(--circle-busy-progress) - 0.14) * 1.45), 1);
+  transform: scale(calc(0.68 + var(--circle-busy-progress) * 0.32))
+    rotate(calc((1 - var(--circle-busy-progress)) * -48deg));
+}
+
+.orbitTrack {
+  stroke: color-mix(in srgb, currentColor 14%, transparent);
+  stroke-width: 1.5;
+}
+
+.orbitRotor {
+  transform-box: view-box;
+  transform-origin: center;
+}
+
+.orbitTail,
+.orbitHead {
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.orbitTail {
+  stroke: currentColor;
+  stroke-dasharray: 36 64;
+  stroke-dashoffset: -8;
+}
+
+.orbitHead {
+  stroke: var(--loading-orbit-accent, var(--primary));
+  stroke-dasharray: 18 82;
+  stroke-dashoffset: -43;
+}
+
+.host[data-orbit-active='true'] .orbitRotor {
+  animation: orbitSpin 1680ms linear infinite;
+}
+
+.host[data-orbit-active='true'] .orbitTail {
+  animation: orbitTail 1440ms cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.host[data-orbit-active='true'] .orbitHead {
+  animation: orbitHead 1440ms cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+@keyframes orbitSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbitTail {
+  0% {
+    stroke-dasharray: 12 88;
+    stroke-dashoffset: 0;
+  }
+
+  45% {
+    stroke-dasharray: 44 56;
+    stroke-dashoffset: -14;
+  }
+
+  100% {
+    stroke-dasharray: 12 88;
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes orbitHead {
+  0% {
+    stroke-dasharray: 9 91;
+    stroke-dashoffset: -11;
+  }
+
+  45% {
+    stroke-dasharray: 21 79;
+    stroke-dashoffset: -57;
+  }
+
+  100% {
+    stroke-dasharray: 9 91;
+    stroke-dashoffset: -111;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .host {
+    transition: none;
+  }
+
+  .iconSlot,
+  .orbitStage {
+    transform: none;
+  }
+
+  .host[data-orbit-active='true'] :is(.orbitRotor, .orbitTail, .orbitHead) {
+    animation: none;
+  }
+}
