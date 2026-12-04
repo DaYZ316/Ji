@@ -3306,7 +3306,12 @@ function TeachingContent({
       {instructions.length > 0 && (
         <ol className={styles.teachingSteps}>
           {instructions.map((line, index) => (
-            <li key={index}>{line}</li>
+            <li key={index}>
+              <span className={styles.teachingStepIndex} aria-hidden="true">
+                <span>{String(index + 1).padStart(2, '0')}</span>
+              </span>
+              <span className={styles.teachingStepText}>{line}</span>
+            </li>
           ))}
         </ol>
       )}

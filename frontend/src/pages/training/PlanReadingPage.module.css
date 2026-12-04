@@ -964,7 +964,7 @@
 .instructions li {
   position: relative;
   display: grid;
-  grid-template-columns: 2.25rem minmax(0, 1fr);
+  grid-template-columns: 28px minmax(0, 1fr);
   align-items: start;
   gap: var(--space-3);
   max-width: 68ch;
@@ -979,20 +979,30 @@
 .instructions li:not(:last-child)::before {
   content: '';
   position: absolute;
-  top: calc(var(--font-body) * var(--leading-comfortable) + var(--space-1));
+  top: calc(28px + var(--space-1));
   bottom: var(--space-1);
-  inset-inline-start: 0.625rem;
+  inset-inline-start: 13.5px;
   width: 1px;
   background: var(--border-strong);
 }
 
 .stepIndex {
-  display: inline-block;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-circle);
+  background: var(--surface);
   color: var(--brand-ink);
-  font-size: var(--font-body);
+  font-size: var(--font-small);
   font-weight: var(--weight-bold);
-  line-height: var(--leading-comfortable);
+  line-height: 1;
   font-variant-numeric: tabular-nums;
+}
+
+.stepIndex > span {
+  display: inline-block;
   transform: skewX(var(--figure-slant));
 }
 

@@ -953,7 +953,7 @@ function ReadingExercise({
               {instructions.map((line, lineIndex) => (
                 <li key={lineIndex}>
                   <span className={styles.stepIndex} aria-hidden="true">
-                    {padded(lineIndex + 1)}
+                    <span>{padded(lineIndex + 1)}</span>
                   </span>
                   <span className={styles.stepText}>{line}</span>
                 </li>
