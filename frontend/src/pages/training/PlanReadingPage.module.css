@@ -533,7 +533,7 @@
   position: relative;
   isolation: isolate;
   container-type: inline-size;
-  min-height: var(--guide-card-min-height, 0px);
+  min-height: var(--guide-card-min-height, 0);
   transition: min-height var(--motion-resize) var(--ease-out);
 }
 

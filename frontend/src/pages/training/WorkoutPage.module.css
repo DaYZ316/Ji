@@ -783,7 +783,7 @@
 
   position: relative;
   isolation: isolate;
-  min-height: var(--guide-card-min-height, 0px);
+  min-height: var(--guide-card-min-height, 0);
   border-radius: var(--radius-panel);
   background: var(--surface);
   transition: min-height var(--motion-resize) var(--ease-out);
