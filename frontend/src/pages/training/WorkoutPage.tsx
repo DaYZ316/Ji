@@ -501,7 +501,6 @@ function Workout({ initial }: { initial: Session }) {
   const recordsReveal = useReveal<HTMLDivElement>()
   const noticeReveal = useReveal<HTMLElement>()
   const offlineNotice = usePresence(offline && open)
-  const queueNotice = usePresence(snapshot.queue.length > 0 && !finishOpen)
   const conflictNotice = usePresence(conflict)
   const addedPill = usePresence(addedBannerVisible)
 
@@ -1750,28 +1749,6 @@ function Workout({ initial }: { initial: Session }) {
             >
               {t(($) => $.offline)}
             </p>
-          )}
-          {queueNotice.mounted && (
-            <div
-              ref={noticeReveal}
-              className={styles.notice}
-              role="status"
-              data-closing={queueNotice.closing || undefined}
-              inert={queueNotice.closing}
-            >
-              <p>
-                {snapshot.inFlight
-                  ? t(($) => $.queueSyncing, { count: snapshot.queue.length })
-                  : t(($) => $.queuePending, { count: snapshot.queue.length })}
-              </p>
-              <LoadingButton
-                busy={snapshot.inFlight}
-                busyLabel={t(($) => $.saving)}
-                onClick={() => queueRef.current?.wake()}
-              >
-                {t(($) => $.queueRetryNow)}
-              </LoadingButton>
-            </div>
           )}
           {conflictNotice.mounted && (
             <p

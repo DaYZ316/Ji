@@ -625,18 +625,10 @@
 
 /* 状态提示横幅 */
 .notice {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
+  margin: 0;
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-panel);
   background: var(--surface);
-}
-
-.notice p {
-  margin: 0;
 }
 
 /* 小迹组间负荷调整提示条 */
@@ -2229,8 +2221,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  p.notice[data-closing],
-  div.notice[data-closing] {
+  p.notice[data-closing] {
     opacity: 0;
     transform: translateY(calc(var(--space-2) * -1));
     transition:

@@ -60,7 +60,7 @@ workoutVersion，进度变化不自动套用旧方案；应用与去重同事务
 
 提示音由用户在训练页开启，通过用户交互初始化 AudioContext，可随时关闭。组间休息提醒同时接入跨端通知：在 Android WebView 壳内，同源页面通过 `window.JiNative?.scheduleRestTimer(endAtEpochMs, exerciseName)` 与 `cancelRestTimer()` 桥接 `MainActivity` 中的 `AlarmManager`（支持精确闹钟时使用 `setExactAndAllowWhileIdle`，否则降级 `setAndAllowWhileIdle`），到点由 `RestTimerReceiver` 发送高优先级系统通知（渠道 `ji_rest_timer`、震动与点按回跳，Android 13+ 按需申请 `POST_NOTIFICATIONS` 权限）；普通浏览器接入 Web Notifications API，仅在标签页隐藏时触发到点系统通知并按 `tag` 去重，避免与页内提醒重复打扰。
 
-训练进行页接入基于 `localStorage`（键 `ji.workout.queue.v1:<workoutId>`，受限环境自动降级内存队列）的串行 `WorkoutCommandQueue`：开始本组、勾选完成、跳过、改备注、调整组类型 / RPE、增删组或动作、替换动作及结束操作先通过 `projectSession` 以 0 延迟投影更新页面状态与组间休息倒计时（仅 `PAUSED` 暂停状态冻结输入），再按 `operationId` 与单调 `occurredAt` 串行提交 `POST /api/v1/workouts/{id}/commands`。网络异常或 `408 / 429 / 5xx` 时保持队头命令字节不变按指数退避（`1s / 2s / 4s / 8s / 15s`）自动重试，并在联网（`online`）或页面恢复可见（`visibilitychange`）时唤醒，也支持手动「立即同步」。遇到 `409 TRAINING_VERSION_CONFLICT` 时自动拉取最新快照，将队头未落库命令基于最新 `version` 重基（rebase）一次并继续重放；若服务端已结束（`TRAINING_FINISHED`）则清空未提交队列并同步终态；永久性 4xx 报错时丢弃该失败命令并拉取快照提示。存在未同步队列、未保存输入草稿或未保存备注时触发离页提醒。
+训练进行页接入基于 `localStorage`（键 `ji.workout.queue.v1:<workoutId>`，受限环境自动降级内存队列）的串行 `WorkoutCommandQueue`：开始本组、勾选完成、跳过、改备注、调整组类型 / RPE、增删组或动作、替换动作及结束操作先通过 `projectSession` 以 0 延迟投影更新页面状态与组间休息倒计时（仅 `PAUSED` 暂停状态冻结输入），再按 `operationId` 与单调 `occurredAt` 串行提交 `POST /api/v1/workouts/{id}/commands`。网络异常或 `408 / 429 / 5xx` 时保持队头命令字节不变按指数退避（`1s / 2s / 4s / 8s / 15s`）自动重试，并在联网（`online`）或页面恢复可见（`visibilitychange`）时唤醒；队列在后台静默自动同步与重试，页面不展示「正在同步 / 待同步」横幅，仅保留离线、冲突提示及离页提醒。遇到 `409 TRAINING_VERSION_CONFLICT` 时自动拉取最新快照，将队头未落库命令基于最新 `version` 重基（rebase）一次并继续重放；若服务端已结束（`TRAINING_FINISHED`）则清空未提交队列并同步终态；永久性 4xx 报错时丢弃该失败命令并拉取快照提示。存在未同步队列、未保存输入草稿或未保存备注时触发离页提醒。
 
 ### 组属性、RPE、历史参考与嵌入式调整
 
