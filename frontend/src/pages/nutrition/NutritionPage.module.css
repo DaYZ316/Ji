@@ -50,9 +50,16 @@
     color var(--motion-feedback) var(--ease-out);
 }
 
-.raisedAction:not(:disabled):is(:hover, :focus-visible) .goalButtonTag {
+.raisedAction:not(:disabled):is(:focus-visible, [data-touch-hover]) .goalButtonTag {
   background: color-mix(in srgb, var(--button-hover-foreground) 22%, transparent);
   color: var(--button-hover-foreground);
+}
+
+@media (hover: hover) {
+  .raisedAction:not(:disabled):hover .goalButtonTag {
+    background: color-mix(in srgb, var(--button-hover-foreground) 22%, transparent);
+    color: var(--button-hover-foreground);
+  }
 }
 
 .photoIcon {
@@ -999,21 +1006,40 @@
     opacity 240ms ease-out;
 }
 
-.photoActionButton:not(:disabled):is(:hover, :focus-visible) {
+.photoActionButton:not(:disabled):is(:focus-visible, [data-touch-hover]) {
   --icon-accent: var(--on-primary);
 }
 
-.photoActionButton:not(:disabled):is(:hover, :focus-visible) .cameraShutter {
+.photoActionButton:not(:disabled):is(:focus-visible, [data-touch-hover]) .cameraShutter {
   transform: translateY(0.9px);
 }
 
-.photoActionButton:not(:disabled):is(:hover, :focus-visible) .cameraLensWrap {
+.photoActionButton:not(:disabled):is(:focus-visible, [data-touch-hover]) .cameraLensWrap {
   transform: scale(1.1);
 }
 
-.photoActionButton:not(:disabled):is(:hover, :focus-visible) .cameraSpark {
+.photoActionButton:not(:disabled):is(:focus-visible, [data-touch-hover]) .cameraSpark {
   transform: scale(1.12) rotate(180deg);
   opacity: 1;
+}
+
+@media (hover: hover) {
+  .photoActionButton:not(:disabled):hover {
+    --icon-accent: var(--on-primary);
+  }
+
+  .photoActionButton:not(:disabled):hover .cameraShutter {
+    transform: translateY(0.9px);
+  }
+
+  .photoActionButton:not(:disabled):hover .cameraLensWrap {
+    transform: scale(1.1);
+  }
+
+  .photoActionButton:not(:disabled):hover .cameraSpark {
+    transform: scale(1.12) rotate(180deg);
+    opacity: 1;
+  }
 }
 
 .photoActionButton:not(:disabled):active .cameraShutter {
@@ -1060,22 +1086,42 @@
     opacity 200ms ease-out;
 }
 
-.textFallbackButton:not(:disabled):is(:hover, :focus-visible) .textLineTop {
+.textFallbackButton:not(:disabled):is(:focus-visible, [data-touch-hover]) .textLineTop {
   stroke-dashoffset: 12;
 }
 
-.textFallbackButton:not(:disabled):is(:hover, :focus-visible) .textLineMid {
+.textFallbackButton:not(:disabled):is(:focus-visible, [data-touch-hover]) .textLineMid {
   stroke-dashoffset: 8;
 }
 
-.textFallbackButton:not(:disabled):is(:hover, :focus-visible) .textLineBottom {
+.textFallbackButton:not(:disabled):is(:focus-visible, [data-touch-hover]) .textLineBottom {
   stroke-dashoffset: 30;
 }
 
-.textFallbackButton:not(:disabled):is(:hover, :focus-visible) .textCursor {
+.textFallbackButton:not(:disabled):is(:focus-visible, [data-touch-hover]) .textCursor {
   transform: scaleY(0.85);
   opacity: 0.9;
   transition-delay: 80ms;
+}
+
+@media (hover: hover) {
+  .textFallbackButton:not(:disabled):hover .textLineTop {
+    stroke-dashoffset: 12;
+  }
+
+  .textFallbackButton:not(:disabled):hover .textLineMid {
+    stroke-dashoffset: 8;
+  }
+
+  .textFallbackButton:not(:disabled):hover .textLineBottom {
+    stroke-dashoffset: 30;
+  }
+
+  .textFallbackButton:not(:disabled):hover .textCursor {
+    transform: scaleY(0.85);
+    opacity: 0.9;
+    transition-delay: 80ms;
+  }
 }
 
 .textFallbackButton[aria-expanded='true'] .textLineTop {

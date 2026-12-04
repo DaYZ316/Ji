@@ -403,7 +403,7 @@
   }
 }
 
-.iconAction:not(:disabled):is(:focus-visible, :active) {
+.iconAction:not(:disabled):is(:focus-visible, :active, [data-touch-hover]) {
   --icon-intent: 1;
 }
 
@@ -415,8 +415,8 @@
   transition-duration: var(--motion-press);
 }
 
-.iconAction.deleteAction:not(:disabled):is(:focus-visible, :active),
-.deleteAction:not(:disabled):is(:focus-visible, :active) .iconAccent {
+.iconAction.deleteAction:not(:disabled):is(:focus-visible, :active, [data-touch-hover]),
+.deleteAction:not(:disabled):is(:focus-visible, :active, [data-touch-hover]) .iconAccent {
   color: var(--negative);
 }
 

@@ -47,6 +47,7 @@ export function Button({
   motion = 'expand',
   type = 'button',
   className,
+  onPointerDown,
   onPointerEnter,
   onFocus,
   ...props
@@ -61,6 +62,10 @@ export function Button({
       data-button-width={width}
       data-button-shape={shape}
       data-button-motion={motion}
+      onPointerDown={(event) => {
+        setPointerOrigin(event)
+        onPointerDown?.(event)
+      }}
       onPointerEnter={(event) => {
         setPointerOrigin(event)
         onPointerEnter?.(event)
@@ -80,6 +85,7 @@ export function ButtonLink({
   shape = 'pill',
   motion = 'expand',
   className,
+  onPointerDown,
   onPointerEnter,
   onFocus,
   ...props
@@ -93,6 +99,10 @@ export function ButtonLink({
       data-button-width={width}
       data-button-shape={shape}
       data-button-motion={motion}
+      onPointerDown={(event) => {
+        setPointerOrigin(event)
+        onPointerDown?.(event)
+      }}
       onPointerEnter={(event) => {
         setPointerOrigin(event)
         onPointerEnter?.(event)

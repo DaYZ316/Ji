@@ -1,4 +1,5 @@
-import { type MouseEvent, useCallback, useEffect, useRef } from 'react'
+import { type MouseEvent, type PointerEvent, useCallback, useEffect, useRef } from 'react'
+import { TOUCH_HOVER_EVENT } from '@/shared/ui/touchHoverAction'
 
 export function useCircleHover(held = false) {
   const ref = useRef<HTMLButtonElement>(null)
@@ -6,8 +7,23 @@ export function useCircleHover(held = false) {
   const ratio = useRef(0)
   const hovered = useRef(false)
   const focused = useRef(false)
+  const touchHovered = useRef(false)
   const direction = useRef({ x: 0, y: 1 })
   const pointer = useRef<{ x: number; y: number } | null>(null)
+
+  const setDirectionFromPoint = useCallback(
+    (element: HTMLElement, clientX: number, clientY: number) => {
+      const rect = element.getBoundingClientRect()
+      const angle =
+        Math.atan2(
+          clientY - rect.top - rect.height / 2,
+          clientX - rect.left - rect.width / 2,
+        ) -
+        Math.PI / 2
+      direction.current = { x: -Math.sin(angle), y: Math.cos(angle) }
+    },
+    [],
+  )
 
   const animate = useCallback(() => {
     cancelAnimationFrame(frame.current)
@@ -17,7 +33,7 @@ export function useCircleHover(held = false) {
     function update(now: number) {
       const button = ref.current
       if (!button) return
-      const target = held || hovered.current || focused.current ? 1 : 0
+      const target = held || hovered.current || focused.current || touchHovered.current ? 1 : 0
       ratio.current = reducedMotion
         ? target
         : Math.max(0, Math.min(1, ratio.current + ((target ? 1 : -1) * (now - previous)) / 300))
@@ -40,8 +56,13 @@ export function useCircleHover(held = false) {
 
   useEffect(() => {
     const root = document.documentElement
+    const button = ref.current
     const trackPointer = (event: globalThis.MouseEvent) => {
       pointer.current = { x: event.clientX, y: event.clientY }
+    }
+    const syncTouchHover = () => {
+      touchHovered.current = button?.hasAttribute('data-touch-hover') ?? false
+      animate()
     }
     const syncHover = () => {
       if (root.hasAttribute('data-theme-transition')) return
@@ -61,27 +82,29 @@ export function useCircleHover(held = false) {
     const observer = new MutationObserver(syncHover)
     observer.observe(root, { attributes: true, attributeFilter: ['data-theme-transition'] })
     window.addEventListener('mousemove', trackPointer, { passive: true })
+    button?.addEventListener(TOUCH_HOVER_EVENT, syncTouchHover)
     syncHover()
     return () => {
       observer.disconnect()
       window.removeEventListener('mousemove', trackPointer)
+      button?.removeEventListener(TOUCH_HOVER_EVENT, syncTouchHover)
       cancelAnimationFrame(frame.current)
     }
   }, [animate])
 
   return {
     ref,
+    'data-circle-hover': '',
+    'data-touch-hover-duration': held ? '0' : '380',
+    onPointerDown(event: PointerEvent<HTMLButtonElement>) {
+      if (event.pointerType === 'touch') {
+        setDirectionFromPoint(event.currentTarget, event.clientX, event.clientY)
+      }
+    },
     onMouseEnter(event: MouseEvent<HTMLButtonElement>) {
       if (!window.matchMedia('(hover: hover)').matches) return
       pointer.current = { x: event.clientX, y: event.clientY }
-      const rect = event.currentTarget.getBoundingClientRect()
-      const angle =
-        Math.atan2(
-          event.clientY - rect.top - rect.height / 2,
-          event.clientX - rect.left - rect.width / 2,
-        ) -
-        Math.PI / 2
-      direction.current = { x: -Math.sin(angle), y: Math.cos(angle) }
+      setDirectionFromPoint(event.currentTarget, event.clientX, event.clientY)
       hovered.current = true
       animate()
     },

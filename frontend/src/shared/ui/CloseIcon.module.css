@@ -9,11 +9,11 @@
   transition: stroke var(--motion-feedback) var(--ease-out);
 }
 
-button:not(:disabled):focus-visible .icon {
+button:not(:disabled):is(:focus-visible, [data-touch-hover]) .icon {
   rotate: 90deg;
 }
 
-button:not(:disabled):focus-visible .accent {
+button:not(:disabled):is(:focus-visible, [data-touch-hover]) .accent {
   stroke: var(--button-hover-foreground);
 }
 
@@ -29,7 +29,7 @@ button:not(:disabled):focus-visible .accent {
 
 @media (prefers-reduced-motion: reduce) {
   .icon,
-  button:not(:disabled):is(:hover, :focus-visible) .icon {
+  button:not(:disabled):is(:hover, :focus-visible, [data-touch-hover]) .icon {
     rotate: none;
     transition: none;
   }

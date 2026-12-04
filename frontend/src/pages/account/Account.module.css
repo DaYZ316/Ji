@@ -115,13 +115,24 @@
   flex-shrink: 0;
 }
 
-.back:is(:hover, :focus-visible) {
+.back:is(:focus-visible, [data-touch-hover]) {
   color: var(--button-hover-foreground);
   text-decoration: none;
 }
 
-.back:is(:hover, :focus-visible)::before {
+.back:is(:focus-visible, [data-touch-hover])::before {
   transform: scaleY(1);
+}
+
+@media (hover: hover) {
+  .back:hover {
+    color: var(--button-hover-foreground);
+    text-decoration: none;
+  }
+
+  .back:hover::before {
+    transform: scaleY(1);
+  }
 }
 
 .back:active {
@@ -476,13 +487,25 @@
   transition: clip-path var(--motion-feedback) var(--ease-out);
 }
 
-.credentialViewport .credentialNext:enabled:is(:hover, :focus-visible, :active) {
+.credentialViewport .credentialNext:enabled:is(:focus-visible, :active, [data-touch-hover]) {
   background: var(--button-background);
   color: var(--button-hover-foreground);
 }
 
-.credentialViewport .credentialNext:enabled:is(:hover, :focus-visible, :active)::before {
+.credentialViewport
+  .credentialNext:enabled:is(:focus-visible, :active, [data-touch-hover])::before {
   clip-path: circle(150% at var(--credential-hover-x, 50%) var(--credential-hover-y, 50%));
+}
+
+@media (hover: hover) {
+  .credentialViewport .credentialNext:enabled:hover {
+    background: var(--button-background);
+    color: var(--button-hover-foreground);
+  }
+
+  .credentialViewport .credentialNext:enabled:hover::before {
+    clip-path: circle(150% at var(--credential-hover-x, 50%) var(--credential-hover-y, 50%));
+  }
 }
 
 .credentialViewport .credentialNext:enabled:active::before {
@@ -712,37 +735,72 @@
   transition: fill var(--motion-feedback) var(--ease-out);
 }
 
-.providerButton:is(:hover, :focus-visible) {
+.providerButton:is(:focus-visible, [data-touch-hover]) {
   border-color: transparent;
   background: transparent;
   color: var(--button-hover-foreground);
 }
 
-.providerButton:is(:hover, :focus-visible)::before {
+.providerButton:is(:focus-visible, [data-touch-hover])::before {
   clip-path: inset(0 round var(--radius-button));
 }
 
-.providerButton:is(:hover, :focus-visible) .providerLogo {
+.providerButton:is(:focus-visible, [data-touch-hover]) .providerLogo {
   transform: translateX(calc(25% - var(--space-5) - var(--space-3)));
 }
 
-.providerButton:is(:hover, :focus-visible) .providerLabel {
+.providerButton:is(:focus-visible, [data-touch-hover]) .providerLabel {
   opacity: 0;
   transform: translateY(calc(-1 * var(--space-2)));
 }
 
-.providerButton:is(:hover, :focus-visible) .providerName {
+.providerButton:is(:focus-visible, [data-touch-hover]) .providerName {
   opacity: 1;
   transform: translateY(0);
 }
 
-.providerButton:is(:hover, :focus-visible) .providerArrow {
+.providerButton:is(:focus-visible, [data-touch-hover]) .providerArrow {
   opacity: 1;
   transform: translateX(25%);
 }
 
-.providerButton:is(:hover, :focus-visible) .providerEyes {
+.providerButton:is(:focus-visible, [data-touch-hover]) .providerEyes {
   fill: var(--primary);
+}
+
+@media (hover: hover) {
+  .providerButton:hover {
+    border-color: transparent;
+    background: transparent;
+    color: var(--button-hover-foreground);
+  }
+
+  .providerButton:hover::before {
+    clip-path: inset(0 round var(--radius-button));
+  }
+
+  .providerButton:hover .providerLogo {
+    transform: translateX(calc(25% - var(--space-5) - var(--space-3)));
+  }
+
+  .providerButton:hover .providerLabel {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--space-2)));
+  }
+
+  .providerButton:hover .providerName {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .providerButton:hover .providerArrow {
+    opacity: 1;
+    transform: translateX(25%);
+  }
+
+  .providerButton:hover .providerEyes {
+    fill: var(--primary);
+  }
 }
 
 .providerButton[aria-busy='true']:disabled {
@@ -824,13 +882,24 @@
   transition: clip-path var(--motion-feedback) var(--ease-out);
 }
 
-.loginSubmit:not(:disabled):is(:hover, :focus-visible) {
+.loginSubmit:not(:disabled):is(:focus-visible, [data-touch-hover]) {
   background: var(--button-background);
   color: var(--button-hover-foreground);
 }
 
-.loginSubmit:not(:disabled):is(:hover, :focus-visible)::before {
+.loginSubmit:not(:disabled):is(:focus-visible, [data-touch-hover])::before {
   clip-path: circle(150% at var(--login-hover-x, 50%) var(--login-hover-y, 50%));
+}
+
+@media (hover: hover) {
+  .loginSubmit:not(:disabled):hover {
+    background: var(--button-background);
+    color: var(--button-hover-foreground);
+  }
+
+  .loginSubmit:not(:disabled):hover::before {
+    clip-path: circle(150% at var(--login-hover-x, 50%) var(--login-hover-y, 50%));
+  }
 }
 
 .loginSubmit:not(:disabled):active::before {
@@ -858,10 +927,20 @@
     transition: none;
   }
 
-  .loginSubmit:not(:disabled, [aria-busy='true']):is(:hover, :focus-visible, :active)
+  .loginSubmit:not(:disabled, [aria-busy='true']):is(
+      :focus-visible,
+      :active,
+      [data-touch-hover]
+    )
     .loginSubmitArrow
     > g:first-child {
     visibility: hidden;
+  }
+
+  @media (hover: hover) {
+    .loginSubmit:not(:disabled, [aria-busy='true']):hover .loginSubmitArrow > g:first-child {
+      visibility: hidden;
+    }
   }
 }
 

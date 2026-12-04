@@ -2438,22 +2438,42 @@
   transform: translate(-50%, -50%);
 }
 
-.enterApp:is(:hover, :focus-visible) {
+.enterApp:is(:focus-visible, [data-touch-hover]) {
   background: var(--button-hover-background);
   color: var(--button-hover-foreground);
   text-decoration: none;
 }
 
-.enterApp:is(:hover, :focus-visible) .enterDots {
+.enterApp:is(:focus-visible, [data-touch-hover]) .enterDots {
   transform: scale(0) translateZ(0);
 }
 
-.enterApp:is(:hover, :focus-visible) .enterText {
+.enterApp:is(:focus-visible, [data-touch-hover]) .enterText {
   transform: translate3d(1.5em, 0, 0);
 }
 
-.enterApp:is(:hover, :focus-visible) .enterArrow {
+.enterApp:is(:focus-visible, [data-touch-hover]) .enterArrow {
   transform: translateZ(0);
+}
+
+@media (hover: hover) {
+  .enterApp:hover {
+    background: var(--button-hover-background);
+    color: var(--button-hover-foreground);
+    text-decoration: none;
+  }
+
+  .enterApp:hover .enterDots {
+    transform: scale(0) translateZ(0);
+  }
+
+  .enterApp:hover .enterText {
+    transform: translate3d(1.5em, 0, 0);
+  }
+
+  .enterApp:hover .enterArrow {
+    transform: translateZ(0);
+  }
 }
 
 .enterApp:active {
@@ -2752,15 +2772,15 @@
     animation: none;
   }
 
-  .enterApp:is(:hover, :focus-visible) .enterText {
+  .enterApp:is(:hover, :focus-visible, [data-touch-hover]) .enterText {
     transform: none;
   }
 
-  .enterApp:is(:hover, :focus-visible) .enterDots {
+  .enterApp:is(:hover, :focus-visible, [data-touch-hover]) .enterDots {
     transform: scale(0.9) translateZ(0);
   }
 
-  .enterApp:is(:hover, :focus-visible) .enterArrow {
+  .enterApp:is(:hover, :focus-visible, [data-touch-hover]) .enterArrow {
     transform: translate3d(-2.5em, 0, 0);
   }
 

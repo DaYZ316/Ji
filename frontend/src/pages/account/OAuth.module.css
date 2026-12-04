@@ -508,13 +508,24 @@
   transition: clip-path var(--motion-feedback) var(--ease-out);
 }
 
-.choiceContinue:is(:hover, :focus-visible) {
+.choiceContinue:is(:focus-visible, [data-touch-hover]) {
   background: var(--button-background);
   color: var(--button-hover-foreground);
 }
 
-.choiceContinue:is(:hover, :focus-visible)::before {
+.choiceContinue:is(:focus-visible, [data-touch-hover])::before {
   clip-path: circle(150% at var(--choice-hover-x, 50%) var(--choice-hover-y, 50%));
+}
+
+@media (hover: hover) {
+  .choiceContinue:hover {
+    background: var(--button-background);
+    color: var(--button-hover-foreground);
+  }
+
+  .choiceContinue:hover::before {
+    clip-path: circle(150% at var(--choice-hover-x, 50%) var(--choice-hover-y, 50%));
+  }
 }
 
 .choiceContinue:active::before {

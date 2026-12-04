@@ -332,10 +332,18 @@
     color var(--motion-feedback) var(--ease-out);
 }
 
-.ctaSecondary:is(:hover, :focus-visible) {
+.ctaSecondary:is(:focus-visible, [data-touch-hover]) {
   background: var(--primary);
   border-color: var(--primary);
   color: var(--button-hover-foreground);
+}
+
+@media (hover: hover) {
+  .ctaSecondary:hover {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--button-hover-foreground);
+  }
 }
 
 /* Footer */

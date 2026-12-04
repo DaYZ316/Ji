@@ -10,6 +10,7 @@ export function CloseIcon() {
       stroke="currentColor"
       strokeWidth="3.2"
       strokeLinecap="round"
+      data-close-icon=""
       aria-hidden="true"
     >
       <path d="M8 8l16 16" />

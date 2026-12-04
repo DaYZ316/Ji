@@ -6,7 +6,7 @@ import { transitionNavigation } from '@/shared/ui/startup/transitionNavigation'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
-import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { type FormEvent, type PointerEvent, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Trans, useTranslation } from 'react-i18next'
 import { ApiError, describeError } from '@/shared/api/client'
@@ -59,6 +59,12 @@ function BackContent({
       <path d={arrowPath} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </ArrowButtonContent>
   )
+}
+
+function setChoiceHoverOrigin(event: PointerEvent<HTMLButtonElement>) {
+  const rect = event.currentTarget.getBoundingClientRect()
+  event.currentTarget.style.setProperty('--choice-hover-x', `${event.clientX - rect.left}px`)
+  event.currentTarget.style.setProperty('--choice-hover-y', `${event.clientY - rect.top}px`)
 }
 
 export function OAuthCompletePage() {
@@ -521,19 +527,11 @@ export function OAuthCompletePage() {
                           <button
                             type="button"
                             className={styles.choiceContinue}
+                            data-touch-hover-action=""
                             aria-label={t(($) => $.welcome.continue)}
                             disabled={!!busy}
-                            onPointerEnter={(event) => {
-                              const rect = event.currentTarget.getBoundingClientRect()
-                              event.currentTarget.style.setProperty(
-                                '--choice-hover-x',
-                                `${event.clientX - rect.left}px`,
-                              )
-                              event.currentTarget.style.setProperty(
-                                '--choice-hover-y',
-                                `${event.clientY - rect.top}px`,
-                              )
-                            }}
+                            onPointerDown={setChoiceHoverOrigin}
+                            onPointerEnter={setChoiceHoverOrigin}
                             onFocus={(event) => {
                               if (!event.currentTarget.matches(':focus-visible')) return
                               event.currentTarget.style.setProperty('--choice-hover-x', '50%')

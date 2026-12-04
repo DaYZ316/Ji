@@ -24,9 +24,18 @@
   left: 0;
 }
 
-:global(button):enabled:not([aria-busy='true']):is(:hover, :focus-visible) .icon > span,
-:global(a[href]):not([aria-disabled='true']):is(:hover, :focus-visible) .icon > span {
+:global(button):enabled:not([aria-busy='true']):is(:focus-visible, [data-touch-hover])
+  .icon
+  > span,
+:global(a[href]):not([aria-disabled='true']):is(:focus-visible, [data-touch-hover]) .icon > span {
   transform: translateY(-100%);
+}
+
+@media (hover: hover) {
+  :global(button):enabled:not([aria-busy='true']):hover .icon > span,
+  :global(a[href]):not([aria-disabled='true']):hover .icon > span {
+    transform: translateY(-100%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -34,8 +43,12 @@
     transition: none;
   }
 
-  :global(button):enabled:not([aria-busy='true']):is(:hover, :focus-visible) .icon > span,
-  :global(a[href]):not([aria-disabled='true']):is(:hover, :focus-visible) .icon > span {
+  :global(button):enabled:not([aria-busy='true']):is(:hover, :focus-visible, [data-touch-hover])
+    .icon
+    > span,
+  :global(a[href]):not([aria-disabled='true']):is(:hover, :focus-visible, [data-touch-hover])
+    .icon
+    > span {
     transform: none;
   }
 }

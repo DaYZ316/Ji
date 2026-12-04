@@ -45,15 +45,15 @@
     transform var(--motion-resize) var(--ease-out);
 }
 
-.trigger:focus-visible .bell {
+.trigger:is(:focus-visible, [data-touch-hover]) .bell {
   transform: rotate(-12deg);
 }
 
-.trigger:focus-visible .clapper {
+.trigger:is(:focus-visible, [data-touch-hover]) .clapper {
   transform: translateX(1px) rotate(14deg);
 }
 
-.trigger:focus-visible .waves {
+.trigger:is(:focus-visible, [data-touch-hover]) .waves {
   opacity: 1;
   transform: scale(1);
 }
@@ -90,8 +90,14 @@
   transform: scale(0.9);
 }
 
-.trigger:is(:hover, :focus-visible, :active) {
+.trigger:is(:focus-visible, :active, [data-touch-hover]) {
   --notice-accent: var(--surface);
+}
+
+@media (hover: hover) {
+  .trigger:hover {
+    --notice-accent: var(--surface);
+  }
 }
 
 .trigger[data-chime='true'] .bell {
@@ -179,9 +185,16 @@
   transform: scale(1);
 }
 
-.trigger:is(:hover, :focus-visible, :active) .badge {
+.trigger:is(:focus-visible, :active, [data-touch-hover]) .badge {
   background: var(--ink);
   color: var(--surface);
+}
+
+@media (hover: hover) {
+  .trigger:hover .badge {
+    background: var(--ink);
+    color: var(--surface);
+  }
 }
 
 .panel {

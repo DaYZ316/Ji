@@ -54,7 +54,7 @@
   }
 }
 
-.button:not(:disabled):is(:focus-visible, :active) {
+.button:not(:disabled):is(:focus-visible, :active, [data-touch-hover]) {
   --icon-intent: 1;
 }
 

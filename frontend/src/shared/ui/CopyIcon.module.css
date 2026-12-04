@@ -13,15 +13,15 @@
   transition: stroke var(--motion-feedback) var(--ease-out);
 }
 
-:is(button, a):not(:disabled):focus-visible .back {
+:is(button, a):not(:disabled):is(:focus-visible, [data-touch-hover]) .back {
   translate: -0.5px -0.5px;
 }
 
-:is(button, a):not(:disabled):focus-visible .front {
+:is(button, a):not(:disabled):is(:focus-visible, [data-touch-hover]) .front {
   translate: 0.5px 0.5px;
 }
 
-button:not(:disabled):focus-visible .fold {
+button:not(:disabled):is(:focus-visible, [data-touch-hover]) .fold {
   stroke: var(--button-hover-foreground);
 }
 
@@ -46,7 +46,7 @@ button:not(:disabled):focus-visible .fold {
     transition: none;
   }
 
-  :is(button, a):not(:disabled):is(:hover, :focus-visible) :is(.back, .front) {
+  :is(button, a):not(:disabled):is(:hover, :focus-visible, [data-touch-hover]) :is(.back, .front) {
     translate: none;
   }
 }

@@ -44,9 +44,16 @@
   justify-self: start;
 }
 
-.controls > .button:enabled:is(:hover, :focus-visible) {
+.controls > .button:enabled:is(:focus-visible, [data-touch-hover]) {
   background: var(--selected);
   color: var(--brand-ink);
+}
+
+@media (hover: hover) {
+  .controls > .button:enabled:hover {
+    background: var(--selected);
+    color: var(--brand-ink);
+  }
 }
 
 .controls > .button:disabled {

@@ -131,8 +131,14 @@
     transition: stroke var(--motion-feedback) var(--ease-out);
   }
 
-  .workoutLink:is(:hover, :focus-visible, :active) .workoutIconAccent {
+  .workoutLink:is(:focus-visible, :active, [data-touch-hover]) .workoutIconAccent {
     stroke: var(--on-primary);
+  }
+
+  @media (hover: hover) {
+    .workoutLink:hover .workoutIconAccent {
+      stroke: var(--on-primary);
+    }
   }
 }
 

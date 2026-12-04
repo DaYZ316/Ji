@@ -60,13 +60,23 @@
 }
 
 /* 主弧保持悬停前的黑白，橙色箭头在橙色底上转为深色。 */
-.header:not(:disabled):is(:hover, :focus-visible, :active) .accent {
+.header:not(:disabled):is(:focus-visible, :active, [data-touch-hover]) .accent {
   color: var(--on-primary);
 }
 
 /* 按压缩放交给图标姿态，避免与全局按钮缩放叠加。 */
-.header:enabled:is(:hover, :focus-visible, :active) {
+.header:enabled:is(:focus-visible, :active, [data-touch-hover]) {
   transform: none;
+}
+
+@media (hover: hover) {
+  .header:not(:disabled):hover .accent {
+    color: var(--on-primary);
+  }
+
+  .header:enabled:hover {
+    transform: none;
+  }
 }
 
 .refresh[aria-busy='true']:disabled {
@@ -92,7 +102,7 @@
   }
 }
 
-:is(.refresh, .header):enabled:focus-visible {
+:is(.refresh, .header):enabled:is(:focus-visible, [data-touch-hover]) {
   --refresh-turn: 24deg;
 }
 

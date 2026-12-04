@@ -254,7 +254,7 @@
   stroke: var(--surface);
 }
 
-.detail .quickButton:not(:disabled):is(:hover, :focus-visible) {
+.detail .quickButton:not(:disabled):is(:focus-visible, [data-touch-hover]) {
   --icon-accent: var(--button-hover-foreground);
 
   background: var(--raised);
@@ -262,16 +262,35 @@
   text-decoration: none;
 }
 
-.quickButton:not(:disabled):is(:hover, :focus-visible) .favoriteCheck {
+.quickButton:not(:disabled):is(:focus-visible, [data-touch-hover]) .favoriteCheck {
   stroke: var(--button-hover-background);
 }
 
-.quickButton:not(:disabled):is(:hover, :focus-visible) svg {
+.quickButton:not(:disabled):is(:focus-visible, [data-touch-hover]) svg {
   transform: none;
   translate: 0 -1px;
 }
 
-.detail .quickButton[aria-pressed='true']:not(:hover, :focus-visible) {
+@media (hover: hover) {
+  .detail .quickButton:not(:disabled):hover {
+    --icon-accent: var(--button-hover-foreground);
+
+    background: var(--raised);
+    color: var(--button-hover-foreground);
+    text-decoration: none;
+  }
+
+  .quickButton:not(:disabled):hover .favoriteCheck {
+    stroke: var(--button-hover-background);
+  }
+
+  .quickButton:not(:disabled):hover svg {
+    transform: none;
+    translate: 0 -1px;
+  }
+}
+
+.detail .quickButton[aria-pressed='true']:not(:hover, :focus-visible, [data-touch-hover]) {
   color: var(--primary);
 }
 

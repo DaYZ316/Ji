@@ -124,7 +124,7 @@ export function PublicHeader({
               </NavLink>
               <LanguageButton />
               <ThemeButton />
-              <Link className={styles.enterApp} to="/home">
+              <Link className={styles.enterApp} to="/home" data-touch-hover-action="">
                 <span className={styles.enterContent}>
                   <span className={styles.enterArrow} aria-hidden="true">
                     <ArrowIcon direction="right" viewBox="0 0 16 16" fill="none">

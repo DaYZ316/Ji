@@ -162,6 +162,7 @@ export function LoginCredentials({
             className={styles.credentialNext}
             aria-label={t(($) => $.fields.next)}
             disabled={busy}
+            onPointerDown={highlightOrigin}
             onPointerEnter={highlightOrigin}
             onFocus={highlightFocus}
           >

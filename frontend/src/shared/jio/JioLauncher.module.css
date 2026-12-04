@@ -21,12 +21,12 @@
   --button-fill-progress: 1;
 }
 
-.launcher:focus-visible {
+.launcher:is(:focus-visible, [data-touch-hover]) {
   --jio-icon-lift: -5px;
   --jio-icon-turn: 5deg;
 }
 
-.launcher:is(:focus-visible, :active, [aria-expanded='true']) {
+.launcher:is(:focus-visible, :active, [aria-expanded='true'], [data-touch-hover]) {
   --jio-icon-accent: var(--surface);
 }
 

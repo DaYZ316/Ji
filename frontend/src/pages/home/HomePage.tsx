@@ -268,6 +268,7 @@ export function HomePage() {
             <Link
               to="/register"
               className={styles.ctaSecondary}
+              data-touch-hover-action=""
               onPointerEnter={() => setFinishCtaBoosted(true)}
               onPointerLeave={() => setFinishCtaBoosted(false)}
               onFocus={() => setFinishCtaBoosted(true)}

@@ -31,7 +31,11 @@ export function BackLink({
   className?: string
 }) {
   return (
-    <Link className={`${styles.back}${className ? ' ' + className : ''}`} to={to}>
+    <Link
+      className={`${styles.back}${className ? ' ' + className : ''}`}
+      to={to}
+      data-touch-hover-action=""
+    >
       <Content label={label} />
     </Link>
   )

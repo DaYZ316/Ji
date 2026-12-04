@@ -140,17 +140,32 @@
   color: var(--button-foreground);
 }
 
-.controls .filterToggle:is(:hover, :focus-visible) {
+.controls .filterToggle:is(:focus-visible, [data-touch-hover]) {
   background: var(--raised);
   color: var(--button-hover-foreground);
 }
 
-.controls .filterToggle[aria-expanded='true']:is(:hover, :focus-visible) {
+.controls .filterToggle[aria-expanded='true']:is(:focus-visible, [data-touch-hover]) {
   background: var(--button-background);
 }
 
-.controls .filterToggle:is(:hover, :focus-visible)::before {
+.controls .filterToggle:is(:focus-visible, [data-touch-hover])::before {
   transform: scaleY(1);
+}
+
+@media (hover: hover) {
+  .controls .filterToggle:hover {
+    background: var(--raised);
+    color: var(--button-hover-foreground);
+  }
+
+  .controls .filterToggle[aria-expanded='true']:hover {
+    background: var(--button-background);
+  }
+
+  .controls .filterToggle:hover::before {
+    transform: scaleY(1);
+  }
 }
 
 .controls .filterToggle:active {
@@ -174,12 +189,22 @@
   transition: transform var(--motion-move) var(--ease-out);
 }
 
-.filterToggle:is(:hover, :focus-visible, [aria-expanded='true']) .knobTop {
+.filterToggle:is(:focus-visible, [aria-expanded='true'], [data-touch-hover]) .knobTop {
   transform: translateX(-7px);
 }
 
-.filterToggle:is(:hover, :focus-visible, [aria-expanded='true']) .knobBottom {
+.filterToggle:is(:focus-visible, [aria-expanded='true'], [data-touch-hover]) .knobBottom {
   transform: translateX(6px);
+}
+
+@media (hover: hover) {
+  .filterToggle:hover .knobTop {
+    transform: translateX(-7px);
+  }
+
+  .filterToggle:hover .knobBottom {
+    transform: translateX(6px);
+  }
 }
 
 .filterToggle .filterChevron {
@@ -223,9 +248,16 @@
   transform: scale(0.4);
 }
 
-.filterToggle:is(:hover, :focus-visible) .filterCount {
+.filterToggle:is(:focus-visible, [data-touch-hover]) .filterCount {
   background: var(--button-hover-foreground);
   color: var(--brand-ink);
+}
+
+@media (hover: hover) {
+  .filterToggle:hover .filterCount {
+    background: var(--button-hover-foreground);
+    color: var(--brand-ink);
+  }
 }
 
 /* A new count rolls up into the badge. */

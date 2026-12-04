@@ -47,13 +47,24 @@
   flex-shrink: 0;
 }
 
-.back:is(:hover, :focus-visible) {
+.back:is(:focus-visible, [data-touch-hover]) {
   color: var(--button-hover-foreground);
   text-decoration: none;
 }
 
-.back:is(:hover, :focus-visible)::before {
+.back:is(:focus-visible, [data-touch-hover])::before {
   transform: scaleY(1);
+}
+
+@media (hover: hover) {
+  .back:hover {
+    color: var(--button-hover-foreground);
+    text-decoration: none;
+  }
+
+  .back:hover::before {
+    transform: scaleY(1);
+  }
 }
 
 .back:active {

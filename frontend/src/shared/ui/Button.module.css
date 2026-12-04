@@ -265,9 +265,9 @@
 }
 
 .button[data-button-motion]:not(:disabled, [aria-disabled='true'], [aria-busy='true']):is(
-    :hover,
     :focus-visible,
-    :active
+    :active,
+    [data-touch-hover]
   ) {
   border-color: var(--button-hover-border-color, var(--button-hover-background));
   color: var(--button-hover-foreground);
@@ -275,24 +275,48 @@
 }
 
 .button[data-button-motion='fade']:not(:disabled, [aria-disabled='true'], [aria-busy='true']):is(
-    :hover,
     :focus-visible,
-    :active
+    :active,
+    [data-touch-hover]
   ) {
   background: var(--motion-button-background, var(--button-background));
+}
+
+.button[data-button-motion]:not(:disabled, [aria-disabled='true'], [aria-busy='true']):is(
+    :focus-visible,
+    :active,
+    [data-touch-hover]
+  )::before {
+  --button-fill-progress: 1;
+}
+
+@media (hover: hover) {
+  .button[data-button-motion]:not(:disabled, [aria-disabled='true'], [aria-busy='true']):hover {
+    border-color: var(--button-hover-border-color, var(--button-hover-background));
+    color: var(--button-hover-foreground);
+    text-decoration: none;
+  }
+
+  .button[data-button-motion='fade']:not(
+      :disabled,
+      [aria-disabled='true'],
+      [aria-busy='true']
+    ):hover {
+    background: var(--motion-button-background, var(--button-background));
+  }
+
+  .button[data-button-motion]:not(
+      :disabled,
+      [aria-disabled='true'],
+      [aria-busy='true']
+    ):hover::before {
+    --button-fill-progress: 1;
+  }
 }
 
 .button[data-button-motion]:not(:disabled, [aria-disabled='true'], [aria-busy='true']):active {
   border-color: var(--button-active-border-color, var(--button-active-background));
   color: var(--button-active-foreground);
-}
-
-.button[data-button-motion]:not(:disabled, [aria-disabled='true'], [aria-busy='true']):is(
-    :hover,
-    :focus-visible,
-    :active
-  )::before {
-  --button-fill-progress: 1;
 }
 
 .button[data-button-motion]:not(

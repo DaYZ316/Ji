@@ -27,11 +27,25 @@
     transform var(--motion-press) var(--ease-out);
 }
 
-:where(button:hover, .button:hover, button:focus-visible, .button:focus-visible) {
+:where(
+  button:focus-visible,
+  .button:focus-visible,
+  button[data-touch-hover],
+  .button[data-touch-hover]
+) {
   background: var(--button-hover-background);
   border-color: var(--button-hover-background);
   color: var(--button-hover-foreground);
   text-decoration: none;
+}
+
+@media (hover: hover) {
+  :where(button:hover, .button:hover) {
+    background: var(--button-hover-background);
+    border-color: var(--button-hover-background);
+    color: var(--button-hover-foreground);
+    text-decoration: none;
+  }
 }
 
 :where(button:active, .button:active) {
@@ -52,13 +66,20 @@
 }
 
 :where(
-  button.secondary:hover,
-  .button.secondary:hover,
   button.secondary:focus-visible,
-  .button.secondary:focus-visible
+  .button.secondary:focus-visible,
+  button.secondary[data-touch-hover],
+  .button.secondary[data-touch-hover]
 ) {
   background: var(--hover);
   border-color: var(--brand-ink);
+}
+
+@media (hover: hover) {
+  :where(button.secondary:hover, .button.secondary:hover) {
+    background: var(--hover);
+    border-color: var(--brand-ink);
+  }
 }
 
 :where(button:disabled, .button:disabled) {
@@ -96,7 +117,7 @@
     :disabled,
     [aria-disabled='true'],
     [aria-busy='true']
-  ):is(:hover, :focus-visible, :active) {
+  ):is(:focus-visible, :active, [data-touch-hover]) {
   background: var(--add-action-background, var(--button-background));
   border-color: transparent;
   color: var(--button-hover-foreground);
@@ -106,8 +127,28 @@
     :disabled,
     [aria-disabled='true'],
     [aria-busy='true']
-  ):is(:hover, :focus-visible, :active)::before {
+  ):is(:focus-visible, :active, [data-touch-hover])::before {
   clip-path: inset(0 round var(--radius-button));
+}
+
+@media (hover: hover) {
+  :is(button, .button):not([data-button-motion]):has([data-add-icon]):not(
+      :disabled,
+      [aria-disabled='true'],
+      [aria-busy='true']
+    ):hover {
+    background: var(--add-action-background, var(--button-background));
+    border-color: transparent;
+    color: var(--button-hover-foreground);
+  }
+
+  :is(button, .button):not([data-button-motion]):has([data-add-icon]):not(
+      :disabled,
+      [aria-disabled='true'],
+      [aria-busy='true']
+    ):hover::before {
+    clip-path: inset(0 round var(--radius-button));
+  }
 }
 
 :is(button, .button):not([data-button-motion]):has([data-add-icon]):not(

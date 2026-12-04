@@ -224,6 +224,7 @@ export function ExerciseBrowser({
         <button
           type="button"
           className={styles.filterToggle}
+          data-touch-hover-action=""
           aria-expanded={filtersOpen}
           aria-controls={filterPanelId}
           onClick={() => setFiltersOpen((open) => !open)}

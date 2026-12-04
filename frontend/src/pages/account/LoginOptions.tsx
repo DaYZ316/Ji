@@ -56,6 +56,7 @@ export function LoginOptions({ returnTo, disabled }: { returnTo: string; disable
               key={name}
               type="button"
               className={styles.providerButton}
+              data-touch-hover-action=""
               disabled={!!busyProvider || disabled}
               aria-busy={!!oauthProvider && busyProvider === oauthProvider}
               aria-label={t(($) => $.providers.continueWith, { provider })}

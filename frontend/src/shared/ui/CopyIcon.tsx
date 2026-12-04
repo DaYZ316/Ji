@@ -11,6 +11,7 @@ export function CopyIcon() {
       strokeWidth="1.65"
       strokeLinecap="round"
       strokeLinejoin="round"
+      data-copy-icon=""
       aria-hidden="true"
     >
       <path

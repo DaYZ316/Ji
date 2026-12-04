@@ -237,7 +237,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           </section>
         )}
         <section ref={panelReveal} className={styles.authPanel} aria-labelledby="auth-title">
-          <Link className={styles.back} to="/">
+          <Link className={styles.back} to="/" data-touch-hover-action="">
             <ArrowButtonContent
               label={authText(($) => $.backHome)}
               direction="left"
@@ -374,6 +374,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                     <LoadingButton
                       className={styles.loginSubmit}
                       width="full"
+                      onPointerDown={setLoginHoverOrigin}
                       onPointerEnter={setLoginHoverOrigin}
                       onFocus={(event) => {
                         if (!event.currentTarget.matches(':focus-visible')) return
@@ -400,6 +401,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                     <LoadingButton
                       className={styles.loginSubmit}
                       width="full"
+                      onPointerDown={setLoginHoverOrigin}
                       onPointerEnter={setLoginHoverOrigin}
                       onFocus={(event) => {
                         if (!event.currentTarget.matches(':focus-visible')) return

@@ -1020,8 +1020,14 @@ button.inlineBack:disabled > :last-child {
 }
 
 .profileEditButton[aria-expanded='true'] .profileEditStroke,
-.profileEditButton:not(:disabled):is(:hover, :focus-visible) .profileEditStroke {
+.profileEditButton:not(:disabled):is(:focus-visible, [data-touch-hover]) .profileEditStroke {
   clip-path: inset(0);
+}
+
+@media (hover: hover) {
+  .profileEditButton:not(:disabled):hover .profileEditStroke {
+    clip-path: inset(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -70,11 +70,13 @@ export function ArrowIcon({
     observer.observe(button)
     observer.observe(node)
     if (label) observer.observe(label)
+    button.addEventListener('pointerdown', measure)
     button.addEventListener('pointerenter', measure)
     button.addEventListener('focusin', measure)
     return () => {
       cancelAnimationFrame(readyFrame)
       observer.disconnect()
+      button.removeEventListener('pointerdown', measure)
       button.removeEventListener('pointerenter', measure)
       button.removeEventListener('focusin', measure)
       delete node.dataset.arrowMotion
