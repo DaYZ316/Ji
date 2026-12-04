@@ -994,17 +994,11 @@ function ReadingExercise({
       aria-labelledby={sectionId + '-title'}
       tabIndex={-1}
     >
-      <header
-        className={styles.exerciseHeading}
-        data-has-guide={tutorialParts.hasAny || undefined}
-      >
+      <header className={styles.exerciseHeading} data-has-guide={tutorialParts.hasAny || undefined}>
         <span className={styles.exerciseIndex} aria-hidden="true">
           {padded(index + 1)}
         </span>
-        <div
-          className={styles.exerciseIdentity}
-          aria-hidden={tutorialExpanded || undefined}
-        >
+        <div className={styles.exerciseIdentity} aria-hidden={tutorialExpanded || undefined}>
           <h2 id={sectionId + '-title'}>{name}</h2>
           <p className={styles.exerciseMeta}>
             {primaryMuscles.length > 0 && <span>{primaryMuscles.join(' / ')}</span>}
@@ -1014,10 +1008,7 @@ function ReadingExercise({
             </span>
           </p>
         </div>
-        <div
-          className={styles.exercisePills}
-          aria-hidden={tutorialExpanded || undefined}
-        >
+        <div className={styles.exercisePills} aria-hidden={tutorialExpanded || undefined}>
           <span className={styles.metaPill}>
             {t(($) => $.setCount, { count: exercise.sets.length })}
           </span>
@@ -1055,53 +1046,68 @@ function ReadingExercise({
         )}
 
         <section className={styles.arrangement} aria-labelledby={sectionId + '-arrangement'}>
-        <div className={styles.sectionHeading}>
-          <h3 id={sectionId + '-arrangement'}>{t(($) => $.reading.arrangement)}</h3>
-          <p>{t(($) => $.reading.defaultRest, { seconds: exercise.restSeconds })}</p>
-        </div>
-        <div className={styles.tableWrap}>
-          <table
-            className={styles.sets}
-            aria-labelledby={sectionId + '-title ' + sectionId + '-arrangement'}
-          >
-            <thead>
-              <tr>
-                <th scope="col">{t(($) => $.reading.setColumn)}</th>
-                {fields.map((field) => {
-                  const meta = fieldColumnMeta(field, exercise.recordType, t)
+          <div className={styles.sectionHeading}>
+            <h3 id={sectionId + '-arrangement'}>{t(($) => $.reading.arrangement)}</h3>
+            <p>{t(($) => $.reading.defaultRest, { seconds: exercise.restSeconds })}</p>
+          </div>
+          <div className={styles.tableWrap}>
+            <table
+              className={styles.sets}
+              aria-labelledby={sectionId + '-title ' + sectionId + '-arrangement'}
+            >
+              <thead>
+                <tr>
+                  <th scope="col">{t(($) => $.reading.setColumn)}</th>
+                  {fields.map((field) => {
+                    const meta = fieldColumnMeta(field, exercise.recordType, t)
+                    return (
+                      <th key={field} scope="col">
+                        <span>{meta.label}</span>
+                        <span className={styles.columnUnit}>{meta.unit}</span>
+                      </th>
+                    )
+                  })}
+                  {hasRpe && <th scope="col">{t(($) => $.rpeLabel)}</th>}
+                  <th scope="col">{t(($) => $.reading.restColumn)}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {exercise.sets.map((set, setIndex) => {
+                  const setType: SetType = set.setType ?? 'NORMAL'
+                  const finalSet = isPlanLastSet(plan, index, setIndex)
                   return (
-                    <th key={field} scope="col">
-                      <span>{meta.label}</span>
-                      <span className={styles.columnUnit}>{meta.unit}</span>
-                    </th>
-                  )
-                })}
-                {hasRpe && <th scope="col">{t(($) => $.rpeLabel)}</th>}
-                <th scope="col">{t(($) => $.reading.restColumn)}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {exercise.sets.map((set, setIndex) => {
-                const setType: SetType = set.setType ?? 'NORMAL'
-                const finalSet = isPlanLastSet(plan, index, setIndex)
-                return (
-                  <tr key={setIndex} data-set-type={setType}>
-                    <th scope="row" aria-label={t(($) => $.set, { number: setIndex + 1 })}>
-                      <span className={styles.setRowIdentity}>
-                        <span className={styles.setNumber}>{padded(setIndex + 1)}</span>
-                        {setType !== 'NORMAL' && (
-                          <span className={styles.setTypeBadge} data-set-type={setType}>
-                            {setTypeLabel(setType, t)}
-                          </span>
-                        )}
-                      </span>
-                    </th>
-                    {fields.map((field) => {
-                      const raw = set.values[field]
-                      return (
-                        <td key={field}>
-                          {raw !== null ? (
-                            <span className={styles.cellValue}>{formatNumber(raw, locale)}</span>
+                    <tr key={setIndex} data-set-type={setType}>
+                      <th scope="row" aria-label={t(($) => $.set, { number: setIndex + 1 })}>
+                        <span className={styles.setRowIdentity}>
+                          <span className={styles.setNumber}>{padded(setIndex + 1)}</span>
+                          {setType !== 'NORMAL' && (
+                            <span className={styles.setTypeBadge} data-set-type={setType}>
+                              {setTypeLabel(setType, t)}
+                            </span>
+                          )}
+                        </span>
+                      </th>
+                      {fields.map((field) => {
+                        const raw = set.values[field]
+                        return (
+                          <td key={field}>
+                            {raw !== null ? (
+                              <span className={styles.cellValue}>{formatNumber(raw, locale)}</span>
+                            ) : (
+                              <span
+                                className={styles.cellEmpty}
+                                aria-label={t(($) => $.reading.unsetTarget)}
+                              >
+                                —
+                              </span>
+                            )}
+                          </td>
+                        )
+                      })}
+                      {hasRpe && (
+                        <td>
+                          {set.rpe != null ? (
+                            <span className={styles.cellRpe}>{formatNumber(set.rpe, locale)}</span>
                           ) : (
                             <span
                               className={styles.cellEmpty}
@@ -1111,52 +1117,37 @@ function ReadingExercise({
                             </span>
                           )}
                         </td>
-                      )
-                    })}
-                    {hasRpe && (
+                      )}
                       <td>
-                        {set.rpe != null ? (
-                          <span className={styles.cellRpe}>{formatNumber(set.rpe, locale)}</span>
+                        {finalSet ? (
+                          <span className={styles.restCell}>
+                            <span className={styles.cellEmpty}>—</span>
+                            <span className={styles.finalRestBadge}>
+                              {t(($) => $.reading.finalSetRest)}
+                            </span>
+                          </span>
                         ) : (
-                          <span
-                            className={styles.cellEmpty}
-                            aria-label={t(($) => $.reading.unsetTarget)}
-                          >
-                            —
+                          <span className={styles.restCell}>
+                            <span>
+                              {t(($) => $.reading.restSeconds, {
+                                seconds: set.restSeconds ?? exercise.restSeconds,
+                              })}
+                            </span>
+                            {set.restSeconds !== null && (
+                              <span className={styles.customRest}>
+                                {t(($) => $.reading.customRest)}
+                              </span>
+                            )}
                           </span>
                         )}
                       </td>
-                    )}
-                    <td>
-                      {finalSet ? (
-                        <span className={styles.restCell}>
-                          <span className={styles.cellEmpty}>—</span>
-                          <span className={styles.finalRestBadge}>
-                            {t(($) => $.reading.finalSetRest)}
-                          </span>
-                        </span>
-                      ) : (
-                        <span className={styles.restCell}>
-                          <span>
-                            {t(($) => $.reading.restSeconds, {
-                              seconds: set.restSeconds ?? exercise.restSeconds,
-                            })}
-                          </span>
-                          {set.restSeconds !== null && (
-                            <span className={styles.customRest}>
-                              {t(($) => $.reading.customRest)}
-                            </span>
-                          )}
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
 
         <ReadingCredits exercise={exercise} />
       </div>

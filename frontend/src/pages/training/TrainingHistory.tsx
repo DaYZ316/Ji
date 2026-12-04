@@ -78,7 +78,9 @@ function DurationFigure({ ms }: { ms: number }) {
   const { t } = useTranslation('training')
   const minutes = Math.floor(ms / 60000)
   if (minutes < 1) {
-    return <span className={styles.dayStatFallback}>{t(($) => $.calendar.durationUnderMinute)}</span>
+    return (
+      <span className={styles.dayStatFallback}>{t(($) => $.calendar.durationUnderMinute)}</span>
+    )
   }
   if (minutes < 60) {
     return (
