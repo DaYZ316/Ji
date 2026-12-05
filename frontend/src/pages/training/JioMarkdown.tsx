@@ -392,12 +392,14 @@ export const JioMarkdown = memo(function JioMarkdown({
   streaming = false,
   animate = false,
   compact = false,
+  tone = 'default',
   onRendered,
 }: {
   text: string
   streaming?: boolean
   animate?: boolean
   compact?: boolean
+  tone?: 'default' | 'secondary' | 'muted'
   onRendered?: () => void
 }) {
   const [prepare] = useState(createMarkdownBuffer)
@@ -437,6 +439,7 @@ export const JioMarkdown = memo(function JioMarkdown({
         className={styles.markdown}
         data-animate={animate || undefined}
         data-compact={compact || undefined}
+        data-tone={tone !== 'default' ? tone : undefined}
         onAnimationEnd={(event) => {
           if (event.target instanceof HTMLElement && event.target.hasAttribute('data-sd-animate'))
             event.target.dataset.jioSettled = ''

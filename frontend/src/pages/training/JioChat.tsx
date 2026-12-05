@@ -483,6 +483,8 @@ const AgentTurn = memo(function AgentTurn({
             text={step.text}
             streaming={step.streaming}
             animate={step.streaming}
+            compact
+            tone="secondary"
             onRendered={onProgress}
           />
           {step.interrupted && <span className={styles.caption}>{t(($) => $.partialReply)}</span>}

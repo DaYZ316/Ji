@@ -351,7 +351,15 @@
   --markdown-section-gap: var(--space-4);
 
   font-size: var(--font-small);
-  line-height: 1.7;
+  line-height: 1.6;
+}
+
+.markdown[data-tone='secondary'] {
+  color: color-mix(in srgb, var(--ink) 84%, var(--muted));
+}
+
+.markdown[data-tone='muted'] {
+  color: var(--muted);
 }
 
 .markdown[data-compact] :is(h1, h2, h3, h4, h5, h6) {

@@ -102,7 +102,13 @@ export function JioReasoning({
       title={title}
     >
       <div className={styles.reasoning}>
-        <JioMarkdown text={reasoning.text} streaming={running} compact onRendered={onProgress} />
+        <JioMarkdown
+          text={reasoning.text}
+          streaming={running}
+          compact
+          tone="muted"
+          onRendered={onProgress}
+        />
       </div>
     </JioProcess>
   )

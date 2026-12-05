@@ -21,7 +21,7 @@
     background-color var(--motion-feedback) var(--ease-out);
 }
 
-.process[data-variant='thought'] .trigger {
+.process[data-variant='thought'] > .trigger {
   width: fit-content;
   min-height: 28px;
   padding: var(--space-0-5) 0;
@@ -29,12 +29,12 @@
   white-space: normal;
 }
 
-.process[data-variant='thought'] button.trigger:enabled:is(:hover, :focus-visible, :active) {
+.process[data-variant='thought'] > button.trigger:enabled:is(:hover, :focus-visible, :active) {
   background: transparent;
   color: var(--ink);
 }
 
-.process[data-variant='turn'] .trigger {
+.process[data-variant='turn'] > .trigger {
   width: fit-content;
   min-height: 30px;
   padding: var(--space-0-5) 0;
@@ -43,7 +43,7 @@
   white-space: normal;
 }
 
-.process[data-variant='turn'] button.trigger:enabled:is(:hover, :focus-visible, :active) {
+.process[data-variant='turn'] > button.trigger:enabled:is(:hover, :focus-visible, :active) {
   background: transparent;
   color: var(--ink);
 }
@@ -60,16 +60,16 @@
   border-color: var(--border-strong);
 }
 
-.process[data-variant='card'] .trigger {
+.process[data-variant='card'] > .trigger {
   justify-content: space-between;
   gap: var(--space-2);
   width: 100%;
-  min-height: 38px;
-  padding: var(--space-2) var(--space-3);
+  min-height: 34px;
+  padding: calc(var(--space-1) + var(--space-0-5)) var(--space-3);
   border-radius: 0;
 }
 
-.process[data-variant='card'] button.trigger:enabled:is(:hover, :focus-visible) {
+.process[data-variant='card'] > button.trigger:enabled:is(:hover, :focus-visible) {
   background: var(--hover);
   color: var(--ink);
 }
@@ -79,7 +79,7 @@ button.trigger:focus-visible {
   outline-offset: var(--focus-offset);
 }
 
-.process[data-variant='card'] button.trigger:focus-visible {
+.process[data-variant='card'] > button.trigger:focus-visible {
   outline-offset: -2px;
 }
 
@@ -104,10 +104,11 @@ button.trigger:focus-visible {
 
 .title {
   min-width: 0;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
-.process[data-variant='card'] .title {
+.process[data-variant='card'] > .trigger > .title {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -128,12 +129,13 @@ button.trigger:focus-visible {
   rotate: 180deg;
 }
 
-button.trigger:enabled:is(:hover, :focus-visible) .chevron {
+button.trigger:enabled:is(:hover, :focus-visible) > .chevron {
   color: var(--ink);
 }
 
 .disclosure {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 0fr;
   visibility: hidden;
   opacity: 0;
@@ -150,21 +152,26 @@ button.trigger:enabled:is(:hover, :focus-visible) .chevron {
 }
 
 .clip {
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
 
-.process[data-variant='thought'] .content {
+.content {
+  min-width: 0;
+}
+
+.process[data-variant='thought'] > .disclosure > .clip > .content {
   padding: var(--space-1) 0 var(--space-2) var(--space-3);
 }
 
-.process[data-variant='card'] .content {
-  border-block-start: var(--stroke-width) solid var(--border);
+.process[data-variant='card'] > .disclosure > .clip > .content {
+  border-block-start: var(--stroke-width) solid color-mix(in srgb, var(--border) 72%, transparent);
   padding: var(--space-2-5) var(--space-3);
 }
 
-.process[data-variant='turn'] .content {
-  padding: var(--space-2) 0 var(--space-2) var(--space-3);
+.process[data-variant='turn'] > .disclosure > .clip > .content {
+  padding: var(--space-1) 0 var(--space-2) var(--space-2);
 }
 
 .reasoning {

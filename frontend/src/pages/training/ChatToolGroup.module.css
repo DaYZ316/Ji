@@ -50,7 +50,8 @@
 
 .list {
   display: grid;
-  gap: var(--space-2-5);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -59,14 +60,15 @@
 
 .row {
   display: grid;
-  gap: var(--space-2);
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(var(--space-1) + var(--space-0-5));
   min-width: 0;
   color: var(--ink);
 }
 
 .row + .row {
-  border-block-start: var(--stroke-width) solid var(--border);
-  padding-block-start: var(--space-2-5);
+  border-block-start: var(--stroke-width) solid color-mix(in srgb, var(--border) 68%, transparent);
+  padding-block-start: var(--space-2);
 }
 
 .rowHead {
@@ -74,18 +76,21 @@
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-  min-height: 24px;
+  min-height: 20px;
+  line-height: 1.4;
 }
 
 .rowBody {
   display: grid;
-  gap: var(--space-2);
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(var(--space-1) + var(--space-0-5));
   min-width: 0;
   padding-inline-start: calc(14px + var(--space-2));
 }
 
 .singleOverview {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   min-width: 0;
 }
@@ -118,6 +123,7 @@
 
 .name {
   flex: none;
+  color: color-mix(in srgb, var(--ink) 92%, var(--muted));
   font-weight: var(--weight-medium);
   white-space: nowrap;
 }
@@ -147,6 +153,7 @@
   font-size: var(--font-id);
   font-weight: var(--weight-regular);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .row[data-state='FAILED'] .state {
@@ -160,7 +167,7 @@
 .chipList {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  gap: calc(var(--space-1) + var(--space-0-5));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -168,8 +175,8 @@
 
 .itemChip,
 .itemChipMore {
+  max-width: 100%;
   padding: var(--space-0-5) var(--space-2);
-  border: var(--stroke-width) solid var(--border);
   border-radius: 6px;
   font-size: var(--font-id);
   font-weight: var(--weight-regular);
@@ -178,11 +185,12 @@
 }
 
 .itemChip {
-  background: var(--subtle);
+  background: var(--raised);
   color: var(--muted);
 }
 
 .itemChipMore {
+  padding-inline: var(--space-1);
   background: transparent;
   color: var(--tertiary);
   font-variant-numeric: tabular-nums;
@@ -214,6 +222,7 @@
 
 .claimList {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2-5);
   margin: 0;
   padding: 0;
@@ -222,6 +231,7 @@
 
 .claimItem {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
   min-width: 0;
 }
@@ -242,6 +252,7 @@
 
 .sourceList {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   margin: 0;
   padding: 0;
@@ -250,6 +261,7 @@
 
 .sourceCard {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
   min-width: 0;
   padding: var(--space-2) var(--space-2-5);
@@ -308,6 +320,7 @@
 
 .sourceHeaderText {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-0-5);
   flex: 1;
   min-width: 0;
