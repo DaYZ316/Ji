@@ -1,21 +1,13 @@
-.reply {
+.markdown {
+  --markdown-block-gap: var(--space-3);
+  --markdown-heading-gap: var(--space-5);
+  --markdown-section-gap: var(--space-6);
+
   min-width: 0;
   color: var(--ink);
-  font-size: var(--font-body);
-  line-height: 1.75;
-  overflow-wrap: anywhere;
-}
-
-.markdown {
-  --markdown-block-gap: var(--space-4);
-  --markdown-heading-gap: var(--space-6);
-  --markdown-section-gap: var(--space-8);
-
-  min-width: 0;
-  color: inherit;
   white-space: normal;
   font-size: var(--font-body);
-  line-height: 1.75;
+  line-height: 1.7;
   overflow-wrap: anywhere;
 }
 
@@ -227,11 +219,12 @@
 }
 
 .markdown :not(pre) > code {
+  border: var(--stroke-width) solid var(--border);
   border-radius: var(--space-1);
-  padding: var(--space-0-5) var(--space-2);
+  padding: var(--space-0-5) 6px;
   background: var(--raised);
   color: var(--ink);
-  font-size: 0.9em;
+  font-size: 0.875em;
   font-family: var(--font-mono);
   white-space: break-spaces;
 }
@@ -280,7 +273,8 @@
   margin-block: var(--markdown-block-gap);
   overflow-x: auto;
   overscroll-behavior-inline: contain;
-  border-radius: var(--radius-panel);
+  border: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-group);
   background: var(--surface);
 }
 
@@ -386,7 +380,8 @@
 .codeBlock {
   max-width: 100%;
   margin-block: var(--markdown-block-gap);
-  border-radius: var(--radius-control);
+  border: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-group);
   background: var(--surface);
   overflow: hidden;
 }
@@ -396,11 +391,12 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  min-height: 36px;
+  min-height: 34px;
   border-block-end: 1px solid var(--border);
   padding-inline: var(--space-3);
   background: var(--raised);
   color: var(--muted);
+  font-family: var(--font-mono);
   font-size: var(--font-id);
 }
 
@@ -552,12 +548,12 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  margin-block-start: var(--space-2);
+  margin-block-start: var(--space-1);
 }
 
 .messageTime {
-  color: var(--muted);
-  font-size: var(--font-small);
+  color: var(--tertiary);
+  font-size: var(--font-id);
   font-variant-numeric: tabular-nums;
 }
 
@@ -570,12 +566,12 @@
 
 .actionButtons .messageAction,
 .actionButtons .copy {
-  --button-height-sm: 32px;
+  --button-height-sm: 28px;
 
-  width: 32px;
-  min-width: 32px;
-  height: 32px;
-  min-height: 32px;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
   border: 0;
   border-radius: var(--radius-circle);
   padding: 0;
@@ -583,22 +579,29 @@
 
 .actionButtons .messageAction:not([aria-pressed='true']),
 .actionButtons .copy {
-  --button-background: var(--surface);
-  --motion-button-background: var(--surface);
+  --button-background: transparent;
+  --motion-button-background: transparent;
+  --button-hover-background: var(--hover);
+  --button-active-background: var(--hover);
   --button-foreground: var(--muted);
+  --button-hover-foreground: var(--ink);
 
-  background: var(--surface);
+  background: transparent;
   color: var(--muted);
 }
 
-.actionButtons .copy {
-  --button-hover-background: var(--surface);
-  --button-active-background: var(--surface);
+.actionButtons .messageAction[aria-pressed='true'] {
+  --button-background: var(--brand-soft);
+  --motion-button-background: var(--brand-soft);
+  --button-hover-background: var(--brand-soft);
+  --button-active-background: var(--brand-soft);
+  --button-foreground: var(--brand-ink);
+  --button-hover-foreground: var(--brand-ink);
 }
 
 .messageAction svg {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -607,8 +610,8 @@
     pointer-events: none;
   }
 
-  .reply:hover .actionButtons,
-  .reply:focus-within .actionButtons,
+  :global([data-turn]):hover .actionButtons,
+  :global([data-turn]):focus-within .actionButtons,
   .actionButtons[data-pending] {
     opacity: 1;
     pointer-events: auto;

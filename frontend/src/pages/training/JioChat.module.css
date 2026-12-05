@@ -125,7 +125,7 @@
   max-width: 800px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-6);
   margin-block: var(--space-4);
   margin-inline: auto;
   padding: 0;
@@ -140,71 +140,73 @@
   min-width: 0;
 }
 
+.turn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2-5);
+  min-width: 0;
+}
+
 .timeline > li:empty,
-.entry:empty {
+.entry:empty,
+.turn:empty {
   display: none;
 }
 
-.assistantBody {
+.assistantBody,
+.narration {
   display: grid;
   gap: var(--space-2);
   min-width: 0;
 }
 
-.toolStepList {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--font-small);
-}
-
-.toolStepRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  color: var(--ink);
-}
-
-.toolStepState {
-  color: var(--muted);
-}
-
-.toolStepRow[data-state='FAILED'] .toolStepState {
-  color: var(--negative);
-}
-
-.thinkingRow {
-  display: flex;
+.workingRow {
+  display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  width: 100%;
-  max-width: 800px;
-  margin: var(--space-3) auto 0;
+  min-height: 28px;
   color: var(--muted);
   font-size: var(--font-small);
 }
 
-.thinkingDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--primary);
-  animation: thinkingPulse 1200ms ease-in-out infinite;
+.workingSpinner {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--brand-ink);
+  animation: workingSpin 900ms linear infinite;
 }
 
-@keyframes thinkingPulse {
+@keyframes workingSpin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.workingText {
+  font-weight: var(--weight-medium);
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .workingText {
+    color: var(--muted);
+    background-image: linear-gradient(110deg, var(--muted) 35%, var(--ink) 50%, var(--muted) 65%);
+    background-size: 240% 100%;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: workingSweep 2200ms ease-in-out infinite;
+  }
+}
+
+@keyframes workingSweep {
   0%,
-  100% {
-    opacity: 0.45;
-    transform: scale(0.8);
+  10% {
+    background-position: 100% 0;
   }
 
-  50% {
-    opacity: 1;
-    transform: scale(1);
+  70%,
+  100% {
+    background-position: 0 0;
   }
 }
 
@@ -397,7 +399,8 @@
     transition: none;
   }
 
-  .thinkingDot {
+  .workingSpinner,
+  .workingText {
     animation: none;
   }
 }

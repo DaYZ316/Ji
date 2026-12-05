@@ -27,6 +27,8 @@ export type ChatSessionState = {
   busy: boolean
 }
 
+type ReasoningTiming = { startedAtMs?: number; durationMs?: number }
+
 type Action =
   | { type: 'reset' }
   | {
@@ -45,14 +47,16 @@ type Action =
       type: 'delta_batch'
       text: Map<string, string>
       reasoning: Map<string, { delta: string; kind: 'THINKING' | 'SUMMARY' }>
+      now?: number
     }
-  | { type: 'reasoning_done'; entryId: string }
+  | { type: 'reasoning_done'; entryId: string; now?: number }
   | {
       type: 'message_done'
       entryId: string
       text: string
       state: string
       reasoning?: { text: string; kind: 'THINKING' | 'SUMMARY'; state: string }
+      now?: number
     }
   | { type: 'tool_upsert'; tool: AgentTool }
   | { type: 'title_updated'; title: string; titlePending: boolean }
@@ -84,6 +88,15 @@ function mergeEntries(existing: Entry[], incoming: Entry[], replaceAfterReset = 
   )
 }
 
+function resolveReasoningDuration(
+  current: ReasoningTiming | undefined,
+  now: number,
+): number | undefined {
+  if (current?.durationMs !== undefined) return current.durationMs
+  if (current?.startedAtMs !== undefined) return Math.max(1000, now - current.startedAtMs)
+  return undefined
+}
+
 export function chatSessionReducer(state: ChatSessionState, action: Action): ChatSessionState {
   switch (action.type) {
     case 'reset':
@@ -107,10 +120,47 @@ export function chatSessionReducer(state: ChatSessionState, action: Action): Cha
                 (entry.createdAt === oldestIncoming.createdAt && entry.id < oldestIncoming.id),
             )
           : []
+      const timings = new Map<string, ReasoningTiming>()
+      for (const entry of state.entries) {
+        if (
+          entry.kind === 'ASSISTANT' &&
+          typeof entry.content !== 'string' &&
+          entry.content.reasoning &&
+          (entry.content.reasoning.startedAtMs !== undefined ||
+            entry.content.reasoning.durationMs !== undefined)
+        ) {
+          timings.set(entry.id, {
+            startedAtMs: entry.content.reasoning.startedAtMs,
+            durationMs: entry.content.reasoning.durationMs,
+          })
+        }
+      }
+      const incomingWithTiming = action.entries.map((entry) => {
+        if (
+          entry.kind !== 'ASSISTANT' ||
+          typeof entry.content === 'string' ||
+          !entry.content.reasoning
+        ) {
+          return entry
+        }
+        const saved = timings.get(entry.id)
+        if (!saved) return entry
+        return {
+          ...entry,
+          content: {
+            ...entry.content,
+            reasoning: {
+              ...entry.content.reasoning,
+              ...(saved.startedAtMs !== undefined ? { startedAtMs: saved.startedAtMs } : {}),
+              ...(saved.durationMs !== undefined ? { durationMs: saved.durationMs } : {}),
+            },
+          },
+        }
+      })
       return {
         ...state,
         task: action.task,
-        entries: mergeEntries(keptOlder, action.entries),
+        entries: mergeEntries(keptOlder, incomingWithTiming),
         tools: [...action.tools],
         loaded: true,
         totalPages: action.totalPages,
@@ -159,6 +209,7 @@ export function chatSessionReducer(state: ChatSessionState, action: Action): Cha
       }
     }
     case 'delta_batch': {
+      const now = action.now ?? Date.now()
       let changed = false
       const entries = state.entries.map((entry) => {
         if (entry.kind !== 'ASSISTANT' || typeof entry.content === 'string') return entry
@@ -167,27 +218,36 @@ export function chatSessionReducer(state: ChatSessionState, action: Action): Cha
         if (!textDelta && !reasoningDelta) return entry
         changed = true
         const currentReasoning = entry.content.reasoning
+        let nextReasoning = currentReasoning
+        if (reasoningDelta) {
+          nextReasoning = {
+            text: (currentReasoning?.text ?? '') + reasoningDelta.delta,
+            kind: reasoningDelta.kind,
+            state: 'STREAMING',
+            startedAtMs: currentReasoning?.startedAtMs ?? now,
+          }
+        } else if (textDelta && currentReasoning?.state === 'STREAMING') {
+          const durationMs = resolveReasoningDuration(currentReasoning, now)
+          nextReasoning = {
+            ...currentReasoning,
+            state: 'COMPLETE',
+            ...(durationMs !== undefined ? { durationMs } : {}),
+          }
+        }
         return {
           ...entry,
           content: {
             ...entry.content,
             streamState: 'STREAMING',
             rationale: (entry.content.rationale ?? '') + (textDelta ?? ''),
-            ...(reasoningDelta
-              ? {
-                  reasoning: {
-                    text: (currentReasoning?.text ?? '') + reasoningDelta.delta,
-                    kind: reasoningDelta.kind,
-                    state: 'STREAMING',
-                  },
-                }
-              : {}),
+            ...(nextReasoning ? { reasoning: nextReasoning } : {}),
           },
         }
       })
       return changed ? { ...state, entries } : state
     }
-    case 'reasoning_done':
+    case 'reasoning_done': {
+      const now = action.now ?? Date.now()
       return {
         ...state,
         entries: state.entries.map((entry) => {
@@ -198,16 +258,23 @@ export function chatSessionReducer(state: ChatSessionState, action: Action): Cha
             !entry.content.reasoning
           )
             return entry
+          const durationMs = resolveReasoningDuration(entry.content.reasoning, now)
           return {
             ...entry,
             content: {
               ...entry.content,
-              reasoning: { ...entry.content.reasoning, state: 'COMPLETE' },
+              reasoning: {
+                ...entry.content.reasoning,
+                state: 'COMPLETE',
+                ...(durationMs !== undefined ? { durationMs } : {}),
+              },
             },
           }
         }),
       }
+    }
     case 'message_done': {
+      const now = action.now ?? Date.now()
       const existing = state.entries.find((entry) => entry.id === action.entryId)
       if (!existing) return state
       if (
@@ -221,19 +288,40 @@ export function chatSessionReducer(state: ChatSessionState, action: Action): Cha
       }
       return {
         ...state,
-        entries: state.entries.map((entry) =>
-          entry.id !== action.entryId || typeof entry.content === 'string'
-            ? entry
-            : {
-                ...entry,
-                content: {
-                  ...entry.content,
-                  rationale: action.text,
-                  streamState: action.state,
-                  ...(action.reasoning ? { reasoning: action.reasoning } : {}),
-                },
-              },
-        ),
+        entries: state.entries.map((entry) => {
+          if (entry.id !== action.entryId || typeof entry.content === 'string') return entry
+          const prevReasoning = entry.content.reasoning
+          const incomingReasoning = action.reasoning
+          let nextReasoning = prevReasoning
+          if (incomingReasoning) {
+            const startedAtMs = prevReasoning?.startedAtMs
+            const durationMs =
+              incomingReasoning.state !== 'STREAMING'
+                ? resolveReasoningDuration(prevReasoning, now)
+                : prevReasoning?.durationMs
+            nextReasoning = {
+              ...incomingReasoning,
+              ...(startedAtMs !== undefined ? { startedAtMs } : {}),
+              ...(durationMs !== undefined ? { durationMs } : {}),
+            }
+          } else if (prevReasoning && action.state !== 'STREAMING') {
+            const durationMs = resolveReasoningDuration(prevReasoning, now)
+            nextReasoning = {
+              ...prevReasoning,
+              state: action.state === 'INTERRUPTED' ? 'INTERRUPTED' : 'COMPLETE',
+              ...(durationMs !== undefined ? { durationMs } : {}),
+            }
+          }
+          return {
+            ...entry,
+            content: {
+              ...entry.content,
+              rationale: action.text,
+              streamState: action.state,
+              ...(nextReasoning ? { reasoning: nextReasoning } : {}),
+            },
+          }
+        }),
       }
     }
     case 'tool_upsert': {
@@ -308,7 +396,7 @@ export function useChatSession(id: string, active: boolean) {
       const reasoning = new Map(reasoningBuffer)
       textBuffer.clear()
       reasoningBuffer.clear()
-      dispatch({ type: 'delta_batch', text, reasoning })
+      dispatch({ type: 'delta_batch', text, reasoning, now: Date.now() })
     }
 
     const scheduleFlush = () => {
@@ -359,13 +447,13 @@ export function useChatSession(id: string, active: boolean) {
         }
         case 'reasoning_done':
           flushBuffers()
-          dispatch({ type: 'reasoning_done', entryId: event.data.entryId })
+          dispatch({ type: 'reasoning_done', entryId: event.data.entryId, now: Date.now() })
           break
         case 'message_done':
           textBuffer.delete(event.data.entryId)
           reasoningBuffer.delete(event.data.entryId)
           flushBuffers()
-          dispatch({ type: 'message_done', ...event.data })
+          dispatch({ type: 'message_done', ...event.data, now: Date.now() })
           break
         case 'tool_start':
           dispatch({ type: 'tool_upsert', tool: event.data.tool })

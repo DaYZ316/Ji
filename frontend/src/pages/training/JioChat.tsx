@@ -16,21 +16,20 @@ import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { EditIconButton } from '@/shared/ui/EditIconButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
-import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { JioActionIcon } from '@/shared/jio/JioActionIcon'
 import { useJio } from '@/shared/jio/context'
-import { useOutputPreferences } from '@/shared/jio/outputPreferences'
 import { getNotices, readNotice } from '@/shared/jio/chatApi'
 import { describeError } from '@/shared/api/client'
 import { useToast } from '@/shared/ui/toast/toastContext'
-import { type AgentTool, type Entry } from './jioApi'
+import { type Entry } from './jioApi'
+import { type AgentTurnBlock, buildChatBlocks } from './chatTurns'
 import { useChatSession } from './useChatSession'
 import { JioChatComposer } from './JioChatComposer'
 import { JioMarkdown } from './JioMarkdown'
 import { JioMessageActions } from './JioMessageActions'
 import { JioReasoning } from './JioReasoning'
 import { JioCopyButton } from './JioCopyButton'
-import { JioProcess } from './JioProcess'
+import { ChatToolGroup } from './ChatToolGroup'
 import { ChatToolActions } from './ChatToolActions'
 import { JioRequestNavigation } from './JioRequestNavigation'
 import { smoothChatScroll } from './smoothChatScroll'
@@ -48,7 +47,6 @@ export function JioChat({
   const { t } = useTranslation('jio')
   const toast = useToast()
   const { setActivity } = useJio()
-  const turnReveal = useReveal<HTMLLIElement>()
   const session = useChatSession(id, active)
   const { task, entries, tools, loaded, olderPage, totalPages, loadingOlder, busy } = session
 
@@ -151,46 +149,30 @@ export function JioChat({
     onTitle?.(title, titlePending)
   }, [title, titlePending, onTitle])
 
-  const visibleEntries = useMemo(() => {
-    const failures = new Map(
-      entries
-        .filter((entry) => entry.kind === 'ERROR' && entry.operationId)
-        .map((entry) => [entry.operationId, entry.id]),
-    )
-    return entries.filter((entry) => {
-      if (!['USER', 'ASSISTANT', 'TOOL', 'ERROR'].includes(entry.kind)) return false
-      if (entry.kind === 'TOOL' && (typeof entry.content === 'string' || !entry.content.message))
-        return false
-      if (
-        entry.kind === 'ERROR' &&
-        entry.operationId &&
-        failures.get(entry.operationId) !== entry.id
-      )
-        return false
-      return true
-    })
-  }, [entries])
-
-  const toolsByEntry = useMemo(() => {
-    const map = new Map<string, AgentTool[]>()
-    for (const tool of [...tools].reverse()) {
-      if (!tool.assistantEntryId) continue
-      const list = map.get(tool.assistantEntryId) ?? []
-      list.push(tool)
-      map.set(tool.assistantEntryId, list)
-    }
-    return map
-  }, [tools])
-
-  const requests = useMemo(
-    () => visibleEntries.filter((entry) => entry.kind === 'USER'),
-    [visibleEntries],
+  const blocks = useMemo(
+    () =>
+      buildChatBlocks(entries, tools, {
+        processing: !!task?.processing,
+        activeOperationId: task?.operationId ?? null,
+        stoppedOperationId:
+          task?.displayState === 'STOPPED' ? (task.lastTurnOperationId ?? null) : null,
+      }),
+    [
+      entries,
+      tools,
+      task?.processing,
+      task?.operationId,
+      task?.displayState,
+      task?.lastTurnOperationId,
+    ],
   )
 
-  const latest = visibleEntries.at(-1)
+  const requests = useMemo(() => entries.filter((entry) => entry.kind === 'USER'), [entries])
+
+  const latest = entries.at(-1)
   useEffect(() => {
     followReply()
-  }, [latest, task?.version, followReply])
+  }, [latest, tools, task?.version, followReply])
 
   useEffect(() => {
     if (
@@ -257,16 +239,6 @@ export function JioChat({
         </div>
       </div>
     ) : null
-
-  const currentOpTools = task.operationId
-    ? tools.filter((tool) => tool.operationId === task.operationId)
-    : []
-  const hasCurrentAssistantOutput =
-    !!task.operationId &&
-    (visibleEntries.some(
-      (entry) => entry.operationId === task.operationId && entry.kind === 'ASSISTANT',
-    ) ||
-      currentOpTools.length > 0)
 
   return (
     <div className={styles.chat}>
@@ -337,31 +309,23 @@ export function JioChat({
           </Button>
         )}
         <ol className={styles.timeline} ref={timeline}>
-          {visibleEntries.map((entry, index) => (
-            <li key={entry.id} ref={turnReveal}>
-              <ChatEntry
-                entry={entry}
-                taskId={id}
-                tools={toolsByEntry.get(entry.id) ?? []}
-                running={!!task.processing && entry.operationId === task.operationId}
-                hasFollowingEntry={index < visibleEntries.length - 1}
-                stopped={
-                  task.displayState === 'STOPPED' && entry.operationId === task.lastTurnOperationId
-                }
-                canEdit={task.agent && task.status === 'OPEN' && !task.processing}
-                disabled={busy}
-                onResubmit={resubmit}
-                onProgress={followReply}
-              />
+          {blocks.map((block) => (
+            <li key={block.id}>
+              {block.kind === 'user' ? (
+                <div className={styles.entry} data-kind="USER" data-entry-id={block.entry.id}>
+                  <UserMessage
+                    entry={block.entry}
+                    canEdit={task.agent && task.status === 'OPEN' && !task.processing}
+                    disabled={busy}
+                    onResubmit={resubmit}
+                  />
+                </div>
+              ) : (
+                <AgentTurn block={block} taskId={id} onProgress={followReply} />
+              )}
             </li>
           ))}
         </ol>
-        {task.processing && !hasCurrentAssistantOutput && (
-          <div className={styles.thinkingRow} role="status" aria-live="polite">
-            <span className={styles.thinkingDot} aria-hidden="true" />
-            <span>{t(($) => $.thinking)}</span>
-          </div>
-        )}
       </div>
       <JioRequestNavigation
         requests={requests}
@@ -405,144 +369,125 @@ export function JioChat({
   )
 }
 
-const ChatToolSteps = memo(function ChatToolSteps({
-  tools,
-  running,
-  onProgress,
-}: {
-  tools: AgentTool[]
-  running: boolean
-  onProgress: () => void
-}) {
-  const { t } = useTranslation('jio')
-  const { expandTools } = useOutputPreferences()
-  const names = useMemo(
-    () => t(($) => $.toolNames, { returnObjects: true }) as Record<string, string>,
-    [t],
-  )
-  const steps = tools.filter((tool) => tool.name !== 'navigate')
-  if (!steps.length) return null
-
-  const activeStep = steps.find((tool) => tool.state === 'NEW')
-  const stepRunning = running && !!activeStep
-  const title = stepRunning
-    ? (names[activeStep.name] ?? t(($) => $.toolUnknown))
-    : t(($) => $.toolStepCount, { count: steps.length })
-
-  return (
-    <JioProcess
-      appearance="reading"
-      title={title}
-      running={stepRunning}
-      expand={expandTools}
-      onProgress={onProgress}
-    >
-      <ul className={styles.toolStepList}>
-        {steps.map((tool) => (
-          <li key={tool.id} className={styles.toolStepRow} data-state={tool.state}>
-            <span>{names[tool.name] ?? t(($) => $.toolUnknown)}</span>
-            <span className={styles.toolStepState}>{t(($) => $.toolStates[tool.state])}</span>
-          </li>
-        ))}
-      </ul>
-    </JioProcess>
-  )
-})
-
-const ChatEntry = memo(function ChatEntry({
-  entry,
+const AgentTurn = memo(function AgentTurn({
+  block,
   taskId,
-  tools,
-  running,
-  hasFollowingEntry,
-  stopped,
-  canEdit,
-  disabled,
-  onResubmit,
   onProgress,
 }: {
-  entry: Entry
+  block: AgentTurnBlock
   taskId: string
-  tools: AgentTool[]
-  running: boolean
-  hasFollowingEntry: boolean
-  stopped: boolean
-  canEdit: boolean
-  disabled: boolean
-  onResubmit: (entry: Entry, message: string) => Promise<boolean>
   onProgress: () => void
 }) {
   const { t } = useTranslation('jio')
 
-  if (entry.kind === 'USER') {
-    return (
-      <div className={styles.entry} data-kind="USER" data-entry-id={entry.id}>
-        <UserMessage entry={entry} canEdit={canEdit} disabled={disabled} onResubmit={onResubmit} />
-      </div>
-    )
-  }
-
-  if (entry.kind === 'TOOL' && typeof entry.content !== 'string' && entry.content.message) {
-    return (
-      <div className={styles.entry} data-kind="TOOL" data-entry-id={entry.id}>
-        <p className={styles.caption}>
-          {entry.content.code === 'STOPPED' ||
-          entry.content.message === '已停止本轮，已完成的修改保留'
-            ? t(($) => $.turnStoppedNotice)
-            : entry.content.message}
-        </p>
-      </div>
-    )
-  }
-
-  if (entry.kind === 'ERROR') {
-    return (
-      <div className={styles.entry} data-kind="ERROR" data-entry-id={entry.id}>
-        <p className={styles.caption} data-tone="negative">
-          {t(($) => $.chatFailed)}
-        </p>
-      </div>
-    )
-  }
-
-  if (entry.kind !== 'ASSISTANT' || typeof entry.content === 'string') return null
-
-  const text = entry.content.rationale ?? ''
-  const isStreaming = running && entry.content.streamState === 'STREAMING'
-  const interrupted = entry.content.streamState === 'INTERRUPTED' || (stopped && !text)
-  const reasoningSettled =
-    !running ||
-    hasFollowingEntry ||
-    !!text.length ||
-    tools.length > 0 ||
-    entry.content.streamState !== 'STREAMING'
-  const navTools = tools.filter((tool) => tool.name === 'navigate')
-
   return (
-    <div className={styles.entry} data-kind="ASSISTANT" data-entry-id={entry.id}>
-      <JioReasoning
-        reasoning={entry.content.reasoning}
-        interrupted={interrupted}
-        settled={reasoningSettled}
-        onProgress={onProgress}
-      />
-      <ChatToolSteps tools={tools} running={running} onProgress={onProgress} />
-      {(text || entry.content.streamState === 'INTERRUPTED') && (
-        <div className={styles.assistantBody} data-interrupted={interrupted || undefined}>
+    <div className={styles.turn} data-turn="" data-entry-id={block.anchorEntryId}>
+      {block.steps.map((step) => {
+        if (step.kind === 'thought') {
+          return (
+            <JioReasoning
+              key={step.id}
+              reasoning={step.reasoning}
+              interrupted={step.interrupted}
+              settled={step.settled}
+              onProgress={onProgress}
+            />
+          )
+        }
+        if (step.kind === 'narration') {
+          return (
+            <div
+              key={step.id}
+              className={styles.narration}
+              data-interrupted={step.interrupted || undefined}
+            >
+              <JioMarkdown
+                text={step.text}
+                streaming={step.streaming}
+                animate={step.streaming}
+                onRendered={onProgress}
+              />
+              {step.interrupted && (
+                <span className={styles.caption}>{t(($) => $.partialReply)}</span>
+              )}
+            </div>
+          )
+        }
+        if (step.kind === 'tools') {
+          return (
+            <ChatToolGroup
+              key={step.id}
+              tools={step.tools}
+              running={step.running}
+              onProgress={onProgress}
+            />
+          )
+        }
+        if (step.kind === 'notice') {
+          const content = typeof step.entry.content === 'string' ? undefined : step.entry.content
+          if (!content?.message) return null
+          return (
+            <p key={step.id} className={styles.caption}>
+              {content.code === 'STOPPED' || content.message === '已停止本轮，已完成的修改保留'
+                ? t(($) => $.turnStoppedNotice)
+                : content.message}
+            </p>
+          )
+        }
+        return (
+          <p key={step.id} className={styles.caption} data-tone="negative">
+            {t(($) => $.chatFailed)}
+          </p>
+        )
+      })}
+      {block.finalReply && (
+        <div
+          className={styles.assistantBody}
+          data-interrupted={block.finalReply.interrupted || undefined}
+        >
           <JioMarkdown
-            text={text}
-            streaming={isStreaming}
-            animate={isStreaming}
+            text={block.finalReply.text}
+            streaming={block.finalReply.streaming}
+            animate={block.finalReply.streaming}
             onRendered={onProgress}
           />
-          {entry.content.streamState === 'INTERRUPTED' && (
-            <span className={styles.caption}>{t(($) => $.partialReply)}</span>
-          )}
+          {typeof block.finalReply.entry.content !== 'string' &&
+            block.finalReply.entry.content.streamState === 'INTERRUPTED' && (
+              <span className={styles.caption}>{t(($) => $.partialReply)}</span>
+            )}
         </div>
       )}
-      <ChatToolActions tools={navTools} />
-      {!isStreaming && text && (
-        <JioMessageActions key={entry.id} taskId={taskId} entry={entry} text={text} />
+      {block.showWorkingPlaceholder && (
+        <div className={styles.workingRow} role="status" aria-live="polite">
+          <svg className={styles.workingSpinner} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle
+              cx="8"
+              cy="8"
+              r="5.5"
+              stroke="currentColor"
+              strokeOpacity="0.22"
+              strokeWidth="1.6"
+            />
+            <path
+              d="M8 2.5a5.5 5.5 0 0 1 5.5 5.5"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            />
+          </svg>
+          <span className={styles.workingText}>
+            {t(($) => (block.hasCompletedTools ? $.workingDrafting : $.thinking))}
+          </span>
+        </div>
+      )}
+      <ChatToolActions tools={block.navTools} />
+      {block.footerEntry && block.footerText && (
+        <JioMessageActions
+          key={block.footerEntry.id}
+          taskId={taskId}
+          entry={block.footerEntry}
+          text={block.footerText}
+        />
       )}
     </div>
   )

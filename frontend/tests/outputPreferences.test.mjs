@@ -84,13 +84,22 @@ mock.module('react', {
 mock.module('react-i18next', {
   namedExports: {
     useTranslation: () => ({
-      t: (select) =>
-        select({
+      t: (select, options) => {
+        const value = select({
           reasoningActive: '正在思考',
+          reasoningActiveDuration: '正在思考 · {{duration}}',
           reasoningComplete: '思考已完成',
+          reasoningProcess: '思考过程',
+          reasoningDurationSeconds: '已思考 {{seconds}} 秒',
+          reasoningDurationMinutes: '已思考 {{minutes}} 分 {{seconds}} 秒',
           reasoningInterrupted: '思考已中断',
           reasoningSummary: '思考摘要',
-        }),
+          turnTimingSeconds: '{{seconds}} 秒',
+          turnTimingMinutes: '{{minutes}} 分钟 {{seconds}} 秒',
+        })
+        if (!options || typeof value !== 'string') return value
+        return value.replace(/\{\{(\w+)\}\}/g, (_, key) => String(options[key] ?? ''))
+      },
     }),
   },
 })
@@ -134,20 +143,22 @@ function output(value) {
   preferences.acceptAgentPreferences({ trustLevel: 'TRUSTED', version: 100, output: value })
 }
 
-test('process defaults, completion, history and manual choices follow independent preferences', () => {
-  for (const expandReasoning of [false, true])
-    for (const autoCollapse of [false, true]) {
-      slots = []
-      output({ expandReasoning, expandTools: false, autoCollapse })
-      assert.equal(
-        render({ running: true, expand: expandReasoning }).props['aria-expanded'],
-        expandReasoning,
-      )
-      assert.equal(
-        render({ running: false, expand: expandReasoning }).props['aria-expanded'],
-        expandReasoning && !autoCollapse,
-      )
-    }
+test('process defaults, completion, history and manual choices follow independent preferences for both variants', () => {
+  for (const variant of ['thought', 'card']) {
+    for (const expandValue of [false, true])
+      for (const autoCollapse of [false, true]) {
+        slots = []
+        output({ expandReasoning: expandValue, expandTools: expandValue, autoCollapse })
+        assert.equal(
+          render({ variant, running: true, expand: expandValue }).props['aria-expanded'],
+          expandValue,
+        )
+        assert.equal(
+          render({ variant, running: false, expand: expandValue }).props['aria-expanded'],
+          expandValue && !autoCollapse,
+        )
+      }
+  }
   slots = []
   output({ expandReasoning: false, expandTools: false, autoCollapse: true })
   render({ running: true, expand: false }).props.onClick()
@@ -204,21 +215,34 @@ test('saved output preferences send only output and ignore late responses after 
   assert.deepEqual(preferences.useOutputPreferences(), preferences.defaultOutput)
 })
 
-test('JioReasoning settles streaming reasoning once following content arrives while preserving interruptions', () => {
-  const renderReasoning = (props) => {
+test('JioReasoning settles streaming reasoning once following content arrives and formats duration/history/interrupted titles', () => {
+  const renderReasoning = (props, reasoningOverrides = {}) => {
     slots = []
     cursor = 0
     return JioReasoning({
-      reasoning: { text: '正在分析训练记录', kind: 'THINKING', state: 'STREAMING' },
+      reasoning: {
+        text: '正在分析训练记录',
+        kind: 'THINKING',
+        state: 'STREAMING',
+        ...reasoningOverrides,
+      },
       ...props,
     })
   }
   const activeTree = renderReasoning({ settled: false })
   assert.equal(activeTree.props.running, true)
-  const settledTree = renderReasoning({ settled: true })
-  assert.equal(settledTree.props.running, false)
-  assert.ok(JSON.stringify(settledTree.props.title).includes('思考已完成'))
+  assert.equal(activeTree.props.variant, 'thought')
+  assert.equal(activeTree.props.title, '正在思考')
+
+  const timedComplete = renderReasoning({ settled: true }, { durationMs: 4200 })
+  assert.equal(timedComplete.props.running, false)
+  assert.equal(timedComplete.props.title, '已思考 4 秒')
+
+  const historicalTree = renderReasoning({ settled: true })
+  assert.equal(historicalTree.props.running, false)
+  assert.equal(historicalTree.props.title, '思考过程')
+
   const interruptedTree = renderReasoning({ settled: true, interrupted: true })
   assert.equal(interruptedTree.props.running, false)
-  assert.ok(JSON.stringify(interruptedTree.props.title).includes('思考已中断'))
+  assert.equal(interruptedTree.props.title, '思考已中断')
 })

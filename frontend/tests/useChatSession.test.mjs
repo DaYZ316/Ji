@@ -102,18 +102,45 @@ test('chatSessionReducer recovers snapshot, clamps olderPage after resubmit, and
     type: 'delta_batch',
     text: new Map([['a1', '你好']]),
     reasoning: new Map([['a1', { delta: '分析', kind: 'THINKING' }]]),
+    now: 10_000,
   })
-  state = chatSessionReducer(state, { type: 'reasoning_done', entryId: 'a1' })
+  assert.equal(state.entries.find((e) => e.id === 'a1').content.reasoning.startedAtMs, 10_000)
+  state = chatSessionReducer(state, { type: 'reasoning_done', entryId: 'a1', now: 14_200 })
+  assert.equal(state.entries.find((e) => e.id === 'a1').content.reasoning.durationMs, 4200)
   state = chatSessionReducer(state, {
     type: 'message_done',
     entryId: 'a1',
     text: '你好，训练安排如下',
     state: 'COMPLETE',
+    now: 15_000,
   })
 
   const assistant = state.entries.find((e) => e.id === 'a1')
   assert.equal(assistant.content.rationale, '你好，训练安排如下')
   assert.equal(assistant.content.reasoning.state, 'COMPLETE')
+  assert.equal(assistant.content.reasoning.durationMs, 4200)
+
+  // Reconnect snapshot preserves client-recorded timing for active/recent entry.
+  state = chatSessionReducer(state, {
+    type: 'snapshot',
+    task: makeTask(),
+    entries: [
+      {
+        id: 'a1',
+        operationId: 'op-1',
+        kind: 'ASSISTANT',
+        createdAt: '2026-12-05T00:00:01Z',
+        content: {
+          rationale: '你好，训练安排如下',
+          streamState: 'COMPLETE',
+          reasoning: { text: '分析', kind: 'THINKING', state: 'COMPLETE' },
+        },
+      },
+    ],
+    totalPages: 1,
+    tools: [],
+  })
+  assert.equal(state.entries.find((e) => e.id === 'a1').content.reasoning.durationMs, 4200)
 
   state = chatSessionReducer(state, {
     type: 'title_updated',

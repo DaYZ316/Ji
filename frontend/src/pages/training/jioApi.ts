@@ -1,7 +1,13 @@
 import { requestEvents, requestJson } from '@/shared/api/client'
 import type { Plan, PlanItemInput } from './api'
 
-export type Reasoning = { text: string; kind: 'THINKING' | 'SUMMARY'; state: string }
+export type Reasoning = {
+  text: string
+  kind: 'THINKING' | 'SUMMARY'
+  state: string
+  startedAtMs?: number
+  durationMs?: number
+}
 
 export type TaskType = 'TRAINING_PLAN' | 'WORKOUT_ADJUSTMENT' | 'AGENT'
 export type TaskState =

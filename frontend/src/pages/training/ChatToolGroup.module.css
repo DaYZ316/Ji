@@ -1,0 +1,119 @@
+.headerGlyph,
+.rowIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.headerGlyph {
+  width: 15px;
+  height: 15px;
+}
+
+.rowIcon {
+  width: 14px;
+  height: 14px;
+}
+
+.headerGlyph svg,
+.rowIcon svg {
+  width: 100%;
+  height: 100%;
+}
+
+[data-tone='active'] {
+  color: var(--brand-ink);
+}
+
+[data-tone='positive'] {
+  color: var(--positive);
+}
+
+[data-tone='negative'] {
+  color: var(--negative);
+}
+
+[data-tone='muted'] {
+  color: var(--muted);
+}
+
+.spinner {
+  animation: toolSpin 900ms linear infinite;
+}
+
+@keyframes toolSpin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-small);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 28px;
+  color: var(--ink);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta,
+.state {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--font-id);
+}
+
+.row[data-state='FAILED'] .state {
+  color: var(--negative);
+}
+
+.row[data-state='NEW'] .state {
+  color: var(--brand-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .name[data-shimmer='true'] {
+    color: var(--muted);
+    background-image: linear-gradient(110deg, var(--muted) 35%, var(--ink) 50%, var(--muted) 65%);
+    background-size: 240% 100%;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: toolNameSweep 2200ms ease-in-out infinite;
+  }
+}
+
+@keyframes toolNameSweep {
+  0%,
+  10% {
+    background-position: 100% 0;
+  }
+
+  70%,
+  100% {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .name[data-shimmer='true'] {
+    animation: none;
+  }
+}
