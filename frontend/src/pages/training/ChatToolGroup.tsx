@@ -151,46 +151,40 @@ function WebSourceList({ sources }: { sources: WebSourceDetail[] }) {
   if (!sources.length) return null
   return (
     <ul className={styles.sourceList}>
-      {sources.map((source, index) => {
-        const metaLine = [source.host, source.meta].filter(Boolean).join(' · ')
-        return (
-          <li key={source.url ?? `${source.title}-${index}`} className={styles.sourceCard}>
-            <div className={styles.sourceHead}>
+      {sources.map((source, index) => (
+        <li key={source.url ?? `${source.title}-${index}`} className={styles.sourceCard}>
+          {source.url ? (
+            <a
+              href={source.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.sourceLink}
+            >
               <SiteAvatar faviconUrl={source.faviconUrl} host={source.host} />
-              <div className={styles.sourceHeaderText}>
-                {source.url ? (
-                  <a
-                    href={source.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={styles.sourceLink}
-                  >
-                    <span>{source.title}</span>
-                    <svg
-                      viewBox="0 0 12 12"
-                      fill="none"
-                      aria-hidden="true"
-                      className={styles.sourceArrow}
-                    >
-                      <path
-                        d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"
-                        stroke="currentColor"
-                        strokeWidth="1.3"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </a>
-                ) : (
-                  <span className={styles.sourceTitle}>{source.title}</span>
-                )}
-                {metaLine && <span className={styles.sourceMeta}>{metaLine}</span>}
-              </div>
+              <span className={styles.sourceTitle}>{source.title}</span>
+              <svg
+                viewBox="0 0 12 12"
+                fill="none"
+                aria-hidden="true"
+                className={styles.sourceArrow}
+              >
+                <path
+                  d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"
+                  stroke="currentColor"
+                  strokeWidth="1.3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </a>
+          ) : (
+            <div className={styles.sourceStatic}>
+              <SiteAvatar faviconUrl={source.faviconUrl} host={source.host} />
+              <span className={styles.sourceTitle}>{source.title}</span>
             </div>
-            {source.snippet && <p className={styles.sourceSnippet}>{source.snippet}</p>}
-          </li>
-        )
-      })}
+          )}
+        </li>
+      ))}
     </ul>
   )
 }
