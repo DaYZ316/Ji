@@ -276,6 +276,36 @@ export function JioPanel() {
   const actions = (
     <>
       <div className={styles.panelActions}>
+        <Tooltip content={t(($) => $.newTask)} side="bottom">
+          <Button
+            className={`${styles.panelButton} ${styles.newChatButton}`}
+            variant="ghost"
+            width="compact"
+            motion="fade"
+            aria-label={t(($) => $.newTask)}
+            onClick={() => {
+              setHistoryOpen(false)
+              jio.newTask()
+            }}
+          >
+            <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <path
+                d="M27 15.5a11 11 0 0 1-11 11c-1.8 0-3.5-.4-5-1.2L4.5 28l1.8-7A11 11 0 1 1 27 15.5Z"
+                stroke="currentColor"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                className={`${styles.panelIconAccent} ${styles.newChatPlus}`}
+                d="M16 10v10M11 15h10"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+            </svg>
+          </Button>
+        </Tooltip>
         <Tooltip content={t(($) => $.chatHistory)} side="bottom">
           <Button
             className={`${styles.panelButton} ${styles.historyButton}`}
@@ -312,36 +342,6 @@ export function JioPanel() {
                 strokeWidth="3"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-              />
-            </svg>
-          </Button>
-        </Tooltip>
-        <Tooltip content={t(($) => $.newTask)} side="bottom">
-          <Button
-            className={`${styles.panelButton} ${styles.newChatButton}`}
-            variant="ghost"
-            width="compact"
-            motion="fade"
-            aria-label={t(($) => $.newTask)}
-            onClick={() => {
-              setHistoryOpen(false)
-              jio.newTask()
-            }}
-          >
-            <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-              <path
-                d="M27 15.5a11 11 0 0 1-11 11c-1.8 0-3.5-.4-5-1.2L4.5 28l1.8-7A11 11 0 1 1 27 15.5Z"
-                stroke="currentColor"
-                strokeWidth="2.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                className={`${styles.panelIconAccent} ${styles.newChatPlus}`}
-                d="M16 10v10M11 15h10"
-                stroke="currentColor"
-                strokeWidth="3"
-                strokeLinecap="round"
               />
             </svg>
           </Button>
