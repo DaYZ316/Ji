@@ -76,7 +76,8 @@ export function JioStart({
           {
             ...pending.current,
             type: 'AGENT',
-            ...context,
+            workoutId: context.workoutId,
+            planId: context.planId,
             parentTaskId,
           },
           signal,
@@ -125,7 +126,13 @@ export function JioStart({
         <div className={styles.panelIntro}>
           {(context.workoutId || context.planId) && (
             <p className={styles.eyebrow}>
-              {context.workoutId ? t(($) => $.contextWorkout) : t(($) => $.contextPlan)}
+              {context.workoutId
+                ? context.workoutName
+                  ? t(($) => $.contextWorkoutNamed, { name: context.workoutName })
+                  : t(($) => $.contextWorkout)
+                : context.planName
+                  ? t(($) => $.contextPlanNamed, { name: context.planName })
+                  : t(($) => $.contextPlan)}
             </p>
           )}
           <h3>{context.workoutId ? t(($) => $.adjust) : t(($) => $.empty)}</h3>
@@ -163,9 +170,13 @@ export function JioStart({
     <section className={styles.start}>
       <p className={styles.eyebrow}>
         {context.workoutId
-          ? t(($) => $.contextWorkout)
+          ? context.workoutName
+            ? t(($) => $.contextWorkoutNamed, { name: context.workoutName })
+            : t(($) => $.contextWorkout)
           : context.planId
-            ? t(($) => $.contextPlan)
+            ? context.planName
+              ? t(($) => $.contextPlanNamed, { name: context.planName })
+              : t(($) => $.contextPlan)
             : t(($) => $.contextNone)}
       </p>
       <h2>{context.workoutId ? t(($) => $.adjust) : t(($) => $.empty)}</h2>

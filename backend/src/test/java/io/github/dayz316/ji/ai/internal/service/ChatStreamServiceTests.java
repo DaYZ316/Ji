@@ -28,7 +28,7 @@ class ChatStreamServiceTests {
     private static TaskModels.Task task(UUID taskId, long version, String title, boolean titlePending,
                                         boolean processing, UUID opId, Instant now) {
         return new TaskModels.Task(taskId, version, TaskModels.TaskType.AGENT, title, "OPEN",
-            processing ? "GENERATING" : "ANSWERED", null, null, null, null, null, null, null,
+            processing ? "GENERATING" : "ANSWERED", null, null, null, null, null, null, null, null, null,
             List.of(), "", processing, false, processing ? opId : null, opId, null, now,
             AgentModels.Trust.TRUSTED, true, titlePending, null);
     }

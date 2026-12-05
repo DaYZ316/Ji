@@ -24,7 +24,9 @@ export type JioTask = {
   status: 'OPEN' | 'COMPLETED' | 'CANCELLED'
   displayState: TaskState
   workoutId: string | null
+  workoutName?: string | null
   planId: string | null
+  planName?: string | null
   parentTaskId: string | null
   savedPlanId: string | null
   artifactRevisionId: string | null

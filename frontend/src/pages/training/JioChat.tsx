@@ -281,7 +281,9 @@ export function JioChat({
             }
             className={styles.contextLink}
           >
-            {task.workoutId ? t(($) => $.currentWorkout) : t(($) => $.currentPlan)}
+            {task.workoutId
+              ? task.workoutName || t(($) => $.currentWorkout)
+              : task.planName || t(($) => $.currentPlan)}
             <JioActionIcon name="external" />
           </Link>
         </p>

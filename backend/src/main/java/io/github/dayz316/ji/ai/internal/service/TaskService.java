@@ -159,7 +159,10 @@ public class TaskService {
         boolean isAgent = row.taskType == 2 || (last != null && last.agentState != null);
         boolean ready = !isAgent && row.status == 0 && !running && row.processingOperationId == null && row.currentArtifactId != null && questions(row).isEmpty()
             && last != null && last.status == 1;
-        return new Task(row.id, row.version, type(row), row.title, status(row), state(row, last), row.workoutId, row.contextPlanId, row.parentTaskId,
+        String workoutName = row.workoutId == null ? null : adjustments.workoutName(user, row.workoutId);
+        String planName = row.contextPlanId == null ? null : adjustments.planName(user, row.contextPlanId);
+        return new Task(row.id, row.version, type(row), row.title, status(row), state(row, last),
+            row.workoutId, workoutName, row.contextPlanId, planName, row.parentTaskId,
             row.savedPlanId, row.currentArtifactId, tree(row.draft), tree(row.preview), isAgent ? List.of() : questions(row), row.rationale, running, ready,
             row.processingOperationId, row.lastTurnOperationId, last != null && last.status == 2 ? last.errorCode : null, row.updatedAt,
             AgentModels.Trust.TRUSTED, isAgent,

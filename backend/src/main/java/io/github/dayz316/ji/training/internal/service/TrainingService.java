@@ -132,6 +132,16 @@ public class TrainingService implements TrainingPlanning, TrainingAdjustments, T
     }
 
     @Override
+    public String workoutName(UUID user, UUID workout) {
+        return workoutService.workoutName(user, workout);
+    }
+
+    @Override
+    public String planName(UUID user, UUID plan) {
+        return planService.planName(user, plan);
+    }
+
+    @Override
     public Preview previewAdjustment(UUID user, UUID workout, Adjustment input) {
         return workoutService.previewAdjustment(user, workout, input);
     }

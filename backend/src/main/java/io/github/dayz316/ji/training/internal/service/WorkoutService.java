@@ -573,6 +573,15 @@ public class WorkoutService {
     }
 
     @Transactional(readOnly = true)
+    public String workoutName(UUID user, UUID workout) {
+        var found = workouts.selectOne(Wrappers.lambdaQuery(Workout.class)
+            .select(Workout::getName)
+            .eq(Workout::getId, workout)
+            .eq(Workout::getUserId, user));
+        return found == null ? null : found.name;
+    }
+
+    @Transactional(readOnly = true)
     public Preview previewAdjustment(UUID user, UUID workout, Adjustment input) {
         if (input == null || input.exercises() == null || input.exercises().size() > 50) {
             throw invalid();
