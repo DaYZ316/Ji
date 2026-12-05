@@ -54,15 +54,24 @@ channel?.addEventListener('message', (event: MessageEvent<unknown>) => {
 type RequestOptions = RequestInit & { timeoutMs?: number }
 
 async function raw<T>(path: string, options: RequestOptions = {}, stream = false): Promise<T> {
-  const { timeoutMs = 15000, ...fetchOptions } = options
-  const controller = new AbortController()
-  const forwardAbort = () => controller.abort(options.signal?.reason)
-  options.signal?.addEventListener('abort', forwardAbort, { once: true })
+  const { timeoutMs = 8000, ...fetchOptions } = options
+  const controller = stream ? new AbortController() : undefined
+  const forwardAbort = controller ? () => controller.abort(options.signal?.reason) : undefined
+  if (controller && forwardAbort)
+    options.signal?.addEventListener('abort', forwardAbort, { once: true })
   let timedOut = false
-  const timer = setTimeout(() => {
-    timedOut = true
-    controller.abort()
-  }, timeoutMs)
+  const timer = controller
+    ? setTimeout(() => {
+        timedOut = true
+        controller.abort()
+      }, timeoutMs)
+    : undefined
+  const timeout = controller ? undefined : AbortSignal.timeout(timeoutMs)
+  const signal = controller
+    ? controller.signal
+    : options.signal
+      ? AbortSignal.any([options.signal, timeout!])
+      : timeout!
   const headers = new Headers(options.headers)
   const locale = getLocale()
   if (path.startsWith('/api/v1/')) headers.set('Accept-Language', locale)
@@ -84,22 +93,22 @@ async function raw<T>(path: string, options: RequestOptions = {}, stream = false
       headers,
       credentials: 'same-origin',
       cache: 'no-store',
-      signal: controller.signal,
+      signal,
     })
   } catch (error) {
-    clearTimeout(timer)
-    options.signal?.removeEventListener('abort', forwardAbort)
+    if (timer !== undefined) clearTimeout(timer)
+    if (forwardAbort) options.signal?.removeEventListener('abort', forwardAbort)
     if (options.signal?.aborted) throw error
     throw new RequestFailure(
-      timedOut ? 'timeout' : error instanceof TypeError ? 'network' : 'request',
+      timedOut || timeout?.aborted ? 'timeout' : error instanceof TypeError ? 'network' : 'request',
       write,
     )
   }
   if (stream && response.ok) {
     // Only bound the initial SSE handshake; keep forwardAbort bound so streamAbort cancels fetch().
-    clearTimeout(timer)
+    if (timer !== undefined) clearTimeout(timer)
     if (!response.headers.get('Content-Type')?.startsWith('text/event-stream')) {
-      options.signal?.removeEventListener('abort', forwardAbort)
+      if (forwardAbort) options.signal?.removeEventListener('abort', forwardAbort)
       throw new RequestFailure('invalidResponse', false)
     }
     return response as T
@@ -110,15 +119,15 @@ async function raw<T>(path: string, options: RequestOptions = {}, stream = false
       body = await response.json()
     } catch (error) {
       if (options.signal?.aborted) throw error
-      if (timedOut) throw new RequestFailure('timeout', write)
+      if (timedOut || timeout?.aborted) throw new RequestFailure('timeout', write)
       if (response.ok) throw new RequestFailure('invalidResponse', write)
     } finally {
-      clearTimeout(timer)
-      options.signal?.removeEventListener('abort', forwardAbort)
+      if (timer !== undefined) clearTimeout(timer)
+      if (forwardAbort) options.signal?.removeEventListener('abort', forwardAbort)
     }
   } else {
-    clearTimeout(timer)
-    options.signal?.removeEventListener('abort', forwardAbort)
+    if (timer !== undefined) clearTimeout(timer)
+    if (forwardAbort) options.signal?.removeEventListener('abort', forwardAbort)
   }
   if (!response.ok) {
     const mediaType = response.headers.get('Content-Type')?.split(';')[0].trim()
