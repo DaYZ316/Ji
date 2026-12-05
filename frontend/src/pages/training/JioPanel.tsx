@@ -249,17 +249,25 @@ export function JioPanel() {
     const node = dialog.current
     if (!node || !open) return
     let pending = 0
-    const header = document.querySelector('header:has(+ #main-content)')
+    const resolveHeader = () =>
+      jio.titleHost?.closest('header') ??
+      jio.toolbarHost?.closest('header') ??
+      document.querySelector('header:has(+ #main-content)')
     const place = () => {
       pending = 0
-      node.style.setProperty(
-        '--jio-top',
-        Math.max(0, header?.getBoundingClientRect().bottom ?? 0) + 'px',
-      )
+      const header = resolveHeader()
+      if (header) {
+        node.style.setProperty('--jio-top', Math.max(0, header.getBoundingClientRect().bottom) + 'px')
+      } else if (document.getElementById('main-content')) {
+        node.style.setProperty('--jio-top', '0px')
+      } else {
+        node.style.removeProperty('--jio-top')
+      }
     }
     const schedule = () => {
       pending ||= requestAnimationFrame(place)
     }
+    const header = resolveHeader()
     const observer = new ResizeObserver(schedule)
     if (header) observer.observe(header)
     place()
@@ -271,7 +279,7 @@ export function JioPanel() {
       window.removeEventListener('scroll', schedule)
       window.removeEventListener('resize', schedule)
     }
-  }, [open, location.key])
+  }, [open, location.key, jio.titleHost, jio.toolbarHost])
 
   const actions = (
     <>
