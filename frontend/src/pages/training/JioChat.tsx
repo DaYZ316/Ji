@@ -338,19 +338,31 @@ export function JioChat({
         }}
       />
       <div className={styles.dock}>
-        {hasNew && (
-          <TextButton
-            className={styles.newMessages}
-            onClick={() => {
-              pinned.current = true
-              followReply()
-              setHasNew(false)
-            }}
-          >
-            {t(($) => $.newMessages)}
-            <JioActionIcon name="down" />
-          </TextButton>
-        )}
+        <div
+          className={styles.newMessagesHost}
+          data-visible={hasNew}
+          inert={!hasNew}
+          aria-hidden={!hasNew}
+        >
+          <Tooltip content={t(($) => $.newMessages)}>
+            <Button
+              className={styles.newMessages}
+              variant="outline"
+              size="sm"
+              shape="circle"
+              motion="rise"
+              tabIndex={hasNew ? 0 : -1}
+              aria-label={t(($) => $.newMessages)}
+              onClick={() => {
+                pinned.current = true
+                followReply()
+                setHasNew(false)
+              }}
+            >
+              <JioActionIcon name="down" />
+            </Button>
+          </Tooltip>
+        </div>
         {task.status === 'OPEN' && (
           <div className={styles.composerHost}>
             <JioChatComposer

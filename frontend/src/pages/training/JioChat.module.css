@@ -376,14 +376,70 @@
   font-size: var(--font-small);
 }
 
-.dock > button.newMessages {
+.newMessagesHost {
   position: absolute;
   inset-inline: 0;
-  bottom: calc(100% + var(--space-2));
+  bottom: calc(100% + var(--space-3));
+  z-index: 2;
   display: flex;
-  width: fit-content;
-  margin-inline: auto;
-  padding: var(--space-1) var(--space-4);
+  justify-content: center;
+  visibility: hidden;
+  opacity: 0;
+  translate: 0 var(--space-2);
+  scale: 0.92;
+  pointer-events: none;
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    translate var(--motion-move) var(--ease-out),
+    scale var(--motion-move) var(--ease-out),
+    visibility var(--motion-move);
+}
+
+.newMessagesHost[data-visible='true'] {
+  visibility: visible;
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+}
+
+.newMessages {
+  --button-background: var(--surface);
+  --motion-button-background: var(--surface);
+  --button-foreground: var(--ink);
+  --button-border-width: var(--stroke-width);
+  --button-border-color: var(--border-strong);
+
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  box-shadow: var(--shadow);
+  transition: box-shadow var(--motion-feedback) var(--ease-out);
+}
+
+.newMessagesHost[data-visible='true'] .newMessages {
+  pointer-events: auto;
+}
+
+.newMessages:is(:hover, :focus-visible) {
+  --button-border-color: var(--primary);
+
+  box-shadow: var(--shadow-lg);
+}
+
+.newMessages svg {
+  width: 18px;
+  height: 18px;
+}
+
+@media (any-pointer: coarse) {
+  .newMessages {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
 }
 
 @media (hover: none) {
@@ -395,7 +451,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .userActions,
-  .userEditor {
+  .userEditor,
+  .newMessagesHost,
+  .newMessages {
     transition: none;
   }
 
