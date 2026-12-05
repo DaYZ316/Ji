@@ -6,6 +6,7 @@ export function JioProcess({
   title,
   running,
   expand,
+  defaultOpen,
   children,
   variant = 'thought',
   icon,
@@ -16,8 +17,9 @@ export function JioProcess({
   title: ReactNode
   running: boolean
   expand: boolean
+  defaultOpen?: boolean
   children: ReactNode
-  variant?: 'thought' | 'card'
+  variant?: 'thought' | 'card' | 'turn'
   icon?: ReactNode
   collapsible?: boolean
   onProgress?: () => void
@@ -27,7 +29,8 @@ export function JioProcess({
   const [historical] = useState(initialHistorical ?? !running)
   const [manual, setManual] = useState<boolean>()
   const id = useId()
-  const open = collapsible && (manual ?? (!historical && expand && (running || !autoCollapse)))
+  const autoOpen = defaultOpen ?? (!historical && expand && (running || !autoCollapse))
+  const open = collapsible && (manual ?? autoOpen)
 
   const triggerBody = (
     <>

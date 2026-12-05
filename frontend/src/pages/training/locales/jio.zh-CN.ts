@@ -23,6 +23,7 @@ export default {
   researchClaims_other: '{{count}} 条依据',
   workingDrafting: '正在整理回复',
   turnProcess: '处理过程',
+  turnProcessThoughts_other: '{{count}} 段思考',
   turnTimingActive: '用时',
   turnTimingComplete: '用时',
   turnTimingEstimated: '用时约',

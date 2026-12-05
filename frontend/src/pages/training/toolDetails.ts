@@ -104,19 +104,42 @@ export function describeTool(tool: AgentTool, t: TFunction<'jio'>): ToolDisplay 
   }
 
   const label = names[tool.name] ?? t(($) => $.toolUnknown)
+  const isFailed = tool.state === 'FAILED'
   const args = obj(tool.arguments)
   const res = obj(tool.result)
-  const data = obj(res?.data)
+  const data = isFailed ? undefined : obj(res?.data)
 
-  if (tool.state === 'FAILED') {
+  const base = describeToolFields(tool.name, label, args, data, valueFields, enums, t)
+  if (isFailed) {
     const errorMessage = str(res?.message)
     return {
-      label,
+      label: base.label,
+      ...(base.subject ? { subject: base.subject } : {}),
       ...(errorMessage ? { errorMessage } : {}),
     }
   }
+  return base
+}
 
-  switch (tool.name) {
+function describeToolFields(
+  toolName: string,
+  label: string,
+  args: JsonObject | undefined,
+  data: JsonObject | undefined,
+  valueFields: Record<string, string>,
+  enums: {
+    muscles?: Record<string, string>
+    equipment?: Record<string, string>
+    categories?: Record<string, string>
+    views?: Record<string, string>
+    exerciseStatuses?: Record<string, string>
+    researchTopics?: Record<string, string>
+    researchPopulations?: Record<string, string>
+    workoutActions?: Record<string, string>
+  },
+  t: TFunction<'jio'>,
+): ToolDisplay {
+  switch (toolName) {
     case 'exercise_search': {
       const query = str(args?.query)
       const parts = [

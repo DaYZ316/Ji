@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react'
 import { Link } from 'react-router'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
 import { TextButton } from '@/shared/ui/TextButton'
@@ -22,11 +23,17 @@ import { getNotices, readNotice } from '@/shared/jio/chatApi'
 import { describeError } from '@/shared/api/client'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { type Entry } from './jioApi'
-import { type AgentTurnBlock, buildChatBlocks } from './chatTurns'
+import {
+  type AgentTurnBlock,
+  type TurnProcessSummary,
+  type TurnStep,
+  buildChatBlocks,
+} from './chatTurns'
 import { useChatSession } from './useChatSession'
 import { JioChatComposer } from './JioChatComposer'
 import { JioMarkdown } from './JioMarkdown'
 import { JioMessageActions } from './JioMessageActions'
+import { JioProcess } from './JioProcess'
 import { JioReasoning } from './JioReasoning'
 import { JioCopyButton } from './JioCopyButton'
 import { ChatToolGroup } from './ChatToolGroup'
@@ -381,6 +388,66 @@ export function JioChat({
   )
 }
 
+function TurnProcessIcon({ hasFailure }: { hasFailure: boolean }) {
+  if (hasFailure) {
+    return (
+      <span className={styles.turnProcessIcon} data-tone="negative">
+        <svg viewBox="0 0 16 16" fill="none">
+          <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.5" />
+          <path
+            d="M8 5v3.5m0 2.5h.01"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+        </svg>
+      </span>
+    )
+  }
+  return (
+    <span className={styles.turnProcessIcon} data-tone="muted">
+      <svg viewBox="0 0 16 16" fill="none">
+        <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.5" />
+        <path
+          d="m5.5 8.2 1.8 1.8 3.2-3.6"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
+  )
+}
+
+function formatProcessTitle(summary: TurnProcessSummary, t: TFunction<'jio'>): string {
+  const parts: string[] = [t(($) => $.turnProcess)]
+  if (summary.toolCount > 0 && summary.failedToolCount > 0) {
+    parts.push(
+      t(($) => $.toolStepsPartial, {
+        done: summary.completedToolCount,
+        failed: summary.failedToolCount,
+      }),
+    )
+  } else if (summary.toolCount > 0) {
+    parts.push(t(($) => $.toolStepsDone, { count: summary.toolCount }))
+  } else if (summary.thoughtCount > 0) {
+    parts.push(t(($) => $.turnProcessThoughts, { count: summary.thoughtCount }))
+  }
+  if (summary.durationMs !== undefined && summary.durationMs >= 1000) {
+    const totalSeconds = Math.max(1, Math.round(summary.durationMs / 1000))
+    const duration =
+      totalSeconds < 60
+        ? t(($) => $.turnTimingSeconds, { seconds: totalSeconds })
+        : t(($) => $.turnTimingMinutes, {
+            minutes: Math.floor(totalSeconds / 60),
+            seconds: totalSeconds % 60,
+          })
+    parts.push(duration)
+  }
+  return parts.join(' · ')
+}
+
 const AgentTurn = memo(function AgentTurn({
   block,
   taskId,
@@ -391,67 +458,96 @@ const AgentTurn = memo(function AgentTurn({
   onProgress: () => void
 }) {
   const { t } = useTranslation('jio')
+  const [historical] = useState(!block.running)
+
+  const renderStep = (step: TurnStep, insideCompletedProcess: boolean) => {
+    if (step.kind === 'thought') {
+      return (
+        <JioReasoning
+          key={step.id}
+          reasoning={step.reasoning}
+          interrupted={step.interrupted}
+          settled={step.settled}
+          onProgress={onProgress}
+        />
+      )
+    }
+    if (step.kind === 'narration') {
+      return (
+        <div
+          key={step.id}
+          className={styles.narration}
+          data-interrupted={step.interrupted || undefined}
+        >
+          <JioMarkdown
+            text={step.text}
+            streaming={step.streaming}
+            animate={step.streaming}
+            onRendered={onProgress}
+          />
+          {step.interrupted && <span className={styles.caption}>{t(($) => $.partialReply)}</span>}
+        </div>
+      )
+    }
+    if (step.kind === 'tools') {
+      return (
+        <ChatToolGroup
+          key={step.id}
+          tools={step.tools}
+          running={step.running}
+          defaultOpen={insideCompletedProcess ? true : undefined}
+          onProgress={onProgress}
+        />
+      )
+    }
+    if (step.kind === 'notice') {
+      const content = typeof step.entry.content === 'string' ? undefined : step.entry.content
+      if (!content?.message) return null
+      return (
+        <p key={step.id} className={styles.caption}>
+          {content.code === 'STOPPED' || content.message === '已停止本轮，已完成的修改保留'
+            ? t(($) => $.turnStoppedNotice)
+            : content.message}
+        </p>
+      )
+    }
+    return (
+      <p key={step.id} className={styles.caption} data-tone="negative">
+        {t(($) => $.chatFailed)}
+      </p>
+    )
+  }
+
+  const processSteps = block.wrapProcess
+    ? block.steps.filter((step) => step.kind !== 'notice' && step.kind !== 'error')
+    : block.steps
+  const outcomeSteps = block.wrapProcess
+    ? block.steps.filter((step) => step.kind === 'notice' || step.kind === 'error')
+    : []
 
   return (
     <div className={styles.turn} data-turn="" data-entry-id={block.anchorEntryId}>
-      {block.steps.map((step) => {
-        if (step.kind === 'thought') {
-          return (
-            <JioReasoning
-              key={step.id}
-              reasoning={step.reasoning}
-              interrupted={step.interrupted}
-              settled={step.settled}
-              onProgress={onProgress}
-            />
-          )
-        }
-        if (step.kind === 'narration') {
-          return (
-            <div
-              key={step.id}
-              className={styles.narration}
-              data-interrupted={step.interrupted || undefined}
-            >
-              <JioMarkdown
-                text={step.text}
-                streaming={step.streaming}
-                animate={step.streaming}
-                onRendered={onProgress}
-              />
-              {step.interrupted && (
-                <span className={styles.caption}>{t(($) => $.partialReply)}</span>
-              )}
+      {block.wrapProcess ? (
+        <>
+          <JioProcess
+            key={`${block.id}:process`}
+            variant="turn"
+            running={false}
+            expand
+            historical={historical}
+            icon={<TurnProcessIcon hasFailure={block.processSummary.failedToolCount > 0} />}
+            title={formatProcessTitle(block.processSummary, t)}
+            onProgress={onProgress}
+          >
+            <div className={styles.turnProcessBody}>
+              {processSteps.map((step) => renderStep(step, true))}
             </div>
-          )
-        }
-        if (step.kind === 'tools') {
-          return (
-            <ChatToolGroup
-              key={step.id}
-              tools={step.tools}
-              running={step.running}
-              onProgress={onProgress}
-            />
-          )
-        }
-        if (step.kind === 'notice') {
-          const content = typeof step.entry.content === 'string' ? undefined : step.entry.content
-          if (!content?.message) return null
-          return (
-            <p key={step.id} className={styles.caption}>
-              {content.code === 'STOPPED' || content.message === '已停止本轮，已完成的修改保留'
-                ? t(($) => $.turnStoppedNotice)
-                : content.message}
-            </p>
-          )
-        }
-        return (
-          <p key={step.id} className={styles.caption} data-tone="negative">
-            {t(($) => $.chatFailed)}
-          </p>
-        )
-      })}
+          </JioProcess>
+          {outcomeSteps.map((step) => renderStep(step, false))}
+        </>
+      ) : (
+        block.steps.map((step) => renderStep(step, false))
+      )}
       {block.finalReply && (
         <div
           className={styles.assistantBody}

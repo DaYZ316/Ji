@@ -40,6 +40,15 @@ export type TurnErrorStep = {
 export type TurnStep =
   TurnThoughtStep | TurnNarrationStep | TurnToolGroupStep | TurnNoticeStep | TurnErrorStep
 
+export type TurnProcessSummary = {
+  stepCount: number
+  thoughtCount: number
+  toolCount: number
+  completedToolCount: number
+  failedToolCount: number
+  durationMs?: number
+}
+
 export type AgentTurnBlock = {
   kind: 'turn'
   id: string
@@ -48,6 +57,8 @@ export type AgentTurnBlock = {
   running: boolean
   stopped: boolean
   steps: TurnStep[]
+  wrapProcess: boolean
+  processSummary: TurnProcessSummary
   finalReply?: {
     entry: Entry
     text: string
@@ -255,6 +266,70 @@ function buildTurnBlock(
     (step) => step.kind === 'tools' && step.tools.some((tool) => tool.state === 'SUCCEEDED'),
   )
 
+  let stepCount = 0
+  let thoughtCount = 0
+  let toolCount = 0
+  let completedToolCount = 0
+  let failedToolCount = 0
+  let thoughtDurationSum = 0
+  const timestamps: number[] = []
+
+  const pushTimestamp = (iso?: string) => {
+    if (!iso) return
+    const ms = Date.parse(iso)
+    if (Number.isFinite(ms)) timestamps.push(ms)
+  }
+
+  for (const entry of groupEntries) {
+    pushTimestamp(entry.createdAt)
+  }
+
+  for (const step of steps) {
+    if (step.kind === 'notice' || step.kind === 'error') continue
+    stepCount += 1
+    if (step.kind === 'thought') {
+      thoughtCount += 1
+      if (
+        typeof step.reasoning.startedAtMs === 'number' &&
+        Number.isFinite(step.reasoning.startedAtMs)
+      ) {
+        timestamps.push(step.reasoning.startedAtMs)
+      }
+      if (
+        typeof step.reasoning.durationMs === 'number' &&
+        Number.isFinite(step.reasoning.durationMs)
+      ) {
+        thoughtDurationSum += step.reasoning.durationMs
+      }
+    } else if (step.kind === 'tools') {
+      for (const tool of step.tools) {
+        toolCount += 1
+        if (tool.state === 'SUCCEEDED') completedToolCount += 1
+        else if (tool.state === 'FAILED') failedToolCount += 1
+        pushTimestamp(tool.createdAt)
+      }
+    }
+  }
+
+  let durationMs: number | undefined
+  if (timestamps.length >= 2) {
+    const minMs = Math.min(...timestamps)
+    const maxMs = Math.max(...timestamps)
+    if (maxMs - minMs >= 1000) durationMs = maxMs - minMs
+  }
+  if (durationMs === undefined && thoughtDurationSum >= 1000) {
+    durationMs = thoughtDurationSum
+  }
+
+  const processSummary: TurnProcessSummary = {
+    stepCount,
+    thoughtCount,
+    toolCount,
+    completedToolCount,
+    failedToolCount,
+    ...(durationMs !== undefined ? { durationMs } : {}),
+  }
+
   const anchorEntryId = finalReply?.entry.id ?? groupEntries.at(-1)?.id
   const turnId = turnOperationId
     ? 'turn-' + turnOperationId
@@ -268,6 +343,8 @@ function buildTurnBlock(
     running,
     stopped,
     steps,
+    wrapProcess: !running && stepCount >= 2,
+    processSummary,
     ...(finalReply ? { finalReply } : {}),
     navTools,
     ...(footerEntry ? { footerEntry } : {}),
@@ -336,6 +413,14 @@ export function buildChatBlocks(
       running: true,
       stopped: false,
       steps: [],
+      wrapProcess: false,
+      processSummary: {
+        stepCount: 0,
+        thoughtCount: 0,
+        toolCount: 0,
+        completedToolCount: 0,
+        failedToolCount: 0,
+      },
       navTools: [],
       footerText: '',
       showWorkingPlaceholder: true,

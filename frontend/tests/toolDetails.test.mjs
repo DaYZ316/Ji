@@ -166,7 +166,7 @@ test('describeTool parses research advice claims with safe URLs, failures, and l
       operationId: 'op1',
       name: 'plan_create',
       state: 'FAILED',
-      arguments: null,
+      arguments: { name: '推拉腿', exerciseCount: 5 },
       preview: null,
       result: { status: 'FAILED', message: '计划数量已达上限' },
       revision: 1,
@@ -174,7 +174,11 @@ test('describeTool parses research advice claims with safe URLs, failures, and l
     },
     translate,
   )
+  assert.equal(failed.label, '创建训练计划')
+  assert.equal(failed.subject, '推拉腿')
   assert.equal(failed.errorMessage, '计划数量已达上限')
+  assert.equal(failed.badge, undefined)
+  assert.equal(failed.detailText, undefined)
 
   const legacy = describeTool(
     {

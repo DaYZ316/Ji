@@ -110,10 +110,12 @@ function HeaderIcon({ running, hasFailure }: { running: boolean; hasFailure: boo
 export const ChatToolGroup = memo(function ChatToolGroup({
   tools,
   running,
+  defaultOpen,
   onProgress,
 }: {
   tools: AgentTool[]
   running: boolean
+  defaultOpen?: boolean
   onProgress?: () => void
 }) {
   const { t } = useTranslation('jio')
@@ -162,6 +164,7 @@ export const ChatToolGroup = memo(function ChatToolGroup({
       variant="card"
       running={stepRunning}
       expand={expandTools}
+      defaultOpen={defaultOpen}
       icon={<HeaderIcon running={stepRunning} hasFailure={failedCount > 0} />}
       title={title}
       onProgress={onProgress}

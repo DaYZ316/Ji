@@ -26,6 +26,8 @@ export default {
   researchClaims_other: '{{count}} notes',
   workingDrafting: 'Drafting response',
   turnProcess: 'Process',
+  turnProcessThoughts_one: '{{count}} thought',
+  turnProcessThoughts_other: '{{count}} thoughts',
   turnTimingActive: 'Elapsed',
   turnTimingComplete: 'Took',
   turnTimingEstimated: 'About',

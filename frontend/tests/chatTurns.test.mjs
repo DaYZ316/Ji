@@ -270,4 +270,101 @@ test('buildChatBlocks handles leading assistant pages, stops, and errors cleanly
   assert.equal(blocks[0].kind, 'turn')
   assert.equal(blocks[0].finalReply?.text, '半截回复')
   assert.equal(blocks[0].steps[0].kind, 'error')
+  assert.equal(blocks[0].wrapProcess, false)
+  assert.equal(blocks[0].processSummary.stepCount, 0)
+})
+
+test('buildChatBlocks wraps completed multi-step turns and computes summary excluding notices/errors', () => {
+  const multiEntries = [
+    {
+      id: 'u1',
+      operationId: 'op-1',
+      kind: 'USER',
+      content: '帮我安排训练',
+      createdAt: '2026-12-05T00:00:00Z',
+    },
+    {
+      id: 'a1',
+      operationId: 'op-1',
+      kind: 'ASSISTANT',
+      createdAt: '2026-12-05T00:00:01Z',
+      content: {
+        rationale: '先看下动作库和计划',
+        streamState: 'COMPLETE',
+        reasoning: { text: '分析目标', kind: 'THINKING', state: 'COMPLETE', durationMs: 2500 },
+      },
+    },
+    {
+      id: 'a2',
+      operationId: 'op-1',
+      kind: 'ASSISTANT',
+      createdAt: '2026-12-05T00:00:08Z',
+      content: { rationale: '已完成。', streamState: 'COMPLETE' },
+    },
+    {
+      id: 'stop-1',
+      operationId: 'op-1',
+      kind: 'TOOL',
+      createdAt: '2026-12-05T00:00:09Z',
+      content: { code: 'STOPPED', message: '已停止本轮，已完成的修改保留' },
+    },
+  ]
+  const multiTools = [
+    makeTool({
+      id: 't2',
+      assistantEntryId: 'a1',
+      name: 'plan_create',
+      state: 'FAILED',
+      createdAt: '2026-12-05T00:00:06Z',
+    }),
+    makeTool({
+      id: 't1',
+      assistantEntryId: 'a1',
+      name: 'exercise_search',
+      state: 'SUCCEEDED',
+      createdAt: '2026-12-05T00:00:03Z',
+    }),
+  ]
+
+  const completedTurn = buildChatBlocks(multiEntries, multiTools, {
+    processing: false,
+    activeOperationId: null,
+    stoppedOperationId: 'op-1',
+  })[1]
+  assert.equal(completedTurn.wrapProcess, true)
+  assert.deepEqual(completedTurn.processSummary, {
+    stepCount: 3,
+    thoughtCount: 1,
+    toolCount: 2,
+    completedToolCount: 1,
+    failedToolCount: 1,
+    durationMs: 8000,
+  })
+
+  const runningTurn = buildChatBlocks(multiEntries, multiTools, {
+    processing: true,
+    activeOperationId: 'op-1',
+    stoppedOperationId: null,
+  })[1]
+  assert.equal(runningTurn.wrapProcess, false)
+
+  const singleThoughtTurn = buildChatBlocks(
+    [
+      {
+        id: 'a-single',
+        operationId: 'op-single',
+        kind: 'ASSISTANT',
+        createdAt: '2026-12-05T00:01:00Z',
+        content: {
+          rationale: '直接答复。',
+          streamState: 'COMPLETE',
+          reasoning: { text: '简短思考', kind: 'THINKING', state: 'COMPLETE', durationMs: 1500 },
+        },
+      },
+    ],
+    [],
+    { processing: false, activeOperationId: null, stoppedOperationId: null },
+  )[0]
+  assert.equal(singleThoughtTurn.processSummary.stepCount, 1)
+  assert.equal(singleThoughtTurn.wrapProcess, false)
 })

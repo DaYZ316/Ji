@@ -246,3 +246,59 @@ test('JioReasoning settles streaming reasoning once following content arrives an
   assert.equal(interruptedTree.props.running, false)
   assert.equal(interruptedTree.props.title, '思考已中断')
 })
+
+test('JioProcess turn variant and defaultOpen respect history, autoCollapse, and manual toggles', () => {
+  slots = []
+  output({ expandReasoning: false, expandTools: false, autoCollapse: true })
+  assert.equal(
+    render({ variant: 'turn', running: false, expand: true, historical: true }).props[
+      'aria-expanded'
+    ],
+    false,
+  )
+  render({ variant: 'turn', running: false, expand: true, historical: true }).props.onClick()
+  assert.equal(
+    render({ variant: 'turn', running: false, expand: true, historical: true }).props[
+      'aria-expanded'
+    ],
+    true,
+  )
+
+  slots = []
+  output({ expandReasoning: true, expandTools: true, autoCollapse: true })
+  assert.equal(
+    render({ variant: 'turn', running: false, expand: true, historical: false }).props[
+      'aria-expanded'
+    ],
+    false,
+  )
+
+  slots = []
+  output({ expandReasoning: true, expandTools: true, autoCollapse: false })
+  assert.equal(
+    render({ variant: 'turn', running: false, expand: true, historical: false }).props[
+      'aria-expanded'
+    ],
+    true,
+  )
+
+  slots = []
+  output({ expandReasoning: false, expandTools: false, autoCollapse: true })
+  assert.equal(
+    render({ variant: 'card', running: false, expand: false, historical: true, defaultOpen: true })
+      .props['aria-expanded'],
+    true,
+  )
+  render({
+    variant: 'card',
+    running: false,
+    expand: false,
+    historical: true,
+    defaultOpen: true,
+  }).props.onClick()
+  assert.equal(
+    render({ variant: 'card', running: false, expand: false, historical: true, defaultOpen: true })
+      .props['aria-expanded'],
+    false,
+  )
+})
