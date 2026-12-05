@@ -1,10 +1,19 @@
 import type { TFunction } from 'i18next'
 import type { AgentTool } from './jioApi'
 
+export type WebSourceDetail = {
+  title: string
+  url?: string
+  host?: string
+  faviconUrl?: string
+  snippet?: string
+  meta?: string
+}
+
 export type ResearchClaimDetail = {
   claim: string
   applicability?: string
-  sources: { title: string; url?: string }[]
+  sources: WebSourceDetail[]
 }
 
 export type ToolDisplay = {
@@ -12,6 +21,10 @@ export type ToolDisplay = {
   subject?: string
   badge?: string
   detailText?: string
+  note?: string
+  items?: string[]
+  itemsTotal?: number
+  sources?: WebSourceDetail[]
   claims?: ResearchClaimDetail[]
   errorMessage?: string
 }
@@ -62,6 +75,36 @@ function formatListSummary(
   return joined
 }
 
+function parseWebSource(raw: unknown): WebSourceDetail | undefined {
+  const entry = obj(raw)
+  if (!entry) return undefined
+  const url = safeHref(entry.url)
+  let host: string | undefined
+  let faviconUrl: string | undefined
+  if (url) {
+    try {
+      const parsed = new URL(url)
+      host = parsed.hostname.toLowerCase().replace(/^www\./, '') || undefined
+      faviconUrl = parsed.origin ? `${parsed.origin}/favicon.ico` : undefined
+    } catch {
+      // Ignore URL parse error after safeHref check
+    }
+  }
+  const title = str(entry.title) ?? host
+  if (!title) return undefined
+  const snippet = str(entry.summary) ?? str(entry.excerpt)
+  const meta =
+    [str(entry.author), str(entry.publishedDate)].filter(Boolean).join(' · ') || undefined
+  return {
+    title,
+    ...(url ? { url } : {}),
+    ...(host ? { host } : {}),
+    ...(faviconUrl ? { faviconUrl } : {}),
+    ...(snippet ? { snippet } : {}),
+    ...(meta ? { meta } : {}),
+  }
+}
+
 function parseClaims(data: JsonObject | undefined): ResearchClaimDetail[] {
   const rawClaims = data?.claims
   if (!Array.isArray(rawClaims)) return []
@@ -72,13 +115,10 @@ function parseClaims(data: JsonObject | undefined): ResearchClaimDetail[] {
     if (!claim) continue
     const applicability = str(entry?.applicability)
     const rawSources = Array.isArray(entry?.sources) ? entry.sources : []
-    const sources: { title: string; url?: string }[] = []
+    const sources: WebSourceDetail[] = []
     for (const rawSource of rawSources) {
-      const s = obj(rawSource)
-      const title = str(s?.title) ?? str(s?.url)
-      if (!title) continue
-      const url = safeHref(s?.url)
-      sources.push(url ? { title, url } : { title })
+      const parsed = parseWebSource(rawSource)
+      if (parsed) sources.push(parsed)
     }
     result.push({
       claim,
@@ -161,12 +201,12 @@ function describeToolFields(
             : items.length
               ? t(($) => $.toolMeta.foundCount, { count: items.length })
               : undefined
-      const detailText = formatListSummary(t, items, total)
       return {
         label,
         ...(subject ? { subject } : {}),
         ...(badge ? { badge } : {}),
-        ...(detailText ? { detailText } : {}),
+        ...(items.length ? { items } : {}),
+        ...(total !== undefined ? { itemsTotal: total } : {}),
       }
     }
 
@@ -214,11 +254,11 @@ function describeToolFields(
           : total !== undefined
             ? t(($) => $.toolMeta.planCount, { count: total })
             : undefined
-      const detailText = formatListSummary(t, items, total)
       return {
         label,
         ...(badge ? { badge } : {}),
-        ...(detailText ? { detailText } : {}),
+        ...(items.length ? { items } : {}),
+        ...(total !== undefined ? { itemsTotal: total } : {}),
       }
     }
 
@@ -231,13 +271,14 @@ function describeToolFields(
       const count = num(data?.exerciseCount) ?? num(args?.exerciseCount)
       const badge =
         count !== undefined && count > 0 ? t(($) => $.toolMeta.exerciseCount, { count }) : undefined
-      const detailText =
-        formatListSummary(t, exercises, count) ?? str(data?.notes) ?? str(args?.notes)
+      const note = str(data?.notes) ?? str(args?.notes)
       return {
         label,
         ...(subject ? { subject } : {}),
         ...(badge ? { badge } : {}),
-        ...(detailText ? { detailText } : {}),
+        ...(exercises.length ? { items: exercises } : {}),
+        ...(count !== undefined ? { itemsTotal: count } : {}),
+        ...(note ? { note } : {}),
       }
     }
 
@@ -253,12 +294,12 @@ function describeToolFields(
         days !== undefined ? t(($) => $.toolMeta.trainingDayCount, { count: days }) : undefined
       const planNames = strList(data?.planNames)
       const fallbackPlans = strList(args?.planNames)
-      const detailText = (planNames.length ? planNames : fallbackPlans).join('、') || undefined
+      const items = planNames.length ? planNames : fallbackPlans
       return {
         label,
         ...(subject ? { subject } : {}),
         ...(badge ? { badge } : {}),
-        ...(detailText ? { detailText } : {}),
+        ...(items.length ? { items } : {}),
       }
     }
 
@@ -287,11 +328,11 @@ function describeToolFields(
           : total !== undefined
             ? t(($) => $.toolMeta.recordCount, { count: total })
             : undefined
-      const detailText = formatListSummary(t, items, total)
       return {
         label,
         ...(badge ? { badge } : {}),
-        ...(detailText ? { detailText } : {}),
+        ...(items.length ? { items } : {}),
+        ...(total !== undefined ? { itemsTotal: total } : {}),
       }
     }
 
@@ -305,12 +346,14 @@ function describeToolFields(
       const count = num(data?.exerciseCount) ?? num(args?.exerciseCount)
       const badge =
         count !== undefined && count > 0 ? t(($) => $.toolMeta.exerciseCount, { count }) : undefined
-      const detailText = formatListSummary(t, exercises, count) ?? str(args?.notes)
+      const note = str(args?.notes)
       return {
         label,
         ...(subject ? { subject } : {}),
         ...(badge ? { badge } : {}),
-        ...(detailText ? { detailText } : {}),
+        ...(exercises.length ? { items: exercises } : {}),
+        ...(count !== undefined ? { itemsTotal: count } : {}),
+        ...(note ? { note } : {}),
       }
     }
 
@@ -366,13 +409,18 @@ function describeToolFields(
       ].filter((p): p is string => Boolean(p))
       const subject = parts.length ? parts.join(' · ') : undefined
       const count = num(data?.count) ?? num(args?.count)
+      const rawSources = Array.isArray(data?.sources) ? data.sources : []
+      const sources = rawSources
+        .map((item) => parseWebSource(item))
+        .filter((item): item is WebSourceDetail => item !== undefined)
       const titles = strList(data?.titles)
       const badge = count !== undefined ? t(($) => $.toolMeta.sourceCount, { count }) : undefined
-      const detailText = formatListSummary(t, titles, count)
+      const detailText = sources.length === 0 ? formatListSummary(t, titles, count) : undefined
       return {
         label,
         ...(subject ? { subject } : {}),
         ...(badge ? { badge } : {}),
+        ...(sources.length ? { sources } : {}),
         ...(detailText ? { detailText } : {}),
       }
     }

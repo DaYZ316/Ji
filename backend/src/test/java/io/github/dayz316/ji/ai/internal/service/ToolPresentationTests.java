@@ -109,4 +109,52 @@ class ToolPresentationTests {
         assertNull(presentation.arguments("exercise_search", AgentModels.NEW, "{bad json"));
         assertEquals(Map.of("status", "SUCCEEDED"), presentation.result("exercise_search", AgentModels.SUCCEEDED, false, "{bad json"));
     }
+
+    @Test
+    void projectsResearchSearchAndReadWebSourcesSafely() {
+        String searchRaw = json.writeValueAsString(Map.of(
+            "status", "SUCCEEDED",
+            "data", Map.of(
+                "sources", List.of(
+                    Map.of(
+                        "title", "ACSM Progression Models",
+                        "url", "https://pubmed.ncbi.nlm.nih.gov/19204579/",
+                        "summary", "Moderate   loads\n promote hypertrophy across\ttrained adults."),
+                    Map.of(
+                        "title", "Unsafe Link",
+                        "url", "javascript:alert(1)",
+                        "text", "Ignored script URL but keeps normalized   text")))));
+        @SuppressWarnings("unchecked")
+        var search = (Map<String, Object>) presentation.result("research_search", AgentModels.SUCCEEDED, false, searchRaw);
+        @SuppressWarnings("unchecked")
+        var searchData = (Map<String, Object>) search.get("data");
+        assertEquals(2, searchData.get("count"));
+        @SuppressWarnings("unchecked")
+        var sources = (List<Map<String, Object>>) searchData.get("sources");
+        assertEquals(2, sources.size());
+        assertEquals("https://pubmed.ncbi.nlm.nih.gov/19204579/", sources.get(0).get("url"));
+        assertEquals("Moderate loads promote hypertrophy across trained adults.", sources.get(0).get("summary"));
+        assertFalse(sources.get(1).containsKey("url"));
+        assertEquals("Ignored script URL but keeps normalized text", sources.get(1).get("summary"));
+
+        String readRaw = json.writeValueAsString(Map.of(
+            "status", "SUCCEEDED",
+            "data", Map.of(
+                "sources", List.of(
+                    Map.of(
+                        "title", "Strength and Hypertrophy Review",
+                        "url", "https://journals.lww.com/nsca-jscr/article",
+                        "author", "Currier BS et al.",
+                        "publishedDate", "2023-07-06",
+                        "text", "All resistance training prescriptions improved outcomes.")))));
+        @SuppressWarnings("unchecked")
+        var read = (Map<String, Object>) presentation.result("research_read", AgentModels.SUCCEEDED, false, readRaw);
+        @SuppressWarnings("unchecked")
+        var readData = (Map<String, Object>) read.get("data");
+        @SuppressWarnings("unchecked")
+        var readSources = (List<Map<String, Object>>) readData.get("sources");
+        assertEquals("Currier BS et al.", readSources.get(0).get("author"));
+        assertEquals("2023-07-06", readSources.get(0).get("publishedDate"));
+        assertEquals("All resistance training prescriptions improved outcomes.", readSources.get(0).get("summary"));
+    }
 }

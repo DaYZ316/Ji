@@ -363,6 +363,19 @@ final class ToolPresentation {
                     if (!titles.isEmpty()) {
                         projected.put("titles", titles);
                     }
+                    var webSources = new ArrayList<Map<String, Object>>();
+                    for (var source : sources) {
+                        var item = projectWebSource(source);
+                        if (item != null) {
+                            webSources.add(item);
+                            if (webSources.size() >= 6) {
+                                break;
+                            }
+                        }
+                    }
+                    if (!webSources.isEmpty()) {
+                        projected.put("sources", webSources);
+                    }
                 }
             }
             default -> {
@@ -454,6 +467,57 @@ final class ToolPresentation {
             }
         }
         return result;
+    }
+
+    private static String normalizedTextValue(JsonNode node, int maxChars) {
+        if (node == null || !node.isString()) {
+            return null;
+        }
+        var value = node.asString().replaceAll("\\s+", " ").strip();
+        if (value.isEmpty()) {
+            return null;
+        }
+        return clip(value, maxChars);
+    }
+
+    private static String safeHttpUrl(JsonNode node, int maxChars) {
+        var value = textValue(node, maxChars);
+        if (value == null) {
+            return null;
+        }
+        var lower = value.toLowerCase(java.util.Locale.ROOT);
+        return lower.startsWith("https://") || lower.startsWith("http://") ? value : null;
+    }
+
+    private static Map<String, Object> projectWebSource(JsonNode source) {
+        if (source == null || !source.isObject()) {
+            return null;
+        }
+        var title = textValue(source.get("title"), 120);
+        var url = safeHttpUrl(source.get("url"), 500);
+        if (title == null && url == null) {
+            return null;
+        }
+        var item = new LinkedHashMap<String, Object>();
+        if (title != null) {
+            item.put("title", title);
+        }
+        if (url != null) {
+            item.put("url", url);
+        }
+        var summary = normalizedTextValue(source.get("summary"), 180);
+        if (summary == null) {
+            summary = normalizedTextValue(source.get("excerpt"), 180);
+        }
+        if (summary == null) {
+            summary = normalizedTextValue(source.get("text"), 180);
+        }
+        if (summary != null) {
+            item.put("summary", summary);
+        }
+        putText(item, "author", source.get("author"), 80);
+        putText(item, "publishedDate", source.get("publishedDate"), 32);
+        return item;
     }
 
     private static String clip(String value, int maxChars) {

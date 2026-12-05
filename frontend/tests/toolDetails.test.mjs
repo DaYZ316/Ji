@@ -46,7 +46,8 @@ test('describeTool formats exercise search query, muscle filter, count, and resu
   assert.equal(display.label, '搜索动作')
   assert.equal(display.subject, '「卧推」 · 胸部')
   assert.equal(display.badge, '找到 5 个')
-  assert.equal(display.detailText, '平板杠铃卧推、上斜哑铃卧推 等共 5 项')
+  assert.deepEqual(display.items, ['平板杠铃卧推', '上斜哑铃卧推'])
+  assert.equal(display.itemsTotal, 5)
 })
 
 test('describeTool formats plan creation, weekly plan apply, profile update, and memory creation', () => {
@@ -56,7 +57,7 @@ test('describeTool formats plan creation, weekly plan apply, profile update, and
       operationId: 'op1',
       name: 'plan_create',
       state: 'SUCCEEDED',
-      arguments: { name: '胸背超级组', exerciseCount: 2 },
+      arguments: { name: '胸背超级组', exerciseCount: 2, notes: '组间休息 90 秒' },
       preview: null,
       result: {
         status: 'SUCCEEDED',
@@ -70,7 +71,9 @@ test('describeTool formats plan creation, weekly plan apply, profile update, and
   assert.equal(plan.label, '创建训练计划')
   assert.equal(plan.subject, '胸背超级组')
   assert.equal(plan.badge, '2 个动作')
-  assert.equal(plan.detailText, '杠铃卧推、引体向上')
+  assert.deepEqual(plan.items, ['杠铃卧推', '引体向上'])
+  assert.equal(plan.itemsTotal, 2)
+  assert.equal(plan.note, '组间休息 90 秒')
 
   const weekly = describeTool(
     {
@@ -91,7 +94,7 @@ test('describeTool formats plan creation, weekly plan apply, profile update, and
   )
   assert.equal(weekly.subject, '四天分化')
   assert.equal(weekly.badge, '4 个训练日')
-  assert.equal(weekly.detailText, '推日、拉日')
+  assert.deepEqual(weekly.items, ['推日', '拉日'])
 
   const profile = describeTool(
     {
@@ -143,7 +146,13 @@ test('describeTool parses research advice claims with safe URLs, failures, and l
               claim: '每周 10–20 组适合肌肥大训练',
               applicability: '健康成人',
               sources: [
-                { title: 'ACSM 2009', url: 'https://pubmed.ncbi.nlm.nih.gov/19204579/' },
+                {
+                  title: 'ACSM 2009',
+                  url: 'https://pubmed.ncbi.nlm.nih.gov/19204579/',
+                  excerpt: 'Moderate loading promotes hypertrophy.',
+                  author: 'ACSM',
+                  publishedDate: '2009-03',
+                },
                 { title: 'Unsafe', url: 'javascript:alert(1)' },
               ],
             },
@@ -158,7 +167,47 @@ test('describeTool parses research advice claims with safe URLs, failures, and l
   assert.equal(advice.badge, '1 条依据')
   assert.equal(advice.claims?.length, 1)
   assert.equal(advice.claims?.[0].sources[0].url, 'https://pubmed.ncbi.nlm.nih.gov/19204579/')
+  assert.equal(advice.claims?.[0].sources[0].host, 'pubmed.ncbi.nlm.nih.gov')
+  assert.equal(
+    advice.claims?.[0].sources[0].faviconUrl,
+    'https://pubmed.ncbi.nlm.nih.gov/favicon.ico',
+  )
+  assert.equal(advice.claims?.[0].sources[0].snippet, 'Moderate loading promotes hypertrophy.')
+  assert.equal(advice.claims?.[0].sources[0].meta, 'ACSM · 2009-03')
   assert.equal(advice.claims?.[0].sources[1].url, undefined)
+
+  const search = describeTool(
+    {
+      id: 't6b',
+      operationId: 'op1',
+      name: 'research_search',
+      state: 'SUCCEEDED',
+      arguments: { topic: 'LOAD_SETS_REPS', muscle: 'BACK' },
+      preview: null,
+      result: {
+        status: 'SUCCEEDED',
+        data: {
+          count: 1,
+          sources: [
+            {
+              title: 'Hypertrophy Meta-Analysis',
+              url: 'https://www.strongerbyscience.com/hypertrophy-training-volume/',
+              summary: '10-20 weekly sets optimize back hypertrophy.',
+            },
+          ],
+        },
+      },
+      revision: 1,
+      createdAt: '2026-12-05T00:00:00Z',
+    },
+    translate,
+  )
+  assert.equal(search.subject, '负荷与组次数 · 背部')
+  assert.equal(search.badge, '1 篇资料')
+  assert.equal(search.sources?.length, 1)
+  assert.equal(search.sources?.[0].host, 'strongerbyscience.com')
+  assert.equal(search.sources?.[0].faviconUrl, 'https://www.strongerbyscience.com/favicon.ico')
+  assert.equal(search.sources?.[0].snippet, '10-20 weekly sets optimize back hypertrophy.')
 
   const failed = describeTool(
     {
