@@ -50,7 +50,7 @@
 /* Touch devices cannot hover or drag the hit area, so the overlay only reads as
    a stray system scrollbar; document and nested areas skip it entirely. */
 @media (hover: none) and (pointer: coarse) {
-  .thumb {
+  .thumb:not([data-always-visible='true']) {
     display: none;
   }
 }

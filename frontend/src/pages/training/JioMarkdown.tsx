@@ -367,7 +367,7 @@ const components: Components = {
     )
   },
   table: ({ children }) => (
-    <div className={styles.tableScroll} tabIndex={0}>
+    <div className={styles.tableScroll} tabIndex={0} data-scrollbar="visible">
       <table>{children}</table>
     </div>
   ),
