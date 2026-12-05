@@ -1,8 +1,9 @@
-import { memo, useMemo } from 'react'
+import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOutputPreferences } from '@/shared/jio/outputPreferences'
 import type { AgentTool } from './jioApi'
 import { JioProcess } from './JioProcess'
+import { describeTool } from './toolDetails'
 import styles from './ChatToolGroup.module.css'
 
 function SpinnerIcon() {
@@ -106,15 +107,6 @@ function HeaderIcon({ running, hasFailure }: { running: boolean; hasFailure: boo
   )
 }
 
-function researchClaimCount(tool: AgentTool): number | undefined {
-  if (tool.name !== 'research_advice' || tool.state !== 'SUCCEEDED') return undefined
-  if (!tool.result || typeof tool.result !== 'object') return undefined
-  const data = (tool.result as { data?: unknown }).data
-  if (!data || typeof data !== 'object') return undefined
-  const claims = (data as { claims?: unknown }).claims
-  return Array.isArray(claims) && claims.length > 0 ? claims.length : undefined
-}
-
 export const ChatToolGroup = memo(function ChatToolGroup({
   tools,
   running,
@@ -126,36 +118,39 @@ export const ChatToolGroup = memo(function ChatToolGroup({
 }) {
   const { t } = useTranslation('jio')
   const { expandTools } = useOutputPreferences()
-  const names = useMemo(
-    () => t(($) => $.toolNames, { returnObjects: true }) as Record<string, string>,
-    [t],
-  )
 
   if (!tools.length) return null
 
-  const toolLabel = (tool: AgentTool) => names[tool.name] ?? t(($) => $.toolUnknown)
-  const activeTool = tools.find((tool) => tool.state === 'NEW')
-  const stepRunning = running && !!activeTool
+  const items = tools.map((tool) => ({ tool, display: describeTool(tool, t) }))
+  const activeIndex = items.findIndex((item) => item.tool.state === 'NEW')
+  const activeItem = activeIndex >= 0 ? items[activeIndex] : undefined
+  const stepRunning = running && !!activeItem
   const failedCount = tools.filter((tool) => tool.state === 'FAILED').length
   const doneCount = tools.filter((tool) => tool.state === 'SUCCEEDED').length
 
   let title: string
-  if (stepRunning && activeTool) {
+  if (stepRunning && activeItem) {
     const finishedCount = tools.filter((tool) => tool.state !== 'NEW').length
+    const activeSummary = activeItem.display.subject
+      ? `${activeItem.display.label} · ${activeItem.display.subject}`
+      : activeItem.display.label
     title =
       tools.length > 1
         ? t(($) => $.toolStepProgress, {
-            name: toolLabel(activeTool),
+            name: activeSummary,
             current: Math.min(finishedCount + 1, tools.length),
             total: tools.length,
           })
-        : toolLabel(activeTool)
-  } else if (tools.length === 1 && tools[0]) {
-    const single = tools[0]
+        : activeSummary
+  } else if (items.length === 1 && items[0]) {
+    const single = items[0]
+    const summary = single.display.subject
+      ? `${single.display.label} · ${single.display.subject}`
+      : single.display.label
     title =
-      single.state === 'SUCCEEDED'
-        ? toolLabel(single)
-        : `${toolLabel(single)} · ${t(($) => $.toolStates[single.state])}`
+      single.tool.state === 'SUCCEEDED'
+        ? summary
+        : `${summary} · ${t(($) => $.toolStates[single.tool.state])}`
   } else if (failedCount > 0) {
     title = t(($) => $.toolStepsPartial, { done: doneCount, failed: failedCount })
   } else {
@@ -172,9 +167,8 @@ export const ChatToolGroup = memo(function ChatToolGroup({
       onProgress={onProgress}
     >
       <ul className={styles.list}>
-        {tools.map((tool) => {
+        {items.map(({ tool, display }) => {
           const isRowRunning = running && tool.state === 'NEW'
-          const claims = researchClaimCount(tool)
           const statusLabel = isRowRunning
             ? t(($) => $.toolRunning)
             : tool.state === 'SUCCEEDED'
@@ -182,14 +176,51 @@ export const ChatToolGroup = memo(function ChatToolGroup({
               : t(($) => $.toolStates[tool.state])
           return (
             <li key={tool.id} className={styles.row} data-state={tool.state}>
-              <ToolStateIcon state={tool.state} />
-              <span className={styles.name} data-shimmer={isRowRunning || undefined}>
-                {toolLabel(tool)}
-              </span>
-              {claims !== undefined && (
-                <span className={styles.meta}>{t(($) => $.researchClaims, { count: claims })}</span>
+              <div className={styles.rowHead}>
+                <ToolStateIcon state={tool.state} />
+                <span className={styles.name} data-shimmer={isRowRunning || undefined}>
+                  {display.label}
+                </span>
+                {display.subject && <span className={styles.subject}>{display.subject}</span>}
+                {(display.badge || statusLabel) && (
+                  <span className={styles.trailing}>
+                    {display.badge && <span className={styles.meta}>{display.badge}</span>}
+                    {statusLabel && <span className={styles.state}>{statusLabel}</span>}
+                  </span>
+                )}
+              </div>
+              {display.errorMessage && <p className={styles.errorDetail}>{display.errorMessage}</p>}
+              {display.detailText && <p className={styles.detail}>{display.detailText}</p>}
+              {display.claims && display.claims.length > 0 && (
+                <ul className={styles.claimList}>
+                  {display.claims.map((claim, index) => (
+                    <li key={index} className={styles.claimItem}>
+                      <span className={styles.claimText}>{claim.claim}</span>
+                      {claim.sources.length > 0 && (
+                        <span className={styles.claimSources}>
+                          {claim.sources.map((source, sIndex) => (
+                            <span key={sIndex} className={styles.claimSourceItem}>
+                              {sIndex > 0 ? ' · ' : ''}
+                              {source.url ? (
+                                <a
+                                  href={source.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className={styles.claimLink}
+                                >
+                                  {source.title}
+                                </a>
+                              ) : (
+                                <span>{source.title}</span>
+                              )}
+                            </span>
+                          ))}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
               )}
-              {statusLabel && <span className={styles.state}>{statusLabel}</span>}
             </li>
           )
         })}

@@ -50,7 +50,7 @@
 
 .list {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -58,26 +58,54 @@
 }
 
 .row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 28px;
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
   color: var(--ink);
 }
 
+.row + .row {
+  border-block-start: var(--stroke-width) solid var(--border);
+  padding-block-start: var(--space-2);
+}
+
+.rowHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 24px;
+}
+
 .name {
+  flex: none;
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.subject {
   flex: 1;
   min-width: 0;
+  color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.trailing {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
 .meta,
 .state {
   flex: none;
-  color: var(--muted);
+  color: var(--tertiary);
   font-size: var(--font-id);
+  font-variant-numeric: tabular-nums;
 }
 
 .row[data-state='FAILED'] .state {
@@ -86,6 +114,65 @@
 
 .row[data-state='NEW'] .state {
   color: var(--brand-ink);
+}
+
+.detail,
+.errorDetail {
+  margin: 0;
+  padding-inline-start: calc(14px + var(--space-2));
+  font-size: var(--font-id);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.detail {
+  color: var(--muted);
+}
+
+.errorDetail {
+  color: var(--negative);
+}
+
+.claimList {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0 0 0 calc(14px + var(--space-2));
+  list-style: none;
+}
+
+.claimItem {
+  display: grid;
+  gap: var(--space-0-5);
+  font-size: var(--font-id);
+  line-height: 1.55;
+}
+
+.claimText {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.claimSources {
+  color: var(--tertiary);
+  overflow-wrap: anywhere;
+}
+
+.claimLink {
+  color: var(--muted);
+  text-decoration: none;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.claimLink:is(:hover, :focus-visible) {
+  color: var(--brand-ink);
+  text-decoration: none;
+}
+
+.claimLink:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--space-0-5);
 }
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
@@ -115,5 +202,9 @@
   .spinner,
   .name[data-shimmer='true'] {
     animation: none;
+  }
+
+  .claimLink {
+    transition: none;
   }
 }
