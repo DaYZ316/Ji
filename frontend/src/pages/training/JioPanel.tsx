@@ -257,7 +257,10 @@ export function JioPanel() {
       pending = 0
       const header = resolveHeader()
       if (header) {
-        node.style.setProperty('--jio-top', Math.max(0, header.getBoundingClientRect().bottom) + 'px')
+        node.style.setProperty(
+          '--jio-top',
+          Math.max(0, header.getBoundingClientRect().bottom) + 'px',
+        )
       } else if (document.getElementById('main-content')) {
         node.style.setProperty('--jio-top', '0px')
       } else {
