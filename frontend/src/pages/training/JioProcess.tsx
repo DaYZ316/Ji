@@ -43,21 +43,17 @@ export function JioProcess({
         {title}
       </span>
       {collapsible && (
-        <svg
-          className={styles.chevron}
-          data-open={open}
-          viewBox="0 0 20 20"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="m6 8 4 4 4-4"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <span className={styles.chevronBox} data-open={open} aria-hidden="true">
+          <svg className={styles.chevron} data-open={open} viewBox="0 0 20 20" fill="none">
+            <path
+              d="m6 8 4 4 4-4"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
       )}
     </>
   )

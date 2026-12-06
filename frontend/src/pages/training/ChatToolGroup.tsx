@@ -8,12 +8,19 @@ import styles from './ChatToolGroup.module.css'
 
 function SpinnerIcon() {
   return (
-    <svg className={styles.spinner} viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeOpacity="0.22" strokeWidth="1.6" />
-      <path
-        d="M8 2.5a5.5 5.5 0 0 1 5.5 5.5"
+    <svg className={styles.spinner} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle
+        cx="12"
+        cy="12"
+        r="8.5"
         stroke="currentColor"
-        strokeWidth="1.6"
+        strokeOpacity="0.22"
+        strokeWidth="2.2"
+      />
+      <path
+        d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5"
+        stroke="currentColor"
+        strokeWidth="2.2"
         strokeLinecap="round"
       />
     </svg>
@@ -31,11 +38,11 @@ function ToolStateIcon({ state }: { state: AgentTool['state'] }) {
   if (state === 'SUCCEEDED') {
     return (
       <span className={styles.rowIcon} data-tone="positive" aria-hidden="true">
-        <svg viewBox="0 0 16 16" fill="none">
+        <svg viewBox="0 0 24 24" fill="none">
           <path
-            d="m3.5 8.5 3 3 6-6.5"
+            d="m5 12.5 4.5 4.5 9.5-10"
             stroke="currentColor"
-            strokeWidth="1.7"
+            strokeWidth="2.2"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -46,13 +53,14 @@ function ToolStateIcon({ state }: { state: AgentTool['state'] }) {
   if (state === 'FAILED') {
     return (
       <span className={styles.rowIcon} data-tone="negative" aria-hidden="true">
-        <svg viewBox="0 0 16 16" fill="none">
-          <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.5" />
+        <svg viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
           <path
-            d="m6 6 4 4m0-4-4 4"
+            d="m9.2 9.2 5.6 5.6m0-5.6-5.6 5.6"
             stroke="currentColor"
-            strokeWidth="1.5"
+            strokeWidth="2"
             strokeLinecap="round"
+            strokeLinejoin="round"
           />
         </svg>
       </span>
@@ -60,9 +68,9 @@ function ToolStateIcon({ state }: { state: AgentTool['state'] }) {
   }
   return (
     <span className={styles.rowIcon} data-tone="muted" aria-hidden="true">
-      <svg viewBox="0 0 16 16" fill="none">
-        <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M5.5 8h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <svg viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
+        <path d="M8.5 12h7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       </svg>
     </span>
   )
@@ -79,26 +87,27 @@ function HeaderIcon({ running, hasFailure }: { running: boolean; hasFailure: boo
   if (hasFailure) {
     return (
       <span className={styles.headerGlyph} data-tone="negative">
-        <svg viewBox="0 0 16 16" fill="none">
-          <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.5" />
+        <svg viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
           <path
-            d="M8 5v3.5m0 2.5h.01"
+            d="M12 8v5m0 3.2h.01"
             stroke="currentColor"
-            strokeWidth="1.6"
+            strokeWidth="2"
             strokeLinecap="round"
+            strokeLinejoin="round"
           />
         </svg>
       </span>
     )
   }
   return (
-    <span className={styles.headerGlyph} data-tone="muted">
-      <svg viewBox="0 0 16 16" fill="none">
-        <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.5" />
+    <span className={styles.headerGlyph} data-tone="positive">
+      <svg viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
         <path
-          d="m5.5 8.2 1.8 1.8 3.2-3.6"
+          d="m8.5 12.2 2.4 2.4 4.8-5.2"
           stroke="currentColor"
-          strokeWidth="1.5"
+          strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
@@ -135,12 +144,12 @@ function SiteAvatar({ faviconUrl, host }: { faviconUrl?: string; host?: string }
   }
   return (
     <span className={styles.siteAvatar} aria-hidden="true">
-      <svg viewBox="0 0 16 16" fill="none" className={styles.siteAvatarGlobe}>
-        <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.4" />
+      <svg viewBox="0 0 24 24" fill="none" className={styles.siteAvatarGlobe}>
+        <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.8" />
         <path
-          d="M2.8 8h10.4M8 2.5a8.5 8.5 0 0 1 0 11M8 2.5a8.5 8.5 0 0 0 0 11"
+          d="M3.8 12h16.4M12 3.5a12.5 12.5 0 0 1 0 17M12 3.5a12.5 12.5 0 0 0 0 17"
           stroke="currentColor"
-          strokeWidth="1.3"
+          strokeWidth="1.8"
         />
       </svg>
     </span>
@@ -163,15 +172,15 @@ function WebSourceList({ sources }: { sources: WebSourceDetail[] }) {
               <SiteAvatar faviconUrl={source.faviconUrl} host={source.host} />
               <span className={styles.sourceTitle}>{source.title}</span>
               <svg
-                viewBox="0 0 12 12"
+                viewBox="0 0 16 16"
                 fill="none"
                 aria-hidden="true"
                 className={styles.sourceArrow}
               >
                 <path
-                  d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"
+                  d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"
                   stroke="currentColor"
-                  strokeWidth="1.3"
+                  strokeWidth="1.8"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />

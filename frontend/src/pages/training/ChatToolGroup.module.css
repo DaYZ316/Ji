@@ -7,13 +7,13 @@
 }
 
 .headerGlyph {
-  width: 15px;
-  height: 15px;
+  width: 18px;
+  height: 18px;
 }
 
 .rowIcon {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 .headerGlyph svg,
@@ -22,19 +22,26 @@
   height: 100%;
 }
 
-[data-tone='active'] {
-  color: var(--brand-ink);
+.headerGlyph[data-tone='active'],
+.rowIcon[data-tone='active'] {
+  color: var(--primary);
 }
 
-[data-tone='positive'] {
+.headerGlyph[data-tone='positive'] {
+  color: color-mix(in srgb, var(--positive) 84%, var(--muted));
+}
+
+.rowIcon[data-tone='positive'] {
   color: var(--positive);
 }
 
-[data-tone='negative'] {
+.headerGlyph[data-tone='negative'],
+.rowIcon[data-tone='negative'] {
   color: var(--negative);
 }
 
-[data-tone='muted'] {
+.headerGlyph[data-tone='muted'],
+.rowIcon[data-tone='muted'] {
   color: var(--muted);
 }
 
@@ -51,7 +58,7 @@
 .list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -61,14 +68,14 @@
 .row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: calc(var(--space-1) + var(--space-0-5));
+  gap: var(--space-2);
   min-width: 0;
   color: var(--ink);
 }
 
 .row + .row {
-  border-block-start: var(--stroke-width) solid color-mix(in srgb, var(--border) 68%, transparent);
-  padding-block-start: var(--space-2);
+  border-block-start: var(--stroke-width) solid var(--border);
+  padding-block-start: var(--space-3);
 }
 
 .rowHead {
@@ -76,22 +83,22 @@
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-  min-height: 20px;
-  line-height: 1.4;
+  min-height: 22px;
+  line-height: var(--leading-control);
 }
 
 .rowBody {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: calc(var(--space-1) + var(--space-0-5));
+  gap: var(--space-2);
   min-width: 0;
-  padding-inline-start: calc(14px + var(--space-2));
+  padding-inline-start: calc(16px + var(--space-2));
 }
 
 .singleOverview {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
+  gap: var(--space-2-5);
   min-width: 0;
 }
 
@@ -107,24 +114,24 @@
   min-width: 0;
   color: var(--ink);
   font-size: var(--font-small);
-  font-weight: var(--weight-medium);
-  line-height: 1.45;
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-control);
   overflow-wrap: anywhere;
 }
 
 .overviewBadge {
   flex: none;
-  color: var(--tertiary);
+  color: var(--muted);
   font-size: var(--font-id);
-  font-weight: var(--weight-regular);
+  font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .name {
   flex: none;
-  color: color-mix(in srgb, var(--ink) 92%, var(--muted));
-  font-weight: var(--weight-medium);
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
   white-space: nowrap;
 }
 
@@ -146,28 +153,43 @@
   margin-inline-start: auto;
 }
 
-.meta,
+.meta {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .state {
   flex: none;
-  color: var(--tertiary);
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--muted);
   font-size: var(--font-id);
-  font-weight: var(--weight-regular);
+  font-weight: var(--weight-semibold);
+  line-height: 1.35;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .row[data-state='FAILED'] .state {
+  background: var(--negative-bg);
   color: var(--negative);
 }
 
 .row[data-state='NEW'] .state {
+  background: var(--brand-soft);
   color: var(--brand-ink);
 }
 
 .chipList {
   display: flex;
   flex-wrap: wrap;
-  gap: calc(var(--space-1) + var(--space-0-5));
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -176,23 +198,24 @@
 .itemChip,
 .itemChipMore {
   max-width: 100%;
-  padding: var(--space-0-5) var(--space-2);
-  border-radius: 6px;
+  border-radius: var(--radius-label);
   font-size: var(--font-id);
-  font-weight: var(--weight-regular);
-  line-height: 1.45;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
 .itemChip {
+  padding: var(--space-1) var(--space-2-5);
   background: var(--raised);
-  color: var(--muted);
+  color: color-mix(in srgb, var(--ink) 88%, var(--muted));
+  font-weight: var(--weight-medium);
 }
 
 .itemChipMore {
-  padding-inline: var(--space-1);
-  background: transparent;
-  color: var(--tertiary);
+  padding: var(--space-1) var(--space-2);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -203,7 +226,7 @@
   margin: 0;
   font-size: var(--font-id);
   font-weight: var(--weight-regular);
-  line-height: 1.55;
+  line-height: 1.6;
   overflow-wrap: anywhere;
 }
 
@@ -223,7 +246,7 @@
 .claimList {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2-5);
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -232,19 +255,19 @@
 .claimItem {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-width: 0;
 }
 
 .claimItem + .claimItem {
   border-block-start: var(--stroke-width) solid var(--border);
-  padding-block-start: var(--space-2-5);
+  padding-block-start: var(--space-3);
 }
 
 .claimText {
   margin: 0;
-  color: color-mix(in srgb, var(--ink) 88%, var(--muted));
-  font-size: var(--font-id);
+  color: var(--ink);
+  font-size: var(--font-small);
   font-weight: var(--weight-regular);
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -253,25 +276,33 @@
 .sourceList {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: calc(var(--space-1) + var(--space-0-5));
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
+  border-radius: var(--radius-group);
+  background: var(--subtle);
+  overflow: hidden;
 }
 
 .sourceCard {
+  position: relative;
   min-width: 0;
-  border: var(--stroke-width) solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--subtle);
-  transition:
-    border-color var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
 }
 
-.sourceCard:has(a):hover {
-  border-color: var(--border-strong);
-  background: var(--hover);
+.sourceCard + .sourceCard::before {
+  content: '';
+  position: absolute;
+  inset: 0 var(--space-3) auto;
+  height: var(--stroke-width);
+  background: var(--border);
+  pointer-events: none;
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+
+.sourceCard:has(.sourceLink:focus-visible)::before,
+.sourceCard:has(.sourceLink:focus-visible) + .sourceCard::before {
+  opacity: 0;
 }
 
 .siteAvatar {
@@ -279,10 +310,10 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
-  border: var(--stroke-width) solid var(--border);
-  border-radius: 5px;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: var(--radius-circle);
   background: var(--raised);
   color: var(--muted);
   overflow: hidden;
@@ -292,35 +323,50 @@
   display: block;
   width: 14px;
   height: 14px;
+  border-radius: 2px;
   object-fit: contain;
 }
 
 .siteAvatarFallback {
   font-size: 10px;
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-bold);
   line-height: 1;
 }
 
 .siteAvatarGlobe {
-  width: 12px;
-  height: 12px;
+  width: 13px;
+  height: 13px;
 }
 
 .sourceLink,
 .sourceStatic {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-2-5);
   width: 100%;
   min-width: 0;
-  padding: calc(var(--space-1) + var(--space-0-5)) var(--space-2-5);
-  border-radius: inherit;
+  min-height: 36px;
+  padding: var(--space-2) var(--space-3);
   color: var(--ink);
   text-decoration: none;
 }
 
+.sourceCard:first-child .sourceLink,
+.sourceCard:first-child .sourceStatic {
+  border-start-start-radius: var(--radius-group);
+  border-start-end-radius: var(--radius-group);
+}
+
+.sourceCard:last-child .sourceLink,
+.sourceCard:last-child .sourceStatic {
+  border-end-start-radius: var(--radius-group);
+  border-end-end-radius: var(--radius-group);
+}
+
 .sourceLink {
-  transition: color var(--motion-feedback) var(--ease-out);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .sourceTitle {
@@ -328,7 +374,7 @@
   min-width: 0;
   font-size: var(--font-id);
   font-weight: var(--weight-medium);
-  line-height: 1.4;
+  line-height: var(--leading-control);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -336,24 +382,62 @@
 
 .sourceArrow {
   flex: none;
-  width: 11px;
-  height: 11px;
+  width: 14px;
+  height: 14px;
   color: var(--tertiary);
-  transition: color var(--motion-feedback) var(--ease-out);
-}
-
-.sourceLink:is(:hover, :focus-visible) {
-  color: var(--brand-ink);
-  text-decoration: none;
-}
-
-.sourceLink:is(:hover, :focus-visible) .sourceArrow {
-  color: var(--brand-ink);
+  opacity: 0.65;
+  transform: translate(-1.5px, 1.5px);
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
 }
 
 .sourceLink:focus-visible {
+  background: var(--hover);
+  color: var(--brand-ink);
+  text-decoration: none;
   outline: var(--focus-width) solid var(--primary);
   outline-offset: -2px;
+}
+
+.sourceLink:focus-visible .sourceArrow {
+  color: var(--primary);
+  opacity: 1;
+  transform: translate(0, 0);
+}
+
+@media (hover: hover) {
+  .sourceCard:has(.sourceLink:hover)::before,
+  .sourceCard:has(.sourceLink:hover) + .sourceCard::before {
+    opacity: 0;
+  }
+
+  .sourceLink:hover {
+    background: var(--hover);
+    color: var(--brand-ink);
+    text-decoration: none;
+  }
+
+  .sourceLink:hover .sourceArrow {
+    color: var(--primary);
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+}
+
+@media (hover: none) {
+  .sourceArrow {
+    opacity: 0.75;
+    transform: none;
+  }
+}
+
+@media (any-pointer: coarse) {
+  .sourceLink,
+  .sourceStatic {
+    min-height: 44px;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
@@ -385,9 +469,13 @@
     animation: none;
   }
 
-  .sourceCard,
+  .sourceCard + .sourceCard::before,
   .sourceLink,
   .sourceArrow {
     transition: none;
+  }
+
+  .sourceArrow {
+    transform: none;
   }
 }
