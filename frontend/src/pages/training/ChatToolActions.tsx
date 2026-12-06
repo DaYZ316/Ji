@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useJio } from '@/shared/jio/context'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
@@ -18,9 +19,18 @@ export function ChatToolActions({ tools }: { tools: AgentTool[] }) {
 
   if (!actions.length) return null
 
-  function handleNavigate() {
-    if (window.matchMedia('(max-width: 1099px)').matches) jio.close()
-    else if (jio.displayMode === 'expanded') jio.setDisplayMode('docked')
+  function handleNavigate(event?: MouseEvent<HTMLAnchorElement>) {
+    if (
+      event &&
+      (event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey)
+    )
+      return
+    jio.close()
   }
 
   return (

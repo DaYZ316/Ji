@@ -136,7 +136,7 @@ V35 新增独立的 `ai_official_channel` 与单行 `ai_official_selection`，�
   自动滚动的帧取消后须清空调度标记，避免开发环境 StrictMode 重挂载 Effect 后无法继续调度。`/ai` 工作台已删除（2026-11-05 用户要求），路由暂时为空白页；详情和记忆路由继续可用。
 - 回复与流式架构（2026-12）：取消任务级 `/tasks/{id}/live` 与 Harness 逐项确认，改为单一长连接 `GET /api/v1/ai/tasks/{id}/stream`（SSE）驱动。连接建立时立即推送数据库与内存运行中心 `ChatRunHub` 合并后的权威 `snapshot`（支持刷新、切走恢复及多端同步），随后实时推送 `message_start`、`text_delta`、`reasoning_delta`、`reasoning_done`、`message_done`、`tool_start`、`tool_done`、`title_updated`（标题概括完成后直推前端页头与历史）、`turn_done`/`turn_stopped`/`turn_error` 与 10 秒心跳注释。前端 `useChatSession`（`useReducer` + RAF 批量更新）与 `JioChat`（侧栏与 `/ai/tasks/:id` 详情页共用）按时间顺序自然渲染思考、工具单行可折叠条、Markdown 回复与跳转按钮，不再受短超时或硬编码交互卡片影响。
 - Agent 后台提交后由独立异步执行器立即派发并在虚拟线程运行，不依赖前端保持连接；`ChatRunHub` 每 1.5 秒无锁检查点持久化生成中增量，停止操作立即中断运行线程并保留已生成内容。上游流式读取兼容尾随 `usage` 分片、正常 `length`/`end_turn` 截断及洁净 EOF，单框上限 2 MiB。
-- **工具直行与按需跳转**：移除 `ask_user`、`skill_read`、`ConsentRules`、`PrescriptionRules`、3 级信任菜单与待确认弹窗（保留数据库表列兼容）。模型直接执行读写工具并将结果或错误返回模型处理；仅当模型实际调用 `navigate` 工具且执行成功时，前端才在该条回复下方内联渲染对应 `<Link>` 跳转按钮（如 `/training/plans/{id}/read`、`/training#schedule`、`/profile` 等）。
+- **工具直行与按需跳转**：移除 `ask_user`、`skill_read`、`ConsentRules`、`PrescriptionRules`、3 级信任菜单与待确认弹窗（保留数据库表列兼容）。模型直接执行读写工具并将结果或错误返回模型处理；仅当模型实际调用 `navigate` 工具且执行成功时，前端才在该条回复下方内联渲染对应 `<Link>` 跳转按钮（如 `/training/plans/{id}/read`、`/training#schedule`、`/profile` 等）。2026-12-06 约定：从 AI 对话界面点击站内页面跳转入口（含 `navigate` 跳转按钮、上下文关联链接、正文站内链接及渠道配置/升级跳转）时，普通左键跳转会顺便调用 `jio.close()` 关闭 AI 模块（无论桌面 `docked`/`expanded` 模式还是窄屏），修饰键新标签打开、消息内 `#` 锚点及外链保持原行为。
 
 新增接口均要求登录，写操作保留 CSRF：
 

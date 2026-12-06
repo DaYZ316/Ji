@@ -113,8 +113,11 @@ test('ChatToolActions renders inline navigation links strictly from succeeded na
   assert.ok(JSON.stringify(links[0].props.children).includes('查看上肢计划'))
 
   links[0].props.onClick()
-  assert.equal(closed, 0)
-  assert.deepEqual(displayModeChanges, ['docked'])
+  assert.equal(closed, 1)
+  assert.deepEqual(displayModeChanges, [])
+
+  links[0].props.onClick({ button: 0, ctrlKey: true, defaultPrevented: false })
+  assert.equal(closed, 1)
 
   assert.equal(ChatToolActions({ tools: tools.slice(0, 2) }), null)
 })

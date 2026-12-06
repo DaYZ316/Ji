@@ -1,5 +1,6 @@
 import {
   type FormEvent,
+  type MouseEvent,
   memo,
   useCallback,
   useEffect,
@@ -53,7 +54,7 @@ export function JioChat({
 }) {
   const { t } = useTranslation('jio')
   const toast = useToast()
-  const { setActivity } = useJio()
+  const { setActivity, close } = useJio()
   const session = useChatSession(id, active)
   const { task, entries, tools, loaded, olderPage, totalPages, loadingOlder, busy } = session
 
@@ -259,6 +260,18 @@ export function JioChat({
                 : '/training/plans/' + task.planId
             }
             className={styles.contextLink}
+            onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+              if (
+                !event.defaultPrevented &&
+                event.button === 0 &&
+                !event.metaKey &&
+                !event.ctrlKey &&
+                !event.shiftKey &&
+                !event.altKey
+              ) {
+                close()
+              }
+            }}
           >
             {task.workoutId
               ? task.workoutName || t(($) => $.currentWorkout)

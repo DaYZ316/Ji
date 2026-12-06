@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -7,7 +7,7 @@ import { Button } from '@/shared/ui/Button'
 import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { TextButton } from '@/shared/ui/TextButton'
 import { JioIcon } from './JioIcon'
-import type { AiUpgradeReason } from './context'
+import { type AiUpgradeReason, JioContext } from './context'
 import styles from './AiUpgradeDialog.module.css'
 
 type AiUpgradeDialogProps = {
@@ -19,6 +19,7 @@ type AiUpgradeDialogProps = {
 export function AiUpgradeDialog({ open, reason, onClose }: AiUpgradeDialogProps) {
   const { t } = useTranslation('common')
   const navigate = useNavigate()
+  const jio = useContext(JioContext)
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const descriptionId = useId()
@@ -144,6 +145,7 @@ export function AiUpgradeDialog({ open, reason, onClose }: AiUpgradeDialogProps)
           onClick={() => {
             setClosing(false)
             onClose()
+            jio?.close()
             void navigate('/membership')
           }}
         >

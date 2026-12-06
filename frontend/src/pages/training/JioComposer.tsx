@@ -1,5 +1,6 @@
 import {
   type FormEvent,
+  type MouseEvent,
   type ReactNode,
   useEffect,
   useRef,
@@ -55,7 +56,7 @@ export function JioComposer({
   const { t } = useTranslation('jio')
   const toast = useToast()
   const { user } = useCurrentUser()
-  const { plan } = useJio()
+  const { plan, close } = useJio()
   const userId = user?.id ?? ''
   const settings = useSyncExternalStore(subscribeAiChannels, () => readAiChannels(userId))
   const [settledUser, setSettledUser] = useState('')
@@ -195,7 +196,22 @@ export function JioComposer({
               />
             )}
             {directMissingConnection ? (
-              <Link className={styles.channelSetupLink} to="/account/ai/connections/new">
+              <Link
+                className={styles.channelSetupLink}
+                to="/account/ai/connections/new"
+                onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+                  if (
+                    !event.defaultPrevented &&
+                    event.button === 0 &&
+                    !event.metaKey &&
+                    !event.ctrlKey &&
+                    !event.shiftKey &&
+                    !event.altKey
+                  ) {
+                    close()
+                  }
+                }}
+              >
                 {t(($) => $.channelDirectMissing)} · {t(($) => $.channelDirectSetup)}
               </Link>
             ) : (

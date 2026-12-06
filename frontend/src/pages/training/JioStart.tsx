@@ -1,5 +1,5 @@
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
-import { type FormEvent, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { type FormEvent, type MouseEvent, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
@@ -112,6 +112,19 @@ export function JioStart({
     send()
   }
 
+  function closeOnNavigate(event: MouseEvent<HTMLAnchorElement>) {
+    if (
+      !event.defaultPrevented &&
+      event.button === 0 &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      !event.altKey
+    ) {
+      jio.close()
+    }
+  }
+
   const autoSent = useRef(false)
   const autoSendInitial = useEffectEvent(() => send())
   useEffect(() => {
@@ -159,7 +172,13 @@ export function JioStart({
             </Button>
           )}
           {recoverId && uncertain && (
-            <Link to={'/ai/tasks/' + recoverId} onClick={() => onCreated(recoverId)}>
+            <Link
+              to={'/ai/tasks/' + recoverId}
+              onClick={(event) => {
+                onCreated(recoverId)
+                closeOnNavigate(event)
+              }}
+            >
               {t(($) => $.openTask)} <ArrowIcon direction="up-right" />
             </Link>
           )}
@@ -207,12 +226,20 @@ export function JioStart({
         </Button>
       )}
       {recoverId && uncertain && (
-        <Link to={'/ai/tasks/' + recoverId} onClick={() => onCreated(recoverId)}>
+        <Link
+          to={'/ai/tasks/' + recoverId}
+          onClick={(event) => {
+            onCreated(recoverId)
+            closeOnNavigate(event)
+          }}
+        >
           {t(($) => $.openTask)} <ArrowIcon direction="up-right" />
         </Link>
       )}
       <p className={styles.privacy}>{t(($) => $.privacy)}</p>
-      <Link to="/account#ai">{t(($) => $.name)}</Link>
+      <Link to="/account#ai" onClick={closeOnNavigate}>
+        {t(($) => $.name)}
+      </Link>
     </section>
   )
 }
