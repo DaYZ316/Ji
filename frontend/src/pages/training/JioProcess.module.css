@@ -168,7 +168,14 @@ button.trigger:focus-visible {
   color: var(--button-hover-foreground);
 }
 
+.process[data-variant='card'] > button.trigger:enabled:active {
+  background: transparent;
+  color: var(--brand-ink);
+}
+
 .process[data-variant='card'] > button.trigger:enabled:active > .chevronBox {
+  background: var(--primary-pressed);
+  color: var(--button-hover-foreground);
   transform: scale(0.92);
 }
 

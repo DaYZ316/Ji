@@ -92,7 +92,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   min-width: 0;
-  padding-inline-start: calc(16px + var(--space-2));
+  padding-inline-start: 0;
 }
 
 .singleOverview {
@@ -181,15 +181,15 @@
 }
 
 .row[data-state='NEW'] .state {
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
 }
 
 .chipList {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1) var(--space-2);
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -205,16 +205,16 @@
 }
 
 .itemChip {
-  padding: var(--space-1) var(--space-2-5);
+  padding: var(--space-1) var(--space-3);
   background: var(--raised);
   color: color-mix(in srgb, var(--ink) 88%, var(--muted));
   font-weight: var(--weight-medium);
 }
 
 .itemChipMore {
-  padding: var(--space-1) var(--space-2);
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  padding: var(--space-1) var(--space-2-5);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
 }
@@ -310,20 +310,24 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
+  padding: 3px;
   border: 0;
-  border-radius: var(--radius-circle);
+  border-radius: 6px;
   background: var(--raised);
   color: var(--muted);
   overflow: hidden;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .siteAvatarImg {
   display: block;
-  width: 14px;
-  height: 14px;
-  border-radius: 2px;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
   object-fit: contain;
 }
 
@@ -340,12 +344,13 @@
 
 .sourceLink,
 .sourceStatic {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2-5);
   width: 100%;
   min-width: 0;
-  min-height: 36px;
+  min-height: 40px;
   padding: var(--space-2) var(--space-3);
   color: var(--ink);
   text-decoration: none;
@@ -370,7 +375,6 @@
 }
 
 .sourceTitle {
-  flex: 1;
   min-width: 0;
   font-size: var(--font-id);
   font-weight: var(--weight-medium);
@@ -381,30 +385,41 @@
 }
 
 .sourceArrow {
-  flex: none;
+  display: block;
   width: 14px;
   height: 14px;
-  color: var(--tertiary);
-  opacity: 0.65;
-  transform: translate(-1.5px, 1.5px);
+  color: var(--muted);
   transition:
     color var(--motion-feedback) var(--ease-out),
-    opacity var(--motion-feedback) var(--ease-out),
     transform var(--motion-move) var(--ease-out);
 }
 
 .sourceLink:focus-visible {
-  background: var(--hover);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
   text-decoration: none;
-  outline: var(--focus-width) solid var(--primary);
-  outline-offset: -2px;
+  outline: var(--focus-width) solid var(--button-hover-foreground);
+  outline-offset: -3px;
+}
+
+.sourceLink:focus-visible .siteAvatar {
+  background: var(--surface);
+  color: var(--ink);
 }
 
 .sourceLink:focus-visible .sourceArrow {
-  color: var(--primary);
-  opacity: 1;
-  transform: translate(0, 0);
+  color: currentcolor;
+  transform: translate(1.5px, -1.5px);
+}
+
+.sourceLink:active {
+  background: var(--primary-pressed);
+  color: var(--button-hover-foreground);
+}
+
+.sourceLink:active .siteAvatar {
+  background: var(--surface);
+  color: var(--ink);
 }
 
 @media (hover: hover) {
@@ -414,22 +429,19 @@
   }
 
   .sourceLink:hover {
-    background: var(--hover);
-    color: var(--brand-ink);
+    background: var(--primary);
+    color: var(--button-hover-foreground);
     text-decoration: none;
   }
 
-  .sourceLink:hover .sourceArrow {
-    color: var(--primary);
-    opacity: 1;
-    transform: translate(0, 0);
+  .sourceLink:hover .siteAvatar {
+    background: var(--surface);
+    color: var(--ink);
   }
-}
 
-@media (hover: none) {
-  .sourceArrow {
-    opacity: 0.75;
-    transform: none;
+  .sourceLink:hover .sourceArrow {
+    color: currentcolor;
+    transform: translate(1.5px, -1.5px);
   }
 }
 
@@ -470,12 +482,13 @@
   }
 
   .sourceCard + .sourceCard::before,
+  .siteAvatar,
   .sourceLink,
   .sourceArrow {
     transition: none;
   }
 
-  .sourceArrow {
+  .sourceLink:is(:hover, :focus-visible) .sourceArrow {
     transform: none;
   }
 }

@@ -1,7 +1,7 @@
-import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useJio } from '@/shared/jio/context'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
+import { ButtonLink } from '@/shared/ui/Button'
 import { type AgentTool, readNavigationPayload } from './jioApi'
 import styles from './ChatToolActions.module.css'
 
@@ -26,15 +26,18 @@ export function ChatToolActions({ tools }: { tools: AgentTool[] }) {
   return (
     <div className={styles.actions}>
       {actions.map((action) => (
-        <Link
+        <ButtonLink
           key={action.id}
           to={action.destination}
+          variant="accent"
+          size="sm"
+          width="auto"
           className={styles.actionLink}
           onClick={handleNavigate}
         >
           <span className={styles.label}>{action.label || t(($) => $.toolOpen)}</span>
-          <ArrowIcon direction="up-right" className={styles.arrow} />
-        </Link>
+          <ArrowIcon direction="up-right" />
+        </ButtonLink>
       ))}
     </div>
   )
