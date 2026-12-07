@@ -13,6 +13,11 @@ import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { ApiError, describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
+import {
+  announceAiPlanRefresh,
+  claimDailyBonus,
+  dismissDailyCheckin,
+} from '@/shared/account/aiPlan'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { getLocale } from '@/shared/i18n/i18n'
 import type { Locale } from '@/shared/i18n/locale'
@@ -28,6 +33,7 @@ import {
   dismissWeeklyReport,
   fetchLatestWeeklyReport,
   readCachedLatestWeeklyReport,
+  saveProfile,
   type Daily,
   type WeeklyMetabolismReport,
 } from '@/shared/nutrition/api'
@@ -64,6 +70,14 @@ import type {
   RecommendedPlan,
   RecoveryStatus,
 } from './homeData'
+import {
+  deriveHomeTodos,
+  readSkippedHomeTodos,
+  restoreSkippedHomeTodos,
+  skipHomeTodo,
+  type HomeTodoId,
+} from './homeTodos'
+import { HomeTodosSection } from './HomeTodosSection'
 import styles from './AccountHomePage.module.css'
 
 type Layout = 'desktop' | 'mobile'
@@ -197,6 +211,8 @@ export function AccountHomePage() {
   const brief = homeData.useHomeBrief()
   const plans = homeData.useHomePlans()
   const nutrition = homeData.useHomeNutrition()
+  const nutritionProfile = homeData.useHomeNutritionProfile()
+  const userProfile = homeData.useHomeUserProfile()
   const month = homeData.currentMonth()
   const calendar = homeData.useHomeCalendar(month)
   const locale = getLocale()
@@ -216,6 +232,15 @@ export function AccountHomePage() {
   const { t: progressT } = useTranslation('progress')
   const { t: trainingT } = useTranslation('training')
 
+  const skipScope = `${user?.id ?? 'anon'}:${todayIso}`
+  const [skipState, setSkipState] = useState<{ scope: string; ids: HomeTodoId[] }>(() => ({
+    scope: skipScope,
+    ids: readSkippedHomeTodos(user?.id, todayIso),
+  }))
+  const skippedTodoIds =
+    skipState.scope === skipScope ? skipState.ids : readSkippedHomeTodos(user?.id, todayIso)
+  const [sessionCompletedIds, setSessionCompletedIds] = useState<Set<HomeTodoId>>(() => new Set())
+  const [todoBusyId, setTodoBusyId] = useState<HomeTodoId | null>(null)
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<ErrorDescription>()
   const [weeklyReport, setWeeklyReport] = useState<WeeklyMetabolismReport | null>(
@@ -251,6 +276,15 @@ export function AccountHomePage() {
     return () => controller.abort()
   }, [])
 
+  function markSessionCompleted(id: HomeTodoId) {
+    setSessionCompletedIds((prev) => {
+      if (prev.has(id)) return prev
+      const next = new Set(prev)
+      next.add(id)
+      return next
+    })
+  }
+
   async function handleApplyWeeklyProgression(progression: WeeklyProgressionView) {
     if (progressionApplying || progressionDismissing) return
     setProgressionApplying(true)
@@ -261,6 +295,7 @@ export function AccountHomePage() {
         version: progression.version,
       })
       setWeeklyProgression(updated)
+      markSessionCompleted('weekly-progression')
       window.dispatchEvent(new Event('ji:plans-updated'))
       toast.show({
         id: 'home-weekly-progression-applied',
@@ -301,6 +336,7 @@ export function AccountHomePage() {
         version: report.version,
       })
       setWeeklyReport(updated)
+      markSessionCompleted('weekly-metabolism')
       announceNutritionUpdated()
       toast.show({
         id: 'home-weekly-report-applied',
@@ -312,6 +348,112 @@ export function AccountHomePage() {
     } finally {
       setReportApplying(false)
     }
+  }
+
+  async function handleApplyNutritionGoal() {
+    const profile = nutritionProfile.data
+    if (!profile || todoBusyId !== null) return
+    setTodoBusyId('nutrition-goal')
+    setStartError(undefined)
+    try {
+      await saveProfile(
+        {
+          operationId: crypto.randomUUID(),
+          occurredAt: new Date().toISOString(),
+          goal: profile.goal,
+          targetCaloriesKcal: profile.recommendation.caloriesKcal,
+          targetProteinG: profile.recommendation.proteinG,
+          targetCarbsG: profile.recommendation.carbsG,
+          targetFatG: profile.recommendation.fatG,
+          trainingDayBonusEnabled: true,
+          version: profile.version,
+        },
+        currentTimeZone(),
+      )
+      markSessionCompleted('nutrition-goal')
+      announceNutritionUpdated()
+      toast.show({
+        id: 'home-nutrition-goal-saved',
+        tone: 'success',
+        title: t(($) => $.home.todos.toasts.nutritionSaved),
+      })
+    } catch (reason: unknown) {
+      setStartError(describeError(reason))
+    } finally {
+      setTodoBusyId(null)
+    }
+  }
+
+  async function handleCalibrateAdaptiveTdee() {
+    const profile = nutritionProfile.data
+    const recommended = profile?.adaptiveTdee.recommendedTargets
+    if (!profile || !recommended || todoBusyId !== null) return
+    setTodoBusyId('adaptive-tdee')
+    setStartError(undefined)
+    try {
+      await saveProfile(
+        {
+          operationId: crypto.randomUUID(),
+          occurredAt: new Date().toISOString(),
+          goal: profile.adaptiveTdee.goal,
+          targetCaloriesKcal: recommended.caloriesKcal,
+          targetProteinG: recommended.proteinG,
+          targetCarbsG: recommended.carbsG,
+          targetFatG: recommended.fatG,
+          trainingDayBonusEnabled: profile.trainingDayBonusEnabled,
+          version: profile.version,
+        },
+        currentTimeZone(),
+      )
+      markSessionCompleted('adaptive-tdee')
+      announceNutritionUpdated()
+      toast.show({
+        id: 'home-tdee-calibrated',
+        tone: 'success',
+        title: t(($) => $.home.todos.toasts.tdeeCalibrated),
+      })
+    } catch (reason: unknown) {
+      setStartError(describeError(reason))
+    } finally {
+      setTodoBusyId(null)
+    }
+  }
+
+  async function handleClaimDailyBonus() {
+    if (todoBusyId !== null) return
+    setTodoBusyId('daily-checkin')
+    setStartError(undefined)
+    try {
+      const result = await claimDailyBonus()
+      announceAiPlanRefresh(result.plan)
+      if (user?.id) {
+        dismissDailyCheckin(user.id, result.plan.freeDailyResetsAt ?? 'today')
+      }
+      markSessionCompleted('daily-checkin')
+      toast.show({
+        id: 'home-daily-checkin-claimed',
+        tone: 'success',
+        title: result.alreadyClaimed
+          ? t(($) => $.home.todos.toasts.dailyAlreadyClaimed)
+          : t(($) => $.home.todos.toasts.dailyClaimed, {
+              points: formatNumber(result.grantedPoints, locale),
+            }),
+      })
+    } catch (reason: unknown) {
+      setStartError(describeError(reason))
+    } finally {
+      setTodoBusyId(null)
+    }
+  }
+
+  function handleSkipTodo(id: HomeTodoId) {
+    const next = skipHomeTodo(user?.id, todayIso, id)
+    setSkipState({ scope: skipScope, ids: next })
+  }
+
+  function handleRestoreSkippedTodos() {
+    const next = restoreSkippedHomeTodos(user?.id, todayIso)
+    setSkipState({ scope: skipScope, ids: next })
   }
 
   async function handleDismissWeeklyReport(report: WeeklyMetabolismReport) {
@@ -465,6 +607,77 @@ export function AccountHomePage() {
 
   const nutritionSection = <NutritionPanel layout={layout} resource={nutrition} />
 
+  const skippedSet = useMemo(() => new Set(skippedTodoIds), [skippedTodoIds])
+  const todos = useMemo(
+    () =>
+      deriveHomeTodos({
+        nutritionProfile: nutritionProfile.data,
+        userProfile: userProfile.data,
+        nutrition: nutrition.data,
+        nutritionLoaded: nutrition.loaded,
+        plans: plans.data,
+        plansLoaded: plans.loaded,
+        brief: briefData,
+        briefLoaded: brief.loaded,
+        weeklyReport,
+        weeklyProgression,
+        aiPlan: jio.plan,
+        aiEnabled: jio.aiEnabled,
+        skippedIds: skippedSet,
+        sessionCompletedIds,
+      }),
+    [
+      nutritionProfile.data,
+      userProfile.data,
+      nutrition.data,
+      nutrition.loaded,
+      plans.data,
+      plans.loaded,
+      briefData,
+      brief.loaded,
+      weeklyReport,
+      weeklyProgression,
+      jio.plan,
+      jio.aiEnabled,
+      skippedSet,
+      sessionCompletedIds,
+    ],
+  )
+  const todosLoading =
+    !nutrition.loaded && !plans.loaded && !brief.loaded && !nutritionProfile.loaded
+
+  const todosSection = (
+    <HomeTodosSection
+      layout={layout}
+      loading={todosLoading}
+      pending={todos.pending}
+      completed={todos.completed}
+      skippedCount={todos.skippedCount}
+      busyId={todoBusyId}
+      reportApplying={reportApplying}
+      reportDismissing={reportDismissing}
+      progressionApplying={progressionApplying}
+      progressionDismissing={progressionDismissing}
+      onApplyNutritionGoal={() => void handleApplyNutritionGoal()}
+      onApplyWeeklyReport={() => {
+        if (weeklyReport) void handleApplyWeeklyReport(weeklyReport)
+      }}
+      onDismissWeeklyReport={() => {
+        if (weeklyReport) void handleDismissWeeklyReport(weeklyReport)
+      }}
+      onApplyWeeklyProgression={() => {
+        if (weeklyProgression) void handleApplyWeeklyProgression(weeklyProgression)
+      }}
+      onDismissWeeklyProgression={() => {
+        if (weeklyProgression) void handleDismissWeeklyProgression(weeklyProgression)
+      }}
+      onCalibrateAdaptiveTdee={() => void handleCalibrateAdaptiveTdee()}
+      onClaimDailyBonus={() => void handleClaimDailyBonus()}
+      onSkipTodo={handleSkipTodo}
+      onRestoreSkipped={handleRestoreSkippedTodos}
+    />
+  )
+
   const monthSection = (
     <MonthCadence
       layout={layout}
@@ -553,6 +766,7 @@ export function AccountHomePage() {
               {todaySection}
               {nutritionSection}
             </div>
+            <div className={styles.desktopBand}>{todosSection}</div>
             <div className={styles.desktopBand}>{monthSection}</div>
             {recoverySection && <div className={styles.desktopBand}>{recoverySection}</div>}
             {plansSection}
@@ -561,6 +775,7 @@ export function AccountHomePage() {
           <div className={styles.mobileFlow}>
             {todaySection}
             {nutritionSection}
+            {todosSection}
             {plansSection}
             <section
               ref={deckReveal}

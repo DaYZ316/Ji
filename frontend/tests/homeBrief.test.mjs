@@ -21,6 +21,8 @@ let jioState = { open: false, aiEnabled: true, setTitleHost() {} }
 let currentBriefState = { loaded: true, data: undefined }
 let currentPlansState = { loaded: true, data: [] }
 let currentNutritionState = { loaded: true, data: undefined }
+let currentNutritionProfileState = { loaded: true, data: undefined }
+let currentUserProfileState = { loaded: true, data: undefined }
 let currentCalendarState = { loaded: true, data: undefined }
 let currentLocale = 'zh-CN'
 const calendarData = {
@@ -354,6 +356,8 @@ test('AccountHomePage renders Daily Brief card, recovery badges, direct-start CT
       useHomeCalendar: () => currentCalendarState,
       useHomeBrief: () => currentBriefState,
       useHomeNutrition: () => currentNutritionState,
+      useHomeNutritionProfile: () => currentNutritionProfileState,
+      useHomeUserProfile: () => currentUserProfileState,
     },
   })
   const { AccountHomePage } = await import('../src/pages/account/AccountHomePage.tsx')
@@ -467,9 +471,57 @@ test('AccountHomePage renders Daily Brief card, recovery badges, direct-start CT
   assert.match(restScheduleHtml, /今日按周计划休息恢复/)
   assert.match(restScheduleHtml, /href="\/training#schedule"/)
 
+  currentNutritionProfileState = {
+    loaded: true,
+    data: {
+      goal: 'MAINTAIN',
+      targetCaloriesKcal: 2150,
+      targetProteinG: 145,
+      targetCarbsG: 230,
+      targetFatG: 65,
+      trainingDayBonusEnabled: true,
+      version: 0,
+      recommendation: { caloriesKcal: 2150, proteinG: 145, carbsG: 230, fatG: 65 },
+      adaptiveTdee: {
+        status: 'INSUFFICIENT_DATA',
+        confidence: null,
+        windowDays: 28,
+        loggedMealDays: 0,
+        requiredMealDays: 10,
+        weightEntries: 0,
+        requiredWeightEntries: 4,
+        spanDays: 0,
+        requiredSpanDays: 10,
+        averageIntakeKcal: null,
+        trendChangeKg: null,
+        weeklyRateKg: null,
+        formulaTdeeKcal: 2150,
+        estimatedTdeeKcal: null,
+        goal: 'MAINTAIN',
+        currentBaseTargets: { caloriesKcal: 2150, proteinG: 145, carbsG: 230, fatG: 65 },
+        recommendedTargets: null,
+        targetDeltaKcal: null,
+        calibrationSuggested: false,
+        recommendedByGoal: null,
+      },
+    },
+  }
+  const onboardingTodoHtml = renderToStaticMarkup(
+    createElement(
+      reactRouter.MemoryRouter,
+      { initialEntries: ['/home'] },
+      createElement(AccountHomePage),
+    ),
+  )
+  assert.match(onboardingTodoHtml, /今日待办/)
+  assert.match(onboardingTodoHtml, /先定一个适合你的每日目标/)
+  assert.match(onboardingTodoHtml, /href="\/nutrition\?targets=edit"/)
+
   currentWorkoutState = { loaded: true, data: undefined, refresh() {}, update() {} }
   currentBriefState = { loaded: false, data: undefined }
   currentNutritionState = { loaded: false, data: undefined }
+  currentNutritionProfileState = { loaded: false, data: undefined }
+  currentUserProfileState = { loaded: false, data: undefined }
   currentCalendarState = { loaded: false, data: undefined }
   currentPlansState = { loaded: false, data: undefined }
   const loadingHtml = renderToStaticMarkup(

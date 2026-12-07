@@ -127,6 +127,8 @@ mock.module('../src/pages/account/homeData.ts', {
     selectVisibleMuscleRecovery: () => [],
     startPlanWorkout: async () => ({}),
     useHomeNutrition: () => ({ loaded: true, data: undefined }),
+    useHomeNutritionProfile: () => ({ loaded: true, data: undefined }),
+    useHomeUserProfile: () => ({ loaded: true, data: undefined }),
     useHomeCalendar: () => ({ loaded: true, data: calendar }),
   },
 })

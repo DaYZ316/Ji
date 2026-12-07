@@ -145,6 +145,18 @@ function macroShares(proteinG: number, carbsG: number, fatG: number) {
   return { proteinPct, carbsPct, fatPct, estimatedKcal: Math.round(total) }
 }
 
+function buildProfileForm(profile: NutritionProfile): ProfileForm {
+  return {
+    goal: profile.goal,
+    calories: String(profile.targetCaloriesKcal),
+    protein: String(profile.targetProteinG),
+    carbs: String(profile.targetCarbsG),
+    fat: String(profile.targetFatG),
+    bonus: profile.trainingDayBonusEnabled,
+    version: profile.version,
+  }
+}
+
 export function NutritionPage() {
   const { t } = useTranslation('nutrition')
   const locale = getLocale()
@@ -198,8 +210,12 @@ export function NutritionPage() {
     template: Template
     mealType: MealType
   } | null>(null)
-  const [profileOpen, setProfileOpen] = useState(false)
-  const [profileForm, setProfileForm] = useState<ProfileForm>()
+  const initialTargetsEdit = searchParams.get('targets') === 'edit'
+  const [profileOpen, setProfileOpen] = useState(() => Boolean(initialTargetsEdit && profile))
+  const [profileForm, setProfileForm] = useState<ProfileForm | undefined>(() =>
+    initialTargetsEdit && profile ? buildProfileForm(profile) : undefined,
+  )
+  const pendingTargetsEditRef = useRef(Boolean(initialTargetsEdit && !profile))
   const [profileSaving, setProfileSaving] = useState(false)
   const [applyingDefault, setApplyingDefault] = useState(false)
   const [profileError, setProfileError] = useState<string>()
@@ -316,12 +332,38 @@ export function NutritionPage() {
         if (controller.signal.aborted) return
         setProfile(value)
         setProfileLoadError(undefined)
+        if (pendingTargetsEditRef.current) {
+          pendingTargetsEditRef.current = false
+          setProfileForm(buildProfileForm(value))
+          setProfileError(undefined)
+          setProfileOpen(true)
+        }
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setProfileLoadError(describeError(error))
       })
     return () => controller.abort()
   }, [profileRev, timeZone])
+
+  useEffect(() => {
+    if (searchParams.get('targets') !== 'edit' || !profile) return
+    const frame = requestAnimationFrame(() => {
+      if (!profileOpen) {
+        setProfileForm(buildProfileForm(profile))
+        setProfileError(undefined)
+        setProfileOpen(true)
+      }
+      setSearchParams(
+        (prev) => {
+          const updated = new URLSearchParams(prev)
+          updated.delete('targets')
+          return updated
+        },
+        { replace: true },
+      )
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [profile, profileOpen, searchParams, setSearchParams])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -768,15 +810,7 @@ export function NutritionPage() {
 
   function openProfile() {
     if (!profile) return
-    setProfileForm({
-      goal: profile.goal,
-      calories: String(profile.targetCaloriesKcal),
-      protein: String(profile.targetProteinG),
-      carbs: String(profile.targetCarbsG),
-      fat: String(profile.targetFatG),
-      bonus: profile.trainingDayBonusEnabled,
-      version: profile.version,
-    })
+    setProfileForm(buildProfileForm(profile))
     setProfileError(undefined)
     setProfileOpen(true)
   }
