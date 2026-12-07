@@ -483,12 +483,9 @@ export function AccountMenu() {
           inert={!checkinOpen || jioOpen}
         >
           <div className={styles.accountCheckinHeader}>
-            <span className={styles.accountCheckinTitleGroup}>
-              <span className={styles.accountCheckinMark} aria-hidden="true">
-                <CheckinSparkIcon />
-              </span>
-              <strong id={checkinTitleId}>{t(($) => $.dailyCheckin.title)}</strong>
-            </span>
+            <strong id={checkinTitleId} className={styles.accountCheckinTitle}>
+              {t(($) => $.dailyCheckin.title)}
+            </strong>
             <button
               type="button"
               className={styles.accountCheckinClose}

@@ -1844,14 +1844,8 @@
   gap: var(--space-2);
 }
 
-.accountCheckinTitleGroup {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
+.accountCheckinTitle {
   min-width: 0;
-}
-
-.accountCheckinTitleGroup strong {
   font-size: var(--font-small);
   font-weight: var(--weight-semibold);
   line-height: var(--leading-heading);
