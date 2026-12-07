@@ -1223,6 +1223,7 @@ function TodayStage({
             busy={starting}
             busyLabel={t(($) => $.home.brief.starting)}
             disabled={starting}
+            title={t(($) => $.home.brief.directStart, { name: recommended.name })}
             onClick={() => onStart(recommended)}
           >
             <ArrowButtonContent

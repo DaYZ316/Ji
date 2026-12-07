@@ -343,6 +343,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3) var(--space-5);
+  min-width: 0;
 }
 
 .actionGroup {
@@ -350,6 +351,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3) var(--space-5);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .primaryAction {
