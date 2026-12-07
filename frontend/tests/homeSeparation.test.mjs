@@ -42,6 +42,12 @@ registerHooks({
         shortCircuit: true,
         source: 'export const JioNotifications = () => null',
       }
+    if (url.endsWith('/shared/recommendations/PlanRecommendations.tsx'))
+      return {
+        format: 'module',
+        shortCircuit: true,
+        source: 'export const PlanRecommendations = () => null',
+      }
     if (url.endsWith('/shared/jio/context.ts'))
       return {
         format: 'module',
@@ -127,8 +133,6 @@ mock.module('../src/pages/account/homeData.ts', {
     selectVisibleMuscleRecovery: () => [],
     startPlanWorkout: async () => ({}),
     useHomeNutrition: () => ({ loaded: true, data: undefined }),
-    useHomeNutritionProfile: () => ({ loaded: true, data: undefined }),
-    useHomeUserProfile: () => ({ loaded: true, data: undefined }),
     useHomeCalendar: () => ({ loaded: true, data: calendar }),
   },
 })

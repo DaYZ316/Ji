@@ -1,11 +1,146 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { registerHooks } from 'node:module'
+import { mock, test } from 'node:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router'
+import commonZh from '../src/shared/i18n/locales/zh-CN.ts'
 import {
-  deriveHomeTodos,
-  readSkippedHomeTodos,
-  restoreSkippedHomeTodos,
-  skipHomeTodo,
-} from '../src/pages/account/homeTodos.ts'
+  derivePlanRecommendations,
+  readSkippedRecommendations,
+  restoreSkippedRecommendations,
+  skipRecommendation,
+} from '../src/shared/recommendations/deriveRecommendations.ts'
+
+let currentUserState = {
+  user: {
+    id: 'u1',
+    username: 'Athlete',
+    nickname: '阿迹',
+    role: 'USER',
+    onboardingStep: 'COMPLETED',
+  },
+}
+let currentRecData = {
+  timeZone: 'Asia/Shanghai',
+  today: '2026-12-07',
+  nutritionProfile: undefined,
+  userProfile: undefined,
+  dailyNutrition: undefined,
+  dailyLoaded: true,
+  plans: [],
+  plansLoaded: true,
+  brief: undefined,
+  briefLoaded: true,
+  weeklyReport: null,
+  weeklyProgression: null,
+  loading: false,
+  setWeeklyReport() {},
+  setWeeklyProgression() {},
+}
+let currentJioState = { open: false, aiEnabled: true, plan: undefined, setTitleHost() {} }
+
+globalThis.BroadcastChannel = undefined
+if (!globalThis.window) {
+  globalThis.window = new EventTarget()
+}
+
+registerHooks({
+  load(url, context, nextLoad) {
+    const pathname = new URL(url).pathname
+    if (pathname.endsWith('/shared/ui/tooltip/Tooltip.tsx')) {
+      return {
+        format: 'module',
+        shortCircuit: true,
+        source: 'export const Tooltip = ({ children }) => children',
+      }
+    }
+    if (pathname.endsWith('/shared/layout/LanguageButton.tsx')) {
+      return {
+        format: 'module',
+        shortCircuit: true,
+        source: 'export const LanguageButton = () => null',
+      }
+    }
+    if (pathname.endsWith('/shared/layout/ThemeButton.tsx')) {
+      return {
+        format: 'module',
+        shortCircuit: true,
+        source: 'export const ThemeButton = () => null',
+      }
+    }
+    if (pathname.endsWith('/shared/jio/JioLauncher.tsx')) {
+      return {
+        format: 'module',
+        shortCircuit: true,
+        source: 'export const JioLauncher = () => null',
+      }
+    }
+    if (pathname.endsWith('/shared/jio/JioNotifications.tsx')) {
+      return {
+        format: 'module',
+        shortCircuit: true,
+        source: 'export const JioNotifications = () => "<jio-notifications-marker />"',
+      }
+    }
+    if (pathname.endsWith('.module.css')) {
+      return {
+        format: 'module',
+        shortCircuit: true,
+        source: 'export default new Proxy({}, { get: (_, key) => key })',
+      }
+    }
+    return nextLoad(url, context)
+  },
+})
+
+mock.module('react-i18next', {
+  exports: {
+    useTranslation: () => ({
+      t: (selector, options) => {
+        const message = selector(commonZh)
+        return typeof message === 'string' && options
+          ? message.replace(/{{\s*(\w+)\s*}}/g, (match, key) => options[key] ?? match)
+          : message
+      },
+    }),
+  },
+})
+
+mock.module('../src/shared/i18n/i18n.ts', {
+  exports: {
+    getLocale: () => 'zh-CN',
+    i18n: { t: (select) => select(commonZh) },
+  },
+})
+mock.module('../src/shared/auth/useAuth.ts', {
+  exports: { useAuth: () => ({ status: 'ready' }) },
+})
+mock.module('../src/shared/auth/currentUser.ts', {
+  exports: { useCurrentUser: () => currentUserState },
+})
+mock.module('../src/shared/jio/context.ts', {
+  exports: { useJio: () => currentJioState },
+})
+mock.module('../src/shared/lib/preferences.ts', {
+  exports: { usePreferences: () => ({ theme: 'light' }) },
+})
+mock.module('../src/shared/ui/startup/useStartupTask.ts', {
+  exports: { useStartupTask() {} },
+})
+mock.module('../src/shared/ui/toast/useErrorNotification.ts', {
+  exports: { useErrorNotification() {} },
+})
+mock.module('../src/shared/ui/toast/toastContext.ts', {
+  exports: { useToast: () => ({ dismiss() {}, show() {}, showError() {} }) },
+})
+mock.module('../src/shared/recommendations/recommendationsData.ts', {
+  exports: { usePlanRecommendationsData: () => currentRecData },
+})
+
+const { PlanRecommendations } =
+  await import('../src/shared/recommendations/PlanRecommendations.tsx')
+const { PublicHeader } = await import('../src/shared/layout/PublicHeader.tsx')
 
 function baseNutritionProfile(overrides = {}) {
   return {
@@ -50,19 +185,10 @@ function baseNutritionProfile(overrides = {}) {
 
 function baseUserProfile(overrides = {}) {
   return {
-    nickname: '阿迹',
-    email: null,
     gender: null,
-    birthDate: null,
     heightCm: null,
     weightKg: null,
     trainingGoal: null,
-    trainingExperience: null,
-    trainingLocation: null,
-    trainingLimitations: null,
-    updatedAt: null,
-    avatarUrl: null,
-    onboardingStep: 'COMPLETED',
     ...overrides,
   }
 }
@@ -114,8 +240,8 @@ function baseAiPlan(overrides = {}) {
   }
 }
 
-test('deriveHomeTodos surfaces ordered cold-start guidance and daily items without workout start', () => {
-  const result = deriveHomeTodos({
+test('derivePlanRecommendations surfaces ordered cold-start guidance and daily items without workout start', () => {
+  const result = derivePlanRecommendations({
     nutritionProfile: baseNutritionProfile({ version: 0 }),
     userProfile: baseUserProfile({ gender: 'MALE' }),
     nutrition: baseDailyNutrition(),
@@ -146,20 +272,11 @@ test('deriveHomeTodos surfaces ordered cold-start guidance and daily items witho
   )
 })
 
-test('deriveHomeTodos handles weekly-schedule appearance and disappearance', () => {
-  const withoutSchedule = deriveHomeTodos({
+test('derivePlanRecommendations handles weekly-schedule appearance and disappearance', () => {
+  const withoutSchedule = derivePlanRecommendations({
     plans: [{ id: 'p1', name: '推力训练', exerciseCount: 5 }],
     plansLoaded: true,
-    brief: {
-      activeWorkout: null,
-      daysSinceLastWorkout: 1,
-      lastWorkoutAt: '2026-12-06T10:00:00Z',
-      lastWorkoutName: '拉力',
-      muscleRecovery: [],
-      recommendedPlan: null,
-      briefText: '...',
-      todaySchedule: null,
-    },
+    brief: { todaySchedule: null },
     briefLoaded: true,
     nutritionLoaded: true,
     nutrition: undefined,
@@ -170,17 +287,10 @@ test('deriveHomeTodos handles weekly-schedule appearance and disappearance', () 
     ['weekly-schedule'],
   )
 
-  const withSchedule = deriveHomeTodos({
+  const withSchedule = derivePlanRecommendations({
     plans: [{ id: 'p1', name: '推力训练', exerciseCount: 5 }],
     plansLoaded: true,
     brief: {
-      activeWorkout: null,
-      daysSinceLastWorkout: 1,
-      lastWorkoutAt: '2026-12-06T10:00:00Z',
-      lastWorkoutName: '拉力',
-      muscleRecovery: [],
-      recommendedPlan: null,
-      briefText: '...',
       todaySchedule: {
         scheduleName: '推拉腿',
         todayDayOfWeek: 1,
@@ -203,7 +313,7 @@ test('deriveHomeTodos handles weekly-schedule appearance and disappearance', () 
   assert.deepEqual(withSchedule.pending, [])
 })
 
-test('deriveHomeTodos suppresses adaptive-tdee while weekly-metabolism is pending and reveals it once dismissed', () => {
+test('derivePlanRecommendations suppresses adaptive-tdee while weekly-metabolism is pending', () => {
   const adaptiveReadyProfile = baseNutritionProfile({
     version: 2,
     adaptiveTdee: {
@@ -239,7 +349,7 @@ test('deriveHomeTodos suppresses adaptive-tdee while weekly-metabolism is pendin
     createdAt: '2026-12-07T00:00:00Z',
   }
 
-  const withReport = deriveHomeTodos({
+  const withReport = derivePlanRecommendations({
     nutritionProfile: adaptiveReadyProfile,
     nutritionLoaded: false,
     plansLoaded: false,
@@ -252,7 +362,7 @@ test('deriveHomeTodos suppresses adaptive-tdee while weekly-metabolism is pendin
     ['weekly-metabolism'],
   )
 
-  const afterDismiss = deriveHomeTodos({
+  const afterDismiss = derivePlanRecommendations({
     nutritionProfile: adaptiveReadyProfile,
     nutritionLoaded: false,
     plansLoaded: false,
@@ -266,8 +376,8 @@ test('deriveHomeTodos suppresses adaptive-tdee while weekly-metabolism is pendin
   )
 })
 
-test('deriveHomeTodos retains session-completed one-time items and promotes completed skipped items', () => {
-  const result = deriveHomeTodos({
+test('derivePlanRecommendations retains session-completed items and promotes completed skipped items', () => {
+  const result = derivePlanRecommendations({
     nutritionProfile: baseNutritionProfile({ version: 1 }),
     nutrition: baseDailyNutrition({
       meals: [{ id: 'm1' }],
@@ -284,7 +394,6 @@ test('deriveHomeTodos retains session-completed one-time items and promotes comp
     sessionCompletedIds: new Set(['nutrition-goal']),
   })
 
-  // daily-weight is skipped while still undone; daily-meal is completed so it moves to completed despite skip
   assert.deepEqual(result.pending, [])
   assert.deepEqual(
     result.completed.map((item) => item.id),
@@ -304,15 +413,59 @@ test('skip helpers persist per user and date in localStorage and restore cleanly
     },
   })
 
-  assert.deepEqual(readSkippedHomeTodos('u1', '2026-12-07'), [])
-  assert.deepEqual(skipHomeTodo('u1', '2026-12-07', 'daily-weight'), ['daily-weight'])
-  assert.deepEqual(skipHomeTodo('u1', '2026-12-07', 'daily-weight'), ['daily-weight'])
-  assert.deepEqual(skipHomeTodo('u1', '2026-12-07', 'body-profile'), [
+  assert.deepEqual(readSkippedRecommendations('u1', '2026-12-07'), [])
+  assert.deepEqual(skipRecommendation('u1', '2026-12-07', 'daily-weight'), ['daily-weight'])
+  assert.deepEqual(skipRecommendation('u1', '2026-12-07', 'daily-weight'), ['daily-weight'])
+  assert.deepEqual(skipRecommendation('u1', '2026-12-07', 'body-profile'), [
     'daily-weight',
     'body-profile',
   ])
-  assert.deepEqual(readSkippedHomeTodos('u1', '2026-12-07'), ['daily-weight', 'body-profile'])
-  assert.deepEqual(readSkippedHomeTodos('u1', '2026-12-08'), [])
-  assert.deepEqual(restoreSkippedHomeTodos('u1', '2026-12-07'), [])
-  assert.deepEqual(readSkippedHomeTodos('u1', '2026-12-07'), [])
+  assert.deepEqual(readSkippedRecommendations('u1', '2026-12-07'), ['daily-weight', 'body-profile'])
+  assert.deepEqual(readSkippedRecommendations('u1', '2026-12-08'), [])
+  assert.deepEqual(restoreSkippedRecommendations('u1', '2026-12-07'), [])
+  assert.deepEqual(readSkippedRecommendations('u1', '2026-12-07'), [])
+})
+
+test('PlanRecommendations renders header trigger to the right of notifications with pending badge', () => {
+  currentUserState = {
+    user: {
+      id: 'u1',
+      username: 'Athlete',
+      nickname: '阿迹',
+      role: 'USER',
+      onboardingStep: 'COMPLETED',
+    },
+  }
+  currentRecData = {
+    ...currentRecData,
+    nutritionProfile: baseNutritionProfile({ version: 0 }),
+    plans: [],
+  }
+
+  const triggerHtml = renderToStaticMarkup(
+    createElement(MemoryRouter, { initialEntries: ['/home'] }, createElement(PlanRecommendations)),
+  )
+  assert.match(triggerHtml, /aria-label="计划推荐，2 项待处理"/)
+  assert.match(triggerHtml, /data-pending="true"/)
+  assert.match(triggerHtml, />2<\/span>/)
+
+  const headerHtml = renderToStaticMarkup(
+    createElement(
+      MemoryRouter,
+      { initialEntries: ['/home'] },
+      createElement(PublicHeader, { account: true }),
+    ),
+  )
+  const notificationsPos = headerHtml.indexOf('&lt;jio-notifications-marker /&gt;')
+  const planTriggerPos = headerHtml.indexOf('aria-label="计划推荐，2 项待处理"')
+  const avatarPos = headerHtml.indexOf('accountAvatar')
+  assert.ok(notificationsPos >= 0)
+  assert.ok(planTriggerPos > notificationsPos)
+  assert.ok(avatarPos > planTriggerPos)
+
+  currentUserState = { user: undefined }
+  const anonHtml = renderToStaticMarkup(
+    createElement(MemoryRouter, { initialEntries: ['/'] }, createElement(PlanRecommendations)),
+  )
+  assert.equal(anonHtml, '')
 })

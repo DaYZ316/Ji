@@ -1,10 +1,8 @@
 import type { AiPlan } from '@/shared/account/aiPlan'
 import type { Daily, NutritionProfile, WeeklyMetabolismReport } from '@/shared/nutrition/api'
-import type { WeeklyProgressionView } from '@/shared/training/weeklySchedule'
-import type { Profile } from './api'
-import type { DailyBrief, HomePlan } from './homeData'
+import type { TodaySchedule, WeeklyProgressionView } from '@/shared/training/weeklySchedule'
 
-export type HomeTodoId =
+export type PlanRecommendationId =
   | 'nutrition-goal'
   | 'weekly-metabolism'
   | 'weekly-progression'
@@ -16,11 +14,29 @@ export type HomeTodoId =
   | 'daily-meal'
   | 'daily-weight'
 
-export type HomeTodoCategory = 'goal' | 'calibration' | 'training' | 'profile' | 'points' | 'daily'
+export type PlanRecommendationCategory =
+  'goal' | 'calibration' | 'training' | 'profile' | 'points' | 'daily'
 
 export type MissingProfileField = 'gender' | 'heightCm' | 'weightKg' | 'trainingGoal'
 
-export type HomeTodoItem =
+export type RecommendationUserProfile = {
+  gender: 'MALE' | 'FEMALE' | 'OTHER' | null
+  heightCm: number | null
+  weightKg: number | null
+  trainingGoal: string | null
+}
+
+export type RecommendationPlanSummary = {
+  id: string
+  name: string
+  exerciseCount: number
+}
+
+export type RecommendationDailyBrief = {
+  todaySchedule?: TodaySchedule | null
+}
+
+export type PlanRecommendationItem =
   | {
       id: 'nutrition-goal'
       category: 'goal'
@@ -100,30 +116,30 @@ export type HomeTodoItem =
       weightKg: number | null
     }
 
-export type HomeTodoDerivationInput = {
+export type PlanRecommendationInput = {
   nutritionProfile?: NutritionProfile
-  userProfile?: Profile
+  userProfile?: RecommendationUserProfile
   nutrition?: Daily
   nutritionLoaded: boolean
-  plans?: readonly HomePlan[]
+  plans?: readonly RecommendationPlanSummary[]
   plansLoaded: boolean
-  brief?: DailyBrief
+  brief?: RecommendationDailyBrief
   briefLoaded: boolean
   weeklyReport?: WeeklyMetabolismReport | null
   weeklyProgression?: WeeklyProgressionView | null
   aiPlan?: AiPlan
   aiEnabled: boolean
-  skippedIds?: ReadonlySet<HomeTodoId>
-  sessionCompletedIds?: ReadonlySet<HomeTodoId>
+  skippedIds?: ReadonlySet<PlanRecommendationId>
+  sessionCompletedIds?: ReadonlySet<PlanRecommendationId>
 }
 
-export type HomeTodoGroups = {
-  pending: HomeTodoItem[]
-  completed: HomeTodoItem[]
+export type PlanRecommendationGroups = {
+  pending: PlanRecommendationItem[]
+  completed: PlanRecommendationItem[]
   skippedCount: number
 }
 
-const VALID_TODO_IDS = new Set<HomeTodoId>([
+const VALID_IDS = new Set<PlanRecommendationId>([
   'nutrition-goal',
   'weekly-metabolism',
   'weekly-progression',
@@ -136,11 +152,11 @@ const VALID_TODO_IDS = new Set<HomeTodoId>([
   'daily-weight',
 ])
 
-function isTodoId(value: unknown): value is HomeTodoId {
-  return typeof value === 'string' && VALID_TODO_IDS.has(value as HomeTodoId)
+function isRecommendationId(value: unknown): value is PlanRecommendationId {
+  return typeof value === 'string' && VALID_IDS.has(value as PlanRecommendationId)
 }
 
-function getMissingProfileFields(profile: Profile): MissingProfileField[] {
+function getMissingProfileFields(profile: RecommendationUserProfile): MissingProfileField[] {
   const missing: MissingProfileField[] = []
   if (profile.gender == null) missing.push('gender')
   if (profile.heightCm == null) missing.push('heightCm')
@@ -150,10 +166,12 @@ function getMissingProfileFields(profile: Profile): MissingProfileField[] {
 }
 
 /**
- * Derives the ordered list of recommended guidance, calibration, and daily logging todos
- * from existing real module state. Workout start is intentionally excluded.
+ * Derives ordered guidance, calibration, and daily logging recommendations from
+ * existing module state. One-click workout start is intentionally excluded.
  */
-export function deriveHomeTodos(input: HomeTodoDerivationInput): HomeTodoGroups {
+export function derivePlanRecommendations(
+  input: PlanRecommendationInput,
+): PlanRecommendationGroups {
   const {
     nutritionProfile,
     userProfile,
@@ -171,7 +189,7 @@ export function deriveHomeTodos(input: HomeTodoDerivationInput): HomeTodoGroups 
     sessionCompletedIds,
   } = input
 
-  const candidates: HomeTodoItem[] = []
+  const candidates: PlanRecommendationItem[] = []
 
   if (nutritionProfile) {
     if (nutritionProfile.version === 0) {
@@ -380,8 +398,8 @@ export function deriveHomeTodos(input: HomeTodoDerivationInput): HomeTodoGroups 
     })
   }
 
-  const pending: HomeTodoItem[] = []
-  const completed: HomeTodoItem[] = []
+  const pending: PlanRecommendationItem[] = []
+  const completed: PlanRecommendationItem[] = []
   let skippedCount = 0
 
   for (const item of candidates) {
@@ -398,28 +416,31 @@ export function deriveHomeTodos(input: HomeTodoDerivationInput): HomeTodoGroups 
 }
 
 function skipStorageKey(userId: string | undefined, todayIso: string): string {
-  return `ji:home-todo-skipped:${userId || 'anon'}:${todayIso}`
+  return `ji:plan-rec-skipped:${userId || 'anon'}:${todayIso}`
 }
 
-export function readSkippedHomeTodos(userId: string | undefined, todayIso: string): HomeTodoId[] {
+export function readSkippedRecommendations(
+  userId: string | undefined,
+  todayIso: string,
+): PlanRecommendationId[] {
   try {
     if (typeof localStorage === 'undefined') return []
     const raw = localStorage.getItem(skipStorageKey(userId, todayIso))
     if (!raw) return []
     const parsed: unknown = JSON.parse(raw)
     if (!Array.isArray(parsed)) return []
-    return parsed.filter(isTodoId)
+    return parsed.filter(isRecommendationId)
   } catch {
     return []
   }
 }
 
-export function skipHomeTodo(
+export function skipRecommendation(
   userId: string | undefined,
   todayIso: string,
-  id: HomeTodoId,
-): HomeTodoId[] {
-  const existing = readSkippedHomeTodos(userId, todayIso)
+  id: PlanRecommendationId,
+): PlanRecommendationId[] {
+  const existing = readSkippedRecommendations(userId, todayIso)
   const next = existing.includes(id) ? existing : [...existing, id]
   try {
     if (typeof localStorage !== 'undefined') {
@@ -431,10 +452,10 @@ export function skipHomeTodo(
   return next
 }
 
-export function restoreSkippedHomeTodos(
+export function restoreSkippedRecommendations(
   userId: string | undefined,
   todayIso: string,
-): HomeTodoId[] {
+): PlanRecommendationId[] {
   try {
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(skipStorageKey(userId, todayIso))

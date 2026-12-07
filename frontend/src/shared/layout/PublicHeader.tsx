@@ -6,6 +6,7 @@ import { useAuth } from '@/shared/auth/useAuth'
 import { useTranslation } from 'react-i18next'
 import { JioNotifications } from '@/shared/jio/JioNotifications'
 import { useJio } from '@/shared/jio/context'
+import { PlanRecommendations } from '@/shared/recommendations/PlanRecommendations'
 import { getLocale } from '@/shared/i18n/i18n'
 import { LanguageButton } from './LanguageButton'
 import { ThemeButton } from './ThemeButton'
@@ -115,6 +116,7 @@ export function PublicHeader({
           {account ? (
             <>
               <JioNotifications />
+              <PlanRecommendations />
               <AccountMenu />
             </>
           ) : (
