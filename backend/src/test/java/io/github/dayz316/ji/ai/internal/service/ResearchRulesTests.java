@@ -1,5 +1,6 @@
 package io.github.dayz316.ji.ai.internal.service;
 
+import io.github.dayz316.ji.shared.api.ApiProblem;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -31,8 +32,8 @@ class ResearchRulesTests {
     @Test
     void fabricatedOrMismatchedIdHashAndQuoteAreActionable() {
         for (var input : List.of(claim("fake", source.snapshotHash(), source.text()), claim(source.id(), "old-hash", source.text()), claim(source.id(), source.snapshotHash(), "this was not read"))) {
-            var error = assertThrows(ToolFeedback.class, () -> ResearchService.validateClaims(List.of(input), Map.of(source.id() + ":" + source.snapshotHash(), source)));
-            assertEquals("recommendations[0].references[0]", error.issues.getFirst().path());
+            var error = assertThrows(ApiProblem.class, () -> ResearchService.validateClaims(List.of(input), Map.of(source.id() + ":" + source.snapshotHash(), source)));
+            assertEquals("AI_TOOL_VALIDATION_FAILED", error.code);
         }
     }
 
@@ -40,7 +41,7 @@ class ResearchRulesTests {
     void videoDescriptionCannotBeCitedAsWatchedContent() {
         var s = TavilyClient.source(new Candidate("video", "教程", "https://www.youtube.com/watch?v=example", ""), json.readTree("{\"raw_content\":\"Best tutorial, subscribe\"}"), "2026-11-05T00:00:00Z");
         assertEquals("METADATA_ONLY", s.status());
-        assertThrows(ToolFeedback.class, () -> ResearchService.validateClaims(List.of(claim(s.id(), s.snapshotHash(), s.text())), Map.of(s.id() + ":" + s.snapshotHash(), s)));
+        assertThrows(ApiProblem.class, () -> ResearchService.validateClaims(List.of(claim(s.id(), s.snapshotHash(), s.text())), Map.of(s.id() + ":" + s.snapshotHash(), s)));
     }
 
     @Test

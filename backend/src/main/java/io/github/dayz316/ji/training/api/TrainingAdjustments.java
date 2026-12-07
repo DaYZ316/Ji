@@ -18,6 +18,10 @@ public interface TrainingAdjustments {
 
     Plan planningContext(UUID user, UUID plan);
 
+    String workoutName(UUID user, UUID workout);
+
+    String planName(UUID user, UUID plan);
+
     Preview previewAdjustment(UUID user, UUID workout, Adjustment input);
 
     Session applyAdjustment(UUID user, UUID workout, UUID operation, Instant occurredAt, Adjustment input);

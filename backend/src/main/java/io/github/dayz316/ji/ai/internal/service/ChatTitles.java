@@ -47,6 +47,7 @@ public class ChatTitles {
     private final AiTaskEntryMapper entries;
     private final AiService ai;
     private final ChatUpdates chat;
+    private final ChatRunHub runHub;
     private final UserDirectory users;
     private final JsonMapper json;
     private final TransactionTemplate tx;
@@ -55,12 +56,13 @@ public class ChatTitles {
     private final AtomicInteger pending = new AtomicInteger();
 
     public ChatTitles(AiPlanSessionMapper tasks, AiTaskEntryMapper entries, AiService ai, ChatUpdates chat,
-                      UserDirectory users, JsonMapper json, PlatformTransactionManager manager,
+                      ChatRunHub runHub, UserDirectory users, JsonMapper json, PlatformTransactionManager manager,
                       @Qualifier("aiTitleExecutor") ExecutorService executor) {
         this.tasks = tasks;
         this.entries = entries;
         this.ai = ai;
         this.chat = chat;
+        this.runHub = runHub;
         this.users = users;
         this.json = json;
         this.tx = new TransactionTemplate(manager);
@@ -165,8 +167,12 @@ public class ChatTitles {
     // Clears the visible pending state after a failure or an unusable reply; the attempt is not retried.
     private void finish(UUID user, UUID task) {
         try {
-            tasks.update(null, new UpdateWrapper<AiPlanSession>().eq("id", task).eq("user_id", user)
+            int updated = tasks.update(null, new UpdateWrapper<AiPlanSession>().eq("id", task).eq("user_id", user)
                 .eq("title_generating", true).set("title_generating", false));
+            if (updated == 1) {
+                var row = tasks.selectOne(new QueryWrapper<AiPlanSession>().select("title").eq("id", task).eq("user_id", user));
+                runHub.publishTitle(task, row == null ? "" : row.title, false);
+            }
         } catch (RuntimeException ignored) {
             // A deleted conversation or failed cleanup leaves no title work to retry.
         }
@@ -191,7 +197,6 @@ public class ChatTitles {
     private void save(UUID user, UUID task, UUID operation, String title) {
         try {
             tx.executeWithoutResult(s -> {
-                users.lockExisting(user);
                 var row = tasks.selectOne(new QueryWrapper<AiPlanSession>().eq("id", task).eq("user_id", user));
                 if (row == null || row.taskType == null || row.taskType != 2) {
                     return;
@@ -201,6 +206,7 @@ public class ChatTitles {
                     .set("version", (row.version == null ? 0 : row.version) + 1));
                 chat.event(user, task, operation, "STATE", Map.of());
             });
+            runHub.publishTitle(task, title, false);
         } catch (RuntimeException ignored) {
             // A deleted conversation or user is not written back.
         }

@@ -1,19 +1,15 @@
-.taskHeading {
-  margin-block: var(--space-6);
-}
-
-.row,
 .actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
+  flex-wrap: wrap;
   gap: var(--space-3);
 }
 
-.muted,
-.privacy,
-.context {
+.privacy {
   color: var(--muted);
+  font-size: var(--font-small);
+  line-height: 1.7;
 }
 
 .eyebrow {
@@ -24,8 +20,6 @@
 }
 
 .start,
-.result,
-.history,
 .memoryOffer {
   padding: var(--panel-padding);
   border-radius: var(--radius-panel);
@@ -38,9 +32,6 @@
 }
 
 .start form,
-.composer,
-.task,
-.editor,
 .memoryList {
   display: grid;
   gap: var(--space-4);
@@ -48,126 +39,27 @@
 }
 
 .start textarea,
-.composer textarea,
 .memoryOffer textarea {
   min-height: 112px;
 }
 
-.privacy {
-  font-size: var(--font-small);
-  line-height: 1.7;
-}
-
-.actions {
-  justify-content: flex-start;
-  flex-wrap: wrap;
-}
-
-.timeline,
-.exerciseList {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.detailLink {
-  display: inline-block;
-  margin-block-start: var(--space-4);
-  color: var(--brand-ink);
-  font-weight: var(--weight-semibold);
-  text-decoration: none;
-  transition: color var(--motion-feedback) var(--ease-out);
-}
-
-.detailLink:is(:hover, :focus-visible) {
-  color: color-mix(in srgb, var(--brand-ink) 82%, var(--ink));
-}
-
-.task {
-  max-width: 1120px;
+.taskPage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 960px;
+  height: calc(100dvh - 140px);
+  min-height: 480px;
   margin-inline: auto;
 }
 
-.taskHeading h2 {
-  font-size: var(--font-lead);
-  margin-block: var(--space-2);
-}
-
-.timeline > li {
-  border-inline-start: 1px solid var(--border);
-  padding: var(--space-3) var(--space-5);
-  overflow-wrap: anywhere;
-}
-
-.timeline > li[data-kind='USER'] {
-  border-color: var(--brand-ink);
-}
-
-.timeline p {
-  white-space: pre-wrap;
-}
-
-.speaker {
-  font-size: var(--font-small);
-  color: var(--muted);
-}
-
-.question,
-.exerciseEdit {
-  min-width: 0;
-  border: 0;
-  padding: var(--space-3) 0;
-  margin: 0;
-}
-
-.question legend,
-.exerciseEdit legend {
-  padding: 0;
-  font-weight: var(--weight-semibold);
-}
-
-.question .actions {
-  padding-block-start: var(--space-3);
-}
-
-.question button {
-  white-space: normal;
-}
-
-.notice {
-  padding: var(--space-4);
-  border-radius: var(--radius-control);
-  background: var(--raised);
-}
-
-.comparison {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-5);
-}
-
-.comparison > section + section {
-  border-inline-start: 1px solid var(--border);
-  padding-inline-start: var(--space-5);
-}
-
-.compactComparison {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.exerciseList > li {
-  padding-block: var(--space-3);
-  border-block-end: 1px solid var(--border);
-}
-
-.exerciseList p {
-  margin-block: var(--space-2);
-  font-size: var(--font-small);
-}
-
-.protected {
-  color: var(--muted);
+.taskChatHost {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
 }
 
 .memoryOffer h3 {
@@ -190,21 +82,6 @@
   max-width: 840px;
 }
 
-.history details {
-  padding-block: var(--space-4);
-  border-block-end: 1px solid var(--border);
-}
-
-.history summary,
-.task summary {
-  cursor: pointer;
-}
-
-.history summary:focus-visible,
-.task summary:focus-visible {
-  color: var(--brand-ink);
-}
-
 .check {
   display: flex;
   padding-block: var(--space-3);
@@ -213,19 +90,6 @@
 .empty {
   padding-block: var(--space-8);
   color: var(--muted);
-}
-
-.setEdit {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  margin-block: var(--space-4);
-}
-
-.setEdit > div {
-  flex: 1;
-  min-width: 120px;
 }
 
 .panelStart {
@@ -665,33 +529,7 @@
   }
 }
 
-.trust {
-  min-width: 0;
-  color: var(--muted);
-  font-size: var(--font-small);
-}
-
-.trust select {
-  width: auto;
-  max-width: 100%;
-}
-
 @media (max-width: 767px) {
-  .heading {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .comparison {
-    grid-template-columns: 1fr;
-  }
-
-  .comparison > section + section {
-    border-inline-start: 0;
-    border-block-start: 1px solid var(--border);
-    padding-inline-start: 0;
-  }
-
   .panelIntro,
   .startDock {
     padding-inline: var(--space-4);
@@ -704,214 +542,4 @@
   .panelHint {
     display: none;
   }
-}
-
-.agentTools {
-  display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.agentToolGroup {
-  display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.sentQuestions,
-.sentQuestions > section {
-  display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.sentQuestions > section > p {
-  margin: 0;
-  color: var(--ink);
-}
-
-.sentQuestions ol {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  padding-inline-start: var(--space-5);
-  list-style: decimal;
-  font-size: var(--font-small);
-  line-height: 1.7;
-}
-
-.sentQuestions li {
-  margin: 0;
-  padding-inline-start: var(--space-1);
-  overflow-wrap: anywhere;
-}
-
-/* Each tool call is a compact card; the one waiting for the user carries the brand tint. */
-.agentTool {
-  display: grid;
-  gap: var(--space-3);
-  min-width: 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-group);
-  background: var(--surface);
-  transition: background-color var(--motion-feedback) var(--ease-out);
-}
-
-.agentTool[data-state='WAITING'] {
-  background: var(--brand-soft);
-}
-
-.agentTool[data-presentation='text'] {
-  gap: var(--space-2);
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-
-.agentTool[data-presentation='text'] > .row {
-  justify-content: flex-start;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.agentTextComparison,
-.agentTextValue,
-.agentTextList {
-  display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.agentTool[data-presentation='text'] h4,
-.agentTool[data-presentation='text'] p {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.agentTool[data-presentation='text'] .agentTextValue > h4 {
-  color: var(--ink);
-}
-
-.agentTextList {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.agentTextValue .agentValues dt {
-  color: var(--ink);
-  font-weight: var(--weight-medium);
-}
-
-.agentTool > .row {
-  align-items: baseline;
-  min-width: 0;
-}
-
-.agentTool > .row > strong {
-  min-width: 0;
-  font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
-  overflow-wrap: anywhere;
-}
-
-.agentState {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  color: var(--muted);
-  font-size: var(--font-small);
-  font-weight: var(--weight-medium);
-  white-space: nowrap;
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
-}
-
-.agentTool[data-state='WAITING'] .agentState {
-  padding: 1px var(--space-2);
-  border-radius: var(--radius-label);
-  background: var(--brand-soft);
-  color: var(--brand-ink);
-  font-weight: var(--weight-semibold);
-}
-
-.agentTool[data-state='SUCCEEDED'] .agentState {
-  color: var(--positive);
-}
-
-.agentTool[data-state='FAILED'] .agentState {
-  color: var(--negative);
-}
-
-.agentTool[data-state='SUGGESTED'] .agentState {
-  color: var(--brand-ink);
-}
-
-.agentTool[data-state='DENIED'] .agentState,
-.agentTool[data-state='INVALIDATED'] .agentState {
-  color: var(--tertiary);
-}
-
-.agentTool[data-state='INVALIDATED'] > .row > strong {
-  color: var(--muted);
-}
-
-.agentTool .comparison {
-  font-size: var(--font-small);
-}
-
-.agentTool h4 {
-  margin: 0 0 var(--space-2);
-  color: var(--muted);
-  font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
-}
-
-.agentTool > .actions {
-  justify-content: flex-start;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.agentTool > a {
-  width: fit-content;
-  color: var(--ink);
-  font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
-  transition: color var(--motion-feedback) var(--ease-out);
-}
-
-.agentTool > a:is(:hover, :focus-visible) {
-  color: var(--brand-ink);
-}
-
-.agentTool > details > summary {
-  width: fit-content;
-  color: var(--muted);
-  font-size: var(--font-small);
-  transition: color var(--motion-feedback) var(--ease-out);
-}
-
-.agentTool > details > summary:is(:hover, :focus-visible) {
-  color: var(--ink);
-}
-
-.agentValues {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.agentValues dt {
-  color: var(--muted);
-  font-size: var(--font-small);
-}
-
-.agentValues dd {
-  margin: 0;
 }

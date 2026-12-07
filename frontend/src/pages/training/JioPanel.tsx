@@ -249,17 +249,28 @@ export function JioPanel() {
     const node = dialog.current
     if (!node || !open) return
     let pending = 0
-    const header = document.querySelector('header:has(+ #main-content)')
+    const resolveHeader = () =>
+      jio.titleHost?.closest('header') ??
+      jio.toolbarHost?.closest('header') ??
+      document.querySelector('header:has(+ #main-content)')
     const place = () => {
       pending = 0
-      node.style.setProperty(
-        '--jio-top',
-        Math.max(0, header?.getBoundingClientRect().bottom ?? 0) + 'px',
-      )
+      const header = resolveHeader()
+      if (header) {
+        node.style.setProperty(
+          '--jio-top',
+          Math.max(0, header.getBoundingClientRect().bottom) + 'px',
+        )
+      } else if (document.getElementById('main-content')) {
+        node.style.setProperty('--jio-top', '0px')
+      } else {
+        node.style.removeProperty('--jio-top')
+      }
     }
     const schedule = () => {
       pending ||= requestAnimationFrame(place)
     }
+    const header = resolveHeader()
     const observer = new ResizeObserver(schedule)
     if (header) observer.observe(header)
     place()
@@ -271,11 +282,41 @@ export function JioPanel() {
       window.removeEventListener('scroll', schedule)
       window.removeEventListener('resize', schedule)
     }
-  }, [open, location.key])
+  }, [open, location.key, jio.titleHost, jio.toolbarHost])
 
   const actions = (
     <>
       <div className={styles.panelActions}>
+        <Tooltip content={t(($) => $.newTask)} side="bottom">
+          <Button
+            className={`${styles.panelButton} ${styles.newChatButton}`}
+            variant="ghost"
+            width="compact"
+            motion="fade"
+            aria-label={t(($) => $.newTask)}
+            onClick={() => {
+              setHistoryOpen(false)
+              jio.newTask()
+            }}
+          >
+            <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <path
+                d="M27 15.5a11 11 0 0 1-11 11c-1.8 0-3.5-.4-5-1.2L4.5 28l1.8-7A11 11 0 1 1 27 15.5Z"
+                stroke="currentColor"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                className={`${styles.panelIconAccent} ${styles.newChatPlus}`}
+                d="M16 10v10M11 15h10"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+            </svg>
+          </Button>
+        </Tooltip>
         <Tooltip content={t(($) => $.chatHistory)} side="bottom">
           <Button
             className={`${styles.panelButton} ${styles.historyButton}`}
@@ -312,36 +353,6 @@ export function JioPanel() {
                 strokeWidth="3"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-              />
-            </svg>
-          </Button>
-        </Tooltip>
-        <Tooltip content={t(($) => $.newTask)} side="bottom">
-          <Button
-            className={`${styles.panelButton} ${styles.newChatButton}`}
-            variant="ghost"
-            width="compact"
-            motion="fade"
-            aria-label={t(($) => $.newTask)}
-            onClick={() => {
-              setHistoryOpen(false)
-              jio.newTask()
-            }}
-          >
-            <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-              <path
-                d="M27 15.5a11 11 0 0 1-11 11c-1.8 0-3.5-.4-5-1.2L4.5 28l1.8-7A11 11 0 1 1 27 15.5Z"
-                stroke="currentColor"
-                strokeWidth="2.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                className={`${styles.panelIconAccent} ${styles.newChatPlus}`}
-                d="M16 10v10M11 15h10"
-                stroke="currentColor"
-                strokeWidth="3"
-                strokeLinecap="round"
               />
             </svg>
           </Button>

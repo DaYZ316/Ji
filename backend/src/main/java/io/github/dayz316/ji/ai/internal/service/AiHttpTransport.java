@@ -189,7 +189,7 @@ public class AiHttpTransport {
     private <T> T streamUnmeasured(URI uri, String key, Protocol protocol, String sessionId, Object body, long deadline,
                                    StreamDecoder<T> decoder) {
         return await(submit(() -> {
-            try (var client = client(uri, seconds(deadline))) {
+            try (var client = streamClient(uri, deadline)) {
                 var request = http(client).post().uri(uri).contentType(MediaType.APPLICATION_JSON);
                 request = authorize(request, protocol, key, sessionId);
                 return request.body(body).exchange((req, response) -> {
@@ -279,6 +279,20 @@ public class AiHttpTransport {
     private int seconds(long deadline) {
         long remaining = Math.max(1, TimeUnit.NANOSECONDS.toSeconds(deadline - System.nanoTime()) + 1);
         return (int) Math.clamp(remaining, 1L, Math.max(1L, requestTimeout.toSeconds()));
+    }
+
+    private org.apache.hc.client5.http.impl.classic.CloseableHttpClient streamClient(URI uri, long deadline) {
+        int socketSeconds = (int) Math.max(1L, requestTimeout.toSeconds());
+        long remaining = Math.max(1L, TimeUnit.NANOSECONDS.toSeconds(deadline - System.nanoTime()) + 1);
+        int responseSeconds = (int) Math.clamp(remaining, 1L, 600L);
+        var manager = PoolingHttpClientConnectionManagerBuilder.create().setDnsResolver(addresses.resolver(uri))
+            .setDefaultConnectionConfig(org.apache.hc.client5.http.config.ConnectionConfig.custom()
+                .setConnectTimeout(Timeout.ofMilliseconds(connectTimeout.toMillis()))
+                .setSocketTimeout(Timeout.ofSeconds(socketSeconds)).build()).build();
+        var config = RequestConfig.custom().setResponseTimeout(Timeout.ofSeconds(responseSeconds))
+            .setConnectionRequestTimeout(Timeout.ofMilliseconds(connectTimeout.toMillis())).build();
+        return HttpClients.custom().setConnectionManager(manager).setDefaultRequestConfig(config)
+            .disableRedirectHandling().disableAutomaticRetries().disableCookieManagement().build();
     }
 
     private org.apache.hc.client5.http.impl.classic.CloseableHttpClient client(URI uri, int seconds) {

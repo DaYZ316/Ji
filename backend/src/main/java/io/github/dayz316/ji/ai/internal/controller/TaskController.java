@@ -24,13 +24,13 @@ public class TaskController {
     private final TaskService tasks;
     private final AiMemoryService memories;
     private final AgentRuntime agent;
-    private final ChatLiveStream chat;
+    private final ChatStreamService streams;
 
-    public TaskController(TaskService tasks, AiMemoryService memories, AgentRuntime agent, ChatLiveStream chat) {
+    public TaskController(TaskService tasks, AiMemoryService memories, AgentRuntime agent, ChatStreamService streams) {
         this.tasks = tasks;
         this.memories = memories;
         this.agent = agent;
-        this.chat = chat;
+        this.streams = streams;
     }
 
     @GetMapping("/agent-preferences")
@@ -43,39 +43,9 @@ public class TaskController {
         return agent.defaults(user, input);
     }
 
-    @PutMapping("/tasks/{id}/permission")
-    public Task permission(@AuthenticationPrincipal UUID user, @PathVariable UUID id, @Valid @RequestBody AgentModels.PermissionInput input) {
-        agent.permission(user, id, input);
-        return tasks.get(user, id);
-    }
-
     @GetMapping("/tasks/{id}/tools")
     public List<AgentModels.ToolView> tools(@AuthenticationPrincipal UUID user, @PathVariable UUID id) {
         return agent.list(user, id);
-    }
-
-    @PutMapping("/tasks/{id}/tools/{call}/draft")
-    public Task toolDraft(@AuthenticationPrincipal UUID user, @PathVariable UUID id, @PathVariable UUID call, @Valid @RequestBody AgentModels.ToolDraft input) {
-        agent.draft(user, id, call, input);
-        return tasks.get(user, id);
-    }
-
-    @PostMapping("/tasks/{id}/tools/{call}/decision")
-    public Task decision(@AuthenticationPrincipal UUID user, @PathVariable UUID id, @PathVariable UUID call, @Valid @RequestBody AgentModels.Decision input) {
-        agent.decision(user, id, call, input);
-        return tasks.get(user, id);
-    }
-
-    @PostMapping("/tasks/{id}/tools/{call}/client-result")
-    public Task clientResult(@AuthenticationPrincipal UUID user, @PathVariable UUID id, @PathVariable UUID call, @Valid @RequestBody AgentModels.ClientResult input) {
-        agent.clientResult(user, id, call, input);
-        return tasks.get(user, id);
-    }
-
-    @PostMapping("/tasks/{id}/continue")
-    public Task resume(@AuthenticationPrincipal UUID user, @PathVariable UUID id, @Valid @RequestBody Mutation input) {
-        agent.resume(user, id, input);
-        return tasks.get(user, id);
     }
 
     @PostMapping("/tasks/{id}/stop")
@@ -105,11 +75,11 @@ public class TaskController {
         return tasks.entries(user, id, page);
     }
 
-    @GetMapping(value = "/tasks/{id}/live", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter live(@AuthenticationPrincipal UUID user, @PathVariable UUID id, HttpServletResponse response) {
+    @GetMapping(value = "/tasks/{id}/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter stream(@AuthenticationPrincipal UUID user, @PathVariable UUID id, HttpServletResponse response) {
         response.setHeader("Cache-Control", "no-cache, no-transform");
         response.setHeader("X-Accel-Buffering", "no");
-        return chat.open(user, id);
+        return streams.open(user, id);
     }
 
     @GetMapping("/tasks/{id}/artifacts")

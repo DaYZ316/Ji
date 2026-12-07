@@ -41,9 +41,10 @@ function createScrollbar(scroller: HTMLElement, axis: Axis, label: string, wake:
       horizontal ? { left: value, behavior: 'instant' } : { top: value, behavior: 'instant' },
     )
   }
+  const alwaysVisible = () => scroller.dataset.scrollbar === 'visible'
   const visibility = scrollbarVisibility(
     thumb,
-    () => hovered || drag !== null || document.activeElement === thumb,
+    () => alwaysVisible() || hovered || drag !== null || document.activeElement === thumb,
   )
   const show = () => {
     visibility.show()
@@ -116,7 +117,9 @@ function createScrollbar(scroller: HTMLElement, axis: Axis, label: string, wake:
       getComputedStyle(scroller).visibility === 'visible' &&
       !scroller.closest('[inert], [aria-hidden="true"], [data-open="false"]') &&
       (horizontal ? y + height <= bottom : x + width <= right)
+    const persistent = alwaysVisible()
     thumb.dataset.scrollable = String(scrollable)
+    thumb.dataset.alwaysVisible = String(persistent)
     thumb.hidden = !scrollable
     thumb.tabIndex = scrollable ? 0 : -1
     if (!scrollable) {
@@ -144,6 +147,7 @@ function createScrollbar(scroller: HTMLElement, axis: Axis, label: string, wake:
     thumb.setAttribute('aria-valuenow', String(Math.round(progress * 100)))
     track.hidden = false
     if (popup && !track.matches(':popover-open')) track.showPopover()
+    if (persistent) visibility.show()
   }
   scroller.addEventListener(
     'scroll',
@@ -247,7 +251,7 @@ function createScrollbar(scroller: HTMLElement, axis: Axis, label: string, wake:
   update()
   return {
     update,
-    active: () => thumb.dataset.active === 'true',
+    active: () => (alwaysVisible() ? hovered || drag !== null : thumb.dataset.active === 'true'),
     dispose: () => {
       controller.abort()
       release()

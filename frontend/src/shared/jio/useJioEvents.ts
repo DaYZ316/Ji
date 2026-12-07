@@ -1,14 +1,10 @@
 import { useEffect } from 'react'
-import { ApiError, describeError } from '@/shared/api/client'
-import { useToast } from '@/shared/ui/toast/toastContext'
+import { ApiError } from '@/shared/api/client'
 import { chatEvents } from './chatApi'
-import { setReplyOwner } from './replyMessages'
 import { setUnread, setUnreadOwner } from './unread'
 
 export function useJioEvents(userId: string) {
-  const toast = useToast()
   useEffect(() => {
-    setReplyOwner(userId)
     setUnreadOwner(userId)
     if (!userId) return
     let cursor: string | undefined
@@ -72,7 +68,6 @@ export function useJioEvents(userId: string) {
             retryAfterMs = (failure.retryAfterSeconds ?? 5) * 1000
             nextAllowedAt = Math.max(nextAllowedAt, Date.now() + retryAfterMs)
           }
-          if (failures === 0) toast.showError({ id: 'jio-stream', error: describeError(failure) })
           failures++
         }
       } finally {
@@ -110,9 +105,8 @@ export function useJioEvents(userId: string) {
       clearTimeout(timer)
       clearTimeout(hideTimer)
       connection?.abort()
-      setReplyOwner('')
       document.removeEventListener('visibilitychange', wake)
       window.removeEventListener('online', wake)
     }
-  }, [userId, toast])
+  }, [userId])
 }

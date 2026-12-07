@@ -85,7 +85,8 @@ public final class TaskModels {
     }
 
     public record Task(UUID id, long version, TaskType type, String title, String status, String displayState,
-                       UUID workoutId, UUID planId, UUID parentTaskId, UUID savedPlanId, UUID artifactRevisionId,
+                       UUID workoutId, String workoutName, UUID planId, String planName, UUID parentTaskId,
+                       UUID savedPlanId, UUID artifactRevisionId,
                        Object draft, Object preview, List<Question> questions, String rationale, boolean processing,
                        boolean canApply,
                        UUID operationId, UUID lastTurnOperationId, String errorCode, Instant updatedAt,

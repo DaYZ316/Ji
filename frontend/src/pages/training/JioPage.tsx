@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { Shell } from '@/shared/layout/Shell'
 import { BackLink } from '@/shared/ui/BackLink'
 import { useJio } from '@/shared/jio/context'
-import { JioTask } from './JioTask'
+import { JioChat } from './JioChat'
+import styles from './Jio.module.css'
 
 export function JioPage() {
   const { id } = useParams()
@@ -15,12 +16,13 @@ export function JioPage() {
   }, [id, jio])
   return (
     <Shell wide>
-      {/* The /ai workspace is not open yet, so only task details render here. */}
       {id && (
-        <>
+        <div className={styles.taskPage}>
           <BackLink to="/ai" label={t(($) => $.back)} />
-          <JioTask key={id} id={id} />
-        </>
+          <div className={styles.taskChatHost}>
+            <JioChat key={id} id={id} active />
+          </div>
+        </div>
       )}
     </Shell>
   )

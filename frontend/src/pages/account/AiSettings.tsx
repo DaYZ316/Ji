@@ -32,9 +32,7 @@ import {
   claimDailyBonus,
   subscribeAiPlan,
 } from '@/shared/account/aiPlan'
-import { type AgentTrust, AgentTrustSelect } from '@/shared/jio/AgentTrustSelect'
 import { updateAiChannelSelection, writeAiChannels } from '@/shared/jio/aiChannels'
-import { acceptAgentPreferences, type AgentPreferences } from '@/shared/jio/outputPreferences'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { ConnectionMark } from './ConnectionMark'
 import { OfficialChannelQuota } from './OfficialChannelQuota'
@@ -85,7 +83,7 @@ export type Settings = {
   presets: Preset[]
   plan: Plan
 }
-type Action = 'select' | 'delete' | 'trust' | 'claim'
+type Action = 'select' | 'delete' | 'claim'
 
 export function SubmitContent({ label }: { label: string }) {
   return (
@@ -665,15 +663,10 @@ function AiPlanCard({
 
 export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => void }) {
   const { t } = useTranslation('ai')
-  const { t: jioText } = useTranslation('jio')
   const toast = useToast()
   const { user } = useCurrentUser()
   const userId = user?.id ?? ''
   const navigate = useNavigate()
-  const [agentPreference, setAgentPreference] = useState<{
-    trustLevel: AgentTrust
-    version: number
-  }>()
   const [settings, setSettings] = useState<Settings>()
   const [error, setError] = useState<ErrorDescription>()
   const [pendingAction, setPendingAction] = useState<Action>()
@@ -724,17 +717,11 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
   useEffect(() => {
     const abort = new AbortController()
     controller.current = abort
-    void Promise.all([
-      requestJson<Settings>('/api/v1/ai/settings', { signal: abort.signal }),
-      requestJson<{ trustLevel: AgentTrust; version: number }>('/api/v1/ai/agent-preferences', {
-        signal: abort.signal,
-      }),
-    ])
-      .then(([data, preference]) => {
+    void requestJson<Settings>('/api/v1/ai/settings', { signal: abort.signal })
+      .then((data) => {
         if (!abort.signal.aborted) {
           setSettings(data)
           syncChannels(data)
-          setAgentPreference(preference)
           void fillIcons(data.connections, abort.signal)
         }
       })
@@ -839,25 +826,6 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
     requestAnimationFrame(() => document.getElementById('ai-delete-' + id)?.focus())
   }
 
-  function changeTrust(trustLevel: AgentTrust) {
-    if (!agentPreference) return
-    void run('trust', async (signal) => {
-      const updated = await requestJson<AgentPreferences>('/api/v1/ai/agent-preferences', {
-        method: 'PUT',
-        body: JSON.stringify({
-          operationId: crypto.randomUUID(),
-          version: agentPreference.version,
-          trustLevel,
-        }),
-        signal,
-      })
-      if (!signal.aborted) {
-        setAgentPreference(updated)
-        acceptAgentPreferences(updated)
-      }
-    })
-  }
-
   function claimDaily() {
     void run('claim', async (signal) => {
       const result = await claimDailyBonus(signal)
@@ -917,17 +885,6 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
         onClaimDaily={claimDaily}
       />
       <AiOutputSettings />
-      {agentPreference && (
-        <div className={styles.preference}>
-          <AgentTrustSelect
-            account
-            value={agentPreference.trustLevel}
-            disabled={busy}
-            onChange={changeTrust}
-          />
-          <p>{jioText(($) => $.trustHelp)}</p>
-        </div>
-      )}
 
       <section className={styles.group} aria-labelledby="ai-source-title">
         <h3 className={styles.legend} id="ai-source-title">

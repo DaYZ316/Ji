@@ -55,7 +55,23 @@ type RequestOptions = RequestInit & { timeoutMs?: number }
 
 async function raw<T>(path: string, options: RequestOptions = {}, stream = false): Promise<T> {
   const { timeoutMs = 8000, ...fetchOptions } = options
-  const timeout = AbortSignal.timeout(timeoutMs)
+  const controller = stream ? new AbortController() : undefined
+  const forwardAbort = controller ? () => controller.abort(options.signal?.reason) : undefined
+  if (controller && forwardAbort)
+    options.signal?.addEventListener('abort', forwardAbort, { once: true })
+  let timedOut = false
+  const timer = controller
+    ? setTimeout(() => {
+        timedOut = true
+        controller.abort()
+      }, timeoutMs)
+    : undefined
+  const timeout = controller ? undefined : AbortSignal.timeout(timeoutMs)
+  const signal = controller
+    ? controller.signal
+    : options.signal
+      ? AbortSignal.any([options.signal, timeout!])
+      : timeout!
   const headers = new Headers(options.headers)
   const locale = getLocale()
   if (path.startsWith('/api/v1/')) headers.set('Accept-Language', locale)
@@ -66,7 +82,6 @@ async function raw<T>(path: string, options: RequestOptions = {}, stream = false
       : 'application/json, application/problem+json',
   )
   if (options.body) headers.set('Content-Type', 'application/json')
-  const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout
   // Refresh is a prerequisite, not confirmation that the caller's business change was sent.
   const write =
     path !== '/api/v1/auth/refresh' &&
@@ -81,15 +96,21 @@ async function raw<T>(path: string, options: RequestOptions = {}, stream = false
       signal,
     })
   } catch (error) {
+    if (timer !== undefined) clearTimeout(timer)
+    if (forwardAbort) options.signal?.removeEventListener('abort', forwardAbort)
     if (options.signal?.aborted) throw error
     throw new RequestFailure(
-      timeout.aborted ? 'timeout' : error instanceof TypeError ? 'network' : 'request',
+      timedOut || timeout?.aborted ? 'timeout' : error instanceof TypeError ? 'network' : 'request',
       write,
     )
   }
   if (stream && response.ok) {
-    if (!response.headers.get('Content-Type')?.startsWith('text/event-stream'))
+    // Only bound the initial SSE handshake; keep forwardAbort bound so streamAbort cancels fetch().
+    if (timer !== undefined) clearTimeout(timer)
+    if (!response.headers.get('Content-Type')?.startsWith('text/event-stream')) {
+      if (forwardAbort) options.signal?.removeEventListener('abort', forwardAbort)
       throw new RequestFailure('invalidResponse', false)
+    }
     return response as T
   }
   let body: unknown
@@ -98,9 +119,15 @@ async function raw<T>(path: string, options: RequestOptions = {}, stream = false
       body = await response.json()
     } catch (error) {
       if (options.signal?.aborted) throw error
-      if (timeout.aborted) throw new RequestFailure('timeout', write)
+      if (timedOut || timeout?.aborted) throw new RequestFailure('timeout', write)
       if (response.ok) throw new RequestFailure('invalidResponse', write)
+    } finally {
+      if (timer !== undefined) clearTimeout(timer)
+      if (forwardAbort) options.signal?.removeEventListener('abort', forwardAbort)
     }
+  } else {
+    if (timer !== undefined) clearTimeout(timer)
+    if (forwardAbort) options.signal?.removeEventListener('abort', forwardAbort)
   }
   if (!response.ok) {
     const mediaType = response.headers.get('Content-Type')?.split(';')[0].trim()
@@ -365,21 +392,60 @@ export async function requestJson<T>(path: string, options: RequestOptions = {})
 
 export async function requestEvents(
   path: string,
-  onEvent: (value: unknown) => void,
+  onEvent: (value: unknown, event: string) => void,
   signal: AbortSignal,
-  timeoutMs = 35000,
+  connectTimeoutMs = 15000,
+  idleTimeoutMs = 35000,
 ) {
   if (!path.startsWith('/api/v1/')) throw new RequestFailure('request', false)
   const started = epoch
-  const response = await authorized<Response>(path, { signal, timeoutMs }, true, true)
-  if (!response.body) throw new RequestFailure('invalidResponse', false)
-  await readSse(response.body, (data) => {
-    if (started !== epoch || signal.aborted) throw new ApiError(401, { code: 'SESSION_CHANGED' })
-    try {
-      onEvent(JSON.parse(data))
-    } catch (error) {
-      if (error instanceof SyntaxError) throw new RequestFailure('invalidResponse', false)
-      throw error
+  const streamAbort = new AbortController()
+  const onCallerAbort = () => streamAbort.abort(signal.reason)
+  if (signal.aborted) streamAbort.abort(signal.reason)
+  else signal.addEventListener('abort', onCallerAbort, { once: true })
+  let idleTimedOut = false
+  let idleTimer: ReturnType<typeof setTimeout> | undefined
+  const resetIdle = () => {
+    clearTimeout(idleTimer)
+    if (idleTimeoutMs > 0 && !streamAbort.signal.aborted) {
+      idleTimer = setTimeout(() => {
+        idleTimedOut = true
+        streamAbort.abort()
+      }, idleTimeoutMs)
     }
-  })
+  }
+  try {
+    const response = await authorized<Response>(
+      path,
+      { signal: streamAbort.signal, timeoutMs: connectTimeoutMs },
+      true,
+      true,
+    )
+    if (!response.body) {
+      throw new RequestFailure('invalidResponse', false)
+    }
+    resetIdle()
+    await readSse(
+      response.body,
+      (data, eventName) => {
+        if (started !== epoch || signal.aborted)
+          throw new ApiError(401, { code: 'SESSION_CHANGED' })
+        try {
+          onEvent(JSON.parse(data), eventName)
+        } catch (error) {
+          if (error instanceof SyntaxError) throw new RequestFailure('invalidResponse', false)
+          throw error
+        }
+      },
+      resetIdle,
+    )
+    if (idleTimedOut && !signal.aborted) throw new RequestFailure('timeout', false)
+  } catch (error) {
+    if (idleTimedOut && !signal.aborted) throw new RequestFailure('timeout', false)
+    throw error
+  } finally {
+    clearTimeout(idleTimer)
+    signal.removeEventListener('abort', onCallerAbort)
+    if (!streamAbort.signal.aborted) streamAbort.abort()
+  }
 }

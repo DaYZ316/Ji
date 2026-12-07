@@ -2,6 +2,7 @@ import {
   Children,
   Fragment,
   type ComponentProps,
+  type MouseEvent,
   createContext,
   isValidElement,
   memo,
@@ -26,7 +27,9 @@ import remarkGfm from 'remark-gfm'
 import supersub from 'remark-supersub'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
+import { Link, useInRouterContext } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { JioContext } from '@/shared/jio/context'
 import { getLocale } from '@/shared/i18n/i18n'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { ImageViewer } from '@/shared/ui/ImageViewer'
@@ -213,34 +216,18 @@ function MarkdownLink({
   'aria-describedby': describedBy,
   'aria-label': label,
 }: ComponentProps<'a'> & ExtraProps) {
+  const inRouter = useInRouterContext()
+  const jio = useContext(JioContext)
   if (!href) return <span>{children}</span>
   const markdown = node as unknown as MarkdownNode | undefined
   const external = /^https?:\/\//i.test(href)
+  const internal = /^\/(?!\/)/.test(href)
   const textLink =
     markdown?.properties.dataFootnoteRef == null &&
     markdown?.properties.dataFootnoteBackref == null &&
     !markdown?.children.some((child) => child.type === 'element' && child.tagName === 'img')
-  return (
-    <a
-      href={href}
-      className={textLink ? styles.textLink : undefined}
-      title={title}
-      id={id}
-      aria-describedby={describedBy}
-      aria-label={label}
-      data-footnote-ref={markdown?.properties.dataFootnoteRef != null || undefined}
-      data-footnote-backref={markdown?.properties.dataFootnoteBackref != null || undefined}
-      target={external ? '_blank' : undefined}
-      rel={external ? 'noopener noreferrer' : undefined}
-      onClick={(event) => {
-        if (!href.startsWith('#')) return
-        const target = document.getElementById(href.slice(1))
-        if (!target) return
-        event.preventDefault()
-        target.scrollIntoView({ block: 'nearest' })
-        target.focus({ preventScroll: true })
-      }}
-    >
+  const content = (
+    <>
       {textLink && (
         <svg
           className={styles.linkIcon}
@@ -259,6 +246,55 @@ function MarkdownLink({
         </svg>
       )}
       {children}
+    </>
+  )
+  const sharedProps = {
+    className: textLink ? styles.textLink : undefined,
+    title,
+    id,
+    'aria-describedby': describedBy,
+    'aria-label': label,
+    'data-footnote-ref': markdown?.properties.dataFootnoteRef != null || undefined,
+    'data-footnote-backref': markdown?.properties.dataFootnoteBackref != null || undefined,
+  }
+  if (internal && inRouter) {
+    return (
+      <Link
+        to={href}
+        {...sharedProps}
+        onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+          if (
+            !event.defaultPrevented &&
+            event.button === 0 &&
+            !event.metaKey &&
+            !event.ctrlKey &&
+            !event.shiftKey &&
+            !event.altKey
+          ) {
+            jio?.close()
+          }
+        }}
+      >
+        {content}
+      </Link>
+    )
+  }
+  return (
+    <a
+      href={href}
+      {...sharedProps}
+      target={external ? '_blank' : undefined}
+      rel={external ? 'noopener noreferrer' : undefined}
+      onClick={(event) => {
+        if (!href.startsWith('#')) return
+        const target = document.getElementById(href.slice(1))
+        if (!target) return
+        event.preventDefault()
+        target.scrollIntoView({ block: 'nearest' })
+        target.focus({ preventScroll: true })
+      }}
+    >
+      {content}
     </a>
   )
 }
@@ -367,7 +403,7 @@ const components: Components = {
     )
   },
   table: ({ children }) => (
-    <div className={styles.tableScroll} tabIndex={0}>
+    <div className={styles.tableScroll} tabIndex={0} data-scrollbar="visible">
       <table>{children}</table>
     </div>
   ),
@@ -392,12 +428,14 @@ export const JioMarkdown = memo(function JioMarkdown({
   streaming = false,
   animate = false,
   compact = false,
+  tone = 'default',
   onRendered,
 }: {
   text: string
   streaming?: boolean
   animate?: boolean
   compact?: boolean
+  tone?: 'default' | 'secondary' | 'muted'
   onRendered?: () => void
 }) {
   const [prepare] = useState(createMarkdownBuffer)
@@ -437,6 +475,7 @@ export const JioMarkdown = memo(function JioMarkdown({
         className={styles.markdown}
         data-animate={animate || undefined}
         data-compact={compact || undefined}
+        data-tone={tone !== 'default' ? tone : undefined}
         onAnimationEnd={(event) => {
           if (event.target instanceof HTMLElement && event.target.hasAttribute('data-sd-animate'))
             event.target.dataset.jioSettled = ''

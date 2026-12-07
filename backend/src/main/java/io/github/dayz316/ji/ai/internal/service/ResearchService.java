@@ -12,6 +12,7 @@ import io.github.dayz316.ji.ai.internal.mapper.AiResearchCacheMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiResearchUsageMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiToolCallMapper;
 import io.github.dayz316.ji.identity.api.UserDirectory;
+import io.github.dayz316.ji.shared.api.ApiProblem;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -22,7 +23,6 @@ import java.time.*;
 import java.util.*;
 
 import static io.github.dayz316.ji.ai.internal.service.ResearchModels.*;
-import static io.github.dayz316.ji.ai.internal.service.ToolFeedback.*;
 
 @Service
 public class ResearchService {
@@ -53,22 +53,17 @@ public class ResearchService {
 
     static List<Claim> validateClaims(List<ClaimInput> input, Map<String, Source> sources) {
         var claims = new ArrayList<Claim>();
-        var issues = new ArrayList<Issue>();
-        for (int i = 0; i < input.size(); i++) {
-            var claim = input.get(i);
+        for (var claim : input) {
             var cited = new ArrayList<CitedSource>();
-            for (int j = 0; j < claim.references().size(); j++) {
-                var reference = claim.references().get(j);
+            for (var reference : claim.references()) {
                 var source = sources.get(reference.sourceId() + ":" + reference.snapshotHash());
                 if (source == null || !"READ".equals(source.status()) || !normalize(source.text()).contains(normalize(reference.excerpt()))) {
-                    issues.add(issue("recommendations[" + i + "].references[" + j + "]", "CITATION_MISMATCH", "引用不对应实际已读快照或摘录", "已读来源ID、snapshotHash及其中连续摘录", "research_read 后引用对应返回内容；仅简介/不可读内容不能引用为依据"));
-                    continue;
+                    throw new ApiProblem(400, "AI_TOOL_VALIDATION_FAILED", "problem.ai.AI_TOOL_VALIDATION_FAILED");
                 }
                 cited.add(new CitedSource(source.id(), source.snapshotHash(), source.title(), source.url(), source.author(), source.publishedDate(), source.retrievedAt(), source.scope(), reference.excerpt()));
             }
             claims.add(new Claim(claim.claim(), claim.applicability(), claim.limitations(), List.copyOf(cited)));
         }
-        check(issues);
         return List.copyOf(claims);
     }
 
@@ -158,13 +153,11 @@ public class ResearchService {
         }
         var candidates = candidates(ctx);
         var ids = new LinkedHashSet<>(input.sourceIds());
-        var issues = new ArrayList<Issue>();
         for (var id : ids) {
             if (!candidates.containsKey(id)) {
-                issues.add(issue("sourceIds", "UNKNOWN_SOURCE", "来源并非本会话搜索结果", "research_search 返回的来源编号", "先搜索；不输入任意 URL 或编造来源编号"));
+                throw new ApiProblem(400, "AI_TOOL_VALIDATION_FAILED", "problem.ai.AI_TOOL_VALIDATION_FAILED");
             }
         }
-        check(issues);
         try {
             reserveDocuments(ctx, ids.size());
         } catch (TavilyClient.ProviderFailure ex) {
@@ -333,10 +326,8 @@ public class ResearchService {
             return List.of();
         }
         var sources = new LinkedHashMap<String, Source>();
-        if (RuntimeSkills.VERSION.equals(ctx.loadedSkills().get("training-prescription"))) {
-            for (var source : baseline()) {
-                sources.put(source.id() + ":" + source.snapshotHash(), source);
-            }
+        for (var source : baseline()) {
+            sources.put(source.id() + ":" + source.snapshotHash(), source);
         }
         for (var call : records(ctx, "research_read")) {
             if (call.result != null) {

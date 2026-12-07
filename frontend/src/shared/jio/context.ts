@@ -1,7 +1,12 @@
 import { createContext, useContext } from 'react'
 import type { AiPlan } from '@/shared/account/aiPlan'
 
-export type JioContextRef = { workoutId?: string; planId?: string }
+export type JioContextRef = {
+  workoutId?: string
+  workoutName?: string
+  planId?: string
+  planName?: string
+}
 export type JioActivity = 'idle' | 'thinking' | 'streaming'
 export type AiUpgradeReason = 'quota_exceeded' | 'byok_required' | 'deep_required'
 /** A message prepared outside the panel; request keeps repeated starts from reusing old text. */

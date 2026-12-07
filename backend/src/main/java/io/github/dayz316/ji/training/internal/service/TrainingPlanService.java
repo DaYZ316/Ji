@@ -77,6 +77,15 @@ public class TrainingPlanService {
                 exercises.snapshot(e.snapshot), sets.getOrDefault(e.id, List.of()).stream().map(this::target).toList())).toList());
     }
 
+    @Transactional(readOnly = true)
+    public String planName(UUID user, UUID id) {
+        var found = plans.selectOne(Wrappers.lambdaQuery(TrainingPlan.class)
+            .select(TrainingPlan::getName)
+            .eq(TrainingPlan::getId, id)
+            .eq(TrainingPlan::getUserId, user));
+        return found == null ? null : found.name;
+    }
+
     @Transactional
     public Plan savePlan(UUID user, UUID id, PlanInput input) {
         operations.lockUser(user);

@@ -1,16 +1,12 @@
 import { requestEvents, requestJson } from '@/shared/api/client'
-import type { Plan, PlanItemInput, Session, Target } from './api'
-import type { PlanningQuestion } from './planningApi'
-import type { AgentTrust } from '@/shared/jio/AgentTrustSelect'
-import type { Reasoning } from '@/shared/jio/replyMessages'
-import type { TrainingAdvice } from './JioAdvice'
+import type { Plan, PlanItemInput } from './api'
 
-export function readResearchAdvice(result: unknown): TrainingAdvice | undefined {
-  if (!result || typeof result !== 'object' || !('data' in result)) return undefined
-  const data = result.data
-  if (!data || typeof data !== 'object' || !('claims' in data) || !Array.isArray(data.claims))
-    return undefined
-  return data as TrainingAdvice
+export type Reasoning = {
+  text: string
+  kind: 'THINKING' | 'SUMMARY'
+  state: string
+  startedAtMs?: number
+  durationMs?: number
 }
 
 export type TaskType = 'TRAINING_PLAN' | 'WORKOUT_ADJUSTMENT' | 'AGENT'
@@ -25,23 +21,7 @@ export type TaskState =
   | 'CANCELLED'
   | 'FAILED'
   | 'STOPPED'
-export type Adjustment = {
-  workoutVersion: number
-  exercises: {
-    workoutExerciseId: string | null
-    exerciseId: string
-    recordType: PlanItemInput['recordType']
-    restSeconds: number
-    notes: string
-    sets: { setId: string | null; target: Target }[]
-  }[]
-}
-export type AdjustmentPreview = { before: Session; after: Session }
-export type LegacyPlan = {
-  legacy: true
-  sourceOperationId: string
-  draft: { name: string; notes: string; exercises: PlanItemInput[] }
-}
+
 export type JioTask = {
   id: string
   version: number
@@ -50,13 +30,14 @@ export type JioTask = {
   status: 'OPEN' | 'COMPLETED' | 'CANCELLED'
   displayState: TaskState
   workoutId: string | null
+  workoutName?: string | null
   planId: string | null
+  planName?: string | null
   parentTaskId: string | null
   savedPlanId: string | null
   artifactRevisionId: string | null
-  draft: { name: string; notes: string; exercises: PlanItemInput[] } | Adjustment | null
-  preview: Plan | AdjustmentPreview | null
-  questions: PlanningQuestion[]
+  draft: { name: string; notes: string; exercises: PlanItemInput[] } | null
+  preview: Plan | null
   rationale: string
   processing: boolean
   canApply: boolean
@@ -65,21 +46,25 @@ export type JioTask = {
   errorCode: string | null
   errorMessage?: string | null
   updatedAt: string
-  trustLevel: AgentTrust
   agent: boolean
   titlePending: boolean
 }
+
+export type NavigationPayload = {
+  destination: string
+  target?: string
+  label?: string
+  resourceId?: string
+}
+
 export type AgentTool = {
   id: string
   assistantEntryId?: string | null
   operationId: string
   name: string
-  arguments: unknown
+  arguments?: unknown
   preview: {
-    before?: unknown
-    after?: unknown
     destination?: string
-    advice?: TrainingAdvice
   } | null
   result: unknown
   state:
@@ -87,112 +72,12 @@ export type AgentTool = {
   revision: number
   createdAt: string
 }
+
 export type TaskCard = Pick<
   JioTask,
   'id' | 'type' | 'title' | 'status' | 'displayState' | 'updatedAt'
 > & { summary: string }
-export type AgentQuestion = {
-  id: string
-  text: string
-  options: string[]
-  recommendedOption?: string | null
-}
-export type AgentToolOutcome =
-  'STEP_INCOMPLETE' | 'QUESTION_UNAVAILABLE' | 'WRITE_INCOMPLETE' | 'REPAIR_STOPPED'
 
-const toolOutcomes = new Set<AgentToolOutcome>([
-  'STEP_INCOMPLETE',
-  'QUESTION_UNAVAILABLE',
-  'WRITE_INCOMPLETE',
-  'REPAIR_STOPPED',
-])
-
-// Tool results are a server boundary: only the safe status/outcome contract is rendered.
-export function readAgentToolOutcome(value: unknown): AgentToolOutcome | undefined {
-  const result = record(value)
-  return result?.status === 'FAILED' &&
-    typeof result.outcome === 'string' &&
-    toolOutcomes.has(result.outcome as AgentToolOutcome)
-    ? (result.outcome as AgentToolOutcome)
-    : undefined
-}
-
-export function agentToolFailureOutcome(
-  tools: AgentTool[],
-  task: Pick<JioTask, 'processing' | 'lastTurnOperationId'> & {
-    displayState?: JioTask['displayState']
-  },
-): AgentToolOutcome | undefined {
-  if (
-    task.processing ||
-    (task.displayState && !['ANSWERED', 'FAILED'].includes(task.displayState)) ||
-    !task.lastTurnOperationId
-  )
-    return
-  const current = tools
-    .filter((tool) => tool.operationId === task.lastTurnOperationId)
-    .sort(
-      (left, right) =>
-        left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id),
-    )
-  if (current.some((tool) => readAgentToolOutcome(tool.result) === 'REPAIR_STOPPED'))
-    return 'REPAIR_STOPPED'
-  for (const [index, tool] of current.entries()) {
-    if (readAgentToolOutcome(tool.result) !== 'WRITE_INCOMPLETE') continue
-    const recovered = current
-      .slice(index + 1)
-      .some(
-        (later) =>
-          later.name === tool.name &&
-          ['WAITING', 'SUCCEEDED', 'CLIENT', 'SUGGESTED'].includes(later.state),
-      )
-    if (!recovered) return 'WRITE_INCOMPLETE'
-  }
-  if (
-    current.some(
-      (tool) =>
-        tool.name === 'ask_user' && readAgentToolOutcome(tool.result) === 'QUESTION_UNAVAILABLE',
-    ) &&
-    !current.some((tool) => tool.name === 'ask_user' && tool.state === 'SUCCEEDED')
-  )
-    return 'QUESTION_UNAVAILABLE'
-}
-
-// Tool arguments are external data; keep the narrowing at the API boundary.
-export function readAgentQuestions(value: unknown): AgentQuestion[] | undefined {
-  if (!value || typeof value !== 'object' || !('questions' in value)) return
-  const questions = value.questions
-  if (!Array.isArray(questions) || !questions.length || questions.length > 3) return
-  if (
-    questions.every(
-      (q: unknown): q is AgentQuestion =>
-        !!q &&
-        typeof q === 'object' &&
-        'id' in q &&
-        typeof q.id === 'string' &&
-        'text' in q &&
-        typeof q.text === 'string' &&
-        'options' in q &&
-        Array.isArray(q.options) &&
-        q.options.length >= 2 &&
-        q.options.length <= 5 &&
-        q.options.every((option: unknown) => typeof option === 'string') &&
-        (!('recommendedOption' in q) ||
-          q.recommendedOption == null ||
-          (typeof q.recommendedOption === 'string' && q.options.includes(q.recommendedOption))),
-    )
-  )
-    return questions
-}
-
-export type MemoryOffer = {
-  id: string
-  field: string
-  value: string
-  evidence: string
-  previousValue: string | null
-  decision?: boolean
-}
 export type Feedback = 'NONE' | 'LIKE' | 'DISLIKE'
 
 export type Entry = {
@@ -203,11 +88,6 @@ export type Entry = {
     | string
     | {
         rationale?: string
-        memories?: MemoryOffer[]
-        questions?: PlanningQuestion[]
-        entryId?: string
-        proposalId?: string
-        accepted?: boolean
         streamState?: string
         reasoning?: Reasoning
         revision?: number
@@ -218,19 +98,6 @@ export type Entry = {
   feedback?: Feedback
 }
 
-export function updateReplyFeedback(taskId: string, entryId: string, feedback: Feedback) {
-  return requestJson<{ feedback: Feedback }>(
-    taskPath(taskId, 'entries/' + encodeURIComponent(entryId) + '/feedback'),
-    { method: 'PUT', body: JSON.stringify({ feedback }) },
-  )
-}
-export type Artifact = {
-  id: string
-  revision: number
-  source: 'MODEL' | 'USER' | 'MIGRATED'
-  payload: Plan | AdjustmentPreview | LegacyPlan | AdvisedPlan
-  createdAt: string
-}
 export type Memory = {
   id: string
   content: string
@@ -238,29 +105,40 @@ export type Memory = {
   sourceTaskId: string | null
   updatedAt: string
 }
-export type AdvisedPlan = { plan: Plan; advice: TrainingAdvice }
+
 export type Slice<T> = { items: T[]; page: number; totalPages: number; totalElements: number }
-export type LiveEvent =
-  | { type: 'entry'; entryId: string; operationId: string; createdAt: string }
+
+export type ChatStreamEvent =
   | {
       type: 'snapshot'
-      entryId: string
-      text: string
-      state: string
-      reasoning?: Reasoning
-      revision?: number
+      data: { task: JioTask; entries: Entry[]; totalPages: number; tools: AgentTool[] }
     }
-  | { type: 'append'; entryId: string; text: string }
+  | { type: 'message_start'; data: { entryId: string; operationId: string; createdAt: string } }
+  | { type: 'text_delta'; data: { entryId: string; delta: string } }
   | {
-      type: 'done'
-      entryId: string
-      text: string
-      state: string
-      reasoning?: Reasoning
-      revision?: number
+      type: 'reasoning_delta'
+      data: { entryId: string; delta: string; kind: 'THINKING' | 'SUMMARY' }
     }
-  | { type: 'reasoning'; entryId: string; reasoning?: Reasoning; revision?: number }
-  | { type: 'idle' }
+  | { type: 'reasoning_done'; data: { entryId: string } }
+  | {
+      type: 'message_done'
+      data: { entryId: string; text: string; state: string; reasoning?: Reasoning }
+    }
+  | { type: 'tool_start'; data: { tool: AgentTool } }
+  | { type: 'tool_done'; data: { tool: AgentTool } }
+  | { type: 'title_updated'; data: { taskId: string; title: string; titlePending: boolean } }
+  | { type: 'turn_done'; data: { operationId: string; version?: number; updatedAt?: string } }
+  | { type: 'turn_stopped'; data: { operationId: string; version?: number; updatedAt?: string } }
+  | {
+      type: 'turn_error'
+      data: {
+        operationId: string
+        code?: string
+        message?: string
+        version?: number
+        updatedAt?: string
+      }
+    }
 
 function record(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === 'object' ? (value as Record<string, unknown>) : undefined
@@ -270,68 +148,160 @@ function text(value: unknown): string | undefined {
   return typeof value === 'string' ? value : undefined
 }
 
-// The stream is a server boundary: reject malformed frames, ignore future event kinds.
-export function readLiveEvent(value: unknown): LiveEvent | undefined {
-  const frame = record(value)
-  const data = record(frame?.data)
-  if (!frame || typeof frame.type !== 'string' || !data) return undefined
-  if (frame.type === 'idle') return { type: 'idle' }
-  const entryId = text(data.entryId)
-  const body = text(data.text)
-  const state = text(data.state)
-  if (!entryId) return undefined
-  const rawReasoning = record(data.reasoning)
-  const reasoning: Reasoning | undefined =
-    rawReasoning &&
-    typeof rawReasoning.text === 'string' &&
-    (rawReasoning.kind === 'THINKING' || rawReasoning.kind === 'SUMMARY') &&
-    typeof rawReasoning.state === 'string'
-      ? { text: rawReasoning.text, kind: rawReasoning.kind, state: rawReasoning.state }
-      : undefined
-  const metadata = {
-    ...(reasoning ? { reasoning } : {}),
-    ...(typeof data.revision === 'number' ? { revision: data.revision } : {}),
+export function readNavigationPayload(tool: AgentTool): NavigationPayload | undefined {
+  if (tool.name !== 'navigate') return undefined
+  if (tool.state !== 'SUCCEEDED' && tool.state !== 'CLIENT') return undefined
+  const result = record(tool.result)
+  const data = record(result?.data)
+  const destination = text(data?.destination) ?? text(tool.preview?.destination)
+  if (!destination) return undefined
+  return {
+    destination,
+    target: text(data?.target),
+    label: text(data?.label),
+    resourceId: text(data?.resourceId),
   }
-  if (frame.type === 'reasoning') return { type: 'reasoning', entryId, ...metadata }
-  if (frame.type === 'entry') {
-    const operationId = text(data.operationId)
-    const createdAt = text(data.createdAt)
-    return operationId === undefined || createdAt === undefined
-      ? undefined
-      : { type: 'entry', entryId, operationId, createdAt }
+}
+
+export function readStreamEvent(event: string, value: unknown): ChatStreamEvent | undefined {
+  const data = record(value)
+  if (!data) return undefined
+  switch (event) {
+    case 'snapshot':
+      if (!record(data.task) || !Array.isArray(data.entries) || !Array.isArray(data.tools))
+        return undefined
+      return {
+        type: 'snapshot',
+        data: data as unknown as Extract<ChatStreamEvent, { type: 'snapshot' }>['data'],
+      }
+    case 'message_start': {
+      const entryId = text(data.entryId)
+      const operationId = text(data.operationId)
+      const createdAt = text(data.createdAt)
+      return entryId && operationId && createdAt
+        ? { type: 'message_start', data: { entryId, operationId, createdAt } }
+        : undefined
+    }
+    case 'text_delta': {
+      const entryId = text(data.entryId)
+      const delta = text(data.delta)
+      return entryId && delta !== undefined
+        ? { type: 'text_delta', data: { entryId, delta } }
+        : undefined
+    }
+    case 'reasoning_delta': {
+      const entryId = text(data.entryId)
+      const delta = text(data.delta)
+      const kind = data.kind === 'SUMMARY' ? 'SUMMARY' : 'THINKING'
+      return entryId && delta !== undefined
+        ? { type: 'reasoning_delta', data: { entryId, delta, kind } }
+        : undefined
+    }
+    case 'reasoning_done': {
+      const entryId = text(data.entryId)
+      return entryId ? { type: 'reasoning_done', data: { entryId } } : undefined
+    }
+    case 'message_done': {
+      const entryId = text(data.entryId)
+      const body = text(data.text)
+      const state = text(data.state)
+      if (!entryId || body === undefined || !state) return undefined
+      const rawReasoning = record(data.reasoning)
+      const reasoning: Reasoning | undefined =
+        rawReasoning &&
+        typeof rawReasoning.text === 'string' &&
+        (rawReasoning.kind === 'THINKING' || rawReasoning.kind === 'SUMMARY') &&
+        typeof rawReasoning.state === 'string'
+          ? { text: rawReasoning.text, kind: rawReasoning.kind, state: rawReasoning.state }
+          : undefined
+      return {
+        type: 'message_done',
+        data: { entryId, text: body, state, ...(reasoning ? { reasoning } : {}) },
+      }
+    }
+    case 'tool_start':
+    case 'tool_done':
+      return record(data.tool) ? { type: event, data: { tool: data.tool as AgentTool } } : undefined
+    case 'title_updated': {
+      const taskId = text(data.taskId)
+      const title = text(data.title)
+      if (!taskId || title === undefined) return undefined
+      return {
+        type: 'title_updated',
+        data: { taskId, title, titlePending: Boolean(data.titlePending) },
+      }
+    }
+    case 'turn_done': {
+      const operationId = text(data.operationId)
+      return operationId
+        ? {
+            type: 'turn_done',
+            data: {
+              operationId,
+              ...(typeof data.version === 'number' ? { version: data.version } : {}),
+              ...(typeof data.updatedAt === 'string' ? { updatedAt: data.updatedAt } : {}),
+            },
+          }
+        : undefined
+    }
+    case 'turn_stopped': {
+      const operationId = text(data.operationId)
+      return operationId
+        ? {
+            type: 'turn_stopped',
+            data: {
+              operationId,
+              ...(typeof data.version === 'number' ? { version: data.version } : {}),
+              ...(typeof data.updatedAt === 'string' ? { updatedAt: data.updatedAt } : {}),
+            },
+          }
+        : undefined
+    }
+    case 'turn_error': {
+      const operationId = text(data.operationId)
+      return operationId
+        ? {
+            type: 'turn_error',
+            data: {
+              operationId,
+              code: text(data.code),
+              message: text(data.message),
+              ...(typeof data.version === 'number' ? { version: data.version } : {}),
+              ...(typeof data.updatedAt === 'string' ? { updatedAt: data.updatedAt } : {}),
+            },
+          }
+        : undefined
+    }
+    default:
+      return undefined
   }
-  if (frame.type === 'append')
-    return body === undefined ? undefined : { type: 'append', entryId, text: body }
-  if (frame.type === 'snapshot')
-    return body === undefined || state === undefined
-      ? undefined
-      : { type: 'snapshot', entryId, text: body, state, ...metadata }
-  if (frame.type === 'done')
-    return body === undefined || state === undefined
-      ? undefined
-      : { type: 'done', entryId, text: body, state, ...metadata }
-  return undefined
+}
+
+export function updateReplyFeedback(taskId: string, entryId: string, feedback: Feedback) {
+  return requestJson<{ feedback: Feedback }>(
+    taskPath(taskId, 'entries/' + encodeURIComponent(entryId) + '/feedback'),
+    { method: 'PUT', body: JSON.stringify({ feedback }) },
+  )
 }
 
 export const taskPath = (id?: string, action?: string) =>
   '/api/v1/ai/tasks' + (id ? '/' + encodeURIComponent(id) : '') + (action ? '/' + action : '')
 
-export function taskLive(id: string, receive: (event: LiveEvent) => void, signal: AbortSignal) {
+export function taskStream(
+  id: string,
+  receive: (event: ChatStreamEvent) => void,
+  signal: AbortSignal,
+) {
   return requestEvents(
-    taskPath(id, 'live'),
-    (value) => {
-      const event = readLiveEvent(value)
-      if (event) receive(event)
+    taskPath(id, 'stream'),
+    (value, eventName) => {
+      const parsed = readStreamEvent(eventName, value)
+      if (parsed) receive(parsed)
     },
     signal,
-    600_000,
   )
 }
 
 export const mutation = (version = 0) => ({ operationId: crypto.randomUUID(), version })
 export const taskWrite = <T>(path: string, method: string, body: unknown, signal?: AbortSignal) =>
   requestJson<T>(path, { method, body: JSON.stringify(body), signal })
-
-export function isAdjustmentPreview(value: Plan | AdjustmentPreview): value is AdjustmentPreview {
-  return 'before' in value
-}

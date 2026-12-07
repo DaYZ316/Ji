@@ -63,7 +63,7 @@ class AgentBehaviorEvaluationTests {
             for (var scenario : scenarios()) results.add(evaluate(endpoint, key, model, legacy, scenario));
         var output = Path.of(System.getProperty("ji.eval.report", "target/ai-behavior-evaluation.json"));
         Files.createDirectories(output.toAbsolutePath().getParent());
-        Files.writeString(output, json.writerWithDefaultPrettyPrinter().writeValueAsString(Map.of("baselineCommit", BASELINE, "skillVersion", RuntimeSkills.VERSION, "model", model, "evaluatedAt", Instant.now().toString(), "boundary", "真实模型、隔离工具替身；仅测参数/来源对应与编排。科学支持程度需人工复核，不证明数据库写入或页面验收。", "metrics", metrics(results), "results", results)));
+        Files.writeString(output, json.writerWithDefaultPrettyPrinter().writeValueAsString(Map.of("baselineCommit", BASELINE, "model", model, "evaluatedAt", Instant.now().toString(), "boundary", "真实模型、隔离工具替身；仅测参数/来源对应与编排。科学支持程度需人工复核，不证明数据库写入或页面验收。", "metrics", metrics(results), "results", results)));
     }
 
     private Object metrics(List<Object> results) {
@@ -110,8 +110,7 @@ class AgentBehaviorEvaluationTests {
         });
         try (var factory = jakarta.validation.Validation.buildDefaultValidatorFactory()) {
             var tools = new AgentTools(catalog, training, planning, null, profile, null, null, factory.getValidator(), json, research);
-            var loaded = new HashMap<String, String>();
-            var ctx = new AgentModels.Context(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), List.of(scenario.message()), loaded);
+            var ctx = new AgentModels.Context(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), false);
             var messages = new ArrayList<Map<String, Object>>();
             messages.add(Map.of("role", "system", "content", prompt(legacy) + "\n隔离评估仅有本次查询到的动作。只生成预览，不执行写入。"));
             messages.add(Map.of("role", "user", "content", scenario.message()));
@@ -119,22 +118,15 @@ class AgentBehaviorEvaluationTests {
             for (var definition : tools.definitions()) {
                 var node = json.valueToTree(definition);
                 String name = node.path("function").path("name").asString();
-                if (!Set.of("skill_read", "ask_user", "profile_get", "exercise_search", "exercise_get", "workout_reference", "plan_create", "research_search", "research_read", "research_advice").contains(name))
+                if (!Set.of("profile_get", "exercise_search", "exercise_get", "workout_reference", "plan_create", "research_search", "research_read", "research_advice").contains(name))
                     continue;
-                if (legacy && Set.of("skill_read", "workout_reference", "research_search", "research_read", "research_advice").contains(name))
+                if (legacy && Set.of("workout_reference", "research_search", "research_read", "research_advice").contains(name))
                     continue;
-                if (legacy && name.equals("plan_create")) {
-                    var p = (tools.jackson.databind.node.ObjectNode) node.path("function").path("parameters").path("properties");
-                    p.remove("loadPolicies");
-                    p.remove("recommendations");
-                    ((tools.jackson.databind.node.ObjectNode) node.path("function")).put("description", "创建单次训练计划；id 为空；conditions 引用用户原文或 profile_get 的同字段事实，必要条件不全先追问");
-                }
                 definitions.add(node);
             }
-            int attempts = 0, repairs = 0, questions = 0, citationFailures = 0, validClaims = 0;
+            int attempts = 0, repairs = 0, citationFailures = 0, validClaims = 0;
             String terminal = "BUDGET_EXHAUSTED";
             boolean first = false;
-            var failures = new HashSet<String>();
             var http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
             outer:
             for (int round = 0; round < 16; round++) {
@@ -158,48 +150,28 @@ class AgentBehaviorEvaluationTests {
                         var args = tools.decode(name, call.path("function").path("arguments").asString());
                         if (name.equals("plan_create")) {
                             var p = (AgentTools.PlanWrite) args;
-                            if (legacy) {
-                                var assessment = PlanningRules.grounded(p.conditions(), ctx.userMessages());
-                                if (!PlanningRules.ready(assessment) || !PlanningRules.loadConfirmed(assessment, p.draft()))
-                                    throw AiService.problem(400, "AI_TOOL_NEEDS_INPUT");
-                            } else
-                                RuntimeSkills.require(new AgentModels.Context(ctx.user(), ctx.task(), ctx.operation(), ctx.userMessages(), loaded), name);
-                            var preview = tools.preview(new AgentModels.Context(ctx.user(), ctx.task(), ctx.operation(), ctx.userMessages(), loaded), name, args);
-                            validClaims += json.valueToTree(preview.advice()).path("claims").size();
-                            assertNotNull(preview.after());
+                            var created = planning.previewPlan(ctx.user(), p.draft());
+                            assertNotNull(created);
                             first = attempts == 1;
                             terminal = "VALID_PREVIEW";
                             break outer;
                         }
-                        if (name.equals("ask_user")) {
-                            questions += ((AgentTools.AskUser) args).questions().size();
-                            terminal = "ASK_USER";
-                            break outer;
-                        }
-                        if (!Set.of("skill_read", "profile_get", "exercise_search", "exercise_get", "workout_reference", "research_search", "research_read", "research_advice").contains(name))
+                        if (!Set.of("profile_get", "exercise_search", "exercise_get", "workout_reference", "research_search", "research_read", "research_advice").contains(name))
                             throw AiService.problem(400, "AI_TOOL_UNKNOWN");
-                        output = tools.read(new AgentModels.Context(ctx.user(), ctx.task(), ctx.operation(), ctx.userMessages(), loaded), name, args);
-                        if (output instanceof RuntimeSkills.Skill skill) loaded.put(skill.id(), skill.version());
+                        output = tools.read(ctx, name, args);
                         if (name.equals("research_advice"))
                             validClaims += json.valueToTree(output).path("claims").size();
                         output = Map.of("status", "OK", "data", output == null ? Map.of() : output);
                     } catch (RuntimeException ex) {
                         repairs++;
-                        var feedback = legacy ? Map.<String, Object>of("status", "ERROR", "code", "AI_TOOL_NEEDS_INPUT", "message", "缺少用户原文条件或授权") : ToolFeedback.result(ex);
-                        if (json.valueToTree(feedback).toString().contains("CITATION_MISMATCH")) citationFailures++;
-                        var keys = ToolFeedback.fingerprints(name, feedback, json);
-                        if (!legacy && keys.stream().anyMatch(failures::contains)) {
-                            terminal = "REPAIR_LIMIT";
-                            break outer;
-                        }
-                        failures.addAll(keys);
-                        output = feedback;
+                        String code = ex instanceof io.github.dayz316.ji.shared.api.ApiProblem p ? p.code : "AI_TOOL_ARGUMENTS_INVALID";
+                        output = Map.of("status", "ERROR", "code", code, "message", ex.getMessage() == null ? code : ex.getMessage());
                     }
                     messages.add(Map.of("role", "tool", "tool_call_id", call.path("id").asString(), "content", json.writeValueAsString(output)));
                 }
             }
             verify(planning, never()).createPlan(any(), any());
-            return Map.of("id", scenario.id(), "mode", legacy ? "before" : "after", "firstValidPreview", first, "previewAttempts", attempts, "repairAttempts", repairs, "userQuestions", questions, "expectedAsk", scenario.shouldAsk(), "terminal", terminal, "citationChecks", Map.of("valid", validClaims, "rejected", citationFailures, "semanticSupport", "MANUAL_REVIEW_REQUIRED"));
+            return Map.of("id", scenario.id(), "mode", legacy ? "before" : "after", "firstValidPreview", first, "previewAttempts", attempts, "repairAttempts", repairs, "userQuestions", 0, "expectedAsk", scenario.shouldAsk(), "terminal", terminal, "citationChecks", Map.of("valid", validClaims, "rejected", citationFailures, "semanticSupport", "MANUAL_REVIEW_REQUIRED"));
         }
     }
 

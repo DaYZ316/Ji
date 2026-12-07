@@ -1465,7 +1465,7 @@ function Workout({ initial }: { initial: Session }) {
             <Button
               variant="secondary"
               motion="rise"
-              onClick={() => jio.newTask({ workoutId: session.id })}
+              onClick={() => jio.newTask({ workoutId: session.id, workoutName: session.name })}
             >
               {jioText(($) => $.adjust)}
             </Button>

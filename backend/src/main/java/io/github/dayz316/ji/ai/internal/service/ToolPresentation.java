@@ -5,36 +5,22 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static io.github.dayz316.ji.ai.internal.service.AgentModels.*;
 
 /**
- * User-facing projection of persisted tool records. Raw arguments, previews and results remain the
- * model repair contract; this class only exposes explicit business fields for rendering.
+ * User-facing projection of persisted tool records.
  */
 final class ToolPresentation {
-    private static final Set<String> CONFIRM_TOOLS = Set.of(
-        "profile_update", "exercise_create", "exercise_update", "exercise_status", "exercise_favorite",
-        "plan_create", "plan_update", "plan_copy", "plan_delete",
-        "weekly_plan_apply", "weekly_schedule_update",
-        "workout_start", "workout_command",
-        "workout_adjust", "memory_create", "memory_update", "memory_delete");
-    private static final Set<String> COPY_STYLE_TOOLS = Set.of("plan_copy", "workout_start");
-    private static final Set<String> MEMORY_TOOLS = Set.of("memory_create", "memory_update", "memory_delete");
-    private static final Set<String> RESOURCE_TOOLS = Set.of(
-        "plan_create", "plan_update", "plan_copy", "weekly_plan_apply", "weekly_schedule_update",
-        "workout_start", "workout_command", "workout_adjust",
-        "exercise_create", "exercise_update");
-    private static final List<String> COMMAND_FIELDS = List.of("values", "exercise", "target", "notes");
     private static final List<String> CLAIM_FIELDS = List.of("claim", "applicability", "limitations");
     private static final List<String> SOURCE_FIELDS = List.of(
         "id", "title", "url", "author", "publishedDate", "retrievedAt", "scope", "excerpt");
-    private static final List<String> CONDITION_FIELDS = List.of("key", "value", "source");
-    private static final List<String> POLICY_FIELDS = List.of(
-        "exerciseIndex", "mode", "historyId", "steps", "intensity", "adjustment");
+    private static final List<String> PROFILE_FIELDS = List.of(
+        "trainingGoal", "trainingExperience", "trainingLocation", "trainingLimitations",
+        "heightCm", "weightKg", "gender", "age");
 
     private final JsonMapper json;
 
@@ -43,94 +29,130 @@ final class ToolPresentation {
     }
 
     Object arguments(String name, int state, String raw) {
-        if (state != SUCCEEDED || !"ask_user".equals(name) || raw == null) {
+        var root = readObject(raw);
+        if (root == null) {
             return null;
         }
-        try {
-            var questions = json.readTree(raw).path("questions");
-            if (!questions.isArray()) {
+        var projected = new LinkedHashMap<String, Object>();
+        switch (name) {
+            case "exercise_search" -> {
+                putText(projected, "query", root.get("query"), 80);
+                putText(projected, "muscle", root.get("muscle"), 40);
+                putText(projected, "equipment", root.get("equipment"), 40);
+                putText(projected, "category", root.get("category"), 40);
+                putText(projected, "recordType", root.get("recordType"), 40);
+                var view = textValue(root.get("view"), 40);
+                if (view != null && !"ALL".equals(view)) {
+                    projected.put("view", view);
+                }
+                if (root.path("archived").asBoolean(false)) {
+                    projected.put("archived", true);
+                }
+            }
+            case "exercise_create", "exercise_update" -> {
+                var exercise = root.path("exercise");
+                putText(projected, "name", exercise.get("name"), 80);
+                putText(projected, "category", exercise.get("category"), 40);
+                putText(projected, "recordType", exercise.get("recordType"), 40);
+            }
+            case "exercise_status" -> putText(projected, "status", root.get("status"), 40);
+            case "exercise_favorite" -> {
+                var fav = root.get("favorite");
+                if (fav != null && fav.isBoolean()) {
+                    projected.put("favorite", fav.asBoolean());
+                }
+            }
+            case "plan_create", "plan_update" -> {
+                var draft = root.path("draft");
+                putText(projected, "name", draft.get("name"), 80);
+                putText(projected, "notes", draft.get("notes"), 120);
+                var exercises = draft.path("exercises");
+                if (exercises.isArray()) {
+                    projected.put("exerciseCount", exercises.size());
+                }
+            }
+            case "weekly_plan_apply" -> {
+                putText(projected, "name", root.get("name"), 80);
+                var days = root.path("days");
+                if (days.isArray()) {
+                    int trainingDays = 0;
+                    for (var day : days) {
+                        if (!"REST".equals(day.path("dayType").asString(""))) {
+                            trainingDays++;
+                        }
+                    }
+                    projected.put("trainingDays", trainingDays);
+                }
+                var newPlans = root.path("newPlans");
+                if (newPlans.isArray()) {
+                    projected.put("newPlanCount", newPlans.size());
+                    var planNames = collectDraftNames(newPlans, 6);
+                    if (!planNames.isEmpty()) {
+                        projected.put("planNames", planNames);
+                    }
+                }
+            }
+            case "weekly_schedule_update" -> {
+                putText(projected, "name", root.get("name"), 80);
+                var days = root.path("days");
+                if (days.isArray()) {
+                    int trainingDays = 0;
+                    for (var day : days) {
+                        if (!"REST".equals(day.path("dayType").asString(""))) {
+                            trainingDays++;
+                        }
+                    }
+                    projected.put("trainingDays", trainingDays);
+                }
+            }
+            case "profile_update" -> {
+                putText(projected, "field", root.get("field"), 40);
+                var value = textValue(root.get("value"), 100);
+                if (value != null) {
+                    projected.put("value", value);
+                } else {
+                    projected.put("cleared", true);
+                }
+            }
+            case "workout_command" -> {
+                putText(projected, "action", root.get("action"), 40);
+                putText(projected, "notes", root.get("notes"), 100);
+            }
+            case "workout_adjust" -> {
+                var exercises = root.path("adjustment").path("exercises");
+                if (exercises.isArray()) {
+                    projected.put("exerciseCount", exercises.size());
+                }
+            }
+            case "memory_create", "memory_update" -> putText(projected, "content", root.get("content"), 120);
+            case "research_search" -> {
+                putText(projected, "topic", root.get("topic"), 40);
+                putText(projected, "muscle", root.get("muscle"), 40);
+                putText(projected, "population", root.get("population"), 40);
+            }
+            case "research_read" -> {
+                var ids = root.path("sourceIds");
+                if (ids.isArray()) {
+                    projected.put("count", ids.size());
+                }
+            }
+            default -> {
                 return null;
             }
-            var safe = new ArrayList<Map<String, Object>>();
-            for (var question : questions) {
-                if (!question.path("id").isString() || !question.path("text").isString()) {
-                    return null;
-                }
-                var options = question.path("options");
-                if (!options.isArray()) {
-                    return null;
-                }
-                var texts = options.valueStream().map(value -> value.isString() ? value.asString() : null).toList();
-                if (texts.stream().anyMatch(value -> value == null) || texts.size() < 2 || texts.size() > 5) {
-                    return null;
-                }
-                var item = new LinkedHashMap<String, Object>();
-                item.put("id", question.path("id").asString());
-                item.put("text", question.path("text").asString());
-                item.put("options", texts);
-                var recommended = question.path("recommendedOption");
-                if (recommended.isString() && texts.contains(recommended.asString())) {
-                    item.put("recommendedOption", recommended.asString());
-                }
-                safe.add(item);
-            }
-            return safe.isEmpty() || safe.size() > 3 ? null : Map.of("questions", safe);
-        } catch (RuntimeException ignored) {
-            return null;
         }
+        return projected.isEmpty() ? null : projected;
     }
 
     Object preview(String name, String raw) {
-        if (raw == null) {
+        if (raw == null || !"navigate".equals(name)) {
             return null;
         }
-        try {
-            var tree = json.readTree(raw);
-            var safe = new LinkedHashMap<String, Object>();
-            if (tree.path("destination").isString() && !tree.path("destination").asString().isBlank()) {
-                safe.put("destination", tree.path("destination").asString());
-            }
-            if (CONFIRM_TOOLS.contains(name)) {
-                copy(tree, safe, "before");
-                if (MEMORY_TOOLS.contains(name)) {
-                    var before = tree.get("before");
-                    if (before != null && before.isObject() && before.path("content").isString()) {
-                        safe.put("before", Map.of("content", before.path("content").asString()));
-                    }
-                }
-                var after = tree.get("after");
-                if (after != null && !after.isNull()) {
-                    if (COPY_STYLE_TOOLS.contains(name)) {
-                        var before = tree.get("before");
-                        if (before != null && !before.isNull()) {
-                            safe.put("after", before);
-                        }
-                    } else if ("exercise_favorite".equals(name)) {
-                        var favorite = after.get("favorite");
-                        if (favorite != null && favorite.isBoolean()) {
-                            safe.put("after", Map.of("favorite", favorite.asBoolean()));
-                        }
-                    } else if ("exercise_status".equals(name)) {
-                        var status = after.get("status");
-                        if (status != null && !status.isNull()) {
-                            safe.put("after", Map.of("status", status));
-                        }
-                    } else if (!"plan_delete".equals(name)) {
-                        var projected = "workout_command".equals(name) ? command(after) : after;
-                        if (projected != null) {
-                            safe.put("after", projected);
-                        }
-                    }
-                }
-            }
-            var advice = tree.get("advice");
-            if (advice != null && !advice.isNull()) {
-                safe.put("advice", advice(advice));
-            }
-            return safe.isEmpty() ? null : safe;
-        } catch (RuntimeException ignored) {
+        var root = readObject(raw);
+        if (root == null) {
             return null;
         }
+        var destination = textValue(root.get("destination"), 300);
+        return destination == null ? null : Map.of("destination", destination);
     }
 
     Object result(String name, int state, boolean write, String raw) {
@@ -138,73 +160,368 @@ final class ToolPresentation {
             return null;
         }
         if (state == FAILED) {
-            return Map.of("status", "FAILED", "outcome", outcome(name, write, raw));
+            var root = readObject(raw);
+            var message = root == null ? null : textValue(root.get("message"), 160);
+            return message != null ? Map.of("status", "FAILED", "message", message) : Map.of("status", "FAILED");
         }
-        if (state == SUCCEEDED && "research_advice".equals(name)) {
-            try {
-                var claims = json.readTree(raw).path("data").path("claims");
-                if (claims.isArray()) {
-                    return Map.of("status", "SUCCEEDED", "data",
-                        Map.of("claims", claims.valueStream().map(this::claim).toList()));
-                }
-            } catch (RuntimeException ignored) {
-                // A malformed historical record still gets the generic status below.
+        if (state != SUCCEEDED) {
+            return Map.of("status", AgentModels.state(state));
+        }
+        var root = readObject(raw);
+        if (root == null) {
+            return Map.of("status", "SUCCEEDED");
+        }
+        var data = root.path("data");
+        if ("navigate".equals(name)) {
+            if (data.isObject() && data.path("destination").isString()) {
+                var projected = new LinkedHashMap<String, Object>();
+                projected.put("destination", data.path("destination").asString());
+                putText(projected, "target", data.get("target"), 80);
+                putText(projected, "label", data.get("label"), 120);
+                putText(projected, "resourceId", data.get("resourceId"), 80);
+                return Map.of("status", "SUCCEEDED", "data", projected);
             }
+            return Map.of("status", "SUCCEEDED");
         }
-        if (state == SUCCEEDED && RESOURCE_TOOLS.contains(name)) {
-            try {
-                var id = json.readTree(raw).path("data").path("id");
-                if (id.isString()) {
-                    return Map.of("status", "SUCCEEDED", "data", Map.of("id", id.asString()));
-                }
-            } catch (RuntimeException ignored) {
-                // Only the status is needed when the historical record has no usable resource ID.
+        if ("research_advice".equals(name)) {
+            var claims = data.path("claims");
+            if (claims.isArray()) {
+                return Map.of("status", "SUCCEEDED", "data",
+                    Map.of("claims", claims.valueStream().map(this::claim).toList()));
             }
+            return Map.of("status", "SUCCEEDED");
         }
-        return Map.of("status", AgentModels.state(state));
+        var projected = projectSuccessData(name, data);
+        return projected.isEmpty() ? Map.of("status", "SUCCEEDED") : Map.of("status", "SUCCEEDED", "data", projected);
     }
 
-    private String outcome(String name, boolean write, String raw) {
-        if ("ask_user".equals(name)) {
-            return "QUESTION_UNAVAILABLE";
+    private Map<String, Object> projectSuccessData(String name, JsonNode data) {
+        var projected = new LinkedHashMap<String, Object>();
+        switch (name) {
+            case "exercise_search", "plan_list" -> {
+                putInt(projected, "totalElements", data.get("totalElements"));
+                var items = collectFieldTexts(data.path("items"), "name", 6, 80);
+                if (!items.isEmpty()) {
+                    projected.put("items", items);
+                }
+            }
+            case "exercise_get" -> {
+                putText(projected, "name", data.get("name"), 80);
+                putText(projected, "category", data.get("category"), 40);
+            }
+            case "exercise_source" -> {
+                var sourceName = textValue(data.get("name"), 80);
+                if (sourceName == null) {
+                    sourceName = textValue(data.get("sourceName"), 80);
+                }
+                if (sourceName != null) {
+                    projected.put("name", sourceName);
+                }
+            }
+            case "exercise_create", "exercise_update", "exercise_status" -> {
+                putText(projected, "name", data.get("name"), 80);
+                putText(projected, "status", data.get("status"), 40);
+            }
+            case "exercise_favorite" -> {
+                var fav = data.get("favorite");
+                if (fav != null && fav.isBoolean()) {
+                    projected.put("favorite", fav.asBoolean());
+                }
+            }
+            case "plan_get" -> {
+                var plan = data.path("plan");
+                putText(projected, "name", plan.get("name"), 80);
+                var total = data.path("pagination").get("totalElements");
+                if (total != null && total.isNumber()) {
+                    projected.put("exerciseCount", total.asInt());
+                } else if (plan.path("exercises").isArray()) {
+                    projected.put("exerciseCount", plan.path("exercises").size());
+                }
+                var exercises = collectFieldTexts(plan.path("exercises"), "name", 6, 80);
+                if (!exercises.isEmpty()) {
+                    projected.put("exercises", exercises);
+                }
+            }
+            case "plan_create", "plan_update", "plan_copy" -> {
+                putText(projected, "name", data.get("name"), 80);
+                putText(projected, "notes", data.get("notes"), 120);
+                var exercises = data.path("exercises");
+                if (exercises.isArray()) {
+                    projected.put("exerciseCount", exercises.size());
+                    var names = collectFieldTexts(exercises, "name", 6, 80);
+                    if (!names.isEmpty()) {
+                        projected.put("exercises", names);
+                    }
+                }
+            }
+            case "weekly_schedule_get", "weekly_schedule_update" -> {
+                var exists = data.get("exists");
+                if (exists != null && exists.isBoolean()) {
+                    projected.put("exists", exists.asBoolean());
+                }
+                putText(projected, "name", data.get("name"), 80);
+                putInt(projected, "plannedTrainingDays", data.get("plannedTrainingDays"));
+                putInt(projected, "completedTrainingDays", data.get("completedTrainingDays"));
+                var planNames = collectDistinctFieldTexts(data.path("days"), "planName", 6, 80);
+                if (!planNames.isEmpty()) {
+                    projected.put("planNames", planNames);
+                }
+            }
+            case "weekly_plan_apply" -> {
+                var schedule = data.path("schedule");
+                var createdPlans = data.path("createdPlans");
+                putText(projected, "name", schedule.get("name"), 80);
+                putInt(projected, "plannedTrainingDays", schedule.get("plannedTrainingDays"));
+                if (createdPlans.isArray()) {
+                    projected.put("createdCount", createdPlans.size());
+                }
+                var planNames = collectDistinctFieldTexts(createdPlans, "name", 6, 80);
+                if (planNames.isEmpty()) {
+                    planNames = collectDistinctFieldTexts(schedule.path("days"), "planName", 6, 80);
+                }
+                if (!planNames.isEmpty()) {
+                    projected.put("planNames", planNames);
+                }
+            }
+            case "workout_current" -> {
+                if (data.isNull() || data.isMissingNode()) {
+                    projected.put("empty", true);
+                } else {
+                    putText(projected, "name", data.get("name"), 80);
+                    putInt(projected, "exerciseCount", data.get("exerciseCount"));
+                    putText(projected, "status", data.get("status"), 40);
+                }
+            }
+            case "workout_history" -> {
+                putInt(projected, "totalElements", data.get("totalElements"));
+                var items = collectFieldTexts(data.path("items"), "name", 5, 80);
+                if (!items.isEmpty()) {
+                    projected.put("items", items);
+                }
+            }
+            case "workout_reference" -> {
+                if (data.isArray()) {
+                    projected.put("count", data.size());
+                    var items = collectFieldTexts(data, "name", 5, 80);
+                    if (!items.isEmpty()) {
+                        projected.put("items", items);
+                    }
+                }
+            }
+            case "workout_get" -> {
+                var workout = data.path("workout");
+                putText(projected, "name", workout.get("name"), 80);
+                putText(projected, "status", workout.get("status"), 40);
+                var total = data.path("pagination").get("totalElements");
+                if (total != null && total.isNumber()) {
+                    projected.put("exerciseCount", total.asInt());
+                } else if (workout.path("exercises").isArray()) {
+                    projected.put("exerciseCount", workout.path("exercises").size());
+                }
+                var exercises = collectFieldTexts(workout.path("exercises"), "name", 6, 80);
+                if (!exercises.isEmpty()) {
+                    projected.put("exercises", exercises);
+                }
+            }
+            case "workout_start", "workout_command", "workout_adjust" -> {
+                if (data.isObject()) {
+                    putText(projected, "name", data.get("name"), 80);
+                    putText(projected, "status", data.get("status"), 40);
+                    if (data.path("exercises").isArray()) {
+                        projected.put("exerciseCount", data.path("exercises").size());
+                    }
+                }
+            }
+            case "profile_get" -> {
+                var profile = data.path("profile");
+                if (profile.isObject()) {
+                    var filled = new ArrayList<String>();
+                    for (var field : PROFILE_FIELDS) {
+                        var node = profile.get(field);
+                        if (node != null && !node.isNull() && (!node.isString() || !node.asString().isBlank())) {
+                            filled.add(field);
+                        }
+                    }
+                    if (!filled.isEmpty()) {
+                        projected.put("filledFields", filled);
+                    }
+                }
+            }
+            case "profile_update" -> projected.put("updated", true);
+            case "memory_list" -> {
+                putInt(projected, "totalElements", data.get("totalElements"));
+                var items = collectFieldTexts(data.path("items"), "content", 3, 60);
+                if (!items.isEmpty()) {
+                    projected.put("items", items);
+                }
+            }
+            case "research_search", "research_read" -> {
+                var sources = data.path("sources");
+                if (sources.isArray()) {
+                    projected.put("count", sources.size());
+                    var titles = collectFieldTexts(sources, "title", 4, 80);
+                    if (!titles.isEmpty()) {
+                        projected.put("titles", titles);
+                    }
+                    var webSources = new ArrayList<Map<String, Object>>();
+                    for (var source : sources) {
+                        var item = projectWebSource(source);
+                        if (item != null) {
+                            webSources.add(item);
+                            if (webSources.size() >= 6) {
+                                break;
+                            }
+                        }
+                    }
+                    if (!webSources.isEmpty()) {
+                        projected.put("sources", webSources);
+                    }
+                }
+            }
+            default -> {
+                return Map.of();
+            }
+        }
+        return projected;
+    }
+
+    private JsonNode readObject(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
         }
         try {
-            if ("AI_TOOL_REPAIR_LIMIT".equals(json.readTree(raw).path("code").asString(""))) {
-                return "REPAIR_STOPPED";
-            }
+            var node = json.readTree(raw);
+            return node != null && node.isObject() ? node : null;
         } catch (RuntimeException ignored) {
-            // A malformed historical failure is still presented as a regular failed step.
-        }
-        return write ? "WRITE_INCOMPLETE" : "STEP_INCOMPLETE";
-    }
-
-    private Object command(JsonNode node) {
-        if (!node.isObject()) {
             return null;
         }
-        var safe = new LinkedHashMap<String, Object>();
-        copy(node, safe, COMMAND_FIELDS.toArray(String[]::new));
-        return safe.isEmpty() ? null : safe;
     }
 
-    private Object advice(JsonNode node) {
-        if (!node.isObject()) {
+    private static String textValue(JsonNode node, int maxChars) {
+        if (node == null || !node.isString()) {
             return null;
         }
-        var safe = new LinkedHashMap<String, Object>();
-        var conditions = node.path("conditions");
-        if (conditions.isArray()) {
-            safe.put("conditions", conditions.valueStream().map(value -> fields(value, CONDITION_FIELDS)).toList());
+        var value = node.asString().strip();
+        if (value.isEmpty()) {
+            return null;
         }
-        var policies = node.path("loadPolicies");
-        if (policies.isArray()) {
-            safe.put("loadPolicies", policies.valueStream().map(value -> fields(value, POLICY_FIELDS)).toList());
+        return clip(value, maxChars);
+    }
+
+    private static void putText(Map<String, Object> target, String key, JsonNode node, int maxChars) {
+        var value = textValue(node, maxChars);
+        if (value != null) {
+            target.put(key, value);
         }
-        var claims = node.path("claims");
-        if (claims.isArray()) {
-            safe.put("claims", claims.valueStream().map(this::claim).toList());
+    }
+
+    private static void putInt(Map<String, Object> target, String key, JsonNode node) {
+        if (node != null && node.isNumber()) {
+            target.put(key, node.asInt());
         }
-        return safe.isEmpty() ? null : safe;
+    }
+
+    private static List<String> collectFieldTexts(JsonNode arrayNode, String field, int limit, int maxChars) {
+        if (!arrayNode.isArray()) {
+            return List.of();
+        }
+        var result = new ArrayList<String>();
+        for (var item : arrayNode) {
+            var value = textValue(item.get(field), maxChars);
+            if (value != null) {
+                result.add(value);
+                if (result.size() >= limit) {
+                    break;
+                }
+            }
+        }
+        return result;
+    }
+
+    private static List<String> collectDistinctFieldTexts(JsonNode arrayNode, String field, int limit, int maxChars) {
+        if (!arrayNode.isArray()) {
+            return List.of();
+        }
+        var result = new LinkedHashSet<String>();
+        for (var item : arrayNode) {
+            var value = textValue(item.get(field), maxChars);
+            if (value != null) {
+                result.add(value);
+                if (result.size() >= limit) {
+                    break;
+                }
+            }
+        }
+        return List.copyOf(result);
+    }
+
+    private static List<String> collectDraftNames(JsonNode newPlans, int limit) {
+        var result = new ArrayList<String>();
+        for (var item : newPlans) {
+            var value = textValue(item.path("draft").get("name"), 80);
+            if (value != null) {
+                result.add(value);
+                if (result.size() >= limit) {
+                    break;
+                }
+            }
+        }
+        return result;
+    }
+
+    private static String normalizedTextValue(JsonNode node, int maxChars) {
+        if (node == null || !node.isString()) {
+            return null;
+        }
+        var value = node.asString().replaceAll("\\s+", " ").strip();
+        if (value.isEmpty()) {
+            return null;
+        }
+        return clip(value, maxChars);
+    }
+
+    private static String safeHttpUrl(JsonNode node, int maxChars) {
+        var value = textValue(node, maxChars);
+        if (value == null) {
+            return null;
+        }
+        var lower = value.toLowerCase(java.util.Locale.ROOT);
+        return lower.startsWith("https://") || lower.startsWith("http://") ? value : null;
+    }
+
+    private static Map<String, Object> projectWebSource(JsonNode source) {
+        if (source == null || !source.isObject()) {
+            return null;
+        }
+        var title = textValue(source.get("title"), 120);
+        var url = safeHttpUrl(source.get("url"), 500);
+        if (title == null && url == null) {
+            return null;
+        }
+        var item = new LinkedHashMap<String, Object>();
+        if (title != null) {
+            item.put("title", title);
+        }
+        if (url != null) {
+            item.put("url", url);
+        }
+        var summary = normalizedTextValue(source.get("summary"), 180);
+        if (summary == null) {
+            summary = normalizedTextValue(source.get("excerpt"), 180);
+        }
+        if (summary == null) {
+            summary = normalizedTextValue(source.get("text"), 180);
+        }
+        if (summary != null) {
+            item.put("summary", summary);
+        }
+        putText(item, "author", source.get("author"), 80);
+        putText(item, "publishedDate", source.get("publishedDate"), 32);
+        return item;
+    }
+
+    private static String clip(String value, int maxChars) {
+        return value.length() <= maxChars ? value : value.substring(0, maxChars - 1) + "…";
     }
 
     private Object claim(JsonNode node) {
@@ -225,14 +542,5 @@ final class ToolPresentation {
             }
         }
         return safe;
-    }
-
-    private void copy(JsonNode source, Map<String, Object> target, String... names) {
-        for (var name : names) {
-            var value = source.get(name);
-            if (value != null && !value.isNull()) {
-                target.put(name, value);
-            }
-        }
     }
 }
