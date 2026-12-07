@@ -202,56 +202,12 @@
   font-weight: var(--weight-bold);
   line-height: var(--leading-heading);
   letter-spacing: var(--tracking-heading);
-}
-
-.pendingPill,
-.settledPill {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-1);
-  padding: var(--space-0-5) var(--space-2-5);
-  border-radius: var(--radius-label);
-  font-size: var(--font-id);
-  line-height: 1.25;
-}
-
-.pendingPill {
-  background: var(--primary);
-  color: var(--button-hover-foreground);
-}
-
-.settledPill {
-  background: var(--brand-soft);
-  color: var(--brand-ink);
-  font-weight: var(--weight-semibold);
-}
-
-.pillFigure {
-  display: inline-block;
-  font-weight: var(--weight-bold);
-  font-variant-numeric: tabular-nums;
-  transform: skewX(var(--figure-slant));
-}
-
-.pillLabel {
-  font-weight: var(--weight-semibold);
+  white-space: nowrap;
 }
 
 .heading .closeButton {
   display: none;
   flex: none;
-}
-
-.subbar {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-2-5) var(--rec-inset);
-  border-block-end: var(--stroke-width) solid var(--border);
-  background: var(--subtle);
 }
 
 .progressGroup {
@@ -265,12 +221,14 @@
   color: var(--muted);
   font-size: var(--font-id);
   font-weight: var(--weight-medium);
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .progressCount {
   display: inline-flex;
   align-items: baseline;
-  gap: 1px;
+  gap: var(--space-0-5);
 }
 
 .progressFigure {
@@ -292,12 +250,13 @@
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
 .segments {
   display: flex;
-  gap: 2px;
-  width: 4.25rem;
+  gap: 3px;
+  width: 3.5rem;
 }
 
 .segment {
@@ -312,23 +271,6 @@
   background: var(--primary);
 }
 
-.subbarActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2-5);
-}
-
-.chevron {
-  width: 14px;
-  height: 14px;
-  transition: transform var(--motion-feedback) var(--ease-out);
-}
-
-.chevron[data-open='true'] {
-  transform: rotate(180deg);
-}
-
 .body {
   min-height: 0;
   overflow-y: auto;
@@ -340,8 +282,7 @@
   border-bottom-right-radius: var(--radius-panel);
 }
 
-.list,
-.completedList {
+.list {
   display: grid;
   gap: 0;
   margin: 0;
@@ -493,98 +434,14 @@
   line-height: 1.5;
 }
 
-.completedCollapse {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  border-block-start: var(--stroke-width) solid var(--border);
-  transition:
-    grid-template-rows var(--motion-resize) var(--ease-out),
-    opacity var(--motion-feedback) var(--ease-out);
-}
-
-.completedCollapse[data-open='true'] {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
-
-.completedInner {
-  overflow: hidden;
-  min-height: 0;
-}
-
-.completedHeader {
-  margin: 0;
+.skippedFooter {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
   padding: var(--space-2) var(--rec-inset);
+  border-block-start: var(--stroke-width) solid var(--border);
   background: var(--subtle);
-  border-block-end: var(--stroke-width) solid var(--border);
-  color: var(--muted);
-  font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
-}
-
-.completedItem {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-2-5);
-  padding: var(--space-2-5) var(--rec-inset);
-  background: var(--surface);
-}
-
-.completedItem:not(:last-child)::after {
-  content: '';
-  position: absolute;
-  inset: auto var(--rec-inset) 0;
-  height: var(--stroke-width);
-  background: var(--border);
-  pointer-events: none;
-}
-
-.doneMark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  color: var(--primary);
-  animation: donePop var(--motion-resize) var(--ease-spring);
-}
-
-.doneIcon {
-  width: 18px;
-  height: 18px;
-}
-
-.completedCopy {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.completedTitle {
-  color: var(--muted);
-  font-size: var(--font-small);
-  font-weight: var(--weight-medium);
-  overflow-wrap: anywhere;
-}
-
-.completedNote {
-  color: var(--tertiary);
-  font-size: var(--font-id);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-
-@keyframes donePop {
-  0% {
-    transform: scale(0.82);
-  }
-
-  100% {
-    transform: scale(1);
-  }
 }
 
 .skeletonList {
@@ -674,14 +531,11 @@
 @media (prefers-reduced-motion: reduce) {
   .trigger :is(.icon, .spark, .badge),
   .panel,
-  .segment,
-  .chevron,
-  .completedCollapse {
+  .segment {
     transition: none;
   }
 
-  .panel:not([hidden]) .item,
-  .doneMark {
+  .panel:not([hidden]) .item {
     animation: none;
   }
 

@@ -442,6 +442,9 @@ test('PlanRecommendations renders header trigger to the right of notifications w
     plans: [],
   }
 
+  assert.equal(commonZh.recommendations.progressLabel, '进度')
+  assert.equal(commonZh.recommendations.skipToday, '暂时忽略')
+
   const triggerHtml = renderToStaticMarkup(
     createElement(MemoryRouter, { initialEntries: ['/home'] }, createElement(PlanRecommendations)),
   )

@@ -4,7 +4,6 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
-  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -67,11 +66,11 @@ function HeadingPlanIcon() {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <rect x="4.5" y="4.5" width="13.5" height="15.5" rx="3" />
-      <path d="M8.5 10h5.5M8.5 14h4" />
+      <path d="M12.5 5H7.75A2.75 2.75 0 0 0 5 7.75v8.5A2.75 2.75 0 0 0 7.75 19h7.5A2.75 2.75 0 0 0 18 16.25V12" />
+      <path d="M8.5 11h5.5M8.5 14.75h4" />
       <path
         className={styles.headingIconAccent}
-        d="M19 4.5 19.9 6.6 22 7.5 19.9 8.4 19 10.5 18.1 8.4 16 7.5 18.1 6.6Z"
+        d="M17.75 3.5 18.6 5.9 21 6.75 18.6 7.6 17.75 10 16.9 7.6 14.5 6.75 16.9 5.9Z"
         fill="currentColor"
         stroke="none"
       />
@@ -96,41 +95,6 @@ function AllSettledIcon() {
   )
 }
 
-function DoneCheckIcon() {
-  return (
-    <svg className={styles.doneIcon} viewBox="0 0 18 18" fill="none" aria-hidden="true">
-      <circle cx="9" cy="9" r="6.75" stroke="currentColor" strokeWidth="1.6" />
-      <path
-        d="m6.1 9.2 1.9 1.9 4-4.2"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
-
-function ChevronIcon({ open }: { open: boolean }) {
-  return (
-    <svg
-      className={styles.chevron}
-      data-open={open ? 'true' : undefined}
-      viewBox="0 0 16 16"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="m4.5 6.25 3.5 3.5 3.5-3.5"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
-
 function isWithinOverlay(
   rootNode: HTMLDivElement | null,
   panelNode: HTMLElement | null,
@@ -150,12 +114,10 @@ export function PlanRecommendations() {
   const jio = useJio()
   const toast = useToast()
   const locale = getLocale()
-  const completedListId = useId()
 
   const [open, setOpen] = useState(false)
   if (jio.open && open) setOpen(false)
 
-  const [completedOpen, setCompletedOpen] = useState(false)
   const [busyId, setBusyId] = useState<PlanRecommendationId | null>(null)
   const [reportApplying, setReportApplying] = useState(false)
   const [reportDismissing, setReportDismissing] = useState(false)
@@ -581,147 +543,76 @@ export function PlanRecommendations() {
   function copyForItem(item: PlanRecommendationItem): { title: string; note: string } {
     switch (item.id) {
       case 'nutrition-goal':
-        return item.done
-          ? {
-              title: t(($) => $.recommendations.items.nutritionGoal.doneTitle),
-              note: t(($) => $.recommendations.items.nutritionGoal.doneNote, {
-                calories: item.calories,
-                protein: item.protein,
-                carbs: item.carbs,
-                fat: item.fat,
-              }),
-            }
-          : {
-              title: t(($) => $.recommendations.items.nutritionGoal.title),
-              note: t(($) => $.recommendations.items.nutritionGoal.note, {
-                calories: item.calories,
-                protein: item.protein,
-                carbs: item.carbs,
-                fat: item.fat,
-              }),
-            }
+        return {
+          title: t(($) => $.recommendations.items.nutritionGoal.title),
+          note: t(($) => $.recommendations.items.nutritionGoal.note, {
+            calories: item.calories,
+            protein: item.protein,
+            carbs: item.carbs,
+            fat: item.fat,
+          }),
+        }
       case 'weekly-metabolism':
-        return item.done
-          ? {
-              title: t(($) => $.recommendations.items.weeklyMetabolism.doneTitle),
-              note: t(($) => $.recommendations.items.weeklyMetabolism.doneNote, {
-                calories: item.calories,
-              }),
-            }
-          : {
-              title: t(($) => $.recommendations.items.weeklyMetabolism.title),
-              note: t(($) => $.recommendations.items.weeklyMetabolism.note, {
-                tdee: item.currentTdee,
-                calories: item.calories,
-                delta: signedDelta(item.delta),
-              }),
-            }
+        return {
+          title: t(($) => $.recommendations.items.weeklyMetabolism.title),
+          note: t(($) => $.recommendations.items.weeklyMetabolism.note, {
+            tdee: item.currentTdee,
+            calories: item.calories,
+            delta: signedDelta(item.delta),
+          }),
+        }
       case 'weekly-progression':
-        return item.done
-          ? {
-              title: t(($) => $.recommendations.items.weeklyProgression.doneTitle),
-              note: t(($) => $.recommendations.items.weeklyProgression.doneNote, {
-                count: item.count,
-              }),
-            }
-          : {
-              title: t(($) => $.recommendations.items.weeklyProgression.title, {
-                count: item.count,
-              }),
-              note: t(($) => $.recommendations.items.weeklyProgression.note),
-            }
+        return {
+          title: t(($) => $.recommendations.items.weeklyProgression.title, {
+            count: item.count,
+          }),
+          note: t(($) => $.recommendations.items.weeklyProgression.note),
+        }
       case 'adaptive-tdee':
-        return item.done
-          ? {
-              title: t(($) => $.recommendations.items.adaptiveTdee.doneTitle),
-              note: t(($) => $.recommendations.items.adaptiveTdee.doneNote, {
-                calories: item.calories,
-              }),
-            }
-          : {
-              title: t(($) => $.recommendations.items.adaptiveTdee.title),
-              note: t(($) => $.recommendations.items.adaptiveTdee.note, {
-                tdee: item.estimatedTdee,
-                calories: item.calories,
-                delta: signedDelta(item.delta),
-              }),
-            }
+        return {
+          title: t(($) => $.recommendations.items.adaptiveTdee.title),
+          note: t(($) => $.recommendations.items.adaptiveTdee.note, {
+            tdee: item.estimatedTdee,
+            calories: item.calories,
+            delta: signedDelta(item.delta),
+          }),
+        }
       case 'body-profile':
-        return item.done
-          ? {
-              title: t(($) => $.recommendations.items.bodyProfile.doneTitle),
-              note: t(($) => $.recommendations.items.bodyProfile.doneNote),
-            }
-          : {
-              title: t(($) => $.recommendations.items.bodyProfile.title),
-              note: t(($) => $.recommendations.items.bodyProfile.note, {
-                fields: formatMissingFields(item.missingFields),
-              }),
-            }
+        return {
+          title: t(($) => $.recommendations.items.bodyProfile.title),
+          note: t(($) => $.recommendations.items.bodyProfile.note, {
+            fields: formatMissingFields(item.missingFields),
+          }),
+        }
       case 'first-plan':
-        return item.done
-          ? {
-              title: t(($) => $.recommendations.items.firstPlan.doneTitle),
-              note: t(($) => $.recommendations.items.firstPlan.doneNote),
-            }
-          : {
-              title: t(($) => $.recommendations.items.firstPlan.title),
-              note: t(($) => $.recommendations.items.firstPlan.note),
-            }
+        return {
+          title: t(($) => $.recommendations.items.firstPlan.title),
+          note: t(($) => $.recommendations.items.firstPlan.note),
+        }
       case 'weekly-schedule':
-        return item.done
-          ? {
-              title: t(($) => $.recommendations.items.weeklySchedule.doneTitle),
-              note: t(($) => $.recommendations.items.weeklySchedule.doneNote),
-            }
-          : {
-              title: t(($) => $.recommendations.items.weeklySchedule.title),
-              note: t(($) => $.recommendations.items.weeklySchedule.note),
-            }
+        return {
+          title: t(($) => $.recommendations.items.weeklySchedule.title),
+          note: t(($) => $.recommendations.items.weeklySchedule.note),
+        }
       case 'daily-checkin':
-        return item.done
-          ? {
-              title: t(($) => $.recommendations.items.dailyCheckin.doneTitle, {
-                points: item.points,
-              }),
-              note: t(($) => $.recommendations.items.dailyCheckin.doneNote, {
-                days: item.ttlDays,
-              }),
-            }
-          : {
-              title: t(($) => $.recommendations.items.dailyCheckin.title, {
-                points: item.points,
-              }),
-              note: t(($) => $.recommendations.items.dailyCheckin.note, {
-                days: item.ttlDays,
-              }),
-            }
+        return {
+          title: t(($) => $.recommendations.items.dailyCheckin.title, {
+            points: item.points,
+          }),
+          note: t(($) => $.recommendations.items.dailyCheckin.note, {
+            days: item.ttlDays,
+          }),
+        }
       case 'daily-meal':
-        return item.done
-          ? {
-              title: t(($) => $.recommendations.items.dailyMeal.doneTitle, {
-                count: item.mealCount,
-              }),
-              note: t(($) => $.recommendations.items.dailyMeal.doneNote, {
-                calories: item.calories,
-              }),
-            }
-          : {
-              title: t(($) => $.recommendations.items.dailyMeal.title),
-              note: t(($) => $.recommendations.items.dailyMeal.note),
-            }
+        return {
+          title: t(($) => $.recommendations.items.dailyMeal.title),
+          note: t(($) => $.recommendations.items.dailyMeal.note),
+        }
       case 'daily-weight':
-        return item.done
-          ? {
-              title: t(($) => $.recommendations.items.dailyWeight.doneTitle, {
-                weight: item.weightKg != null ? item.weightKg.toFixed(1) : '—',
-              }),
-              note: t(($) => $.recommendations.items.dailyWeight.doneNote),
-            }
-          : {
-              title: t(($) => $.recommendations.items.dailyWeight.title),
-              note: t(($) => $.recommendations.items.dailyWeight.note),
-            }
+        return {
+          title: t(($) => $.recommendations.items.dailyWeight.title),
+          note: t(($) => $.recommendations.items.dailyWeight.note),
+        }
     }
   }
 
@@ -1020,17 +911,6 @@ export function PlanRecommendations() {
     }
   }
 
-  function completedLink(item: PlanRecommendationItem): string | null {
-    switch (item.id) {
-      case 'daily-meal':
-        return '/nutrition'
-      case 'daily-weight':
-        return '/progress#body'
-      default:
-        return null
-    }
-  }
-
   const showSkeleton = data.loading && totalVisible === 0 && skippedCount === 0
 
   const panelNode = (
@@ -1049,37 +929,7 @@ export function PlanRecommendations() {
           <h2>{t(($) => $.recommendations.title)}</h2>
         </div>
         <div className={styles.headingActions}>
-          {pendingCount > 0 ? (
-            <span className={styles.pendingPill}>
-              <span className={styles.pillFigure}>{pendingCount}</span>
-              <span className={styles.pillLabel}>{t(($) => $.recommendations.pendingShort)}</span>
-            </span>
-          ) : (
-            (totalVisible > 0 || skippedCount > 0) && (
-              <span className={styles.settledPill}>
-                {t(($) => $.recommendations.allSettledBadge)}
-              </span>
-            )
-          )}
-          <Button
-            variant="ghost"
-            shape="circle"
-            size="sm"
-            className={styles.closeButton}
-            aria-label={t(($) => $.recommendations.close)}
-            onClick={() => {
-              closePanel()
-              trigger.current?.focus({ preventScroll: true })
-            }}
-          >
-            <CloseIcon />
-          </Button>
-        </div>
-      </header>
-
-      {(totalVisible > 0 || skippedCount > 0) && (
-        <div className={styles.subbar}>
-          {totalVisible > 0 ? (
+          {totalVisible > 0 && (
             <div
               className={styles.progressGroup}
               aria-label={t(($) => $.recommendations.progressAria, {
@@ -1109,36 +959,22 @@ export function PlanRecommendations() {
                 ))}
               </span>
             </div>
-          ) : (
-            <span />
           )}
-
-          <div className={styles.subbarActions}>
-            {skippedCount > 0 && (
-              <TextButton type="button" tone="muted" size="sm" onClick={handleRestoreSkipped}>
-                {t(($) => $.recommendations.restoreSkipped, { count: skippedCount })}
-              </TextButton>
-            )}
-            {completed.length > 0 && (
-              <TextButton
-                type="button"
-                tone="muted"
-                size="sm"
-                aria-expanded={completedOpen}
-                aria-controls={completedListId}
-                onClick={() => setCompletedOpen((value) => !value)}
-              >
-                <span>
-                  {completedOpen
-                    ? t(($) => $.recommendations.hideCompleted)
-                    : t(($) => $.recommendations.showCompleted, { count: completed.length })}
-                </span>
-                <ChevronIcon open={completedOpen} />
-              </TextButton>
-            )}
-          </div>
+          <Button
+            variant="ghost"
+            shape="circle"
+            size="sm"
+            className={styles.closeButton}
+            aria-label={t(($) => $.recommendations.close)}
+            onClick={() => {
+              closePanel()
+              trigger.current?.focus({ preventScroll: true })
+            }}
+          >
+            <CloseIcon />
+          </Button>
         </div>
-      )}
+      </header>
 
       <div ref={body} className={styles.body} data-scrollbar="custom">
         {showSkeleton ? (
@@ -1205,48 +1041,17 @@ export function PlanRecommendations() {
                 )}
               </div>
             )}
-
-            {completed.length > 0 && (
-              <div
-                id={completedListId}
-                className={styles.completedCollapse}
-                data-open={completedOpen ? 'true' : undefined}
-                aria-hidden={!completedOpen || undefined}
-                inert={!completedOpen || undefined}
-              >
-                <div className={styles.completedInner}>
-                  <p className={styles.completedHeader}>
-                    {t(($) => $.recommendations.completedHeading)}
-                  </p>
-                  <ul className={styles.completedList}>
-                    {completed.map((item) => {
-                      const copy = copyForItem(item)
-                      const href = completedLink(item)
-                      return (
-                        <li key={item.id} className={styles.completedItem}>
-                          <span className={styles.doneMark} aria-hidden="true">
-                            <DoneCheckIcon />
-                          </span>
-                          <div className={styles.completedCopy}>
-                            <span className={styles.completedTitle}>{copy.title}</span>
-                            <span className={styles.completedNote}>{copy.note}</span>
-                          </div>
-                          {href && (
-                            <TextButtonLink to={href} size="sm" onClick={closePanel}>
-                              {t(($) => $.recommendations.viewAction)}
-                              <ArrowIcon direction="up-right" />
-                            </TextButtonLink>
-                          )}
-                        </li>
-                      )
-                    })}
-                  </ul>
-                </div>
-              </div>
-            )}
           </>
         )}
       </div>
+
+      {pendingCount > 0 && skippedCount > 0 && (
+        <footer className={styles.skippedFooter}>
+          <TextButton type="button" tone="muted" size="sm" onClick={handleRestoreSkipped}>
+            {t(($) => $.recommendations.restoreSkipped, { count: skippedCount })}
+          </TextButton>
+        </footer>
+      )}
     </section>
   )
 
@@ -1289,11 +1094,11 @@ export function PlanRecommendations() {
             strokeLinejoin="round"
             aria-hidden="true"
           >
-            <rect x="6" y="7" width="17" height="19" rx="4" />
-            <path d="M11 14h7M11 19h5" />
+            <path d="M16.5 7H10.5a3.5 3.5 0 0 0-3.5 3.5v11a3.5 3.5 0 0 0 3.5 3.5h10a3.5 3.5 0 0 0 3.5-3.5V15.5" />
+            <path d="M11.5 14.5h7.5M11.5 19.5h5.5" />
             <path
               className={styles.spark}
-              d="M23.5 5 24.6 8 27.5 9 24.6 10 23.5 13 22.4 10 19.5 9 22.4 8Z"
+              d="M23.5 5 24.6 7.9 27.5 9 24.6 10.1 23.5 13 22.4 10.1 19.5 9 22.4 7.9Z"
               fill="currentColor"
               stroke="none"
             />
