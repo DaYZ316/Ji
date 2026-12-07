@@ -35,7 +35,7 @@ Radix Tooltip 的公开类型排除了 Popper 的 `onPlaced`，不能直接传�
 
 ## 输入框说明与错误（2026-11-17）
 
-输入框和文本域的填写说明统一放入 placeholder，聚焦后显示，失焦后隐藏。全局输入框、文本域与下拉入口的已输入文字统一使用 `weight-bold`（700，2026-11-25 用户要求）；全局输入框、文本域（含 `FloatingField`）与可搜索下拉展开后的 `searchPlaceholder` 占位文字统一使用二级文字颜色 `muted`（2026-11-22 用户要求）和 `weight-semibold`（600）。移除说明节点时同步清理 `aria-describedby` 引用及专属样式。
+输入框和文本域的填写说明统一放入 placeholder，聚焦后显示，失焦后隐藏。`FloatingField` 标签（含边框缺口）统一使用 `weight-bold` 与 `font-style: italic; font-synthesis: style;`，右侧内边距多留 `0.1em` 补偿斜体倾斜（2026-12-07 用户要求）。全局输入框、文本域与下拉入口的已输入文字统一使用 `weight-bold`（700，2026-11-25 用户要求）；全局输入框、文本域（含 `FloatingField`）与可搜索下拉展开后的 `searchPlaceholder` 占位文字统一使用二级文字颜色 `muted`（2026-11-22 用户要求）和 `weight-semibold`（600）。移除说明节点时同步清理 `aria-describedby` 引用及专属样式。
 
 必填、格式和服务端字段错误同样显示在框内：`FieldFeedback` 与登录注册的校验通过共享 `FieldMessage` 放入对应 `FloatingField` 的反馈层，保留错误 ID、alert 与字段关联；未接入自定义校验的字段由 FloatingField 接管原生校验提示。报错触发不自动聚焦或转移当前焦点；需要时仅展开字段所在步骤或折叠区。有错时即使未聚焦，标题也保持上浮，边框及框内提示使用 negative；未聚焦时用错误文案替代可见读数，聚焦有值字段时恢复值以便修正，空字段继续显示错误，输入后清除。按 onetake 的因果和连续性原则，每次校验失败或重新提交都可再次触发轻微位移并回稳，提示淡入、清除反向淡出；减少动态禁用位移和过渡。页面介绍、业务状态和字数计数不作为填写说明处理。实际交互由用户本地验收。
 

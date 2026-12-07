@@ -79,7 +79,9 @@
   padding: 0;
   overflow: hidden;
   font-size: inherit;
-  font-weight: var(--weight-medium);
+  font-style: italic;
+  font-synthesis: style;
+  font-weight: var(--weight-bold);
   line-height: 1;
   white-space: nowrap;
   visibility: hidden;
@@ -88,7 +90,7 @@
 
 .notch > span {
   display: inline-block;
-  padding-inline: 0.4em;
+  padding-inline: 0.4em 0.5em;
   font-size: 0.9em;
 }
 
@@ -98,12 +100,14 @@
   left: var(--field-label-offset);
   max-width: calc(100% - 2.6em - var(--field-label-offset));
   margin-left: 0.5em;
-  padding: 0.4em;
+  padding: 0.4em 0.5em 0.4em 0.4em;
   overflow: hidden;
   background: transparent;
   color: var(--muted);
   font-size: 100%;
-  font-weight: var(--weight-medium);
+  font-style: italic;
+  font-synthesis: style;
+  font-weight: var(--weight-bold);
   line-height: var(--leading-control);
   text-overflow: ellipsis;
   white-space: nowrap;
