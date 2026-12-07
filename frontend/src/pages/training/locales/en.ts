@@ -181,6 +181,8 @@ export default {
   deleteConfirm: 'Delete this plan? Your workout history will be kept',
   start: 'Start workout',
   startPlanByName: 'Start workout “{{name}}”',
+  startConfirmTitle: 'Start this workout?',
+  startConfirmDescription: 'Start a new workout from “{{name}}” and begin timing now.',
   planExerciseCount_one: '{{count}} exercise',
   planExerciseCount_other: '{{count}} exercises',
   continue: 'Continue workout',

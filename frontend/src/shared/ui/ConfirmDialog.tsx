@@ -11,6 +11,7 @@ export interface ConfirmDialogProps {
   description: string
   confirmLabel?: string
   cancelLabel?: string
+  busyLabel?: string
   intent?: 'default' | 'danger'
   busy?: boolean
   onConfirm: () => void
@@ -23,6 +24,7 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   cancelLabel,
+  busyLabel,
   intent = 'default',
   busy = false,
   onConfirm,
@@ -84,7 +86,7 @@ export function ConfirmDialog({
             type="button"
             variant={intent === 'danger' ? 'danger' : 'primary'}
             busy={busy}
-            busyLabel={resolvedConfirmLabel}
+            busyLabel={busyLabel ?? resolvedConfirmLabel}
             disabled={busy}
             onClick={onConfirm}
           >

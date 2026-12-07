@@ -56,8 +56,8 @@ import { WeeklyProgressionCard } from '@/shared/training/WeeklyProgressionCard'
 import { AnimatedNumber } from '@/shared/ui/AnimatedNumber'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
-import { ButtonLink } from '@/shared/ui/Button'
-import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { Button, ButtonLink } from '@/shared/ui/Button'
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { useReveal, useRevealState } from '@/shared/ui/reveal/useReveal'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { Skeleton } from '@/shared/ui/Skeleton'
@@ -225,6 +225,8 @@ export function AccountHomePage() {
 
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<ErrorDescription>()
+  const [startConfirmPlan, setStartConfirmPlan] = useState<RecommendedPlan>()
+  const [startConfirmOpen, setStartConfirmOpen] = useState(false)
   const [weeklyReport, setWeeklyReport] = useState<WeeklyMetabolismReport | null>(
     () => readCachedLatestWeeklyReport(currentTimeZone()) ?? null,
   )
@@ -338,8 +340,19 @@ export function AccountHomePage() {
     }
   }
 
-  async function handleStartRecommended(plan: RecommendedPlan) {
+  function handleRequestStartRecommended(plan: RecommendedPlan) {
+    if (starting || current) return
+    setStartConfirmPlan(plan)
+    setStartConfirmOpen(true)
+  }
+
+  function handleCancelStartRecommended() {
     if (starting) return
+    setStartConfirmOpen(false)
+  }
+
+  async function handleStartRecommended(plan: RecommendedPlan) {
+    if (starting || current) return
     const key = `${plan.id}:${plan.version}`
     const attempt = startAttempts.current.get(key) ?? {
       operationId: crypto.randomUUID(),
@@ -358,6 +371,7 @@ export function AccountHomePage() {
       })
       if (controller.signal.aborted) return
       startAttempts.current.delete(key)
+      setStartConfirmOpen(false)
       workout.update(started)
       void navigate(workoutRoute(started.id))
     } catch (error: unknown) {
@@ -466,7 +480,7 @@ export function AccountHomePage() {
       noPlans={plans.data?.length === 0}
       aiEnabled={jio.aiEnabled}
       starting={starting}
-      onStart={(plan) => void handleStartRecommended(plan)}
+      onStart={handleRequestStartRecommended}
       onJumpToRecovery={showRecovery && layout === 'mobile' ? handleJumpToRecovery : undefined}
     />
   )
@@ -597,6 +611,22 @@ export function AccountHomePage() {
           </div>
         )}
       </div>
+      <ConfirmDialog
+        open={startConfirmOpen}
+        busy={starting}
+        title={t(($) => $.home.brief.startConfirmTitle)}
+        description={
+          startConfirmPlan
+            ? t(($) => $.home.brief.startConfirmDescription, { name: startConfirmPlan.name })
+            : ''
+        }
+        confirmLabel={t(($) => $.home.brief.startConfirmAction)}
+        busyLabel={t(($) => $.home.brief.starting)}
+        onCancel={handleCancelStartRecommended}
+        onConfirm={() => {
+          if (startConfirmPlan) void handleStartRecommended(startConfirmPlan)
+        }}
+      />
     </Shell>
   )
 }
@@ -1008,13 +1038,11 @@ function TodayStage({
     } else if (recommended) {
       action = (
         <>
-          <LoadingButton
+          <Button
             type="button"
             className={styles.primaryAction}
             size={ctaSize}
             width="auto"
-            busy={starting}
-            busyLabel={t(($) => $.home.brief.starting)}
             disabled={starting}
             title={t(($) => $.home.brief.directStart, { name: recommended.name })}
             onClick={() => onStart(recommended)}
@@ -1023,7 +1051,7 @@ function TodayStage({
               direction="right"
               label={t(($) => $.home.brief.directStart, { name: recommended.name })}
             />
-          </LoadingButton>
+          </Button>
           {todaySchedule && (
             <TextButtonLink to="/training#schedule">
               {t(($) => $.home.brief.viewSchedule)}

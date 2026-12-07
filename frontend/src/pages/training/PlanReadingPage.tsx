@@ -6,8 +6,8 @@ import { PageHeader } from '@/shared/layout/PageHeader'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { BackLink } from '@/shared/ui/BackLink'
 import { Button, ButtonLink } from '@/shared/ui/Button'
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { ImageViewer } from '@/shared/ui/ImageViewer'
-import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { TextButton } from '@/shared/ui/TextButton'
@@ -464,22 +464,21 @@ function PlanReading({ plan }: { plan: Plan }) {
       <ArrowButtonContent direction="right" label={t(($) => $.continue)} />
     </ButtonLink>
   ) : (
-    <LoadingButton
+    <Button
       type="button"
-      busy={workout.busy}
-      busyLabel={t(($) => $.startingWorkout)}
-      disabled={!!startReason}
+      disabled={workout.busy || !!startReason}
       aria-describedby={startReason ? 'plan-detail-start-reason' : undefined}
       onClick={() =>
         workout.start({
           id: plan.id,
+          name: plan.name,
           version: plan.version,
           exerciseCount: summary.exerciseCount,
         })
       }
     >
       <ArrowButtonContent direction="right" label={t(($) => $.start)} />
-    </LoadingButton>
+    </Button>
   )
 
   return (
@@ -857,6 +856,21 @@ function PlanReading({ plan }: { plan: Plan }) {
           }
         />
       )}
+
+      <ConfirmDialog
+        open={workout.confirmOpen}
+        busy={workout.busy && !!workout.starting}
+        title={t(($) => $.startConfirmTitle)}
+        description={
+          workout.confirmPlan
+            ? t(($) => $.startConfirmDescription, { name: workout.confirmPlan.name })
+            : ''
+        }
+        confirmLabel={t(($) => $.start)}
+        busyLabel={t(($) => $.startingWorkout)}
+        onCancel={workout.cancelStart}
+        onConfirm={workout.confirmStart}
+      />
     </>
   )
 }

@@ -8,6 +8,7 @@ import { useIsMobile } from '@/shared/layout/useMobileViewport'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { Button, ButtonLink } from '@/shared/ui/Button'
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { TextButtonLink } from '@/shared/ui/TextButton'
@@ -420,12 +421,10 @@ function TrainingWorkspace() {
                           </span>
                         </Link>
                         <div ref={trackPlanActions} className={styles.planRowActions}>
-                          <LoadingButton
+                          <Button
                             type="button"
                             shape="circle"
                             className={styles.listStart}
-                            busy={workout.busy && workout.starting === plan.id}
-                            busyLabel={t(($) => $.startingWorkout)}
                             disabled={workout.busy || !!workout.reason || noExercises}
                             aria-label={t(($) => $.startPlanByName, { name: plan.name })}
                             aria-describedby={
@@ -459,7 +458,7 @@ function TrainingWorkspace() {
                                 />
                               </g>
                             </svg>
-                          </LoadingButton>
+                          </Button>
                           <PlanActions
                             plan={plan}
                             busy={workout.busy}
@@ -542,6 +541,20 @@ function TrainingWorkspace() {
           </LoadingButton>
         </div>
       </dialog>
+      <ConfirmDialog
+        open={workout.confirmOpen}
+        busy={workout.busy && !!workout.starting}
+        title={t(($) => $.startConfirmTitle)}
+        description={
+          workout.confirmPlan
+            ? t(($) => $.startConfirmDescription, { name: workout.confirmPlan.name })
+            : ''
+        }
+        confirmLabel={t(($) => $.start)}
+        busyLabel={t(($) => $.startingWorkout)}
+        onCancel={workout.cancelStart}
+        onConfirm={workout.confirmStart}
+      />
     </Shell>
   )
 }

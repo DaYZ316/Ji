@@ -172,6 +172,8 @@ export default {
   deleteConfirm: '删除这个计划？已记录的训练历史会保留',
   start: '开始训练',
   startPlanByName: '开始训练「{{name}}」',
+  startConfirmTitle: '确认开始训练？',
+  startConfirmDescription: '将按计划「{{name}}」创建本次训练并开始计时。',
   planExerciseCount: '{{count}} 个动作',
   continue: '继续训练',
   active: '你有一次未结束的训练',

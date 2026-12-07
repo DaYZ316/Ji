@@ -67,7 +67,7 @@ type WorkoutControls = {
   busy: boolean
   reason?: string
   starting?: string
-  start: (plan: Pick<PlanSummary, 'id' | 'version' | 'exerciseCount'>) => void
+  start: (plan: Pick<PlanSummary, 'id' | 'name' | 'version' | 'exerciseCount'>) => void
 }
 
 type StageDirection = 'forward' | 'backward' | 'none'
@@ -1557,16 +1557,14 @@ function DayCanvas({
         </div>
 
         <div className={styles.canvasActions}>
-          <LoadingButton
+          <Button
             type="button"
             width="auto"
-            busy={workout.busy && workout.starting === linkedSummary.id}
-            busyLabel={t(($) => $.startingWorkout)}
             disabled={workout.busy || !!workout.reason || noExercises}
             onClick={() => workout.start(linkedSummary)}
           >
             <ArrowButtonContent direction="right" label={t(($) => $.start)} />
-          </LoadingButton>
+          </Button>
           <Button type="button" variant="secondary" width="auto" motion="rise" onClick={onEditDay}>
             {t(($) => $.weekly.editThisDay)}
           </Button>
