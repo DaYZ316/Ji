@@ -10,6 +10,7 @@
   font: inherit;
   font-style: italic;
   font-synthesis: style;
+  font-weight: var(--weight-bold);
   letter-spacing: inherit;
   text-transform: none;
   text-decoration: none;
@@ -160,7 +161,7 @@
   font-size: var(--font-id);
   font-style: italic;
   font-synthesis: style;
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-bold);
   line-height: 1.3;
   white-space: nowrap;
 }
