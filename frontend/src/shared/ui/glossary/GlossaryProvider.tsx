@@ -10,6 +10,8 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { useIsMobile } from '@/shared/layout/useMobileViewport'
+import { BottomSheet } from '@/shared/ui/BottomSheet'
 import { Button } from '@/shared/ui/Button'
 import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { GlossaryContext } from './GlossaryContext'
@@ -36,7 +38,6 @@ type GlossaryEntry = {
   readonly scale?: readonly GlossaryScaleItem[]
 }
 
-const MOBILE_BREAKPOINT = 640
 const DESKTOP_MAX_WIDTH = 344
 const VIEWPORT_MARGIN = 12
 const ANCHOR_GAP = 8
@@ -45,21 +46,9 @@ function applyPopoverPosition(panel: HTMLDivElement, anchor: HTMLElement): boole
   if (!anchor.isConnected) return false
   if (panel.matches && !panel.matches(':popover-open')) return true
 
-  const isMobile = window.innerWidth < MOBILE_BREAKPOINT
-  if (isMobile) {
-    panel.dataset.layout = 'sheet'
-    delete panel.dataset.side
-    panel.style.removeProperty('--glossary-top')
-    panel.style.removeProperty('--glossary-left')
-    panel.style.removeProperty('--glossary-width')
-    panel.style.removeProperty('--glossary-max-height')
-    return true
-  }
-
   const rect = anchor.getBoundingClientRect()
   if (!rect.width && !rect.height) return false
 
-  panel.dataset.layout = 'anchored'
   const width = Math.min(DESKTOP_MAX_WIDTH, window.innerWidth - VIEWPORT_MARGIN * 2)
   const above = rect.top - 16
   const below = window.innerHeight - rect.bottom - 16
@@ -88,11 +77,12 @@ function applyPopoverPosition(panel: HTMLDivElement, anchor: HTMLElement): boole
 }
 
 /**
- * Global singleton top-layer popover host for clickable glossary terms.
- * Anchors to the active term on desktop and drops to a bottom sheet on narrow screens.
+ * Global singleton host for clickable glossary terms.
+ * Anchors a top-layer popover on desktop and opens a shared BottomSheet on mobile.
  */
 export function GlossaryProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation('glossary')
+  const isMobile = useIsMobile()
   const baseId = useId()
   const panelId = `${baseId}-glossary-popover`
   const titleId = `${baseId}-glossary-title`
@@ -103,6 +93,8 @@ export function GlossaryProvider({ children }: { children: ReactNode }) {
   const [portalHost, setPortalHost] = useState<HTMLElement | null>(null)
 
   const open = active !== null
+  const desktopOpen = open && !isMobile
+  const mobileOpen = open && isMobile
 
   const close = useCallback(() => {
     setActive(null)
@@ -124,7 +116,7 @@ export function GlossaryProvider({ children }: { children: ReactNode }) {
     const panel = panelRef.current
     if (!panel) return
 
-    if (!open || !active) {
+    if (!desktopOpen || !active) {
       if (panel.hidePopover && panel.matches?.(':popover-open')) {
         panel.hidePopover()
       }
@@ -160,10 +152,21 @@ export function GlossaryProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('resize', syncPosition)
       window.removeEventListener('scroll', syncPosition, true)
     }
-  }, [open, active, renderedTerm])
+  }, [desktopOpen, active, renderedTerm])
 
   useEffect(() => {
-    if (!open || !active) return
+    if (!open) return
+    const onPopState = () => {
+      setActive(null)
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => {
+      window.removeEventListener('popstate', onPopState)
+    }
+  }, [open])
+
+  useEffect(() => {
+    if (!desktopOpen || !active) return
 
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target
@@ -187,19 +190,13 @@ export function GlossaryProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    const onPopState = () => {
-      setActive(null)
-    }
-
     document.addEventListener('pointerdown', onPointerDown)
     window.addEventListener('keydown', onKeyDown)
-    window.addEventListener('popstate', onPopState)
     return () => {
       document.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('keydown', onKeyDown)
-      window.removeEventListener('popstate', onPopState)
     }
-  }, [open, active])
+  }, [desktopOpen, active])
 
   const entries = t(($) => $.terms, { returnObjects: true }) as Record<
     GlossaryTermId,
@@ -224,10 +221,85 @@ export function GlossaryProvider({ children }: { children: ReactNode }) {
     [active, panelId, toggle, close],
   )
 
+  const content = entry ? (
+    <>
+      <header className={styles.popoverHeader}>
+        <div className={styles.popoverHeading}>
+          <div className={styles.popoverTitleRow}>
+            <span className={styles.codeBadge}>{entry.code}</span>
+            <h2 id={titleId} className={styles.popoverTitle}>
+              {entry.name}
+            </h2>
+          </div>
+          <p className={styles.popoverSubtitle}>{entry.subtitle}</p>
+        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          shape="circle"
+          motion="fade"
+          className={styles.closeButton}
+          aria-label={t(($) => $.ui.close)}
+          onClick={() => {
+            const anchor = active?.anchor
+            close()
+            if (!isMobile && anchor?.isConnected) {
+              anchor.focus({ preventScroll: true })
+            }
+          }}
+        >
+          <CloseIcon />
+        </Button>
+      </header>
+
+      <div className={styles.divider} aria-hidden="true" />
+
+      <p id={summaryId} className={styles.summary}>
+        {entry.summary}
+      </p>
+
+      {entry.formula && (
+        <div className={styles.formulaBox}>
+          <span className={styles.sectionLabel}>{t(($) => $.ui.formulaLabel)}</span>
+          <p className={styles.formulaText}>{entry.formula}</p>
+        </div>
+      )}
+
+      {entry.scale && entry.scale.length > 0 && (
+        <div className={styles.scaleBlock}>
+          <span className={styles.sectionLabel}>{t(($) => $.ui.scaleLabel)}</span>
+          <dl className={styles.scaleList}>
+            {entry.scale.map((item) => (
+              <div key={item.label} className={styles.scaleRow}>
+                <dt className={styles.scaleLabel}>{item.label}</dt>
+                <dd className={styles.scaleDetail}>{item.detail}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+    </>
+  ) : null
+
   return (
     <GlossaryContext.Provider value={contextValue}>
       {children}
-      {hostTarget &&
+      {isMobile ? (
+        <BottomSheet
+          open={mobileOpen}
+          onClose={close}
+          id={panelId}
+          ariaLabelledBy={entry ? titleId : undefined}
+          ariaDescribedBy={entry ? summaryId : undefined}
+          ariaLabel={entry ? undefined : t(($) => $.ui.dialogLabel)}
+          returnFocusTo={active?.anchor ?? null}
+          bodyClassName={styles.sheetBody}
+        >
+          {content}
+        </BottomSheet>
+      ) : (
+        hostTarget &&
         createPortal(
           <div
             ref={panelRef}
@@ -237,73 +309,15 @@ export function GlossaryProvider({ children }: { children: ReactNode }) {
             aria-labelledby={entry ? titleId : undefined}
             aria-describedby={entry ? summaryId : undefined}
             aria-label={entry ? undefined : t(($) => $.ui.dialogLabel)}
-            aria-hidden={!open}
-            inert={!open}
+            aria-hidden={!desktopOpen}
+            inert={!desktopOpen}
             className={styles.popover}
           >
-            {entry && (
-              <>
-                <header className={styles.popoverHeader}>
-                  <div className={styles.popoverHeading}>
-                    <div className={styles.popoverTitleRow}>
-                      <span className={styles.codeBadge}>{entry.code}</span>
-                      <h2 id={titleId} className={styles.popoverTitle}>
-                        {entry.name}
-                      </h2>
-                    </div>
-                    <p className={styles.popoverSubtitle}>{entry.subtitle}</p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    shape="circle"
-                    motion="fade"
-                    className={styles.closeButton}
-                    aria-label={t(($) => $.ui.close)}
-                    onClick={() => {
-                      const anchor = active?.anchor
-                      close()
-                      if (anchor?.isConnected) {
-                        anchor.focus({ preventScroll: true })
-                      }
-                    }}
-                  >
-                    <CloseIcon />
-                  </Button>
-                </header>
-
-                <div className={styles.divider} aria-hidden="true" />
-
-                <p id={summaryId} className={styles.summary}>
-                  {entry.summary}
-                </p>
-
-                {entry.formula && (
-                  <div className={styles.formulaBox}>
-                    <span className={styles.sectionLabel}>{t(($) => $.ui.formulaLabel)}</span>
-                    <p className={styles.formulaText}>{entry.formula}</p>
-                  </div>
-                )}
-
-                {entry.scale && entry.scale.length > 0 && (
-                  <div className={styles.scaleBlock}>
-                    <span className={styles.sectionLabel}>{t(($) => $.ui.scaleLabel)}</span>
-                    <dl className={styles.scaleList}>
-                      {entry.scale.map((item) => (
-                        <div key={item.label} className={styles.scaleRow}>
-                          <dt className={styles.scaleLabel}>{item.label}</dt>
-                          <dd className={styles.scaleDetail}>{item.detail}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </div>
-                )}
-              </>
-            )}
+            {content}
           </div>,
           hostTarget,
-        )}
+        )
+      )}
     </GlossaryContext.Provider>
   )
 }
