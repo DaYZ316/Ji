@@ -14,6 +14,7 @@ import {
 } from './muscleAnatomyData'
 import styles from './MuscleDistributionChart.module.css'
 import { AnimatedNumber } from '@/shared/ui/AnimatedNumber'
+import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { useReveal, useRevealState } from '@/shared/ui/reveal/useReveal'
 
 export type MuscleDistributionChartProps = {
@@ -150,7 +151,7 @@ export function MuscleDistributionChart({
       <header className={styles.header}>
         <div className={styles.titleBlock}>
           <h3 id={headingId} className={styles.title}>
-            {title}
+            <GlossaryText text={title} />
           </h3>
           {hasRows && (
             <ul className={styles.legend} aria-hidden="true">

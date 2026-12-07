@@ -1,3 +1,4 @@
+import { tokenizeGlossaryTerms } from '@/shared/ui/glossary/terms'
 import { escapedCaret, escapedTilde } from './markdownStream'
 
 type Node = {
@@ -56,6 +57,80 @@ export function rehypeFootnoteScope({ prefix }: { prefix: string }) {
       }
       node.children?.forEach(walk)
     }
+    walk(tree)
+  }
+}
+
+const GLOSSARY_SKIP_TAGS = new Set([
+  'a',
+  'button',
+  'code',
+  'pre',
+  'kbd',
+  'math',
+  'svg',
+  'script',
+  'style',
+  'summary',
+  'abbr',
+])
+
+function hasMathClass(className: unknown): boolean {
+  const tokens = Array.isArray(className)
+    ? className
+    : typeof className === 'string'
+      ? className.split(/\s+/)
+      : []
+  return tokens.some(
+    (token) =>
+      typeof token === 'string' &&
+      (token === 'katex' ||
+        token.startsWith('katex-') ||
+        token === 'math' ||
+        token.startsWith('math-')),
+  )
+}
+
+/** Wraps recognized fitness/nutrition terms in safe <abbr> nodes outside code, links, and math. */
+export function rehypeGlossaryTerms() {
+  return (tree: Node) => {
+    function walk(node: Node) {
+      if (node.tagName && GLOSSARY_SKIP_TAGS.has(node.tagName.toLowerCase())) return
+      if (hasMathClass(node.properties?.className)) return
+      if (!node.children || node.children.length === 0) return
+
+      const nextChildren: Node[] = []
+      let changed = false
+
+      for (const child of node.children) {
+        if (child.type === 'text' && child.value) {
+          const segments = tokenizeGlossaryTerms(child.value)
+          if (segments.length === 1 && segments[0].type === 'text') {
+            nextChildren.push(child)
+            continue
+          }
+          changed = true
+          for (const segment of segments) {
+            if (segment.type === 'text') {
+              nextChildren.push({ type: 'text', value: segment.value })
+            } else {
+              nextChildren.push({
+                type: 'element',
+                tagName: 'abbr',
+                properties: { dataGlossaryTerm: segment.term },
+                children: [{ type: 'text', value: segment.value }],
+              })
+            }
+          }
+        } else {
+          walk(child)
+          nextChildren.push(child)
+        }
+      }
+
+      if (changed) node.children = nextChildren
+    }
+
     walk(tree)
   }
 }

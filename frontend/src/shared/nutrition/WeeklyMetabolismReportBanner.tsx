@@ -3,6 +3,7 @@ import type { WeeklyMetabolismReport } from '@/shared/nutrition/api'
 import { formatMetricValue } from '@/shared/training/e1rm'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
+import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { TextButton } from '@/shared/ui/TextButton'
 import styles from './WeeklyMetabolismReportBanner.module.css'
@@ -244,7 +245,9 @@ export function WeeklyMetabolismReportBanner({
           <p className={styles.insufficientTitle}>
             {t(($) => $.weight.weeklyReport.insufficientTitle)}
           </p>
-          <p className={styles.summaryText}>{t(($) => $.weight.weeklyReport.insufficientBody)}</p>
+          <p className={styles.summaryText}>
+            <GlossaryText text={t(($) => $.weight.weeklyReport.insufficientBody)} />
+          </p>
         </div>
       )}
     </aside>

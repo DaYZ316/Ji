@@ -4,6 +4,7 @@ import { WeightTrendChart } from '@/shared/nutrition/WeightTrendChart'
 import type { WeightTrendInputPoint } from '@/shared/nutrition/weightTrend'
 import { E1rmTrendChart } from '@/shared/training/E1rmTrendChart'
 import { formatMetricValue, type E1rmTrendPoint } from '@/shared/training/e1rm'
+import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { RollingNumber } from './HomeMotion'
 import { HomeSectionHeader } from './HomeSectionHeader'
@@ -412,7 +413,9 @@ export function NutritionProgressSection() {
                       </dd>
                     </div>
                     <div>
-                      <dt>{t(($) => $.nutrition.e1rmEffectiveSets)}</dt>
+                      <dt>
+                        <GlossaryText text={t(($) => $.nutrition.e1rmEffectiveSets)} />
+                      </dt>
                       <dd>
                         <strong className={`${styles.figure} ${styles.readoutMain}`}>
                           <RollingNumber
@@ -444,12 +447,16 @@ export function NutritionProgressSection() {
                       selectedHint={t(($) => $.nutrition.weightSelectedHint)}
                       ariaLabel={t(($) => $.nutrition.emaChartAria)}
                     />
-                    <p className={styles.oilNote}>{t(($) => $.nutrition.emaNote)}</p>
+                    <p className={styles.oilNote}>
+                      <GlossaryText text={t(($) => $.nutrition.emaNote)} />
+                    </p>
                   </div>
 
                   <div className={styles.tdeeSection}>
                     <div className={styles.tdeeHead}>
-                      <h4 className={styles.tdeeTitle}>{t(($) => $.nutrition.tdeeLabel)}</h4>
+                      <h4 className={styles.tdeeTitle}>
+                        <GlossaryText text={t(($) => $.nutrition.tdeeLabel)} />
+                      </h4>
                       <div className={styles.confidenceSignal}>
                         <svg className={styles.signalBars} viewBox="0 0 15 14" aria-hidden="true">
                           <rect

@@ -33,10 +33,17 @@ import { JioContext } from '@/shared/jio/context'
 import { getLocale } from '@/shared/i18n/i18n'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { ImageViewer } from '@/shared/ui/ImageViewer'
+import { GlossaryTerm } from '@/shared/ui/glossary/GlossaryTerm'
+import { isGlossaryTermId } from '@/shared/ui/glossary/terms'
 import { JioCopyButton } from './JioCopyButton'
 import { createMarkdownBuffer, type PendingStructure } from './markdownStream'
 import { codeHighlighter, codeTokenKind } from './markdownCode'
-import { rehypeFootnoteScope, remarkRestoreEscapes, remarkSafeHtml } from './markdownPlugins'
+import {
+  rehypeFootnoteScope,
+  rehypeGlossaryTerms,
+  remarkRestoreEscapes,
+  remarkSafeHtml,
+} from './markdownPlugins'
 import styles from './JioReply.module.css'
 
 type MarkdownNode = {
@@ -420,6 +427,13 @@ const components: Components = {
   summary: ({ children }) => <summary>{children}</summary>,
   mark: ({ children }) => <mark>{children}</mark>,
   kbd: ({ children }) => <kbd>{children}</kbd>,
+  abbr: ({ children, node }) => {
+    const term = (node as unknown as MarkdownNode | undefined)?.properties?.dataGlossaryTerm
+    if (typeof term === 'string' && isGlossaryTermId(term)) {
+      return <GlossaryTerm term={term}>{children}</GlossaryTerm>
+    }
+    return <abbr>{children}</abbr>
+  },
   br: () => <br />,
 }
 
@@ -456,6 +470,7 @@ export const JioMarkdown = memo(function JioMarkdown({
       sanitize,
       defaultRehypePlugins.harden,
       [rehypeFootnoteScope, { prefix: footnotes.clobberPrefix }],
+      rehypeGlossaryTerms,
     ],
     [footnotes],
   )

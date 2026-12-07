@@ -7,6 +7,7 @@ import {
   type PointerEvent,
 } from 'react'
 import { EditIconButton } from '@/shared/ui/EditIconButton'
+import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { useRevealState } from '@/shared/ui/reveal/useReveal'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import {
@@ -165,7 +166,7 @@ export function WeightTrendChart({
     >
       <header className={styles.header}>
         <h3 id={headingId} className={styles.title}>
-          {title}
+          <GlossaryText text={title} />
         </h3>
         {onEditDate && editPoint && editLabel && (
           <Tooltip content={editLabel}>

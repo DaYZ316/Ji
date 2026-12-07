@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { JioIcon } from '@/shared/jio/JioIcon'
 import { Button } from '@/shared/ui/Button'
+import { GlossaryTerm } from '@/shared/ui/glossary/GlossaryTerm'
+import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { NumberField } from '@/shared/ui/NumberField'
 import { TextButton } from '@/shared/ui/TextButton'
 import { RollingNumber } from './HomeMotion'
@@ -204,9 +206,15 @@ export function TrainingLiveStage() {
             description={t(($) => $.training.description)}
           >
             <div className={styles.featureTags} data-revealed={copyRevealed ? 'true' : undefined}>
-              <span className={styles.featureTag}>{t(($) => $.training.tags.queue)}</span>
-              <span className={styles.featureTag}>{t(($) => $.training.tags.deload)}</span>
-              <span className={styles.featureTag}>{t(($) => $.training.tags.pr)}</span>
+              <span className={styles.featureTag}>
+                <GlossaryText text={t(($) => $.training.tags.queue)} />
+              </span>
+              <span className={styles.featureTag}>
+                <GlossaryText text={t(($) => $.training.tags.deload)} />
+              </span>
+              <span className={styles.featureTag}>
+                <GlossaryText text={t(($) => $.training.tags.pr)} />
+              </span>
             </div>
           </HomeSectionHeader>
 
@@ -274,7 +282,9 @@ export function TrainingLiveStage() {
 
                 <div className={styles.telemetryStrip}>
                   <div className={styles.metricItem}>
-                    <span className={styles.metricLabel}>{t(($) => $.training.volumeLabel)}</span>
+                    <span className={styles.metricLabel}>
+                      <GlossaryText text={t(($) => $.training.volumeLabel)} />
+                    </span>
                     <span className={styles.metricValue}>
                       <span className={`${styles.figure} ${styles.metricFigure}`}>
                         <RollingNumber
@@ -288,7 +298,9 @@ export function TrainingLiveStage() {
                     </span>
                   </div>
                   <div className={styles.metricItem}>
-                    <span className={styles.metricLabel}>{t(($) => $.training.e1rmLabel)}</span>
+                    <span className={styles.metricLabel}>
+                      <GlossaryText text={t(($) => $.training.e1rmLabel)} />
+                    </span>
                     <span className={styles.metricValue}>
                       <span className={`${styles.figure} ${styles.metricFigure}`}>
                         <RollingNumber
@@ -540,6 +552,11 @@ export function TrainingLiveStage() {
                                   inert={!rpeOpen || undefined}
                                 >
                                   <div className={styles.rpeCollapseInner}>
+                                    <span className={styles.rpeTrackLabel}>
+                                      <GlossaryTerm term="rpe">
+                                        {t(($) => $.training.rpeLabel)}
+                                      </GlossaryTerm>
+                                    </span>
                                     <div
                                       className={styles.rpeTrack}
                                       role="group"
@@ -617,7 +634,11 @@ export function TrainingLiveStage() {
                       >
                         <path d="m5 12.5 4.5 4.5L19 7.5" />
                       </svg>
-                      <span>{t(($) => $.training.doneBanner, { volume: effectiveVolume })}</span>
+                      <span>
+                        <GlossaryText
+                          text={t(($) => $.training.doneBanner, { volume: effectiveVolume })}
+                        />
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -636,21 +657,29 @@ export function TrainingLiveStage() {
               01
             </span>
             <h3>{t(($) => $.training.step1Title)}</h3>
-            <p>{t(($) => $.training.step1Desc)}</p>
+            <p>
+              <GlossaryText text={t(($) => $.training.step1Desc)} />
+            </p>
           </li>
           <li>
             <span className={styles.stepNumber} aria-hidden="true">
               02
             </span>
             <h3>{t(($) => $.training.step2Title)}</h3>
-            <p>{t(($) => $.training.step2Desc)}</p>
+            <p>
+              <GlossaryText text={t(($) => $.training.step2Desc)} />
+            </p>
           </li>
           <li>
             <span className={styles.stepNumber} aria-hidden="true">
               03
             </span>
-            <h3>{t(($) => $.training.step3Title)}</h3>
-            <p>{t(($) => $.training.step3Desc)}</p>
+            <h3>
+              <GlossaryText text={t(($) => $.training.step3Title)} />
+            </h3>
+            <p>
+              <GlossaryText text={t(($) => $.training.step3Desc)} />
+            </p>
           </li>
         </ol>
 
@@ -661,11 +690,17 @@ export function TrainingLiveStage() {
         >
           <div className={styles.weekHeader}>
             <div className={styles.weekTitleGroup}>
-              <h3 className={styles.weekTitle}>{t(($) => $.training.weekTitle)}</h3>
+              <h3 className={styles.weekTitle}>
+                <GlossaryText text={t(($) => $.training.weekTitle)} />
+              </h3>
               <p className={styles.weekSubtitle}>
-                {deloadMode
-                  ? t(($) => $.training.weekDeloadNote)
-                  : t(($) => $.training.weekNormalNote)}
+                <GlossaryText
+                  text={
+                    deloadMode
+                      ? t(($) => $.training.weekDeloadNote)
+                      : t(($) => $.training.weekNormalNote)
+                  }
+                />
               </p>
             </div>
             <Button

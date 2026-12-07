@@ -33,6 +33,8 @@ import nutritionZh from '@/pages/nutrition/locales/zh-CN'
 import nutritionEn from '@/pages/nutrition/locales/en'
 import progressZh from '@/pages/progress/locales/zh-CN'
 import progressEn from '@/pages/progress/locales/en'
+import glossaryZh from '@/shared/ui/glossary/locales/zh-CN'
+import glossaryEn from '@/shared/ui/glossary/locales/en'
 
 export const resources = {
   'zh-CN': {
@@ -55,6 +57,7 @@ export const resources = {
     accountFeedback: accountFeedbackZh,
     usersFeedback: usersFeedbackZh,
     exercisesFeedback: exercisesFeedbackZh,
+    glossary: glossaryZh,
   },
   en: {
     training: trainingEn,
@@ -74,6 +77,7 @@ export const resources = {
     accountFeedback: accountFeedbackEn,
     usersFeedback: usersFeedbackEn,
     exercisesFeedback: exercisesFeedbackEn,
+    glossary: glossaryEn,
   },
 } as const
 

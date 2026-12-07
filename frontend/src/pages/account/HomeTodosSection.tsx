@@ -6,6 +6,7 @@ import { ButtonLink } from '@/shared/ui/Button'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { Skeleton } from '@/shared/ui/Skeleton'
+import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { TextButton, TextButtonLink } from '@/shared/ui/TextButton'
 import type { HomeTodoId, HomeTodoItem, MissingProfileField } from './homeTodos'
 import styles from './HomeTodosSection.module.css'
@@ -641,9 +642,13 @@ export function HomeTodosSection({
                     <div className={styles.rowBody}>
                       <div className={styles.rowHead}>
                         <span className={styles.category}>{categoryLabel(item.category)}</span>
-                        <strong className={styles.rowTitle}>{copy.title}</strong>
+                        <strong className={styles.rowTitle}>
+                          <GlossaryText text={copy.title} />
+                        </strong>
                       </div>
-                      <p className={styles.rowNote}>{copy.note}</p>
+                      <p className={styles.rowNote}>
+                        <GlossaryText text={copy.note} />
+                      </p>
                     </div>
                     <div className={styles.actions}>{renderPendingActions(item)}</div>
                   </li>
@@ -684,9 +689,13 @@ export function HomeTodosSection({
                         <div className={styles.rowBody}>
                           <div className={styles.rowHead}>
                             <span className={styles.category}>{categoryLabel(item.category)}</span>
-                            <span className={styles.completedTitle}>{copy.title}</span>
+                            <span className={styles.completedTitle}>
+                              <GlossaryText text={copy.title} />
+                            </span>
                           </div>
-                          <p className={styles.rowNote}>{copy.note}</p>
+                          <p className={styles.rowNote}>
+                            <GlossaryText text={copy.note} />
+                          </p>
                         </div>
                         {href && (
                           <div className={styles.actions}>

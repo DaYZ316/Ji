@@ -15,6 +15,8 @@ import { DisclosureLabel } from '@/shared/ui/DisclosureLabel'
 import disclosureStyles from '@/shared/ui/DisclosureLabel.module.css'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { CloseIcon } from '@/shared/ui/CloseIcon'
+import { GlossaryTerm } from '@/shared/ui/glossary/GlossaryTerm'
+import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { ExercisePicker } from '@/shared/exercises/ExercisePicker'
 import type { ExerciseChoice, RecordType } from '@/shared/exercises/catalog'
 import { useToast } from '@/shared/ui/toast/toastContext'
@@ -2496,6 +2498,11 @@ function Workout({ initial }: { initial: Session }) {
                                                 inert={!rpeExpanded || undefined}
                                               >
                                                 <div className={styles.rpeCollapseInner}>
+                                                  <span className={styles.rpeTrackLabel}>
+                                                    <GlossaryTerm term="rpe">
+                                                      {t(($) => $.rpeLabel)}
+                                                    </GlossaryTerm>
+                                                  </span>
                                                   <div
                                                     className={styles.rpeTrack}
                                                     role="group"
@@ -2528,7 +2535,9 @@ function Workout({ initial }: { initial: Session }) {
                                           )}
                                           {!canEditRpe && set.rpe != null && (
                                             <p className={styles.rpeReadOnly}>
-                                              {t(($) => $.rpeValue, { value: set.rpe })}
+                                              <GlossaryText
+                                                text={t(($) => $.rpeValue, { value: set.rpe })}
+                                              />
                                             </p>
                                           )}
                                         </div>
@@ -2972,7 +2981,9 @@ function WorkoutBattleReport({
           <div className={styles.reportGrid}>
             <dl className={styles.reportMetrics}>
               <div>
-                <dt>{t(($) => $.report.effectiveSets)}</dt>
+                <dt>
+                  <GlossaryText text={t(($) => $.report.effectiveSets)} />
+                </dt>
                 <dd>
                   <strong className={styles.reportFigure}>{report.effectiveSets}</strong>
                   <span> / {report.completedSets}</span>
@@ -3072,12 +3083,16 @@ function WorkoutBattleReport({
             )}
 
             <div className={styles.prBlock}>
-              <h3>{t(($) => $.report.prsTitle)}</h3>
+              <h3>
+                <GlossaryText text={t(($) => $.report.prsTitle)} />
+              </h3>
               {report.prs.length > 0 ? (
                 <ul className={styles.prList}>
                   {report.prs.map((pr) => (
                     <li key={`${pr.setId}-${pr.kind}`} className={styles.prItem}>
-                      <span className={styles.prKind}>{t(($) => $.report.prKinds[pr.kind])}</span>
+                      <span className={styles.prKind}>
+                        <GlossaryText text={t(($) => $.report.prKinds[pr.kind])} />
+                      </span>
                       <strong className={styles.prExercise}>{pr.exerciseName}</strong>
                       <span className={styles.prValue}>
                         {pr.previousValue !== null
@@ -3093,7 +3108,9 @@ function WorkoutBattleReport({
                   ))}
                 </ul>
               ) : (
-                <p className={styles.muted}>{t(($) => $.report.noPrs)}</p>
+                <p className={styles.muted}>
+                  <GlossaryText text={t(($) => $.report.noPrs)} />
+                </p>
               )}
             </div>
 

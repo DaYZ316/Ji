@@ -22,6 +22,7 @@ import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { Button } from '@/shared/ui/Button'
 import { Checkbox } from '@/shared/ui/Checkbox'
 import { FloatingField } from '@/shared/ui/FloatingField'
+import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
@@ -320,7 +321,9 @@ export function CycleWorkbench() {
               <span className={styles.deckAccentBar} aria-hidden="true" />
               <h2 id="cycle-workbench-title">{t(($) => $.weekly.cycleWorkbench.title)}</h2>
             </div>
-            <p className={styles.subtitle}>{t(($) => $.weekly.cycleWorkbench.subtitle)}</p>
+            <p className={styles.subtitle}>
+              <GlossaryText text={t(($) => $.weekly.cycleWorkbench.subtitle)} />
+            </p>
           </div>
 
           <LoadingButton
@@ -461,7 +464,9 @@ export function CycleWorkbench() {
 
             <div className={styles.waveSection}>
               <div className={styles.sectionHeaderRow}>
-                <h4>{t(($) => $.weekly.cycleWorkbench.timelineTitle)}</h4>
+                <h4>
+                  <GlossaryText text={t(($) => $.weekly.cycleWorkbench.timelineTitle)} />
+                </h4>
               </div>
               <div className={styles.waveGrid}>
                 {draft.weeks.map((week) => {
@@ -476,7 +481,7 @@ export function CycleWorkbench() {
                       <div className={styles.weekHead}>
                         <span className={styles.weekIndex}>W{laneNumber(week.weekNumber)}</span>
                         <span className={styles.phaseTag}>
-                          {t(($) => $.weekly.mesocycle.phases[week.phase])}
+                          <GlossaryText text={t(($) => $.weekly.mesocycle.phases[week.phase])} />
                         </span>
                       </div>
 
@@ -507,9 +512,11 @@ export function CycleWorkbench() {
 
                       <div className={styles.weekMetrics}>
                         <span className={styles.weekRir}>
-                          {t(($) => $.weekly.mesocycle.rirTarget, {
-                            rir: week.targetRir.toFixed(1),
-                          })}
+                          <GlossaryText
+                            text={t(($) => $.weekly.mesocycle.rirTarget, {
+                              rir: week.targetRir.toFixed(1),
+                            })}
+                          />
                         </span>
                         <span className={styles.weekRatio}>
                           {Math.round(week.volumeMultiplier * 100)}% /{' '}
@@ -604,7 +611,9 @@ export function CycleWorkbench() {
               <aside className={styles.telemetryColumn} aria-labelledby="cycle-volume-title">
                 <div className={styles.telemetryPanel}>
                   <header className={styles.telemetryHead}>
-                    <h4 id="cycle-volume-title">{t(($) => $.weekly.cycleWorkbench.volumeTitle)}</h4>
+                    <h4 id="cycle-volume-title">
+                      <GlossaryText text={t(($) => $.weekly.cycleWorkbench.volumeTitle)} />
+                    </h4>
                     <span className={styles.telemetryTotal}>
                       <strong>{totalWeeklySets}</strong>
                       <span>{t(($) => $.weekly.cycleWorkbench.setsUnit)}</span>

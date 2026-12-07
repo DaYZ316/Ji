@@ -22,6 +22,8 @@ import homeZh from '../src/pages/home/locales/zh-CN.ts'
 import homeEn from '../src/pages/home/locales/en.ts'
 import jioZh from '../src/pages/training/locales/jio.zh-CN.ts'
 import jioEn from '../src/pages/training/locales/jio.en.ts'
+import glossaryZh from '../src/shared/ui/glossary/locales/zh-CN.ts'
+import glossaryEn from '../src/shared/ui/glossary/locales/en.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createInstance } from 'i18next'
@@ -68,6 +70,7 @@ const resources = {
     usersFeedback: usersFeedbackZh,
     exercisesFeedback: exercisesFeedbackZh,
     exercises: exercisesZh,
+    glossary: glossaryZh,
   },
   en: {
     account: accountEn,
@@ -84,6 +87,7 @@ const resources = {
     usersFeedback: usersFeedbackEn,
     exercisesFeedback: exercisesFeedbackEn,
     exercises: exercisesEn,
+    glossary: glossaryEn,
   },
 }
 

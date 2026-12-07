@@ -8,6 +8,7 @@ import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { Brand } from '@/shared/ui/Brand'
 import { ButtonLink } from '@/shared/ui/Button'
+import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { TextButtonAnchor } from '@/shared/ui/TextButton'
 import { ExerciseShowcase } from './ExerciseShowcase'
 import { FinishPulseCanvas } from './FinishPulseCanvas'
@@ -40,8 +41,24 @@ export function HomePage() {
   const activeMetric = hoveredMetric ?? pinnedMetric ?? -1
 
   const faqItems = [
-    { id: 'q1', title: t(($) => $.faq.q1), content: t(($) => $.faq.a1) },
-    { id: 'q2', title: t(($) => $.faq.q2), content: t(($) => $.faq.a2) },
+    {
+      id: 'q1',
+      title: t(($) => $.faq.q1),
+      content: (
+        <p>
+          <GlossaryText text={t(($) => $.faq.a1)} />
+        </p>
+      ),
+    },
+    {
+      id: 'q2',
+      title: t(($) => $.faq.q2),
+      content: (
+        <p>
+          <GlossaryText text={t(($) => $.faq.a2)} />
+        </p>
+      ),
+    },
   ] as const
 
   const footer = (
@@ -110,7 +127,9 @@ export function HomePage() {
                 { text: t(($) => $.hero.titleSecondAfter) },
               ]}
             />
-            <p className={styles.heroDescription}>{t(($) => $.hero.description)}</p>
+            <p className={styles.heroDescription}>
+              <GlossaryText text={t(($) => $.hero.description)} />
+            </p>
             <div className={styles.heroActions}>
               <ButtonLink
                 to="/home"

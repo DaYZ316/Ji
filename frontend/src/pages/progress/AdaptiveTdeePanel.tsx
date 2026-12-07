@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import type { AdaptiveTdee, NutritionConfidence } from '@/shared/nutrition/api'
 import { formatMetricValue } from '@/shared/training/e1rm'
 import { AnimatedNumber } from '@/shared/ui/AnimatedNumber'
+import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import styles from './AdaptiveTdeePanel.module.css'
@@ -197,7 +198,9 @@ function ReadyAdaptiveContent({
     <>
       <header className={styles.head}>
         <div className={styles.titleGroup}>
-          <h3>{t(($) => $.weight.adaptive.title)}</h3>
+          <h3>
+            <GlossaryText text={t(($) => $.weight.adaptive.title)} />
+          </h3>
         </div>
         {confidence && (
           <div className={styles.confidenceSignal} data-level={confidence}>
@@ -644,9 +647,11 @@ function InsufficientAdaptiveContent({
       </ul>
 
       <p className={styles.formulaFooter}>
-        {t(($) => $.weight.adaptive.formulaReference, {
-          value: adaptive.formulaTdeeKcal,
-        })}
+        <GlossaryText
+          text={t(($) => $.weight.adaptive.formulaReference, {
+            value: adaptive.formulaTdeeKcal,
+          })}
+        />
       </p>
     </>
   )

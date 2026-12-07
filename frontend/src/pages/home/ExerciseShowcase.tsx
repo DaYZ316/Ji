@@ -2,6 +2,7 @@ import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { Button } from '@/shared/ui/Button'
+import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import styles from './ExerciseShowcase.module.css'
 import { RollingNumber } from './HomeMotion'
 import { HomeSectionHeader } from './HomeSectionHeader'
@@ -509,7 +510,9 @@ export function ExerciseShowcase() {
                 {String(idx + 1).padStart(2, '0')}
               </span>
               <h3>{t(($) => $.exercises.pillars[key].title)}</h3>
-              <p>{t(($) => $.exercises.pillars[key].desc)}</p>
+              <p>
+                <GlossaryText text={t(($) => $.exercises.pillars[key].desc)} />
+              </p>
             </li>
           ))}
         </ol>

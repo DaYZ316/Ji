@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useContext, useEffect, useRef } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, useLocation } from 'react-router'
 import { HomePage } from '@/pages/home/HomePage'
 import { AuthPage } from '@/pages/account/AuthPage'
@@ -23,6 +23,7 @@ import { MobileNavigation } from '@/shared/layout/MobileNavigation'
 import { GlobalScrollbar } from '@/shared/ui/GlobalScrollbar'
 import { PageExitConfirmHost } from '@/shared/ui/PageExitConfirmHost'
 import { PageTransition } from '@/shared/ui/PageTransition'
+import { GlossaryContext } from '@/shared/ui/glossary/GlossaryContext'
 import { useAuth } from '@/shared/auth/useAuth'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
@@ -98,6 +99,19 @@ const LoadingPreview = import.meta.env.DEV
     )
   : null
 
+function GlossaryRouteReset() {
+  const { pathname, search } = useLocation()
+  const glossary = useContext(GlossaryContext)
+  const closeRef = useRef(glossary?.close)
+  useEffect(() => {
+    closeRef.current = glossary?.close
+  }, [glossary?.close])
+  useEffect(() => {
+    closeRef.current?.()
+  }, [pathname, search])
+  return null
+}
+
 function LegacyOAuthRedirect() {
   const location = useLocation()
   return <Navigate to={'/welcome' + location.search} replace />
@@ -154,6 +168,7 @@ export function App() {
   }, [])
   return (
     <BrowserRouter>
+      <GlossaryRouteReset />
       <GlobalScrollbar />
       <PageExitConfirmHost />
       <ApplicationProviders>

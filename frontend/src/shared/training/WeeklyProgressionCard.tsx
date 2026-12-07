@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next'
 import type { ProgressionItem, WeeklyProgressionView } from '@/shared/training/weeklySchedule'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
+import { GlossaryTerm } from '@/shared/ui/glossary/GlossaryTerm'
+import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { TextButton } from '@/shared/ui/TextButton'
 import styles from './WeeklyProgressionCard.module.css'
@@ -64,7 +66,9 @@ export function WeeklyProgressionCard({
             </time>
             <span className={styles.countFigure}>{progression.items.length}</span>
           </div>
-          <h3>{t(($) => $.weekly.progression.title)}</h3>
+          <h3>
+            <GlossaryText text={t(($) => $.weekly.progression.title)} />
+          </h3>
         </div>
         <div className={styles.actions}>
           <LoadingButton
@@ -119,7 +123,9 @@ export function WeeklyProgressionCard({
 
               <div className={styles.itemMeta}>
                 {item.averageRpe != null && (
-                  <span className={styles.rpeBadge}>RPE {item.averageRpe.toFixed(1)}</span>
+                  <span className={styles.rpeBadge}>
+                    <GlossaryTerm term="rpe">RPE</GlossaryTerm> {item.averageRpe.toFixed(1)}
+                  </span>
                 )}
                 {!compact && <span className={styles.reason}>{item.reason}</span>}
               </div>

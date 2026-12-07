@@ -21,6 +21,7 @@ import { BackLink } from '@/shared/ui/BackLink'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { ImageViewer } from '@/shared/ui/ImageViewer'
 import { CopyIcon } from '@/shared/ui/CopyIcon'
+import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { ExerciseCreditsDisclosure } from './ExerciseCreditsDisclosure'
 import type { ExerciseChoice } from './catalog'
@@ -609,7 +610,9 @@ function ExerciseProgressSection({
                 </dd>
               </div>
               <div>
-                <dt>{t(($) => $.progress.bestE1rm)}</dt>
+                <dt>
+                  <GlossaryText text={t(($) => $.progress.bestE1rm)} />
+                </dt>
                 <dd>
                   {stats.bestE1rm !== null ? (
                     <>
@@ -639,7 +642,9 @@ function ExerciseProgressSection({
                 </dd>
               </div>
               <div>
-                <dt>{t(($) => $.progress.totalEffectiveSets)}</dt>
+                <dt>
+                  <GlossaryText text={t(($) => $.progress.totalEffectiveSets)} />
+                </dt>
                 <dd>
                   <span className={styles.progressFigure}>
                     {formatNumber(stats.totalEffectiveSets, locale)}

@@ -1,4 +1,5 @@
 import type { ReactNode, Ref } from 'react'
+import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { type HeadingSegment, RollingNumber, SplitHeading } from './HomeMotion'
 import styles from './HomeSectionHeader.module.css'
 
@@ -99,7 +100,9 @@ export function HomeSectionHeader({
           segments={headingSegments}
         />
 
-        <p className={styles.description}>{description}</p>
+        <p className={styles.description}>
+          <GlossaryText text={description} />
+        </p>
 
         {children ? <div className={styles.extra}>{children}</div> : null}
       </div>

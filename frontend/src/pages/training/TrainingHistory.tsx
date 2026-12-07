@@ -17,6 +17,7 @@ import { Pagination } from '@/shared/ui/Pagination'
 import { TextButton } from '@/shared/ui/TextButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { TrashIcon } from '@/shared/ui/TrashIcon'
+import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { useTrainingMutation } from './useTrainingResource'
@@ -1103,7 +1104,12 @@ function RecordDetail({ session }: { session: Session }) {
                       {set.setType && set.setType !== 'NORMAL'
                         ? ` · ${t(($) => $.setTypes[set.setType!])}`
                         : ''}
-                      {set.rpe != null ? ` · ${t(($) => $.rpeValue, { value: set.rpe })}` : ''}
+                      {set.rpe != null && (
+                        <>
+                          {' · '}
+                          <GlossaryText text={t(($) => $.rpeValue, { value: set.rpe })} />
+                        </>
+                      )}
                     </span>
                     <div className={styles.setValue}>
                       <span className={styles.setFieldLabel}>{t(($) => $.target)}</span>

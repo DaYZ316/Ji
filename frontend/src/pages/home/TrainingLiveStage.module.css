@@ -660,6 +660,17 @@
 .rpeCollapseInner {
   min-height: 0;
   overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.rpeTrackLabel {
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
 }
 
 .rpeTrack {

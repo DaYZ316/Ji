@@ -1,5 +1,13 @@
 # 全局基础组件
 
+## 术语解释浮层（2026-12-07）
+
+全站专业训练与营养指标（`RPE`、`RIR`、`1RM / e1RM`、`TDEE / 自适应 TDEE`、`EMA / EMA 趋势体重`、`PR`、`BMI`、`BMR`、`减载周 / Deload`、`有效容量 / 有效组`、`渐进超负荷`）统一通过 `@/shared/ui/glossary` 接入斜体可点击触发与轻量解释浮层：
+
+- **模块构成**：[词库与切分器](../frontend/src/shared/ui/glossary/terms.ts) 维护 11 项术语词库及最长匹配优先、带 ASCII 边界约束的纯函数切分器；双语解释注册在独立 `glossary` namespace（[中文](../frontend/src/shared/ui/glossary/locales/zh-CN.ts)、[英文](../frontend/src/shared/ui/glossary/locales/en.ts)）；全局单例宿主 [GlossaryProvider](../frontend/src/shared/ui/glossary/GlossaryProvider.tsx) 挂载于 `mountApp.tsx`，并在 `App.tsx` 中随路由切换自动关闭。
+- **视觉与动效**：内联触发器 `GlossaryTerm` / `GlossaryText` 重置通用胶囊按钮默认样式，显式启用 `font-style: italic; font-synthesis: style;` 以覆写全局禁止字体合成规则，常态使用 `--brand-ink`，悬停、键盘聚焦与展开态使用 `--brand-soft` 柔底，不绘制下划线；浮层基于原生顶层 `popover="manual"`（若触发词位于 `<dialog>` 内则就近门户到该 `<dialog>`），桌面端锚定在触发词上方或下方避让视口，手机端（`< 640px`）自动转为贴近底部安全区的居中悬浮卡，使用 `--surface` / `--raised` 纯色层级与 1px `--border-strong` 细框（无边缘高亮色条与左侧圆点），配合 `@starting-style` 与 `allow-discrete` 成对过渡并支持 `prefers-reduced-motion: reduce`。
+- **接入与边界**：应用业务页面、公开首页及小迹 AI 对话正文（[JioMarkdown](../frontend/src/pages/training/JioMarkdown.tsx) 通过 `rehypeGlossaryTerms` 在安全清洗后自动跳过链接、代码与 KaTeX 公式并映射 `<abbr>`）共用同一词库与浮层；禁止将 `GlossaryTerm` / `GlossaryText` 嵌套进 `<button>`、`<a>`、`<label>` 或 `<summary>` 等交互控件内部（如逐组 RPE 录入折叠后于刻度带旁提供独立斜体 *RPE* 触发器）。实际双主题渲染与真机交互待用户本地浏览器验收。
+
 ## 服务来源列表（2026-11-17）
 
 个人「大模型服务」与「系统模型服务」统一复用 `@/shared/ui/ServiceList` 的 `ServiceList`、`ServiceListItem` 与 `ServiceIconButton`。服务行以个人大模型服务现有样式为唯一基准：左侧服务标识，中间名称与模型标签同排、地址独占第二行，右侧当前使用状态与图标操作；选中底色、截断 Tooltip、窄屏重排、删除确认的成对切换和图标反馈均由共享组件负责。手机端操作移入整行底栏，当前使用状态或使用入口靠左，编辑与删除靠右；无地址的内置服务行传入 `inline`，保持单行并让使用 / 当前使用留在首行右侧（2026-11-19 用户要求）。页面通过标识、操作和确认插槽接入业务，不在组件内发请求或选择路由。编辑操作继续复用 `EditIconButton`，启用、删除和连接测试复用 `ServiceIconButton`；测试图标中间电波线为品牌橙色。

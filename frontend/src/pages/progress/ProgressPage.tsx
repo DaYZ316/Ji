@@ -33,6 +33,7 @@ import {
 } from '@/shared/nutrition/api'
 import { WeightTrendChart } from '@/shared/nutrition/WeightTrendChart'
 import { formatMetricValue } from '@/shared/training/e1rm'
+import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { E1rmTrendChart } from '@/shared/training/E1rmTrendChart'
 import { MuscleDistributionChart } from '@/shared/training/MuscleDistributionChart'
 import type {
@@ -891,7 +892,9 @@ export function ProgressPage() {
               <div className={styles.sectionHeading}>
                 <div className={styles.headingWithAccent}>
                   <h2 id="progress-trend-title">{t(($) => $.trend.title)}</h2>
-                  <p className={styles.sectionNote}>{t(($) => $.trend.subtitle)}</p>
+                  <p className={styles.sectionNote}>
+                    <GlossaryText text={t(($) => $.trend.subtitle)} />
+                  </p>
                 </div>
                 {selected && (
                   <TextButtonLink
@@ -1087,7 +1090,9 @@ export function ProgressPage() {
                         </dd>
                       </div>
                       <div>
-                        <dt>{t(($) => $.trend.effectiveSets)}</dt>
+                        <dt>
+                          <GlossaryText text={t(($) => $.trend.effectiveSets)} />
+                        </dt>
                         <dd>
                           <strong className={styles.highlightFigure}>
                             <AnimatedNumber
@@ -1206,7 +1211,9 @@ export function ProgressPage() {
             <div className={styles.sectionHeading}>
               <div className={styles.headingWithAccent}>
                 <h2 id="progress-weight-title">{t(($) => $.weight.title)}</h2>
-                <p className={styles.sectionNote}>{t(($) => $.weight.subtitle)}</p>
+                <p className={styles.sectionNote}>
+                  <GlossaryText text={t(($) => $.weight.subtitle)} />
+                </p>
               </div>
               <div className={styles.weightControls}>
                 <div className={styles.rangeSwitch}>

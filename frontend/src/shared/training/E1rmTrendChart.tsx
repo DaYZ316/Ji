@@ -7,6 +7,7 @@ import {
   type PointerEvent,
 } from 'react'
 import { AnimatedNumber } from '@/shared/ui/AnimatedNumber'
+import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { useRevealState } from '@/shared/ui/reveal/useReveal'
 import {
@@ -171,7 +172,7 @@ export function E1rmTrendChart({
               className={styles.title}
               tabIndex={titleTruncated ? 0 : undefined}
             >
-              {title}
+              <GlossaryText text={title} />
             </h3>
           </Tooltip>
           {activePoint && (

@@ -43,6 +43,7 @@ import { Button, ButtonLink } from '@/shared/ui/Button'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { FloatingField } from '@/shared/ui/FloatingField'
+import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
@@ -1028,7 +1029,7 @@ export function WeeklyScheduleSection({
                     )}
                     {currentSchedule.activeMesocycle.currentWeek?.phase === 'DELOAD' && (
                       <span className={styles.mesocycleDeload}>
-                        {t(($) => $.weekly.mesocycle.deloadTag)}
+                        <GlossaryText text={t(($) => $.weekly.mesocycle.deloadTag)} />
                       </span>
                     )}
                   </div>
@@ -1042,9 +1043,11 @@ export function WeeklyScheduleSection({
                     </span>
                     {currentSchedule.activeMesocycle.currentWeek && (
                       <span className={styles.mesocycleRir}>
-                        {t(($) => $.weekly.mesocycle.rirTarget, {
-                          rir: currentSchedule.activeMesocycle.currentWeek.targetRir.toFixed(1),
-                        })}
+                        <GlossaryText
+                          text={t(($) => $.weekly.mesocycle.rirTarget, {
+                            rir: currentSchedule.activeMesocycle.currentWeek.targetRir.toFixed(1),
+                          })}
+                        />
                       </span>
                     )}
                   </div>
@@ -1080,7 +1083,9 @@ export function WeeklyScheduleSection({
                   className={styles.volumeSummaryStrip}
                   aria-label={t(($) => $.weekly.volumeZone.title)}
                 >
-                  <p className={styles.volumeSummaryTitle}>{t(($) => $.weekly.volumeZone.title)}</p>
+                  <p className={styles.volumeSummaryTitle}>
+                    <GlossaryText text={t(($) => $.weekly.volumeZone.title)} />
+                  </p>
                   <div className={styles.volumeLedgerGrid}>
                     {currentSchedule.plannedMuscleVolumes.map((item) => {
                       const fillWidth = Math.min(100, Math.max(6, (item.effectiveSets / 24) * 100))

@@ -6,6 +6,7 @@ import type { ErrorDescription } from '@/shared/api/errors'
 import { getLocale } from '@/shared/i18n/i18n'
 import { useJio } from '@/shared/jio/context'
 import { Shell } from '@/shared/layout/Shell'
+import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { useIsMobile } from '@/shared/layout/useMobileViewport'
 import type {
   Daily,
@@ -2546,15 +2547,19 @@ export function NutritionPage() {
                 adaptiveProfile.estimatedTdeeKcal !== null && (
                   <div className={styles.recommendation} data-adaptive="true">
                     <span>
-                      {t(($) => $.profile.adaptiveBasis, {
-                        intake: adaptiveProfile.averageIntakeKcal ?? '—',
-                        delta:
-                          adaptiveProfile.trendChangeKg !== null
-                            ? `${adaptiveProfile.trendChangeKg > 0 ? '+' : ''}${adaptiveProfile.trendChangeKg}`
-                            : '—',
-                        tdee: adaptiveProfile.estimatedTdeeKcal,
-                        confidence: t(($) => $.confidence[adaptiveProfile.confidence ?? 'MEDIUM']),
-                      })}
+                      <GlossaryText
+                        text={t(($) => $.profile.adaptiveBasis, {
+                          intake: adaptiveProfile.averageIntakeKcal ?? '—',
+                          delta:
+                            adaptiveProfile.trendChangeKg !== null
+                              ? `${adaptiveProfile.trendChangeKg > 0 ? '+' : ''}${adaptiveProfile.trendChangeKg}`
+                              : '—',
+                          tdee: adaptiveProfile.estimatedTdeeKcal,
+                          confidence: t(
+                            ($) => $.confidence[adaptiveProfile.confidence ?? 'MEDIUM'],
+                          ),
+                        })}
+                      />
                     </span>
                     <Button
                       type="button"

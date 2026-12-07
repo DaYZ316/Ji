@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { JioIcon } from '@/shared/jio/JioIcon'
 import { Button } from '@/shared/ui/Button'
+import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { Switch } from '@/shared/ui/Switch'
 import { RollingNumber } from './HomeMotion'
@@ -133,8 +134,12 @@ export function JioAiSection() {
                 </span>
               </div>
               <h3 className={styles.scenarioTitle}>{t(($) => $.jio.scenarios[scenario].title)}</h3>
-              <p className={styles.scenarioLead}>{t(($) => $.jio.scenarios[scenario].lead)}</p>
-              <p className={styles.footnote}>{t(($) => $.jio.scenarios[scenario].note)}</p>
+              <p className={styles.scenarioLead}>
+                <GlossaryText text={t(($) => $.jio.scenarios[scenario].lead)} />
+              </p>
+              <p className={styles.footnote}>
+                <GlossaryText text={t(($) => $.jio.scenarios[scenario].note)} />
+              </p>
             </div>
 
             <div className={styles.visualCanvas}>
@@ -157,19 +162,25 @@ export function JioAiSection() {
               <span className={styles.specLabel}>
                 {t(($) => $.jio.scenarios[scenario].row1Label)}
               </span>
-              <p className={styles.specValue}>{t(($) => $.jio.scenarios[scenario].row1Value)}</p>
+              <p className={styles.specValue}>
+                <GlossaryText text={t(($) => $.jio.scenarios[scenario].row1Value)} />
+              </p>
             </div>
             <div className={styles.specCell}>
               <span className={styles.specLabel}>
                 {t(($) => $.jio.scenarios[scenario].row2Label)}
               </span>
-              <p className={styles.specValue}>{t(($) => $.jio.scenarios[scenario].row2Value)}</p>
+              <p className={styles.specValue}>
+                <GlossaryText text={t(($) => $.jio.scenarios[scenario].row2Value)} />
+              </p>
             </div>
             <div className={styles.specCell}>
               <span className={styles.specLabel}>
                 {t(($) => $.jio.scenarios[scenario].row3Label)}
               </span>
-              <p className={styles.specValue}>{t(($) => $.jio.scenarios[scenario].row3Value)}</p>
+              <p className={styles.specValue}>
+                <GlossaryText text={t(($) => $.jio.scenarios[scenario].row3Value)} />
+              </p>
             </div>
           </div>
         </div>
@@ -202,7 +213,7 @@ function CycleVisual({ revealed }: { revealed: boolean }) {
           }))}
         />
         <span className={styles.statusText} data-deload={phase === 'deload' || undefined}>
-          {t(($) => $.jio.visual.cycle.phases[phase].status)}
+          <GlossaryText text={t(($) => $.jio.visual.cycle.phases[phase].status)} />
         </span>
       </div>
 
@@ -219,7 +230,11 @@ function CycleVisual({ revealed }: { revealed: boolean }) {
                 {t(($) => $.jio.visual.cycle.days[key].focus)}
               </span>
               <span className={styles.dayRir}>
-                {isRest ? '—' : t(($) => $.jio.visual.cycle.phases[phase].rir)}
+                {isRest ? (
+                  '—'
+                ) : (
+                  <GlossaryText text={t(($) => $.jio.visual.cycle.phases[phase].rir)} />
+                )}
               </span>
             </div>
           )
@@ -439,7 +454,9 @@ function WorkoutVisual() {
                 <span className={styles.setPreviewValue}>
                   {t(($) => $.jio.visual.workout.set3Value)}
                 </span>
-                <span className={styles.rpeText}>{t(($) => $.jio.visual.workout.set3Rpe)}</span>
+                <span className={styles.rpeText}>
+                  <GlossaryText text={t(($) => $.jio.visual.workout.set3Rpe)} />
+                </span>
               </div>
             </div>
 
@@ -461,7 +478,9 @@ function WorkoutVisual() {
                 <JioIcon state="idle" active={false} className={styles.nudgeJioIcon} />
                 <span className={styles.nudgeTag}>{t(($) => $.jio.visual.workout.nudgeLabel)}</span>
               </div>
-              <p className={styles.nudgeText}>{t(($) => $.jio.visual.workout.nudgeText)}</p>
+              <p className={styles.nudgeText}>
+                <GlossaryText text={t(($) => $.jio.visual.workout.nudgeText)} />
+              </p>
             </div>
             <Button
               size="sm"
@@ -540,7 +559,7 @@ function RecapVisual({ revealed }: { revealed: boolean }) {
               />
             </span>
             <span className={styles.recapMetricLabel}>
-              {t(($) => $.jio.visual.recap.metricSetsLabel)}
+              <GlossaryText text={t(($) => $.jio.visual.recap.metricSetsLabel)} />
             </span>
           </div>
           <div className={styles.recapMetric}>
@@ -567,7 +586,7 @@ function RecapVisual({ revealed }: { revealed: boolean }) {
               />
             </span>
             <span className={styles.recapMetricLabel}>
-              {t(($) => $.jio.visual.recap.metricPrLabel)}
+              <GlossaryText text={t(($) => $.jio.visual.recap.metricPrLabel)} />
             </span>
           </div>
         </div>

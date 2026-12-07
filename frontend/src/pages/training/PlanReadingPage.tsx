@@ -11,6 +11,7 @@ import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { TextButton } from '@/shared/ui/TextButton'
+import { GlossaryTerm } from '@/shared/ui/glossary/GlossaryTerm'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { formatDate, formatNumber } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
@@ -1067,7 +1068,11 @@ function ReadingExercise({
                       </th>
                     )
                   })}
-                  {hasRpe && <th scope="col">{t(($) => $.rpeLabel)}</th>}
+                  {hasRpe && (
+                    <th scope="col">
+                      <GlossaryTerm term="rpe">{t(($) => $.rpeLabel)}</GlossaryTerm>
+                    </th>
+                  )}
                   <th scope="col">{t(($) => $.reading.restColumn)}</th>
                 </tr>
               </thead>
