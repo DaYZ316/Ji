@@ -82,7 +82,7 @@ public class AgentTools {
         add("workout_history", "分页查询本人训练历史摘要", false, Page.class);
         add("workout_reference", "读取本人近90天最多10次已完成训练的动作与实际值参考", false, Empty.class);
         add("workout_get", "按动作分页读取本人训练详情及组状态、实际值、计时", false, DetailPage.class);
-        add("workout_start", "从指定版本的本人计划开始训练", true, VersionedId.class);
+        add("workout_start", "仅在用户明确要求立即开始训练时调用：从指定版本的本人计划开始训练；严禁在制定/修改计划或日常沟通后自主替用户开启训练", true, VersionedId.class);
         add("workout_command", "操作真实训练进度，复用训练页命令", true, WorkoutWrite.class);
         add("workout_adjust", "调整当前训练未开始部分的完整布局，已开始部分必须原样保留", true, Adjust.class);
         add("memory_list", "分页读取用户长期记忆", false, Page.class);
