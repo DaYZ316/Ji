@@ -66,11 +66,11 @@ function HeadingPlanIcon() {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d="M12.5 5H7.75A2.75 2.75 0 0 0 5 7.75v8.5A2.75 2.75 0 0 0 7.75 19h7.5A2.75 2.75 0 0 0 18 16.25V12" />
-      <path d="M8.5 11h5.5M8.5 14.75h4" />
+      <path d="M12.75 5H7.75a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h7.5a3 3 0 0 0 3-3v-4.75" />
+      <path d="M8.25 10.5h6.25M8.25 14.5h4" />
       <path
         className={styles.headingIconAccent}
-        d="M17.75 3.5 18.6 5.9 21 6.75 18.6 7.6 17.75 10 16.9 7.6 14.5 6.75 16.9 5.9Z"
+        d="M17.75 3.5c.27 1.92 1.08 2.73 3 3-1.92.27-2.73 1.08-3 3-.27-1.92-1.08-2.73-3-3 1.92-.27 2.73-1.08 3-3Z"
         fill="currentColor"
         stroke="none"
       />
@@ -1089,16 +1089,19 @@ export function PlanRecommendations() {
             viewBox="0 0 32 32"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2.4"
+            strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"
           >
-            <path d="M16.5 7H10.5a3.5 3.5 0 0 0-3.5 3.5v11a3.5 3.5 0 0 0 3.5 3.5h10a3.5 3.5 0 0 0 3.5-3.5V15.5" />
-            <path d="M11.5 14.5h7.5M11.5 19.5h5.5" />
+            <g className={styles.sheet}>
+              <path d="M17 6.5H10.5a4 4 0 0 0-4 4v11a4 4 0 0 0 4 4h10a4 4 0 0 0 4-4V15" />
+              <path className={styles.linePrimary} d="M11 13.8h8.5" />
+              <path className={styles.lineSecondary} d="M11 19.2h5.5" />
+            </g>
             <path
               className={styles.spark}
-              d="M23.5 5 24.6 7.9 27.5 9 24.6 10.1 23.5 13 22.4 10.1 19.5 9 22.4 7.9Z"
+              d="M23.5 4.5c.36 2.56 1.44 3.64 4 4-2.56.36-3.64 1.44-4 4-.36-2.56-1.44-3.64-4-4 2.56-.36 3.64-1.44 4-4Z"
               fill="currentColor"
               stroke="none"
             />

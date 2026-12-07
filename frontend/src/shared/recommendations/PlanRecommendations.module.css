@@ -16,11 +16,27 @@
 }
 
 .icon {
+  display: block;
   width: 62.5%;
   height: 62.5%;
   overflow: visible;
   pointer-events: none;
   transition: transform var(--motion-press) var(--ease-out);
+}
+
+.sheet {
+  transform-origin: 15.5px 16px;
+  transition: transform var(--motion-resize) var(--ease-out);
+}
+
+.linePrimary {
+  transform-origin: 11px 13.8px;
+  transition: transform var(--motion-feedback) var(--ease-out);
+}
+
+.lineSecondary {
+  transform-origin: 11px 19.2px;
+  transition: transform var(--motion-resize) var(--ease-out) 45ms;
 }
 
 .spark {
@@ -29,21 +45,57 @@
   transform-origin: center;
   transition:
     color var(--motion-feedback) var(--ease-out),
-    transform var(--motion-resize) var(--ease-out);
+    transform var(--motion-resize) var(--ease-spring);
+}
+
+.trigger:is(:focus-visible, [data-touch-hover]) .sheet {
+  transform: translate(-0.5px, -0.5px) rotate(-4deg);
+}
+
+.trigger:is(:focus-visible, [data-touch-hover]) .linePrimary {
+  transform: translateX(0.75px);
+}
+
+.trigger:is(:focus-visible, [data-touch-hover]) .lineSecondary {
+  transform: translateX(0.75px) scaleX(1.16);
 }
 
 .trigger:is(:focus-visible, [data-touch-hover]) .spark {
-  transform: scale(1.12) rotate(12deg);
+  transform: translate(0.5px, -0.75px) scale(1.15) rotate(90deg);
 }
 
 @media (hover: hover) {
+  .trigger:hover .sheet {
+    transform: translate(-0.5px, -0.5px) rotate(-4deg);
+  }
+
+  .trigger:hover .linePrimary {
+    transform: translateX(0.75px);
+  }
+
+  .trigger:hover .lineSecondary {
+    transform: translateX(0.75px) scaleX(1.16);
+  }
+
   .trigger:hover .spark {
-    transform: scale(1.12) rotate(12deg);
+    transform: translate(0.5px, -0.75px) scale(1.15) rotate(90deg);
   }
 }
 
+.trigger[aria-expanded='true'] .sheet {
+  transform: rotate(4deg);
+}
+
+.trigger[aria-expanded='true'] .linePrimary {
+  transform: translateX(0.5px);
+}
+
+.trigger[aria-expanded='true'] .lineSecondary {
+  transform: translateX(0.5px) scaleX(1.1);
+}
+
 .trigger[aria-expanded='true'] .spark {
-  transform: scale(1.08) rotate(45deg);
+  transform: scale(1.06) rotate(45deg);
 }
 
 .trigger:active .icon {
@@ -179,8 +231,8 @@
 
 .headingIcon {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   color: var(--ink);
 }
 
@@ -256,7 +308,7 @@
 .segments {
   display: flex;
   gap: 3px;
-  width: 3.5rem;
+  width: 3.75rem;
 }
 
 .segment {
@@ -295,7 +347,7 @@
   display: grid;
   gap: var(--space-1);
   min-width: 0;
-  padding: var(--space-3) var(--rec-inset);
+  padding: var(--space-4) var(--rec-inset);
   background: var(--surface);
 }
 
@@ -345,6 +397,7 @@
   justify-content: space-between;
   gap: var(--space-2);
   min-width: 0;
+  min-height: 24px;
 }
 
 .category {
@@ -529,7 +582,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .trigger :is(.icon, .spark, .badge),
+  .trigger :is(.icon, .sheet, .linePrimary, .lineSecondary, .spark, .badge),
   .panel,
   .segment {
     transition: none;
@@ -539,7 +592,8 @@
     animation: none;
   }
 
-  .trigger[aria-expanded] :is(.icon, .spark) {
+  .trigger:is(:focus-visible, :hover, :active, [data-touch-hover], [aria-expanded])
+    :is(.icon, .sheet, .linePrimary, .lineSecondary, .spark) {
     transform: none;
   }
 
