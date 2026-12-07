@@ -3,7 +3,7 @@
  *   All sections sit directly on `--ground` separated by 1px `--border-strong` / `--border`
  *   runway lines, slanted tabular sport numerals, `--primary` kinetic accents, and 120ms-beat motion.
  *   desktop  >=768px  open masthead telemetry -> 1.5fr:1fr Today / Nutrition split ->
- *                     full-width Cadence Stemline -> filterable Recovery hairline ledger ->
+ *                     full-width Cadence Stemline -> Recovery body diagram ->
  *                     Starting-Lane Expanding Runway
  *   mobile   <768px   thumb-first open flow: compact masthead -> Today directive + tappable
  *                     muscle jump -> full-width tappable Nutrition band -> hairline Plans list ->
@@ -431,21 +431,12 @@
   height: 4px;
 }
 
-/* Recovery — open-ground hairline ledger with interactive status filter */
+/* Recovery — front/back anatomy diagram with status fill and hover/tap progress tooltip */
 
 .recovery {
   display: grid;
   gap: var(--space-4);
   min-width: 0;
-}
-
-.recoveryHeader {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-4);
-  min-height: var(--button-height-sm);
 }
 
 .recoveryTitle {
@@ -455,119 +446,155 @@
   letter-spacing: var(--tracking-heading);
 }
 
-.recoveryFilters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  max-width: 100%;
+:is(.recoveryMuscle, .recoveryLegendSwatch, .recoveryExtraChip)[data-status='FRESH'] {
+  --status-color: var(--status-fresh);
 }
 
-.recoveryFilter {
+:is(.recoveryMuscle, .recoveryLegendSwatch, .recoveryExtraChip)[data-status='RECOVERING'] {
+  --status-color: var(--status-recovering);
+}
+
+:is(.recoveryMuscle, .recoveryLegendSwatch, .recoveryExtraChip)[data-status='FATIGUED'] {
+  --status-color: var(--status-fatigued);
+}
+
+.recoveryStage {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+  min-width: 0;
+  padding-top: var(--space-2);
+}
+
+.recoveryBodyStage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  align-items: end;
+  width: 100%;
+  max-width: 480px;
+}
+
+.recoveryFigure {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+}
+
+.recoveryBodySvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 320px;
+  overflow: visible;
+}
+
+.recoveryBodyOutline {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 18%, transparent);
+  stroke-width: 1.15;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.recoveryBodyStructural {
+  fill: color-mix(in srgb, var(--ink) 10%, var(--raised));
+  stroke: var(--ground);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.recoveryMuscle {
+  fill: color-mix(in srgb, var(--ink) 6%, var(--raised));
+  stroke: var(--ground);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  transition:
+    fill var(--motion-feedback) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out),
+    stroke var(--motion-feedback) var(--ease-out),
+    stroke-width var(--motion-feedback) var(--ease-out);
+}
+
+.recoveryMuscle:not([data-status='NONE']) {
+  fill: color-mix(in srgb, var(--status-color) 84%, var(--ground));
+}
+
+.recoveryMuscle[data-interactive='true'] {
+  cursor: pointer;
+}
+
+.recoveryMuscle[data-interactive='true']:focus-visible {
+  outline: none;
+  stroke: var(--ink);
+  stroke-width: 4.5;
+}
+
+.recoveryMuscle[data-dimmed='true'] {
+  opacity: 0.42;
+}
+
+.recoveryMuscle[data-active='true'] {
+  fill: var(--status-color);
+  opacity: 1;
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
+.recoveryViewLabel {
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-medium);
+  line-height: 1.2;
+}
+
+.recoveryExtraList {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recoveryExtraChip {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-height: 36px;
   padding: 0 var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-button);
-  background: transparent;
-  color: var(--muted);
+  background: var(--surface);
+  color: var(--ink);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
   cursor: pointer;
-  white-space: nowrap;
   transition:
-    background-color var(--motion-feedback) var(--ease-out),
     border-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out),
     transform var(--motion-press) var(--ease-out);
 }
 
-.recoveryFilterCount {
-  color: var(--status-color, var(--ink));
-  font-weight: var(--weight-bold);
-  font-variant-numeric: tabular-nums;
+.recoveryExtraChip[data-active='true'] {
+  border-color: var(--ink);
 }
 
-.recoveryFilter[aria-pressed='true'] {
-  border-color: var(--button-background);
-  background: var(--button-background);
-  color: var(--button-foreground);
-}
-
-.recoveryFilter[aria-pressed='true'] .recoveryFilterCount {
-  color: color-mix(in srgb, var(--primary) 78%, var(--button-foreground));
-}
-
-.recoveryFilter:focus-visible {
+.recoveryExtraChip:focus-visible {
   outline: var(--focus-width) solid var(--primary);
   outline-offset: 2px;
 }
 
-.recoveryFilter:active {
+.recoveryExtraChip:active {
   transform: scale(var(--press-scale));
 }
 
-:is(.recoveryFilter, .recoveryItem)[data-status='FRESH'] {
-  --status-color: var(--status-fresh);
-}
-
-:is(.recoveryFilter, .recoveryItem)[data-status='RECOVERING'] {
-  --status-color: var(--status-recovering);
-}
-
-:is(.recoveryFilter, .recoveryItem)[data-status='FATIGUED'] {
-  --status-color: var(--status-fatigued);
-}
-
-.recoveryList {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 var(--layout-gap);
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--border);
-  list-style: none;
-}
-
-.recoveryList[data-single='true'] {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.recoveryItem {
-  display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-  padding-block: var(--space-3);
-  border-bottom: 1px solid var(--border);
-}
-
-.recoveryRowTop {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
-  min-width: 0;
-}
-
-.recoveryHead {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.recoveryName {
-  font-size: var(--font-control);
-  font-weight: var(--weight-semibold);
-}
-
-.targetTag {
-  flex: none;
-  padding: 0.1em 0.55em;
+.recoveryExtraTarget {
+  padding: 0.1em 0.5em;
   border-radius: var(--radius-label);
   background: var(--brand-soft);
   color: var(--brand-ink);
@@ -575,33 +602,195 @@
   font-weight: var(--weight-semibold);
 }
 
-.recoveryTrack {
-  position: relative;
-  height: 4px;
-  overflow: hidden;
-  border-radius: var(--radius-button);
-  background: var(--raised);
+.recoveryFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2) var(--space-5);
+  width: 100%;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
 }
 
-.recoveryFill {
+.recoveryLegend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-medium);
+}
+
+.recoveryLegendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.recoveryLegendSwatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ink) 8%, var(--raised));
+}
+
+.recoveryLegendSwatch:not([data-status='NONE']) {
+  background: var(--status-color);
+}
+
+.recoveryHint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-id);
+}
+
+/* Portal Tooltip for hovered / tapped muscle group */
+
+.recoveryTooltip {
+  position: fixed;
+  top: var(--tip-top, 0);
+  left: var(--tip-left, 0);
+  z-index: 300;
+  display: grid;
+  gap: var(--space-2);
+  width: min(260px, calc(100vw - 24px));
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-panel);
+  background: var(--ink);
+  color: var(--surface);
+  font-family: var(--font-family);
+  pointer-events: none;
+  transform-origin: var(--tip-origin-x, 50%) var(--tip-origin-y, 100%);
+  opacity: 0;
+  visibility: hidden;
+  transition: none;
+}
+
+.recoveryTooltip[data-status='FRESH'] {
+  --tip-status: var(--positive);
+}
+
+.recoveryTooltip[data-status='RECOVERING'] {
+  --tip-status: var(--warning);
+}
+
+.recoveryTooltip[data-status='FATIGUED'] {
+  --tip-status: var(--negative);
+}
+
+.recoveryTooltip[data-open='true'] {
+  opacity: 1;
+  visibility: visible;
+}
+
+.recoveryTipHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.recoveryTipTitle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-control);
+}
+
+.recoveryTipBadge {
+  flex: none;
+  padding: 0.08em 0.5em;
+  border-radius: var(--radius-label);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+}
+
+.recoveryTipPercent {
+  flex: none;
+  color: color-mix(in srgb, var(--tip-status, var(--primary)) 72%, var(--surface));
+  font-size: var(--font-small);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.recoveryTipTrack {
+  position: relative;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-button);
+  background: color-mix(in srgb, var(--surface) 18%, transparent);
+}
+
+.recoveryTipFill {
   position: absolute;
   inset: 0 auto 0 0;
   width: var(--recovery, 0%);
   border-radius: inherit;
-  background: var(--status-color);
-  transform-origin: left center;
-  animation: recoveryGrow 720ms var(--ease-out) var(--recovery-delay, 0ms) backwards;
+  background: color-mix(in srgb, var(--tip-status, var(--primary)) 76%, var(--surface));
+  transition: width var(--motion-feedback) var(--ease-out);
 }
 
-.recoveryDetail {
-  color: var(--muted);
+.recoveryTipDetail {
+  margin: 0;
+  color: color-mix(in srgb, var(--surface) 78%, transparent);
   font-size: var(--font-id);
   font-variant-numeric: tabular-nums;
+  line-height: var(--leading-control);
 }
 
-@keyframes recoveryGrow {
+.recoveryTipArrow {
+  position: absolute;
+  left: var(--tip-arrow-x, 50%);
+  display: block;
+  fill: var(--ink);
+  pointer-events: none;
+}
+
+.recoveryTooltip[data-side='top'] .recoveryTipArrow {
+  top: 100%;
+  transform: translateX(-50%);
+}
+
+.recoveryTooltip[data-side='bottom'] .recoveryTipArrow {
+  bottom: 100%;
+  transform: translateX(-50%) rotate(180deg);
+}
+
+@keyframes recoveryTipIn {
   from {
-    transform: scaleX(0);
+    opacity: 0;
+    transform: scale(0);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes recoveryTipOut {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(0.92);
   }
 }
 
@@ -1250,10 +1439,6 @@
     border-top: 1px solid var(--border-strong);
   }
 
-  .recoveryList {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .planGrid {
     flex-direction: column;
   }
@@ -1435,8 +1620,7 @@
   background: var(--hover);
 }
 
-.page[data-layout='mobile'] .sectionHeading h2,
-.page[data-layout='mobile'] .recoveryTitle {
+.page[data-layout='mobile'] .sectionHeading h2 {
   font-size: var(--font-heading-small);
 }
 
@@ -1573,14 +1757,17 @@
 
 /* Mobile Recovery */
 
-.page[data-layout='mobile'] .recoveryFilters {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  padding-bottom: var(--space-1);
+.page[data-layout='mobile'] .recovery {
+  padding-top: var(--space-4);
 }
 
-.page[data-layout='mobile'] .recoveryList {
-  grid-template-columns: minmax(0, 1fr);
+.page[data-layout='mobile'] .recoveryBodyStage {
+  gap: var(--space-4);
+  max-width: 340px;
+}
+
+.page[data-layout='mobile'] .recoveryBodySvg {
+  max-height: 268px;
 }
 
 @media (max-width: 359px) {
@@ -1601,9 +1788,8 @@
 /* Fine-pointer desktop hover interactions only */
 
 @media (hover: hover) {
-  .recoveryFilter:not([aria-pressed='true']):hover {
+  .recoveryExtraChip:hover {
     border-color: var(--border-strong);
-    color: var(--ink);
   }
 
   .beat:hover .beatDay {
@@ -1651,6 +1837,17 @@
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .recoveryTooltip[data-open='true'] {
+    animation: recoveryTipIn 220ms var(--ease-sprint) both;
+  }
+
+  .recoveryTooltip[data-open='false'] {
+    animation: recoveryTipOut var(--motion-press) var(--ease-out) both;
+    transition: visibility 0s var(--motion-press);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sweep {
     display: none;
@@ -1660,8 +1857,7 @@
     opacity: 1;
   }
 
-  .mobileLensPanel,
-  .recoveryFill {
+  .mobileLensPanel {
     animation: none;
   }
 
@@ -1672,7 +1868,9 @@
   .planArrow,
   .planSegment,
   .scrubGuide,
-  .recoveryFilter,
+  .recoveryMuscle,
+  .recoveryExtraChip,
+  .recoveryTipFill,
   .muscleChip {
     transition: none;
   }

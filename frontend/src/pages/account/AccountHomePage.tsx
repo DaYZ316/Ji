@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -9,6 +10,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { ApiError, describeError } from '@/shared/api/client'
@@ -39,6 +41,13 @@ import {
 } from '@/shared/nutrition/api'
 import { CalorieRing } from '@/shared/nutrition/CalorieRing'
 import { WeeklyMetabolismReportBanner } from '@/shared/nutrition/WeeklyMetabolismReportBanner'
+import {
+  ANATOMY_OUTLINE,
+  ANATOMY_PARTS,
+  ANATOMY_VIEWBOX,
+  type AnatomyPart,
+  type AnatomyView,
+} from '@/shared/training/muscleAnatomyData'
 import { useCurrentWorkout, workoutRoute } from '@/shared/training/currentWorkout'
 import {
   applyProgression,
@@ -82,7 +91,6 @@ import styles from './AccountHomePage.module.css'
 
 type Layout = 'desktop' | 'mobile'
 type MobileLens = 'month' | 'recovery'
-type RecoveryFilter = 'ALL' | RecoveryStatus
 
 type MuscleCode =
   | 'CHEST'
@@ -122,7 +130,6 @@ const KNOWN_MUSCLES = new Set<string>([
 /** Cadence stemline sweep: 48ms per day capped at 1200ms so long months stay crisp. */
 const BEAT_STEP_MS = 48
 const BEAT_SWEEP_MAX_MS = 1200
-const RECOVERY_STEP_MS = 60
 const ACTIVE_SEGMENTS = 10
 const SCRUB_THRESHOLD_PX = 8
 const RECOVERY_ORDER: readonly RecoveryStatus[] = ['FATIGUED', 'RECOVERING', 'FRESH']
@@ -545,6 +552,7 @@ export function AccountHomePage() {
         ? homeData.selectVisibleMuscleRecovery(
             briefData.muscleRecovery,
             briefData.recommendedPlan?.targetMuscles ?? [],
+            briefData.muscleRecovery.length,
           )
         : [],
     [briefData],
@@ -1462,8 +1470,28 @@ function NutritionPanel({
 }
 
 /* ------------------------------------------------------------------ */
-/* Recovery (open ground hairline ledger + status filter)              */
+/* Recovery (front/back anatomy diagram + hover/tap progress tooltip)   */
 /* ------------------------------------------------------------------ */
+
+const ANATOMY_VIEWS: readonly AnatomyView[] = ['front', 'back']
+const RECOVERY_TIP_GAP = 14
+const RECOVERY_TIP_EDGE = 12
+
+type RecoveryAnchor = {
+  muscle: string
+  anchorEl: Element
+}
+
+function resolvePartRecovery(
+  part: AnatomyPart,
+  itemByMuscle: ReadonlyMap<string, MuscleRecovery>,
+): MuscleRecovery | undefined {
+  if (!part.muscle) return undefined
+  const direct = itemByMuscle.get(part.muscle)
+  if (direct) return direct
+  if (part.slug === 'gluteal') return itemByMuscle.get('ABDUCTORS')
+  return undefined
+}
 
 function RecoveryPanel({
   layout,
@@ -1480,18 +1508,188 @@ function RecoveryPanel({
 }) {
   const { t } = useTranslation('account')
   const reveal = useReveal<HTMLElement>()
-  const [filter, setFilter] = useState<RecoveryFilter>('ALL')
+  const baseId = useId().replace(/[^\w-]/g, '')
+  const tooltipId = `home-recovery-tip-${baseId}`
+  const tipRef = useRef<HTMLDivElement>(null)
+  const fillRef = useRef<HTMLSpanElement>(null)
+
+  const [hovered, setHovered] = useState<RecoveryAnchor | null>(null)
+  const [pinned, setPinned] = useState<RecoveryAnchor | null>(null)
+  const [lastMuscle, setLastMuscle] = useState<string | null>(null)
+
   const targetSet = useMemo(() => new Set(targets), [targets])
 
-  const counts = useMemo(() => {
-    const result: Record<RecoveryStatus, number> = { FATIGUED: 0, RECOVERING: 0, FRESH: 0 }
-    for (const item of items) result[item.status] += 1
-    return result
-  }, [items])
+  const itemByMuscle = useMemo(
+    () => new Map(items.map((item) => [item.muscle, item] as const)),
+    [items],
+  )
 
-  const activeFilter: RecoveryFilter = filter === 'ALL' || counts[filter] > 0 ? filter : 'ALL'
-  const visibleItems =
-    activeFilter === 'ALL' ? items : items.filter((item) => item.status === activeFilter)
+  const extraItems = useMemo(() => {
+    const mappedMuscles = new Set<string>()
+    for (const view of ANATOMY_VIEWS) {
+      for (const part of ANATOMY_PARTS[view]) {
+        const matched = resolvePartRecovery(part, itemByMuscle)
+        if (matched) mappedMuscles.add(matched.muscle)
+      }
+    }
+    return items.filter((item) => !mappedMuscles.has(item.muscle))
+  }, [itemByMuscle, items])
+
+  const effectiveHovered = hovered && itemByMuscle.has(hovered.muscle) ? hovered : null
+  const effectivePinned = pinned && itemByMuscle.has(pinned.muscle) ? pinned : null
+  const activeTarget = effectiveHovered ?? effectivePinned
+  const activeMuscle = activeTarget?.muscle ?? null
+  const tooltipOpen = activeTarget !== null
+
+  const tooltipMuscle =
+    activeMuscle ?? (lastMuscle && itemByMuscle.has(lastMuscle) ? lastMuscle : null)
+  const tooltipItem = tooltipMuscle ? (itemByMuscle.get(tooltipMuscle) ?? null) : null
+  const tooltipPercent = tooltipItem ? computeRecoveryPercent(tooltipItem) : 0
+
+  function formatItemDetail(item: MuscleRecovery): string {
+    const hours =
+      item.hoursSinceLastTrained == null
+        ? null
+        : item.hoursSinceLastTrained < 1
+          ? t(($) => $.home.brief.lessThanHour)
+          : t(($) => $.home.brief.hoursAgo, { hours: Math.round(item.hoursSinceLastTrained) })
+    return [
+      t(($) => $.home.brief.statuses[item.status]),
+      hours,
+      item.setsLast7Days > 0
+        ? t(($) => $.home.brief.setsLast7Days, { count: item.setsLast7Days })
+        : null,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  }
+
+  function formatItemAriaLabel(item: MuscleRecovery): string {
+    return [
+      formatMuscleName(item.muscle),
+      targetSet.has(item.muscle) ? t(($) => $.home.brief.targetBadge) : null,
+      t(($) => $.home.brief.recoveryPercent, { percent: computeRecoveryPercent(item) }),
+      formatItemDetail(item),
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  }
+
+  function resolveSvgAnchor(event: ReactPointerEvent<SVGGElement>): Element {
+    return event.target instanceof SVGPathElement ? event.target : event.currentTarget
+  }
+
+  function togglePin(muscle: string, anchorEl: Element) {
+    setLastMuscle(muscle)
+    setPinned((current) => (current?.muscle === muscle ? null : { muscle, anchorEl }))
+  }
+
+  function handleTriggerKeyDown(event: KeyboardEvent<Element>, muscle: string, anchorEl: Element) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      togglePin(muscle, anchorEl)
+    } else if (event.key === 'Escape') {
+      setHovered(null)
+      setPinned(null)
+    }
+  }
+
+  useEffect(() => {
+    if (!effectivePinned) return
+    const handlePointerDown = (event: globalThis.PointerEvent) => {
+      const target = event.target
+      if (
+        target instanceof Element &&
+        (target.closest('[data-recovery-trigger="true"]') || tipRef.current?.contains(target))
+      ) {
+        return
+      }
+      setPinned(null)
+    }
+    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setHovered(null)
+        setPinned(null)
+      }
+    }
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [effectivePinned])
+
+  useLayoutEffect(() => {
+    const fill = fillRef.current
+    if (fill) {
+      fill.style.setProperty('--recovery', `${tooltipPercent}%`)
+    }
+    if (!tooltipOpen || !activeTarget) return
+    const tip = tipRef.current
+    const anchor = activeTarget.anchorEl
+    if (!tip || !anchor.isConnected) return
+
+    const updatePosition = () => {
+      if (!anchor.isConnected) {
+        setHovered(null)
+        setPinned(null)
+        return
+      }
+      const anchorRect = anchor.getBoundingClientRect()
+      if (anchorRect.width === 0 && anchorRect.height === 0) return
+      const vw = window.innerWidth
+      const vh = window.innerHeight
+      if (
+        anchorRect.bottom < 0 ||
+        anchorRect.top > vh ||
+        anchorRect.right < 0 ||
+        anchorRect.left > vw
+      ) {
+        setHovered(null)
+        setPinned(null)
+        return
+      }
+      const tipW = tip.offsetWidth
+      const tipH = tip.offsetHeight
+      if (tipW <= 0 || tipH <= 0) return
+
+      const anchorCenterX = anchorRect.left + anchorRect.width / 2
+      const anchorCenterY = anchorRect.top + anchorRect.height / 2
+      const spaceAbove = anchorRect.top - RECOVERY_TIP_EDGE
+      const spaceBelow = vh - RECOVERY_TIP_EDGE - anchorRect.bottom
+      const side =
+        spaceAbove >= tipH + RECOVERY_TIP_GAP || spaceAbove >= spaceBelow ? 'top' : 'bottom'
+
+      const rawTop =
+        side === 'top'
+          ? anchorRect.top - RECOVERY_TIP_GAP - tipH
+          : anchorRect.bottom + RECOVERY_TIP_GAP
+      const top = Math.max(RECOVERY_TIP_EDGE, Math.min(vh - RECOVERY_TIP_EDGE - tipH, rawTop))
+      const left = Math.max(
+        RECOVERY_TIP_EDGE,
+        Math.min(vw - RECOVERY_TIP_EDGE - tipW, anchorCenterX - tipW / 2),
+      )
+      const arrowX = Math.max(20, Math.min(tipW - 20, anchorCenterX - left))
+      const originX = anchorCenterX - left
+      const originY = anchorCenterY - top
+
+      tip.dataset.side = side
+      tip.style.setProperty('--tip-left', `${Math.round(left)}px`)
+      tip.style.setProperty('--tip-top', `${Math.round(top)}px`)
+      tip.style.setProperty('--tip-arrow-x', `${Math.round(arrowX)}px`)
+      tip.style.setProperty('--tip-origin-x', `${Math.round(originX)}px`)
+      tip.style.setProperty('--tip-origin-y', `${Math.round(originY)}px`)
+    }
+
+    updatePosition()
+    window.addEventListener('scroll', updatePosition, { capture: true, passive: true })
+    window.addEventListener('resize', updatePosition)
+    return () => {
+      window.removeEventListener('scroll', updatePosition, true)
+      window.removeEventListener('resize', updatePosition)
+    }
+  }, [tooltipOpen, activeTarget, tooltipPercent])
 
   return (
     <section
@@ -1500,89 +1698,270 @@ function RecoveryPanel({
       data-layout={layout}
       aria-labelledby="home-recovery-title"
     >
-      <div className={styles.recoveryHeader}>
-        <h2 id="home-recovery-title" className={styles.recoveryTitle}>
-          {t(($) => $.home.brief.recoveryLabel)}
-        </h2>
+      <h2
+        id="home-recovery-title"
+        className={layout === 'mobile' ? styles.srOnly : styles.recoveryTitle}
+      >
+        {t(($) => $.home.brief.recoveryLabel)}
+      </h2>
+
+      <div className={styles.recoveryStage}>
         <div
-          className={styles.recoveryFilters}
+          className={styles.recoveryBodyStage}
           role="group"
-          aria-label={t(($) => $.home.brief.filterLabel)}
+          aria-label={t(($) => $.home.brief.bodyAriaLabel)}
+          data-has-active={activeMuscle !== null || undefined}
         >
-          <button
-            type="button"
-            className={styles.recoveryFilter}
-            aria-pressed={activeFilter === 'ALL'}
-            onClick={() => setFilter('ALL')}
+          {ANATOMY_VIEWS.map((view) => {
+            const viewLabel =
+              view === 'front' ? t(($) => $.home.brief.frontView) : t(($) => $.home.brief.backView)
+            return (
+              <figure key={view} className={styles.recoveryFigure}>
+                <svg
+                  className={styles.recoveryBodySvg}
+                  viewBox={ANATOMY_VIEWBOX[view]}
+                  aria-label={`${t(($) => $.home.brief.recoveryLabel)} · ${viewLabel}`}
+                >
+                  <path
+                    className={styles.recoveryBodyOutline}
+                    d={ANATOMY_OUTLINE[view]}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  {ANATOMY_PARTS[view].map((part) => {
+                    if (!part.muscle) {
+                      return (
+                        <g
+                          key={part.slug}
+                          className={styles.recoveryBodyStructural}
+                          aria-hidden="true"
+                        >
+                          {part.paths.map((d, index) => (
+                            <path key={index} d={d} />
+                          ))}
+                        </g>
+                      )
+                    }
+
+                    const item = resolvePartRecovery(part, itemByMuscle)
+                    if (!item) {
+                      return (
+                        <g
+                          key={part.slug}
+                          className={styles.recoveryMuscle}
+                          data-status="NONE"
+                          aria-hidden="true"
+                        >
+                          {part.paths.map((d, index) => (
+                            <path key={index} d={d} />
+                          ))}
+                        </g>
+                      )
+                    }
+
+                    const isActive = activeMuscle === item.muscle
+                    const isDimmed = activeMuscle !== null && !isActive
+                    const isPinned = effectivePinned?.muscle === item.muscle
+                    const isTarget = targetSet.has(item.muscle)
+
+                    return (
+                      <g
+                        key={part.slug}
+                        className={styles.recoveryMuscle}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={formatItemAriaLabel(item)}
+                        aria-pressed={isPinned}
+                        aria-describedby={isActive ? tooltipId : undefined}
+                        data-recovery-trigger="true"
+                        data-status={item.status}
+                        data-interactive="true"
+                        data-target={isTarget || undefined}
+                        data-active={isActive || undefined}
+                        data-dimmed={isDimmed || undefined}
+                        onPointerEnter={(event) => {
+                          if (event.pointerType !== 'mouse') return
+                          setLastMuscle(item.muscle)
+                          setHovered({ muscle: item.muscle, anchorEl: resolveSvgAnchor(event) })
+                        }}
+                        onPointerOver={(event) => {
+                          if (event.pointerType !== 'mouse') return
+                          const anchor = resolveSvgAnchor(event)
+                          setLastMuscle(item.muscle)
+                          setHovered((current) =>
+                            current?.muscle === item.muscle && current.anchorEl === anchor
+                              ? current
+                              : { muscle: item.muscle, anchorEl: anchor },
+                          )
+                        }}
+                        onPointerLeave={(event) => {
+                          if (event.pointerType !== 'mouse') return
+                          setHovered((current) =>
+                            current?.muscle === item.muscle ? null : current,
+                          )
+                        }}
+                        onFocus={(event) => {
+                          if (!event.currentTarget.matches(':focus-visible')) return
+                          const anchor =
+                            event.currentTarget.querySelector('path') ?? event.currentTarget
+                          setLastMuscle(item.muscle)
+                          setHovered({ muscle: item.muscle, anchorEl: anchor })
+                        }}
+                        onBlur={() => {
+                          setHovered((current) =>
+                            current?.muscle === item.muscle ? null : current,
+                          )
+                        }}
+                        onClick={(event) => {
+                          const anchor =
+                            event.target instanceof SVGPathElement
+                              ? event.target
+                              : (event.currentTarget.querySelector('path') ?? event.currentTarget)
+                          togglePin(item.muscle, anchor)
+                        }}
+                        onKeyDown={(event) => {
+                          const anchor =
+                            event.currentTarget.querySelector('path') ?? event.currentTarget
+                          handleTriggerKeyDown(event, item.muscle, anchor)
+                        }}
+                      >
+                        {part.paths.map((d, index) => (
+                          <path key={index} d={d} />
+                        ))}
+                      </g>
+                    )
+                  })}
+                </svg>
+                <figcaption className={styles.recoveryViewLabel}>{viewLabel}</figcaption>
+              </figure>
+            )
+          })}
+        </div>
+
+        {extraItems.length > 0 && (
+          <ul
+            className={styles.recoveryExtraList}
+            aria-label={t(($) => $.home.brief.recoveryLabel)}
           >
-            <span>{t(($) => $.home.brief.filterAll)}</span>
-            <span className={styles.recoveryFilterCount}>{items.length}</span>
-          </button>
-          {RECOVERY_ORDER.map((status) =>
-            counts[status] > 0 ? (
-              <button
-                key={status}
-                type="button"
-                className={styles.recoveryFilter}
-                data-status={status}
-                aria-pressed={activeFilter === status}
-                onClick={() => setFilter((value) => (value === status ? 'ALL' : status))}
-              >
+            {extraItems.map((item) => {
+              const isActive = activeMuscle === item.muscle
+              const isPinned = effectivePinned?.muscle === item.muscle
+              const isTarget = targetSet.has(item.muscle)
+              return (
+                <li key={item.muscle}>
+                  <button
+                    type="button"
+                    className={styles.recoveryExtraChip}
+                    data-recovery-trigger="true"
+                    data-status={item.status}
+                    data-active={isActive || undefined}
+                    aria-pressed={isPinned}
+                    aria-describedby={isActive ? tooltipId : undefined}
+                    aria-label={formatItemAriaLabel(item)}
+                    onPointerEnter={(event) => {
+                      if (event.pointerType !== 'mouse') return
+                      setLastMuscle(item.muscle)
+                      setHovered({ muscle: item.muscle, anchorEl: event.currentTarget })
+                    }}
+                    onPointerLeave={(event) => {
+                      if (event.pointerType !== 'mouse') return
+                      setHovered((current) => (current?.muscle === item.muscle ? null : current))
+                    }}
+                    onFocus={(event) => {
+                      if (!event.currentTarget.matches(':focus-visible')) return
+                      setLastMuscle(item.muscle)
+                      setHovered({ muscle: item.muscle, anchorEl: event.currentTarget })
+                    }}
+                    onBlur={() => {
+                      setHovered((current) => (current?.muscle === item.muscle ? null : current))
+                    }}
+                    onClick={(event) => togglePin(item.muscle, event.currentTarget)}
+                    onKeyDown={(event) =>
+                      handleTriggerKeyDown(event, item.muscle, event.currentTarget)
+                    }
+                  >
+                    <span
+                      className={styles.recoveryLegendSwatch}
+                      data-status={item.status}
+                      aria-hidden="true"
+                    />
+                    <span>{formatMuscleName(item.muscle)}</span>
+                    {isTarget && (
+                      <span className={styles.recoveryExtraTarget}>
+                        {t(($) => $.home.brief.targetBadge)}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+
+        <div className={styles.recoveryFooter}>
+          <ul className={styles.recoveryLegend} aria-hidden="true">
+            {RECOVERY_ORDER.map((status) => (
+              <li key={status} className={styles.recoveryLegendItem}>
+                <span className={styles.recoveryLegendSwatch} data-status={status} />
                 <span>{t(($) => $.home.brief.statuses[status])}</span>
-                <span className={styles.recoveryFilterCount}>{counts[status]}</span>
-              </button>
-            ) : null,
-          )}
+              </li>
+            ))}
+            <li className={styles.recoveryLegendItem}>
+              <span className={styles.recoveryLegendSwatch} data-status="NONE" />
+              <span>{t(($) => $.home.brief.untrainedLabel)}</span>
+            </li>
+          </ul>
+          <p className={styles.recoveryHint}>
+            {layout === 'mobile'
+              ? t(($) => $.home.brief.tapHint)
+              : t(($) => $.home.brief.hoverHint)}
+          </p>
         </div>
       </div>
 
-      <ul
-        className={styles.recoveryList}
-        data-single={visibleItems.length === 1 ? 'true' : undefined}
-        aria-label={t(($) => $.home.brief.recoveryLabel)}
-      >
-        {visibleItems.map((item, index) => {
-          const hours =
-            item.hoursSinceLastTrained == null
-              ? null
-              : item.hoursSinceLastTrained < 1
-                ? t(($) => $.home.brief.lessThanHour)
-                : t(($) => $.home.brief.hoursAgo, { hours: Math.round(item.hoursSinceLastTrained) })
-          const detail = [
-            t(($) => $.home.brief.statuses[item.status]),
-            hours,
-            item.setsLast7Days > 0
-              ? t(($) => $.home.brief.setsLast7Days, { count: item.setsLast7Days })
-              : null,
-          ]
-            .filter(Boolean)
-            .join(' · ')
-          return (
-            <li
-              key={item.muscle}
-              ref={(node) => {
-                node?.style.setProperty('--recovery', `${computeRecoveryPercent(item)}%`)
-                node?.style.setProperty('--recovery-delay', `${index * RECOVERY_STEP_MS}ms`)
-              }}
-              className={styles.recoveryItem}
-              data-status={item.status}
+      {typeof document !== 'undefined' &&
+        tooltipItem &&
+        createPortal(
+          <div
+            ref={tipRef}
+            id={tooltipId}
+            role="tooltip"
+            className={styles.recoveryTooltip}
+            data-status={tooltipItem.status}
+            data-open={tooltipOpen ? 'true' : 'false'}
+            data-side="top"
+            aria-hidden={!tooltipOpen || undefined}
+          >
+            <div className={styles.recoveryTipHead}>
+              <span className={styles.recoveryTipTitle}>
+                <span>{formatMuscleName(tooltipItem.muscle)}</span>
+                {targetSet.has(tooltipItem.muscle) && (
+                  <span className={styles.recoveryTipBadge}>
+                    {t(($) => $.home.brief.targetBadge)}
+                  </span>
+                )}
+              </span>
+              <span className={styles.recoveryTipPercent}>{tooltipPercent}%</span>
+            </div>
+            <div className={styles.recoveryTipTrack} aria-hidden="true">
+              <span ref={fillRef} className={styles.recoveryTipFill} />
+            </div>
+            <p className={styles.recoveryTipDetail}>{formatItemDetail(tooltipItem)}</p>
+            <svg
+              className={styles.recoveryTipArrow}
+              width="20"
+              height="10"
+              viewBox="0 0 80 80"
+              preserveAspectRatio="none"
+              aria-hidden="true"
             >
-              <span className={styles.recoveryRowTop}>
-                <span className={styles.recoveryHead}>
-                  <span className={styles.recoveryName}>{formatMuscleName(item.muscle)}</span>
-                  {targetSet.has(item.muscle) && (
-                    <span className={styles.targetTag}>{t(($) => $.home.brief.targetBadge)}</span>
-                  )}
-                </span>
-                <span className={styles.recoveryDetail}>{detail}</span>
-              </span>
-              <span className={styles.recoveryTrack} aria-hidden="true">
-                <span className={styles.recoveryFill} />
-              </span>
-            </li>
-          )
-        })}
-      </ul>
+              <path
+                transform="rotate(-90 40 40)"
+                d="M80,0c0,0-5.631,14.445-25.715,27.213C29.946,42.688,12.79,33.997,3.752,30.417c-3.956-1.567-4.265,1.021-2.966,3.814C16.45,67.934,80,79.614,80,79.614l0,0V0z"
+              />
+            </svg>
+          </div>,
+          document.body,
+        )}
     </section>
   )
 }
