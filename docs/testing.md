@@ -97,6 +97,10 @@ ESM 在加载测试文件时就会失败，业务断言不会运行。
 - 本地完整后端 `verify` 报 `Production authentication cookies must be secure` 时，先检查 `backend/.env`：`application.yml`
   会可选导入该文件，其中的 `AUTH_COOKIE_SECURE=false` 会覆盖 prod 测试默认值。临时移开 `.env` 使测试与 CI
   一致，检查结束后恢复；不要通过关闭生产校验或修改默认值绕过。
+- 前端页面在 effect 中新增 `window` 下拉刷新等监听后，受控 React 测试会同步执行 effect，需在测试顶部补
+  `globalThis.window = new EventTarget()` 及实际调用的 `matchMedia` 等能力；`react-i18next` 替身对省略命名空间的
+  `useTranslation()` 应回退到 `common`。开始训练等流程改走确认弹窗后，测试按 `start → 重新渲染 → confirmStart`
+  驱动，不继续断言首次点击即写入。
 
 ## 数据、迁移与 AI 排查
 
