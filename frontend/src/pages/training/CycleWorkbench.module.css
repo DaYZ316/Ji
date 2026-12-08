@@ -294,8 +294,8 @@
 }
 
 .weekNode[data-phase='DELOAD'] .phaseTag {
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
 }
 
 .weekNode[data-phase='PEAK'] .phaseTag {

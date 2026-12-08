@@ -156,8 +156,8 @@
   margin: 0;
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-label);
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
   font-weight: var(--weight-semibold);
 }
 

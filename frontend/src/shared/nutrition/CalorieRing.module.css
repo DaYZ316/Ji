@@ -443,8 +443,8 @@
   margin: var(--space-1) 0 0;
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-label);
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
 }
@@ -453,7 +453,7 @@
   flex: none;
   width: 14px;
   height: 14px;
-  color: var(--primary);
+  color: currentcolor;
 }
 
 .bonusValue {
@@ -464,7 +464,7 @@
 }
 
 .bonusSplit {
-  color: var(--muted);
+  color: color-mix(in srgb, var(--button-hover-foreground) 86%, transparent);
   font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
 }

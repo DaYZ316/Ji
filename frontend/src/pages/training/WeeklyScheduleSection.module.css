@@ -442,8 +442,8 @@
   flex: none;
   padding: 1px var(--space-1-5, var(--space-2));
   border-radius: var(--radius-label);
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
   white-space: nowrap;
@@ -870,8 +870,8 @@
 .nextUpDay {
   padding: 2px var(--space-2-5);
   border-radius: var(--radius-label);
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
 }
@@ -1290,8 +1290,8 @@
 .todayMark {
   padding: 2px var(--space-2);
   border-radius: var(--radius-label);
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
 }

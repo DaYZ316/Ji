@@ -774,8 +774,8 @@
 }
 
 .statusBadge[data-status='COMPLETED'] {
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
 }
 
 .statusBadge[data-status='ENDED_EARLY'] {

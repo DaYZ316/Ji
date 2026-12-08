@@ -660,8 +660,8 @@
 .recoveryExtraTarget {
   padding: 0.1em 0.5em;
   border-radius: var(--radius-label);
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
 }
@@ -1654,8 +1654,8 @@
 }
 
 .muscleChip:active {
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
   transform: scale(var(--press-scale));
 }
 

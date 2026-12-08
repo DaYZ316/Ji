@@ -322,14 +322,12 @@
 }
 
 .activeFilters > button:not([data-text-button]) {
-  --button-hover-foreground: var(--primary);
-
   gap: var(--space-3);
   max-width: 100%;
   min-height: 44px;
   padding: var(--space-2) var(--space-4);
-  background: var(--selected);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
   font-size: var(--font-small);
   font-weight: var(--weight-semibold);
   text-align: start;
@@ -347,9 +345,17 @@
   height: 16px;
 }
 
+.activeFilters > button:not([data-text-button]) svg path:last-child {
+  stroke: currentcolor;
+}
+
 .activeFilters > button:not([data-text-button]):is(:hover, :focus-visible) {
   background: var(--raised);
   color: var(--ink);
+}
+
+.activeFilters > button:not([data-text-button]):is(:hover, :focus-visible) svg path:last-child {
+  stroke: var(--primary);
 }
 
 .resultCount {

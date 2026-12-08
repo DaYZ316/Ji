@@ -203,8 +203,8 @@
 }
 
 .phaseLabel[data-active] {
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
 }
 
 .timerValue {
@@ -1423,8 +1423,8 @@
 }
 
 .rpeMetaRow .rpeToggle[data-has-value='true'] {
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
 }
 
 .rpeMetaRow .rpeToggle:focus-visible {
@@ -2344,6 +2344,10 @@
   .rpeMetaRow .rpeToggle:hover {
     background: var(--primary);
     color: var(--button-hover-foreground);
+  }
+
+  .rpeMetaRow .rpeToggle[data-has-value='true']:hover {
+    background: var(--primary-hover);
   }
 
   .quickAdjustRow .quickAdjustButton:not(:disabled):hover {

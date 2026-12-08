@@ -144,8 +144,8 @@
   align-items: center;
   padding: 2px var(--space-2);
   border-radius: var(--radius-label);
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
   font-size: var(--font-id);
   font-style: italic;
   font-synthesis: style;

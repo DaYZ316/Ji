@@ -442,8 +442,8 @@
 
 .muscleGroup[data-kind='primary'] .chips > span {
   padding: var(--space-2) var(--space-4);
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
   font-size: var(--font-body);
 }
 

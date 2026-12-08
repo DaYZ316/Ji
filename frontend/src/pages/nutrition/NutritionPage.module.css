@@ -381,8 +381,8 @@
   margin-inline-start: var(--space-1);
   padding: 1px var(--space-2);
   border-radius: var(--radius-label);
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
@@ -762,8 +762,8 @@
   align-items: center;
   padding: var(--space-0-5) var(--space-2-5);
   border-radius: var(--radius-label);
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
   font-weight: var(--weight-semibold);
 }
 
@@ -1954,8 +1954,8 @@
 .badge {
   padding: var(--space-0-5) var(--space-2-5);
   border-radius: var(--radius-label);
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
   font-size: var(--font-id);
   font-weight: var(--weight-medium);
 }
@@ -2000,8 +2000,8 @@
 }
 
 .oilDeltaBadge[data-tone='heavy'] {
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
 }
 
 .groupLabel {

@@ -363,8 +363,8 @@
 }
 
 .recordTag {
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
 }
 
 .exerciseName {

@@ -265,8 +265,8 @@
 }
 
 .choices:has(input:checked) .choiceCount {
-  background: var(--selected);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
 }
 
 .choiceList {
