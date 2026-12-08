@@ -173,35 +173,9 @@
   flex: none;
 }
 
-.action > svg {
+.action svg {
   width: 20px;
   height: 20px;
-}
-
-.action[aria-busy='true']:disabled {
-  background: var(--button-background);
-  color: var(--button-foreground);
-}
-
-.loadingDot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: currentcolor;
-  animation: loadingPulse 1200ms ease-in-out infinite;
-}
-
-@keyframes loadingPulse {
-  0%,
-  100% {
-    opacity: 0.55;
-    transform: scale(0.75);
-  }
-
-  50% {
-    opacity: 1;
-    transform: scale(1);
-  }
 }
 
 @media (max-width: 767px) {
@@ -238,10 +212,6 @@
   .composer,
   .channelSetupLink {
     transition: none;
-  }
-
-  .loadingDot {
-    animation: none;
   }
 }
 

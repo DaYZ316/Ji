@@ -13,6 +13,7 @@ import { describeError, requestJson } from '@/shared/api/client'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { useJio } from '@/shared/jio/context'
 import { Button } from '@/shared/ui/Button'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { JioActionIcon } from '@/shared/jio/JioActionIcon'
@@ -265,22 +266,19 @@ export function JioComposer({
               <JioActionIcon name="stop" />
             </Button>
           ) : (
-            <Button
+            <LoadingButton
               type="submit"
               className={styles.action}
               variant="primary"
               size="sm"
               shape="circle"
-              disabled={!canSend || busy || switching}
-              aria-busy={busy}
+              busy={busy}
+              busyLabel={t(($) => $.sending)}
+              disabled={!canSend || switching}
               aria-label={busy ? t(($) => $.sending) : t(($) => $.send)}
             >
-              {busy ? (
-                <span className={styles.loadingDot} aria-hidden="true" />
-              ) : (
-                <JioActionIcon name="send" />
-              )}
-            </Button>
+              <JioActionIcon name="send" />
+            </LoadingButton>
           )}
         </div>
       </div>
