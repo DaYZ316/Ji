@@ -316,18 +316,3 @@
     display: none;
   }
 }
-
-@media (max-width: 479px) {
-  .readings:not(.readingsEmbedded) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: var(--space-3);
-  }
-
-  .readings:not(.readingsEmbedded) > div:nth-child(3) {
-    grid-column: 1 / -1;
-    padding-inline-start: 0;
-    padding-top: var(--space-3);
-    border-inline-start: 0;
-    border-top: var(--stroke-width) solid var(--border);
-  }
-}

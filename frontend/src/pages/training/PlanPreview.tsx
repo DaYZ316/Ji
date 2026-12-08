@@ -53,7 +53,11 @@ export function PlanPreview({ summary, busy }: { summary: PlanSummary; busy: boo
         {summary.notes.trim() && <p className={styles.notes}>{summary.notes}</p>}
       </header>
       {summary.exerciseCount > 0 && (
-        <PlanPreviewLineup key={summary.id + ':' + summary.version} summary={summary} />
+        <PlanPreviewLineup
+          key={summary.id + ':' + summary.version}
+          summary={summary}
+          showReadings={false}
+        />
       )}
     </section>
   )
@@ -62,9 +66,11 @@ export function PlanPreview({ summary, busy }: { summary: PlanSummary; busy: boo
 export function PlanPreviewLineup({
   summary,
   grid = false,
+  showReadings = true,
 }: {
   summary: PlanSummary
   grid?: boolean
+  showReadings?: boolean
 }) {
   const { t } = useTranslation('training')
   const plan = useTrainingResource<Plan>(planPath(summary.id))
@@ -72,14 +78,28 @@ export function PlanPreviewLineup({
     <LoadingRegion
       pending={!plan.loaded}
       label={t(($) => $.loadingPlan)}
-      fallback={<PreviewLineupSkeleton rowCount={Math.min(summary.exerciseCount, 3)} grid={grid} />}
+      fallback={
+        <PreviewLineupSkeleton
+          rowCount={Math.min(summary.exerciseCount, 3)}
+          grid={grid}
+          showReadings={showReadings}
+        />
+      }
     >
-      {plan.data && <Lineup plan={plan.data} grid={grid} />}
+      {plan.data && <Lineup plan={plan.data} grid={grid} showReadings={showReadings} />}
     </LoadingRegion>
   )
 }
 
-function Lineup({ plan, grid = false }: { plan: Plan; grid?: boolean }) {
+function Lineup({
+  plan,
+  grid = false,
+  showReadings = true,
+}: {
+  plan: Plan
+  grid?: boolean
+  showReadings?: boolean
+}) {
   const { t } = useTranslation('training')
   const reveal = useReveal<HTMLDivElement>()
   const locale = getLocale()
@@ -100,16 +120,18 @@ function Lineup({ plan, grid = false }: { plan: Plan; grid?: boolean }) {
   const hasThumbnails = plan.exercises.some((item) => Boolean(item.snapshot.thumbnail))
   return (
     <div ref={reveal}>
-      <dl className={grid ? `${styles.readings} ${styles.readingsEmbedded}` : styles.readings}>
-        {readings.map(([label, value, unit]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>
-              <strong>{value}</strong> <span>{unit}</span>
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {showReadings && (
+        <dl className={grid ? `${styles.readings} ${styles.readingsEmbedded}` : styles.readings}>
+          {readings.map(([label, value, unit]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>
+                <strong>{value}</strong> <span>{unit}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <h3 className={styles.lineupTitle}>{t(($) => $.previewExercises)}</h3>
       <ol
         className={grid ? `${styles.lineup} ${styles.lineupGrid}` : styles.lineup}
@@ -160,34 +182,44 @@ export function PreviewSkeleton() {
           </span>
         </div>
       </div>
-      <PreviewLineupSkeleton rowCount={3} />
+      <PreviewLineupSkeleton rowCount={3} showReadings={false} />
     </div>
   )
 }
 
-function PreviewLineupSkeleton({ rowCount, grid = false }: { rowCount: number; grid?: boolean }) {
+function PreviewLineupSkeleton({
+  rowCount,
+  grid = false,
+  showReadings = true,
+}: {
+  rowCount: number
+  grid?: boolean
+  showReadings?: boolean
+}) {
   const reveal = useReveal<HTMLDivElement>()
   return (
     <div ref={reveal} aria-hidden="true">
-      <dl
-        className={
-          grid
-            ? `${styles.readings} ${styles.readingsEmbedded} ${styles.readingsSkeleton}`
-            : `${styles.readings} ${styles.readingsSkeleton}`
-        }
-      >
-        {[0, 1, 2].map((column) => (
-          <div key={column}>
-            <dt>
-              <Skeleton />
-            </dt>
-            <dd>
-              <Skeleton />
-              <Skeleton />
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {showReadings && (
+        <dl
+          className={
+            grid
+              ? `${styles.readings} ${styles.readingsEmbedded} ${styles.readingsSkeleton}`
+              : `${styles.readings} ${styles.readingsSkeleton}`
+          }
+        >
+          {[0, 1, 2].map((column) => (
+            <div key={column}>
+              <dt>
+                <Skeleton />
+              </dt>
+              <dd>
+                <Skeleton />
+                <Skeleton />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <div className={`${styles.lineupTitle} ${styles.lineupTitleSkeleton}`}>
         <Skeleton />
       </div>
