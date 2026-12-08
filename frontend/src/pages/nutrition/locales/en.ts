@@ -56,8 +56,9 @@ export default {
     deleteAction: 'Delete entry',
   },
   onboarding: {
+    badge: 'Recommended',
     title: 'Set your daily targets first',
-    note: 'First visit: apply the estimate from your profile ({{calories}} kcal · protein {{protein}}g · carbs {{carbs}}g · fat {{fat}}g)',
+    note: 'Estimated from your profile for your first log; you can adjust anytime',
     apply: 'Use recommended targets',
     applying: 'Applying',
     customize: 'Customize targets',

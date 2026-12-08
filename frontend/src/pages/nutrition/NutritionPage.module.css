@@ -734,21 +734,166 @@
 
 .onboardingFooter {
   display: grid;
-  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr) auto;
+  align-items: center;
+  gap: var(--space-5) var(--space-6);
   margin-top: var(--space-5);
   padding: var(--space-5) var(--space-6);
   border-radius: var(--radius-panel);
   background: var(--surface);
 }
 
+.onboardingCopy {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.onboardingMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-id);
+}
+
+.onboardingBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-0-5) var(--space-2-5);
+  border-radius: var(--radius-label);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-weight: var(--weight-semibold);
+}
+
+.onboardingMetaDivider {
+  width: 1px;
+  height: 0.85em;
+  background: var(--border-strong);
+}
+
+.onboardingGoal {
+  color: var(--muted);
+  font-weight: var(--weight-medium);
+}
+
 .onboardingCopy h3 {
   margin: 0;
-  font-size: var(--font-heading-small);
+  color: var(--ink);
+  font-size: var(--font-section);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-heading);
   letter-spacing: var(--tracking-heading);
+}
+
+.onboardingNote {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
+}
+
+.onboardingMetrics {
+  display: grid;
+  gap: var(--space-2-5);
+  min-width: 0;
+  padding-inline-start: var(--space-6);
+  border-inline-start: var(--stroke-width) solid var(--border);
+}
+
+.onboardingEnergy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.onboardingCalorieGroup {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+.onboardingKcalValue {
+  display: inline-block;
+  color: var(--ink);
+  font-size: clamp(28px, 2.5vw, 34px);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+  transform: skewX(var(--figure-slant));
+}
+
+.onboardingKcalUnit {
+  color: var(--primary);
+  font-size: var(--font-id);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.onboardingCalorieLabel {
+  color: var(--muted);
+  font-size: var(--font-id);
+}
+
+.onboardingSplitBar {
+  height: 4px;
+}
+
+.onboardingMacros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+
+.onboardingMacros > div {
+  min-width: 0;
+  padding-inline: var(--space-3);
+  border-inline-start: var(--stroke-width) solid var(--border);
+}
+
+.onboardingMacros > div:first-child {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+
+.onboardingMacros > div:last-child {
+  padding-inline-end: 0;
+}
+
+.onboardingMacros dt {
+  color: var(--muted);
+  font-size: var(--font-id);
+  line-height: var(--leading-control);
+}
+
+.onboardingMacros dd {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-0-5);
+  margin: var(--space-0-5) 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.onboardingMacros dd strong {
+  color: var(--ink);
+  font-size: var(--font-body);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-heading);
+}
+
+.onboardingMacros dd span {
+  color: var(--muted);
+  font-size: var(--font-id);
 }
 
 .onboardingActions {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
@@ -2825,6 +2970,18 @@
   }
 }
 
+@media (max-width: 1120px) {
+  .onboardingFooter {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+
+  .onboardingActions {
+    grid-column: 1 / -1;
+    padding-top: var(--space-3);
+    border-top: var(--stroke-width) solid var(--border);
+  }
+}
+
 @media (max-width: 959px) {
   .heroGrid,
   .workspace {
@@ -2901,6 +3058,19 @@
   .heroPanel {
     margin-bottom: var(--space-4);
     padding: 0 0 var(--space-4);
+  }
+
+  .onboardingFooter {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    padding: var(--space-4);
+  }
+
+  .onboardingMetrics {
+    padding-inline-start: 0;
+    padding-top: var(--space-4);
+    border-inline-start: 0;
+    border-top: var(--stroke-width) solid var(--border);
   }
 
   .heroRunwaySlot {
@@ -3052,6 +3222,10 @@
     padding-top: var(--space-3);
     border-inline-start: 0;
     border-top: var(--stroke-width) solid var(--border);
+  }
+
+  .onboardingMacros > div {
+    padding-inline: var(--space-2);
   }
 
   .itemPrimary {

@@ -1009,6 +1009,13 @@ export function NutritionPage() {
 
   const activeGoalLabel =
     profile && profile.version > 0 ? t(($) => $.profile.goals[profile.goal]) : undefined
+  const recommendedShares = profile
+    ? macroShares(
+        profile.recommendation.proteinG,
+        profile.recommendation.carbsG,
+        profile.recommendation.fatG,
+      )
+    : null
   const adaptiveProfile = profile?.adaptiveTdee?.status === 'READY' ? profile.adaptiveTdee : null
   const templateList = templates ?? []
   const availableTemplateMealTypes = MEAL_TYPES.filter((mealType) =>
@@ -1523,16 +1530,64 @@ export function NutritionPage() {
               <div className={styles.collapsibleInner}>
                 <div className={styles.onboardingFooter}>
                   <div className={styles.onboardingCopy}>
+                    <div className={styles.onboardingMeta}>
+                      <span className={styles.onboardingBadge}>{t(($) => $.onboarding.badge)}</span>
+                      <span className={styles.onboardingMetaDivider} aria-hidden="true" />
+                      <span className={styles.onboardingGoal}>
+                        {t(($) => $.profile.goals[profile.goal])}
+                      </span>
+                    </div>
                     <h3>{t(($) => $.onboarding.title)}</h3>
-                    <p className={styles.sectionNote}>
-                      {t(($) => $.onboarding.note, {
-                        calories: profile.recommendation.caloriesKcal,
-                        protein: profile.recommendation.proteinG,
-                        carbs: profile.recommendation.carbsG,
-                        fat: profile.recommendation.fatG,
-                      })}
-                    </p>
+                    <p className={styles.onboardingNote}>{t(($) => $.onboarding.note)}</p>
                   </div>
+
+                  <div className={styles.onboardingMetrics}>
+                    <div className={styles.onboardingEnergy}>
+                      <span className={styles.onboardingCalorieGroup}>
+                        <strong className={styles.onboardingKcalValue}>
+                          {Math.round(profile.recommendation.caloriesKcal)}
+                        </strong>
+                        <span className={styles.onboardingKcalUnit}>{t(($) => $.units.kcal)}</span>
+                      </span>
+                      <span className={styles.onboardingCalorieLabel}>
+                        {t(($) => $.profile.calories)}
+                      </span>
+                    </div>
+
+                    {recommendedShares && (
+                      <MacroSplitBar
+                        className={styles.onboardingSplitBar}
+                        proteinPct={recommendedShares.proteinPct}
+                        carbsPct={recommendedShares.carbsPct}
+                        fatPct={recommendedShares.fatPct}
+                      />
+                    )}
+
+                    <dl className={styles.onboardingMacros}>
+                      <div>
+                        <dt>{t(($) => $.summary.protein)}</dt>
+                        <dd>
+                          <strong>{profile.recommendation.proteinG}</strong>
+                          <span>{t(($) => $.units.g)}</span>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>{t(($) => $.summary.carbs)}</dt>
+                        <dd>
+                          <strong>{profile.recommendation.carbsG}</strong>
+                          <span>{t(($) => $.units.g)}</span>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>{t(($) => $.summary.fat)}</dt>
+                        <dd>
+                          <strong>{profile.recommendation.fatG}</strong>
+                          <span>{t(($) => $.units.g)}</span>
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+
                   <div className={styles.onboardingActions}>
                     <Button
                       type="button"

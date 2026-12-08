@@ -55,8 +55,9 @@ export default {
     deleteAction: '确认删除',
   },
   onboarding: {
+    badge: '推荐目标',
     title: '先定一个适合你的每日目标',
-    note: '首次记录，可直接采用按身体资料估算的推荐值：{{calories}} kcal · 蛋白 {{protein}}g · 碳水 {{carbs}}g · 脂肪 {{fat}}g',
+    note: '首次记录，已按身体资料估算每日配额，采用后可随时调整',
     apply: '采用推荐目标',
     applying: '正在应用',
     customize: '自定义目标',
