@@ -426,6 +426,10 @@ function Workout({ initial }: { initial: Session }) {
   const [conflict, setConflict] = useState(false)
   const [drafts, setDrafts] = useState<Record<string, Values>>({})
   const [notesExpanded, setNotesExpanded] = useState(true)
+  const notesBodyId = useId()
+  const notesBodyRef = useRef<HTMLDivElement>(null)
+  const notesAnimationRef = useRef<Animation | null>(null)
+  const pendingNotesFromHeightRef = useRef<number | null>(null)
   const [sound, setSound] = useState(false)
   const [finishAction, setFinishAction] = useState<'FINISH' | 'END_EARLY' | 'ABANDON'>('FINISH')
   const [finishOpen, setFinishOpen] = useState(false)
@@ -768,6 +772,59 @@ function Workout({ initial }: { initial: Session }) {
   )
   const workoutNotes = session.notes.trim()
   const longWorkoutNotes = workoutNotes.length > 120 || workoutNotes.split('\n').length > 3
+  const notesCollapsed = longWorkoutNotes && !notesExpanded
+
+  const handleToggleNotes = useCallback(() => {
+    const body = notesBodyRef.current
+    if (body) {
+      pendingNotesFromHeightRef.current = body.getBoundingClientRect().height
+    }
+    notesAnimationRef.current?.cancel()
+    notesAnimationRef.current = null
+    setNotesExpanded((value) => !value)
+  }, [])
+
+  useLayoutEffect(() => {
+    const fromHeight = pendingNotesFromHeightRef.current
+    pendingNotesFromHeightRef.current = null
+    const body = notesBodyRef.current
+    if (fromHeight === null || !body) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const toHeight = body.getBoundingClientRect().height
+    if (Math.abs(fromHeight - toHeight) < 1) return
+    const computed = getComputedStyle(body)
+    const rawDuration = computed.getPropertyValue('--motion-resize').trim()
+    const parsed = Number.parseFloat(rawDuration)
+    const duration = Number.isFinite(parsed)
+      ? rawDuration.endsWith('ms')
+        ? parsed
+        : parsed * 1000
+      : 360
+    const easing =
+      computed.getPropertyValue('--ease-out').trim() || 'cubic-bezier(0.22, 1, 0.36, 1)'
+    const animation = body.animate(
+      [
+        { height: `${fromHeight}px`, maxHeight: 'none', overflow: 'hidden' },
+        { height: `${toHeight}px`, maxHeight: 'none', overflow: 'hidden' },
+      ],
+      { duration, easing },
+    )
+    notesAnimationRef.current = animation
+    const clear = () => {
+      if (notesAnimationRef.current === animation) {
+        notesAnimationRef.current = null
+      }
+    }
+    animation.onfinish = clear
+    animation.oncancel = clear
+  }, [notesExpanded])
+
+  useEffect(() => {
+    return () => {
+      notesAnimationRef.current?.cancel()
+      notesAnimationRef.current = null
+    }
+  }, [])
 
   useEffect(() => {
     if (!open) return
@@ -1809,21 +1866,28 @@ function Workout({ initial }: { initial: Session }) {
                 </h2>
                 {longWorkoutNotes && (
                   <TextButton
+                    className={styles.workoutNotesToggle}
                     size="sm"
                     tone="brand"
                     aria-expanded={notesExpanded}
-                    onClick={() => setNotesExpanded((value) => !value)}
+                    aria-controls={notesBodyId}
+                    onClick={handleToggleNotes}
                   >
-                    {notesExpanded ? t(($) => $.calendar.showLess) : t(($) => $.calendar.showMore)}
+                    <span>
+                      {notesExpanded ? t(($) => $.calendar.showLess) : t(($) => $.calendar.showMore)}
+                    </span>
+                    <WorkoutIcon kind="chevron" className={styles.workoutNotesChevron} />
                   </TextButton>
                 )}
               </div>
-              <p
-                className={styles.workoutNotesText}
-                data-clamped={(longWorkoutNotes && !notesExpanded) || undefined}
+              <div
+                ref={notesBodyRef}
+                id={notesBodyId}
+                className={styles.workoutNotesBody}
+                data-collapsed={notesCollapsed || undefined}
               >
-                {workoutNotes}
-              </p>
+                <p className={styles.workoutNotesText}>{workoutNotes}</p>
+              </div>
             </section>
           )}
 

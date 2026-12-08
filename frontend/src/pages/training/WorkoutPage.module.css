@@ -671,21 +671,50 @@
   line-height: var(--leading-heading);
 }
 
+.workoutNotesToggle .workoutNotesChevron {
+  width: 15px;
+  height: 15px;
+  transition: rotate var(--motion-move) var(--ease-out);
+}
+
+.workoutNotesToggle[aria-expanded='true'] .workoutNotesChevron {
+  rotate: 180deg;
+}
+
+.workoutNotesBody {
+  position: relative;
+  font-size: var(--font-small);
+  line-height: var(--leading-comfortable);
+}
+
+.workoutNotesBody[data-collapsed] {
+  max-height: calc(3em * var(--leading-comfortable));
+  overflow: hidden;
+}
+
+.workoutNotesBody::after {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  height: calc(1.4em * var(--leading-comfortable));
+  background: linear-gradient(to bottom, transparent, var(--surface) 92%);
+  opacity: 0;
+  pointer-events: none;
+  content: '';
+  transition: opacity var(--motion-move) var(--ease-out);
+}
+
+.workoutNotesBody[data-collapsed]::after {
+  opacity: 1;
+}
+
 .workoutNotesText {
   margin: 0;
   color: var(--ink);
-  font-size: var(--font-small);
-  line-height: var(--leading-comfortable);
+  font-size: inherit;
+  line-height: inherit;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.workoutNotesText[data-clamped] {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
 }
 
 /* 小迹组间负荷调整提示条 */
@@ -2803,6 +2832,8 @@
   .exerciseHeader .exerciseToggle,
   .chevron,
   .exerciseCollapse,
+  .workoutNotesBody::after,
+  .workoutNotesToggle .workoutNotesChevron,
   .substituteList .substituteOption,
   .setRow,
   .setRow .setTypeButton,
