@@ -570,6 +570,7 @@ export default {
     substituteTitle: 'Exercise substitutes',
     substituteLoading: 'Jio is finding substitutes',
     substituteEmpty: 'No suitable substitutes found',
+    substituteRetry: 'Retry',
     substituteApply: 'Use this exercise',
     substituteTarget: '{{weight}}kg × {{reps}} reps',
     substituteRepsOnly: '{{reps}} reps',

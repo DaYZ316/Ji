@@ -536,6 +536,7 @@ export default {
     substituteTitle: '动作替代建议',
     substituteLoading: '小迹正在匹配替代动作',
     substituteEmpty: '暂无合适替代动作',
+    substituteRetry: '重试',
     substituteApply: '替换为此动作',
     substituteTarget: '{{weight}}kg × {{reps}}次',
     substituteRepsOnly: '{{reps}}次',

@@ -23,14 +23,36 @@ public final class AiHttpErrors {
             case 403 -> problem(502, "AI_UPSTREAM_PERMISSION_DENIED");
             case 404, 405 -> problem(502, "AI_PROTOCOL_UNSUPPORTED");
             case 408, 504 -> problem(504, "AI_UPSTREAM_TIMEOUT");
-            case 429, 529 -> problem(502, "AI_UPSTREAM_RATE_LIMITED");
+            case 429 -> rateLimitError(bytes);
+            case 529 -> problem(502, "AI_UPSTREAM_RATE_LIMITED");
             case 400, 422 -> requestError(bytes);
             default -> problem(502, "AI_UPSTREAM_FAILED");
         };
     }
 
+    private static ApiProblem rateLimitError(byte[] bytes) {
+        var fields = extractError(bytes);
+        String all = fields.combinedLower();
+        if (all.contains("authentication") || all.contains("invalid_api_key") || all.contains("unauthorized")) {
+            return problem(502, "AI_UPSTREAM_AUTH_FAILED");
+        }
+        if (all.contains("insufficient_quota") || all.contains("credit balance") || all.contains("billing")
+            || all.contains("out of credits")) {
+            return problem(502, "AI_UPSTREAM_PERMISSION_DENIED");
+        }
+        return problem(502, "AI_UPSTREAM_RATE_LIMITED");
+    }
+
     private static ApiProblem requestError(byte[] bytes) {
+        var fields = extractError(bytes);
+        return classify(fields.type(), fields.code(), fields.param(), fields.message());
+    }
+
+    private static ErrorFields extractError(byte[] bytes) {
         String type = "", code = "", param = "", message = "";
+        if (bytes == null || bytes.length == 0) {
+            return new ErrorFields(type, code, param, message);
+        }
         try {
             var root = JSON.readTree(bytes);
             var error = root.path("error");
@@ -48,7 +70,13 @@ public final class AiHttpErrors {
         } catch (RuntimeException ignored) {
             // A non-JSON error body only affects classification.
         }
-        return classify(type, code, param, message);
+        return new ErrorFields(type, code, param, message);
+    }
+
+    private record ErrorFields(String type, String code, String param, String message) {
+        String combinedLower() {
+            return (type + " " + code + " " + param + " " + message).toLowerCase(Locale.ROOT);
+        }
     }
 
     public static ApiProblem classify(String type, String code, String param, String message) {

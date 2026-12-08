@@ -539,6 +539,14 @@ class AiUpstreamTests {
         assertEquals("AI_UPSTREAM_AUTH_FAILED", AiUpstream.httpError(400,
             "{\"error\":{\"type\":\"authentication_error\",\"message\":\"bad key\"}}".getBytes(StandardCharsets.UTF_8)).code);
         assertEquals("AI_PROTOCOL_UNSUPPORTED", AiUpstream.httpError(404, "{}".getBytes(StandardCharsets.UTF_8)).code);
+        assertEquals("AI_UPSTREAM_RATE_LIMITED", AiUpstream.httpError(429, "{}".getBytes(StandardCharsets.UTF_8)).code);
+        assertEquals("AI_UPSTREAM_RATE_LIMITED", AiUpstream.httpError(429,
+            "{\"error\":{\"type\":\"rate_limit_error\",\"code\":\"rate_limit_exceeded\",\"message\":\"Rate limit quota reached\"}}"
+                .getBytes(StandardCharsets.UTF_8)).code);
+        assertEquals("AI_UPSTREAM_RATE_LIMITED", AiUpstream.httpError(529, "{}".getBytes(StandardCharsets.UTF_8)).code);
+        assertEquals("AI_UPSTREAM_PERMISSION_DENIED", AiUpstream.httpError(429,
+            "{\"error\":{\"type\":\"insufficient_quota\",\"code\":\"insufficient_quota\",\"message\":\"You exceeded your current quota\"}}"
+                .getBytes(StandardCharsets.UTF_8)).code);
         var problem = AiUpstream.httpError(400, "{\"error\":{\"message\":\"secret upstream text\"}}".getBytes(StandardCharsets.UTF_8));
         assertFalse(problem.getMessage().contains("secret"));
     }

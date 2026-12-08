@@ -356,7 +356,7 @@ match；遵循当前用户可见性及请求语言。匹配缺失或存在歧义
 
 | 接口 | 用途与输入约束 | 输出与前端消费 |
 |---|---|---|
-| `POST /exercise-substitutes` | 传 `workoutId`、`workoutExerciseId`、可选 `reason`（≤200 字）与 `availableEquipment`（≤20 项）；结合主肌群、器械与近 90 天历史从候选动作库匹配（15 秒期限，`FAST_STRUCTURED`） | 返回 1–3 个存在于候选池的 `SubstituteOption`（`exerciseId`、折算 `suggestedWeight` / `suggestedReps`、≤20 字中文理由及动作详情快照），训练页点击后执行 `REPLACE_EXERCISE` |
+| `POST /exercise-substitutes` | 传 `workoutId`、`workoutExerciseId`、可选 `reason`（≤200 字）与 `availableEquipment`（≤20 项）；结合主肌群、器械与相关近 90 天历史从精简后的候选动作库（最多 40 项、不含长教学文本）匹配（15 秒期限，`FAST_STRUCTURED`） | 返回 1–3 个存在于候选池的 `SubstituteOption`（`exerciseId`、折算 `suggestedWeight` / `suggestedReps`、≤20 字中文理由及动作详情快照），上游限流或繁忙（`AI_UPSTREAM_RATE_LIMITED` / `AI_UPSTREAM_BUSY`）时优雅回退至本地候选池；训练页缓存本次会话结果并支持错误重试，点击后执行 `REPLACE_EXERCISE` |
 | `POST /set-adjustment` | 传 `workoutId`、`workoutExerciseId` 与已完成组 `completedSetId`；结合本组目标/实际/RPE/组类型与剩余 `PENDING` 组评估（12 秒期限，`FAST_STRUCTURED`） | 返回 `applicable`、匹配 `recordType` 的建议重量/次数、可选 `suggestedRestSeconds`（0–3600）与 ≤40 字理由；前端在非热身组次数偏离 ≥3、RPE ≥9.5 或力竭时触发并支持一键 `ADJUST_REMAINING_SETS` |
 | `POST /workout-recap` | 传已结束的 `workoutId`；基于 `TrainingStatusQueries.workoutReport` 与动作完成摘要生成（12 秒期限，`FAST_STRUCTURED`） | 返回 ≤30 字中文 `recap`（服务端按码点截断并清理末尾标点），在训练战报卡中展示；失败静默降级 |
 | `POST /meal-parse` | 传文字（≤500 字）或图片 `imageDataUrl` 至少一项，附 `date`、`timeZone` 与可选 `mealTypeHint`；读取当日营养目标与已摄入上下文（25 秒期限，`FAST_STRUCTURED`） | 返回按正常堂食口径拆解的标题、餐次、油量、识别把握与 1–30 项食材；通过三协议视觉编码发送，图片只在内存转发上游，不落盘、不入库、不写日志 |

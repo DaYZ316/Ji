@@ -5,6 +5,7 @@ import io.github.dayz316.ji.identity.internal.service.IdentityService;
 import io.github.dayz316.ji.identity.internal.service.UserProfileService;
 import io.github.dayz316.ji.membership.api.MembershipTier;
 import io.github.dayz316.ji.membership.internal.service.MembershipService;
+import io.github.dayz316.ji.shared.api.ApiProblem;
 import io.github.dayz316.ji.support.InfrastructureTestSupport;
 import io.github.dayz316.ji.training.api.ExerciseModels.Category;
 import io.github.dayz316.ji.training.api.ExerciseModels.Detail;
@@ -243,8 +244,18 @@ class AiInlineTests extends InfrastructureTestSupport {
         String sentPrompt = jsonMapper.writeValueAsString(captor.getValue());
         assertFalse(sentPrompt.contains("secret@example.com"));
         assertFalse(sentPrompt.contains("不能外泄的昵称"));
+        assertFalse(sentPrompt.contains("动作教学"));
         assertTrue(sentPrompt.contains(alt.id().toString()));
-        assertFalse(sentPrompt.contains("\"candidates\":[{\"id\":\"" + current.id() + "\""));
+        var sentMessages = jsonMapper.readTree(sentPrompt);
+        var userContext = jsonMapper.readTree(sentMessages.get(1).get("content").asString());
+        var sentCandidates = userContext.get("candidates");
+        assertTrue(sentCandidates.isArray() && !sentCandidates.isEmpty());
+        for (var candidateNode : sentCandidates) {
+            assertTrue(candidateNode.has("exerciseId"));
+            assertFalse(candidateNode.has("id"));
+            assertFalse(candidateNode.has("instructions"));
+            assertFalse(current.id().toString().equals(candidateNode.get("exerciseId").asString()));
+        }
 
         // Fallback without muscle filter when primary muscle + equipment yields empty candidates
         UUID plusUser = createUser(MembershipTier.PREMIUM);
@@ -370,6 +381,41 @@ class AiInlineTests extends InfrastructureTestSupport {
         assertEquals(409, finished.statusCode());
         assertEquals("AI_TASK_WORKOUT_FINISHED", json(finished).get("code").asString());
         assertEquals(0L, aiTaskCountForUser(user));
+    }
+
+    @Test
+    void exerciseSubstitutesFallsBackToLocalCandidatesWhenUpstreamRateLimited() throws Exception {
+        UUID user = createUser(MembershipTier.MEMBER);
+        var current = createExercise(user, "限流杠铃卧推", Muscle.CHEST, Equipment.BARBELL, RecordType.WEIGHT_REPS);
+        var dbAlt = createExercise(user, "限流哑铃卧推", Muscle.CHEST, Equipment.DUMBBELL, RecordType.WEIGHT_REPS);
+        var bwAlt = createExercise(user, "限流俯卧撑", Muscle.CHEST, Equipment.BODYWEIGHT, RecordType.BODYWEIGHT_REPS);
+        Instant t = Instant.now().minusSeconds(120);
+        var session = startWorkout(user, current, new Values(10, new BigDecimal("60"), null, null), 2, t);
+        UUID itemId = session.exercises().getFirst().id();
+
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenThrow(new ApiProblem(502, "AI_UPSTREAM_RATE_LIMITED", "problem.ai.AI_UPSTREAM_RATE_LIMITED"));
+
+        var response = post(user, "/ai/inline/exercise-substitutes", Map.of(
+            "workoutId", session.id(),
+            "workoutExerciseId", itemId
+        ));
+        assertEquals(200, response.statusCode(), response.body());
+        var options = json(response).get("options");
+        assertTrue(options.isArray() && !options.isEmpty() && options.size() <= 3);
+        for (var opt : options) {
+            String exerciseId = opt.get("exerciseId").asString();
+            assertFalse(current.id().toString().equals(exerciseId));
+            assertFalse(opt.get("name").asString().isBlank());
+            assertFalse(opt.get("reason").asString().isBlank());
+            assertTrue(opt.get("snapshot").isObject());
+            if ("BODYWEIGHT_REPS".equals(opt.get("recordType").asString())) {
+                assertTrue(opt.get("suggestedWeight").isNull());
+            }
+        }
+        assertNotNull(dbAlt.id());
+        assertNotNull(bwAlt.id());
+        verify(upstream, times(1)).complete(anyString(), anyString(), anyString(), anyList(), anyLong());
     }
 
     @Test

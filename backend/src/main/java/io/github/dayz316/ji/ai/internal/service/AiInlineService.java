@@ -27,8 +27,11 @@ import io.github.dayz316.ji.ai.internal.service.AiInlineModels.WorkoutRecapReque
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.WorkoutRecapResponse;
 import io.github.dayz316.ji.identity.api.TrainingProfileQueries;
 import io.github.dayz316.ji.nutrition.api.NutritionQueries;
+import io.github.dayz316.ji.shared.api.ApiProblem;
 import io.github.dayz316.ji.training.api.ExerciseCatalog;
 import io.github.dayz316.ji.training.api.ExerciseCatalog.PlanningCandidate;
+import io.github.dayz316.ji.training.api.ExerciseModels.Category;
+import io.github.dayz316.ji.training.api.ExerciseModels.Detail;
 import io.github.dayz316.ji.training.api.ExerciseModels.Equipment;
 import io.github.dayz316.ji.training.api.ExerciseModels.Muscle;
 import io.github.dayz316.ji.training.api.ExerciseModels.RecordType;
@@ -36,10 +39,12 @@ import io.github.dayz316.ji.training.api.TrainingAgentAccess;
 import io.github.dayz316.ji.training.api.TrainingModels.Session;
 import io.github.dayz316.ji.training.api.TrainingModels.SetStatus;
 import io.github.dayz316.ji.training.api.TrainingModels.SetView;
+import io.github.dayz316.ji.training.api.TrainingModels.Values;
 import io.github.dayz316.ji.training.api.TrainingModels.WorkoutItem;
 import io.github.dayz316.ji.training.api.TrainingPlanning;
 import io.github.dayz316.ji.training.api.TrainingStatusQueries;
 import jakarta.validation.Validator;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
@@ -48,9 +53,11 @@ import java.math.BigDecimal;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -65,6 +72,8 @@ public class AiInlineService {
     private static final long SUBSTITUTES_DEADLINE_NANOS = 15_000_000_000L;
     private static final long SHORT_DEADLINE_NANOS = 12_000_000_000L;
     private static final long MEAL_DEADLINE_NANOS = 25_000_000_000L;
+    private static final int MAX_SUBSTITUTE_CANDIDATES = 40;
+    private static final int MAX_FALLBACK_SUBSTITUTES = 3;
     private static final int MAX_IMAGE_BYTES = 2 * 1024 * 1024;
     private static final int MAX_RECAP_LENGTH = 30;
     private static final Pattern TRAILING_RECAP_PUNCTUATION = Pattern.compile("[。.，,、；;：:\\s]+$");
@@ -124,7 +133,8 @@ public class AiInlineService {
         if (candidates.isEmpty()) {
             return new SubstituteResponse(List.of());
         }
-        Map<UUID, PlanningCandidate> candidateMap = candidates.stream()
+        var selectedCandidates = prioritizeSubstituteCandidates(candidates, item, equipment, preferred);
+        Map<UUID, PlanningCandidate> candidateMap = selectedCandidates.stream()
             .collect(Collectors.toMap(PlanningCandidate::id, Function.identity(), (a, b) -> a, LinkedHashMap::new));
 
         var currentExercise = new LinkedHashMap<String, Object>();
@@ -135,18 +145,35 @@ public class AiInlineService {
         currentExercise.put("equipment", item.snapshot() == null ? List.of() : item.snapshot().equipment());
         currentExercise.put("notes", item.notes());
 
+        var allowedHistoryIds = new HashSet<UUID>(candidateMap.keySet());
+        allowedHistoryIds.add(item.exerciseId());
+
         var context = new LinkedHashMap<String, Object>();
         context.put("workoutName", session.name());
         context.put("currentExercise", currentExercise);
         context.put("reason", request.reason() == null ? "" : request.reason().strip());
         context.put("availableEquipment", equipment);
         context.put("body", profile);
-        context.put("recentHistory", history.stream().limit(10).toList());
-        context.put("candidates", candidates);
+        context.put("recentHistory", relevantHistory(history, allowedHistoryIds));
+        context.put("candidates", selectedCandidates.stream().map(c -> Map.of(
+            "exerciseId", c.id(),
+            "name", c.name(),
+            "recordType", c.recordType(),
+            "muscles", c.muscles() == null ? List.of() : c.muscles(),
+            "equipment", c.equipment() == null ? List.of() : c.equipment()
+        )).toList());
 
         long deadline = System.nanoTime() + SUBSTITUTES_DEADLINE_NANOS;
-        var decoded = ai.generateFast(user, target, prompt(AiInlinePrompts.SUBSTITUTES, context), deadline,
-            content -> decodeSubstitutes(content, candidateMap));
+        final SubstituteAiOutput decoded;
+        try {
+            decoded = ai.generateFast(user, target, prompt(AiInlinePrompts.SUBSTITUTES, context), deadline,
+                content -> decodeSubstitutes(content, candidateMap));
+        } catch (ApiProblem ex) {
+            if ("AI_UPSTREAM_RATE_LIMITED".equals(ex.code) || "AI_UPSTREAM_BUSY".equals(ex.code)) {
+                return fallbackSubstitutes(user, item, selectedCandidates, equipment, preferred, history);
+            }
+            throw ex;
+        }
 
         var options = new ArrayList<SubstituteOption>(decoded.options().size());
         for (var option : decoded.options()) {
@@ -194,7 +221,7 @@ public class AiInlineService {
         context.put("completedSetsInExercise", completedSets);
         context.put("remainingPendingSets", pendingSets);
         context.put("body", profile);
-        context.put("recentHistory", history.stream().limit(10).toList());
+        context.put("recentHistory", relevantHistory(history, Set.of(item.exerciseId())));
 
         long deadline = System.nanoTime() + SHORT_DEADLINE_NANOS;
         return ai.generateFast(user, target, prompt(AiInlinePrompts.SET_ADJUSTMENT, context), deadline,
@@ -535,6 +562,228 @@ public class AiInlineService {
         return pool.items().stream()
             .filter(candidate -> !candidate.id().equals(excludedExerciseId))
             .toList();
+    }
+
+    private List<PlanningCandidate> prioritizeSubstituteCandidates(List<PlanningCandidate> candidates,
+                                                                   WorkoutItem item,
+                                                                   List<Equipment> requestedEquipment,
+                                                                   List<UUID> preferred) {
+        var currentGear = nonBodyweightEquipment(item.snapshot() == null ? List.of() : item.snapshot().equipment());
+        boolean preferOtherGear = requestedEquipment.isEmpty() && !currentGear.isEmpty();
+        Category currentCategory = item.snapshot() == null ? null : item.snapshot().category();
+        var targetMuscles = item.snapshot() == null || item.snapshot().primaryMuscles() == null
+            ? Set.<Muscle>of()
+            : Set.copyOf(item.snapshot().primaryMuscles());
+        var preferredSet = Set.copyOf(preferred);
+
+        return candidates.stream()
+            .sorted(Comparator.comparingInt((PlanningCandidate c) ->
+                substituteRank(c, preferOtherGear, currentGear, preferredSet, currentCategory, targetMuscles))
+                .reversed())
+            .limit(MAX_SUBSTITUTE_CANDIDATES)
+            .toList();
+    }
+
+    private static int substituteRank(PlanningCandidate candidate, boolean preferOtherGear,
+                                      Set<Equipment> currentGear, Set<UUID> preferredSet,
+                                      Category currentCategory, Set<Muscle> targetMuscles) {
+        int score = 0;
+        if (preferOtherGear && hasDifferentEquipment(candidate, currentGear)) {
+            score += 1000;
+        }
+        if (preferredSet.contains(candidate.id())) {
+            score += 100;
+        }
+        if (currentCategory != null && candidate.category() == currentCategory) {
+            score += 20;
+        }
+        if (candidate.muscles() != null && !targetMuscles.isEmpty()) {
+            for (var muscle : candidate.muscles()) {
+                if (targetMuscles.contains(muscle)) {
+                    score += 5;
+                }
+            }
+        }
+        return score;
+    }
+
+    private static Set<Equipment> nonBodyweightEquipment(List<Equipment> equipment) {
+        if (equipment == null || equipment.isEmpty()) {
+            return Set.of();
+        }
+        return equipment.stream()
+            .filter(e -> e != Equipment.BODYWEIGHT)
+            .collect(Collectors.toSet());
+    }
+
+    private static boolean hasDifferentEquipment(PlanningCandidate candidate, Set<Equipment> currentGear) {
+        if (currentGear.isEmpty()) {
+            return false;
+        }
+        var gear = candidate.equipment();
+        if (gear == null || gear.isEmpty()) {
+            return true;
+        }
+        return gear.stream()
+            .filter(e -> e != Equipment.BODYWEIGHT)
+            .noneMatch(currentGear::contains);
+    }
+
+    private static List<Map<String, Object>> relevantHistory(List<TrainingPlanning.HistoryEntry> history,
+                                                             Set<UUID> allowedIds) {
+        if (history == null || history.isEmpty() || allowedIds.isEmpty()) {
+            return List.of();
+        }
+        var result = new ArrayList<Map<String, Object>>();
+        for (var entry : history) {
+            var matched = new ArrayList<Map<String, Object>>();
+            for (var ex : entry.exercises()) {
+                if (!allowedIds.contains(ex.exerciseId())) {
+                    continue;
+                }
+                var item = new LinkedHashMap<String, Object>();
+                item.put("exerciseId", ex.exerciseId());
+                item.put("name", ex.name());
+                item.put("recordType", ex.recordType());
+                item.put("completedSets", ex.completedSets());
+                item.put("totalSets", ex.totalSets());
+                if (ex.latestActual() != null) {
+                    item.put("latestActual", ex.latestActual());
+                }
+                if (ex.completedAt() != null) {
+                    item.put("completedAt", ex.completedAt());
+                }
+                matched.add(item);
+            }
+            if (!matched.isEmpty()) {
+                var row = new LinkedHashMap<String, Object>();
+                row.put("startedAt", entry.startedAt());
+                row.put("exercises", matched);
+                result.add(row);
+                if (result.size() >= 10) {
+                    break;
+                }
+            }
+        }
+        return List.copyOf(result);
+    }
+
+    private SubstituteResponse fallbackSubstitutes(UUID user, WorkoutItem item, List<PlanningCandidate> candidates,
+                                                     List<Equipment> requestedEquipment, List<UUID> preferred,
+                                                     List<TrainingPlanning.HistoryEntry> history) {
+        var picked = new ArrayList<PlanningCandidate>(MAX_FALLBACK_SUBSTITUTES);
+        var usedPrimaryEquipment = new HashSet<Equipment>();
+        var pickedIds = new HashSet<UUID>();
+
+        for (var candidate : candidates) {
+            if (picked.size() >= MAX_FALLBACK_SUBSTITUTES) {
+                break;
+            }
+            Equipment primary = primaryEquipment(candidate);
+            if (usedPrimaryEquipment.add(primary)) {
+                picked.add(candidate);
+                pickedIds.add(candidate.id());
+            }
+        }
+        for (var candidate : candidates) {
+            if (picked.size() >= MAX_FALLBACK_SUBSTITUTES) {
+                break;
+            }
+            if (pickedIds.add(candidate.id())) {
+                picked.add(candidate);
+            }
+        }
+
+        var latestByExercise = new LinkedHashMap<UUID, TrainingPlanning.HistoryExercise>();
+        if (history != null) {
+            for (var entry : history) {
+                for (var ex : entry.exercises()) {
+                    if (ex.latestActual() != null) {
+                        latestByExercise.putIfAbsent(ex.exerciseId(), ex);
+                    }
+                }
+            }
+        }
+
+        int fallbackReps = defaultFallbackReps(item);
+        var currentGear = nonBodyweightEquipment(item.snapshot() == null ? List.of() : item.snapshot().equipment());
+        boolean checkOtherGear = requestedEquipment.isEmpty() && !currentGear.isEmpty();
+        var preferredSet = Set.copyOf(preferred);
+        boolean english = "en".equalsIgnoreCase(LocaleContextHolder.getLocale().getLanguage());
+
+        var options = new ArrayList<SubstituteOption>(picked.size());
+        for (var candidate : picked) {
+            Detail detail = catalog.detail(user, candidate.id());
+            var hist = latestByExercise.get(detail.id());
+            Values histValues = hist != null && hist.recordType() == detail.recordType() ? hist.latestActual() : null;
+
+            BigDecimal suggestedWeight = null;
+            Integer suggestedReps = null;
+            switch (detail.recordType()) {
+                case WEIGHT_REPS, ASSISTED_REPS -> {
+                    if (histValues != null && histValues.weight() != null && histValues.weight().signum() >= 0) {
+                        suggestedWeight = histValues.weight();
+                    }
+                    suggestedReps = histValues != null && histValues.reps() != null && histValues.reps() >= 1
+                        ? histValues.reps() : fallbackReps;
+                }
+                case BODYWEIGHT_REPS -> suggestedReps = histValues != null && histValues.reps() != null
+                    && histValues.reps() >= 1 ? histValues.reps() : fallbackReps;
+                case WEIGHT_DURATION -> {
+                    if (histValues != null && histValues.weight() != null && histValues.weight().signum() >= 0) {
+                        suggestedWeight = histValues.weight();
+                    }
+                }
+                case DURATION, DISTANCE_DURATION -> {
+                }
+            }
+
+            boolean isPreferred = preferredSet.contains(detail.id());
+            boolean otherGear = checkOtherGear && hasDifferentEquipment(candidate, currentGear);
+            String reason = fallbackReason(english, isPreferred, otherGear);
+            options.add(new SubstituteOption(detail.id(), detail.name(), detail.recordType(),
+                suggestedWeight, suggestedReps, reason, detail));
+        }
+        return new SubstituteResponse(List.copyOf(options));
+    }
+
+    private static Equipment primaryEquipment(PlanningCandidate candidate) {
+        if (candidate.equipment() == null || candidate.equipment().isEmpty()) {
+            return Equipment.BODYWEIGHT;
+        }
+        return candidate.equipment().stream()
+            .filter(e -> e != Equipment.BODYWEIGHT)
+            .findFirst()
+            .orElse(candidate.equipment().getFirst());
+    }
+
+    private static int defaultFallbackReps(WorkoutItem item) {
+        if (item.sets() != null) {
+            for (var set : item.sets()) {
+                if (set.target() != null && set.target().reps() != null && set.target().reps() >= 1) {
+                    return set.target().reps();
+                }
+            }
+            for (var set : item.sets()) {
+                if (set.actual() != null && set.actual().reps() != null && set.actual().reps() >= 1) {
+                    return set.actual().reps();
+                }
+            }
+        }
+        return 10;
+    }
+
+    private static String fallbackReason(boolean english, boolean isPreferred, boolean otherGear) {
+        if (english) {
+            if (isPreferred) {
+                return "Recent muscle swap";
+            }
+            return otherGear ? "Other gear swap" : "Same-muscle swap";
+        }
+        if (isPreferred) {
+            return "近期练过，同肌群平替";
+        }
+        return otherGear ? "同肌群替代器械平替" : "同肌群替代动作";
     }
 
     private SubstituteAiOutput decodeSubstitutes(String content, Map<UUID, PlanningCandidate> candidateMap) {

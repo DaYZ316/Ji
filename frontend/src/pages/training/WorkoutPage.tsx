@@ -504,6 +504,7 @@ function Workout({ initial }: { initial: Session }) {
   const scheduledRestKeyRef = useRef<string | null>(null)
   const checkedAdjustmentKeysRef = useRef(new Set<string>())
   const substituteAbortRef = useRef<AbortController | null>(null)
+  const substituteCacheRef = useRef(new Map<string, SubstituteOption[]>())
 
   const sessionReveal = useReveal<HTMLElement>(true)
   const lineupReveal = useReveal<HTMLElement>()
@@ -882,6 +883,7 @@ function Workout({ initial }: { initial: Session }) {
     () => () => {
       window.clearTimeout(pickerBannerTimer.current)
       substituteAbortRef.current?.abort()
+      substituteCacheRef.current.clear()
       cancelRestNotification()
       stepTransition.current?.skipTransition()
       stepTransition.current = null
@@ -890,6 +892,10 @@ function Workout({ initial }: { initial: Session }) {
     },
     [],
   )
+
+  useEffect(() => {
+    substituteCacheRef.current.clear()
+  }, [session.id])
 
   // 原生桥接 & Web Notification 组间休息提醒调度
   useEffect(() => {
@@ -1306,11 +1312,20 @@ function Workout({ initial }: { initial: Session }) {
     setDrafts((old) => ({ ...old, [setId]: values }))
   }
 
-  function toggleSubstitutePopover(exercise: WorkoutItem) {
-    if (substituteTargetId === exercise.id) {
-      substituteAbortRef.current?.abort()
-      setSubstituteTargetId(null)
-      return
+  function loadExerciseSubstitutes(exercise: WorkoutItem, options?: { force?: boolean }) {
+    const cacheKey = `${session.id}:${exercise.id}:${exercise.exerciseId}`
+    if (!options?.force) {
+      const cached = substituteCacheRef.current.get(cacheKey)
+      if (cached && cached.length > 0) {
+        substituteAbortRef.current?.abort()
+        setSubstituteTargetId(exercise.id)
+        setSubstituteState({
+          workoutExerciseId: exercise.id,
+          loading: false,
+          options: cached,
+        })
+        return
+      }
     }
     substituteAbortRef.current?.abort()
     const controller = new AbortController()
@@ -1324,10 +1339,14 @@ function Workout({ initial }: { initial: Session }) {
       .then((res) => {
         if (controller.signal.aborted) return
         jio.refreshPlan?.()
+        const nextOptions = res.options.slice(0, 3)
+        if (nextOptions.length > 0) {
+          substituteCacheRef.current.set(cacheKey, nextOptions)
+        }
         setSubstituteState({
           workoutExerciseId: exercise.id,
           loading: false,
-          options: res.options.slice(0, 3),
+          options: nextOptions,
         })
       })
       .catch((error: unknown) => {
@@ -1350,6 +1369,15 @@ function Workout({ initial }: { initial: Session }) {
       })
   }
 
+  function toggleSubstitutePopover(exercise: WorkoutItem) {
+    if (substituteTargetId === exercise.id) {
+      substituteAbortRef.current?.abort()
+      setSubstituteTargetId(null)
+      return
+    }
+    loadExerciseSubstitutes(exercise)
+  }
+
   function applySubstitute(exercise: WorkoutItem, option: SubstituteOption) {
     const pendingOrRunningCount = exercise.sets.filter(
       (s) => s.status === 'PENDING' || s.status === 'RUNNING',
@@ -1363,6 +1391,7 @@ function Workout({ initial }: { initial: Session }) {
     if (fields.includes('reps') && option.suggestedReps !== null) {
       targetValues.reps = option.suggestedReps
     }
+    substituteCacheRef.current.delete(`${session.id}:${exercise.id}:${exercise.exerciseId}`)
     setSubstituteTargetId(null)
     setAdjustmentChip((old) => (old?.workoutExerciseId === exercise.id ? null : old))
     act(
@@ -1874,7 +1903,9 @@ function Workout({ initial }: { initial: Session }) {
                     onClick={handleToggleNotes}
                   >
                     <span>
-                      {notesExpanded ? t(($) => $.calendar.showLess) : t(($) => $.calendar.showMore)}
+                      {notesExpanded
+                        ? t(($) => $.calendar.showLess)
+                        : t(($) => $.calendar.showMore)}
                     </span>
                     <WorkoutIcon kind="chevron" className={styles.workoutNotesChevron} />
                   </TextButton>
@@ -2179,9 +2210,24 @@ function Workout({ initial }: { initial: Session }) {
                                       </li>
                                     ))}
                                   </ul>
+                                ) : substituteState?.workoutExerciseId === exercise.id &&
+                                  substituteState.error ? (
+                                  <div className={styles.substituteStatusRow}>
+                                    <p className={styles.substituteStatus}>
+                                      {substituteState.error}
+                                    </p>
+                                    <TextButton
+                                      className={styles.substituteRetry}
+                                      onClick={() =>
+                                        loadExerciseSubstitutes(exercise, { force: true })
+                                      }
+                                    >
+                                      {t(($) => $.inlineAi.substituteRetry)}
+                                    </TextButton>
+                                  </div>
                                 ) : (
                                   <p className={styles.substituteStatus}>
-                                    {substituteState?.error ?? t(($) => $.inlineAi.substituteEmpty)}
+                                    {t(($) => $.inlineAi.substituteEmpty)}
                                   </p>
                                 )}
                               </section>
