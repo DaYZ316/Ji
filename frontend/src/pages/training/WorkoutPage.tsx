@@ -508,6 +508,7 @@ function Workout({ initial }: { initial: Session }) {
 
   const sessionReveal = useReveal<HTMLElement>(true)
   const lineupReveal = useReveal<HTMLElement>()
+  const notesReveal = useReveal<HTMLElement>()
   const recordsReveal = useReveal<HTMLDivElement>()
   const noticeReveal = useReveal<HTMLElement>()
   const offlineNotice = usePresence(offline && open)
@@ -1888,7 +1889,11 @@ function Workout({ initial }: { initial: Session }) {
           )}
 
           {workoutNotes && (
-            <section className={styles.workoutNotesCard} aria-labelledby="workout-notes-title">
+            <section
+              ref={notesReveal}
+              className={styles.workoutNotesCard}
+              aria-labelledby="workout-notes-title"
+            >
               <div className={styles.workoutNotesHeader}>
                 <h2 id="workout-notes-title" className={styles.workoutNotesTitle}>
                   {t(($) => $.workoutNotes)}
