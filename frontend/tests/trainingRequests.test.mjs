@@ -249,6 +249,10 @@ test('starting a plan waits for current workout readiness and reuses the operati
   const ready = renderWorkout()
   ready.start(plan)
   ready.start(plan)
+  const confirming = renderWorkout()
+  assert.equal(confirming.confirmOpen, true)
+  confirming.confirmStart()
+  confirming.confirmStart()
   assert.equal(calls.length, 1)
   assert.equal(renderWorkout().starting, plan.id)
   offline.reject(new TypeError('offline'))
@@ -257,6 +261,7 @@ test('starting a plan waits for current workout readiness and reuses the operati
 
   responder = async () => ({ id: 'session/1', status: 'IN_PROGRESS' })
   renderWorkout().start(plan)
+  renderWorkout().confirmStart()
   await flush()
   assert.equal(calls.length, 2)
   assert.equal(calls[0].path, '/api/v1/workouts')

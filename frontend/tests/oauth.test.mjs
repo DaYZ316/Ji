@@ -21,6 +21,12 @@ let values = new Map(),
   pending,
   outcome,
   failure
+if (!globalThis.window) {
+  const win = new EventTarget()
+  win.matchMedia = () => ({ matches: true })
+  win.location = { assign() {} }
+  globalThis.window = win
+}
 const binding = {
   id: 'binding-old',
   provider: 'future-service',
@@ -124,7 +130,9 @@ mock.module('../src/shared/auth/useAuth.ts', { namedExports: { useAuth: () => au
 mock.module('../src/shared/ui/startup/transitionNavigation.ts', {
   namedExports: { transitionNavigation: async (navigate) => navigate() },
 })
-mock.module('../src/shared/api/client.ts', { namedExports: { ApiError, describeError } })
+mock.module('../src/shared/api/client.ts', {
+  namedExports: { ApiError, describeError, requestJson: async () => undefined },
+})
 mock.module('../src/shared/ui/toast/toastContext.ts', { namedExports: { useToast: () => toast } })
 mock.module('../src/shared/ui/toast/useErrorNotification.ts', {
   namedExports: { useErrorNotification: (id, error) => notices.push({ id, error }) },

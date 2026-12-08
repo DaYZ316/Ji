@@ -23,6 +23,7 @@ let deferred
 let languagePersistence
 let appliedLanguages = []
 let auth = { status: 'ready' }
+if (!globalThis.window) globalThis.window = new EventTarget()
 const initial = {
   nickname: null,
   email: null,

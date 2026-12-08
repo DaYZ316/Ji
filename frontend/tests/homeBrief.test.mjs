@@ -122,9 +122,9 @@ mock.module('react-i18next', {
                 exercises: exercisesZh,
                 training: trainingZh,
               }
-        let message = selector(resources[namespace])
+        let message = selector(resources[namespace] ?? resources.common)
         if (typeof message !== 'string' && options && typeof options.count === 'number') {
-          message = selector(resources[namespace])
+          message = selector(resources[namespace] ?? resources.common)
         }
         return typeof message === 'string' && options
           ? message.replace(/{{\s*(\w+)\s*}}/g, (match, key) => options[key] ?? match)

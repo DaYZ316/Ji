@@ -73,7 +73,7 @@ mock.module('react-i18next', {
   namedExports: {
     useTranslation: (namespace) => ({
       t: (selector, options) => {
-        const message = selector({ home, common, account, ai, training }[namespace])
+        const message = selector({ home, common, account, ai, training }[namespace] ?? common)
         return typeof message === 'string' && options
           ? message.replace(/{{\s*(\w+)\s*}}/g, (match, key) => options[key] ?? match)
           : message
