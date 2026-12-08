@@ -291,6 +291,8 @@ export default {
     'Abandon this workout? It will be saved as abandoned and won’t count as completed',
   finishConfirm: 'Finish and save this workout? The record will become read-only',
   sound: 'Rest timer sound',
+  soundOn: 'Training sound cues on (click to mute)',
+  soundOff: 'Training sound cues muted (click to turn on)',
   soundUnavailable: 'Sound is unavailable, but you’ll still see a notification when rest ends',
   unsaved: 'You have unsaved changes. Keep this page open and save manually when back online',
   retrySave: 'Save pending changes',

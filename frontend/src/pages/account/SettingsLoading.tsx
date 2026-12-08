@@ -6,7 +6,7 @@ import styles from './AccountPage.module.css'
 export function SettingsEntryLoading({
   section,
 }: {
-  section: 'appearance-title' | 'security-title' | 'connections' | 'ai'
+  section: 'appearance-title' | 'training-sound' | 'security-title' | 'connections' | 'ai'
 }) {
   const { t } = useTranslation('common')
   if (section === 'ai') return <AiLoading />
@@ -21,7 +21,7 @@ export function SettingsEntryLoading({
               <Skeleton />
             </div>
           )}
-          {section === 'appearance-title' ? (
+          {section === 'appearance-title' || section === 'training-sound' ? (
             <div>
               {[0, 1].map((index) => (
                 <div className={styles.entryPreference} key={index}>

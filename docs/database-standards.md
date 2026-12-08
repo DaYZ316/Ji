@@ -43,6 +43,7 @@ ordinal，已分配的编码不可修改或复用。
 | 训练场次状态（V21） | IN_PROGRESS、PAUSED、COMPLETED、ENDED_EARLY、ABANDONED                                                                                                                                                                                                         |
 | 训练组状态（V21）   | PENDING、RUNNING、COMPLETED、SKIPPED、UNFINISHED                                                                                                                                                                                                               |
 | 周课表日类型（V40） | TRAINING、REST |
+| 训练提示音效（V47） | CHIME、BEEP、BELL、SOFT |
 | 营养目标（V38）     | CUT、MAINTAIN、BULK                                                                                                                                                                                                                                             |
 | 餐次（V38）         | BREAKFAST、LUNCH、DINNER、SNACK、POST_WORKOUT                                                                                                                                                                                                                    |
 | 油量口径（V38）     | LIGHT、NORMAL、HEAVY                                                                                                                                                                                                                                            |
@@ -276,3 +277,7 @@ V46 将 `membership_subscription_tier_code_check` 扩展为 `1..3` 以支持 `DI
 - `(user_id, grant_key)` 具名唯一约束实现幂等懒发放与同日升级补差；`remaining` 具名 CHECK 约束在 `[0, amount]` 内，确保超额补差扣至 0 而不出现负余额。
 - `ai_point_grant_active_idx` 部分索引（`WHERE remaining > 0`，按 `(user_id, expires_at NULLS LAST, created_at, id)`）支撑 FEFO（先到期先扣）扣费查询；`ai_point_grant_cleanup_idx`（`WHERE expires_at IS NOT NULL`）仅清理过期超过 90 天的历史批次，永久 `FREE_WELCOME` 批次（`expires_at IS NULL`）永不清理。
 - `user_id` 使用 `ON DELETE RESTRICT` 外键阻止误删账号；业务 rule 与参考定价见[AI 接入](ai.md#会员-ai-权益双层路由与-fefo-双池积分2026-11-28-更新)与[迁移说明](../backend/src/main/resources/db/migration/README.md#四档会员与积分批次账本v46)。
+
+## 训练提示音偏好（V47）
+
+V47 新增 `training_preference` 表，按 `user_id`（`ON DELETE RESTRICT`）存储训练提示音总开关（默认 `true`）、音效预设（`CHIME=0`、`BEEP=1`、`BELL=2`、`SOFT=3`）、音量（`10–100`，默认 `75`）、四类节点开关（休息结束、最后 3 秒倒数、完成一组、正常完成训练，均默认 `true`）、触觉震动开关（默认 `true`）及乐观版本号（`>= 1`）。存量账号无需回填，未保存前由接口返回默认配置与 `version=0`。

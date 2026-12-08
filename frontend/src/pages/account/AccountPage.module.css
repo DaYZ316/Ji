@@ -68,7 +68,8 @@
     .exit > *,
     .bindingSummary > *
   ),
-.content:not([hidden]) .tabPanel[data-position='current'][id='panel-ai'] > section > * {
+.content:not([hidden]) .tabPanel[data-position='current'][id='panel-ai'] > section > *,
+.content:not([hidden]) .tabPanel[data-position='current'][id='panel-training-sound'] > section > * {
   animation: settingsEnter var(--motion-move) var(--ease-out) backwards;
   animation-delay: var(--settings-enter-delay, 210ms);
 }
@@ -113,7 +114,8 @@
   --settings-enter-delay: 770ms;
 }
 
-.tabPanel[id='panel-ai'] > section > :nth-child(2) {
+.tabPanel[id='panel-ai'] > section > :nth-child(2),
+.tabPanel[id='panel-training-sound'] > section > :nth-child(2) {
   --settings-enter-delay: 280ms;
 }
 

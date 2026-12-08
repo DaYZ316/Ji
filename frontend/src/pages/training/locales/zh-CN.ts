@@ -277,6 +277,8 @@ export default {
   abandonConfirm: '放弃本次训练？记录会保留为已放弃，不计入完成训练',
   finishConfirm: '结束并保存本次训练？结束后记录为只读',
   sound: '到时提示音',
+  soundOn: '训练提示音已开启（点击静音）',
+  soundOff: '训练提示音已静音（点击开启）',
   soundUnavailable: '提示音暂不可用，仍会显示到时提示',
   unsaved: '有未保存的操作，请保持页面打开，联网后手动保存',
   retrySave: '保存未完成操作',

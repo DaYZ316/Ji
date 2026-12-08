@@ -14,6 +14,7 @@ import { CurrentUserProvider } from './CurrentUserProvider'
 import { CurrentWorkoutProvider } from './CurrentWorkoutProvider'
 import { useJioEvents } from '@/shared/jio/useJioEvents'
 import { useAgentPreferencesSession } from '@/shared/jio/outputPreferences'
+import { useTrainingPreferencesSession } from '@/shared/training/soundPreferences'
 import styles from './JioProvider.module.css'
 import { useMobileViewport } from '@/shared/layout/useMobileViewport'
 
@@ -24,6 +25,7 @@ const JioPanel = lazy(() =>
 function SessionJio({ children, userId }: { children: ReactNode; userId: string }) {
   useJioEvents(userId)
   useAgentPreferencesSession(userId)
+  useTrainingPreferencesSession(userId)
   const plan = useAiPlan(userId)
   const aiEnabled = plan?.aiEnabled === true
   const fastAiEnabled = plan?.fastAiEnabled === true

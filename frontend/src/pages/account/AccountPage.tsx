@@ -1,5 +1,6 @@
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { AiSettings } from './AiSettings'
+import { TrainingSoundSettings } from './TrainingSoundSettings'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
@@ -52,10 +53,21 @@ export function AccountPage() {
   const { theme } = usePreferences()
   const locale = getLocale()
   const toast = useToast()
-  const [operation, setOperation] = useState<'password' | 'logout' | 'oauth' | 'ai' | null>(null)
+  const [operation, setOperation] = useState<
+    'password' | 'logout' | 'oauth' | 'ai' | 'training-sound' | null
+  >(null)
   const busy = operation !== null
-  const sections = ['appearance-title', 'security-title', 'connections', 'ai'] as const
+  const sections = [
+    'appearance-title',
+    'training-sound',
+    'security-title',
+    'connections',
+    'ai',
+  ] as const
   const current = sections.find((section) => location.hash === `#${section}`) ?? sections[0]
+  const currentIndex = sections.indexOf(current)
+  const panelPosition = (index: number) =>
+    index < currentIndex ? 'before' : index > currentIndex ? 'after' : 'current'
   const [entryLoading, setEntryLoading] = useState(() => typeof document !== 'undefined')
   const [connectionsVisited, setConnectionsVisited] = useState(
     () => typeof document === 'undefined' || location.hash === '#connections',
@@ -281,13 +293,15 @@ export function AccountPage() {
                 document.getElementById(`tab-${sections[next]}`)?.focus()
               }}
             >
-              {index === 0
+              {section === 'appearance-title'
                 ? accountText(($) => $.settings.appearance)
-                : index === 1
-                  ? accountText(($) => $.center.security)
-                  : index === 2
-                    ? accountText(($) => $.oauth.managementTitle)
-                    : aiText(($) => $.title)}
+                : section === 'training-sound'
+                  ? accountText(($) => $.settings.trainingSound)
+                  : section === 'security-title'
+                    ? accountText(($) => $.center.security)
+                    : section === 'connections'
+                      ? accountText(($) => $.oauth.managementTitle)
+                      : aiText(($) => $.title)}
             </button>
           ))}
         </div>
@@ -298,7 +312,7 @@ export function AccountPage() {
             id="panel-appearance-title"
             aria-labelledby="tab-appearance-title"
             className={styles.tabPanel}
-            data-position={current === 'appearance-title' ? 'current' : 'before'}
+            data-position={panelPosition(0)}
             aria-hidden={current !== 'appearance-title'}
             inert={current !== 'appearance-title'}
           >
@@ -420,16 +434,26 @@ export function AccountPage() {
           </div>
           <div
             role="tabpanel"
+            id="panel-training-sound"
+            aria-labelledby="tab-training-sound"
+            className={styles.tabPanel}
+            data-position={panelPosition(1)}
+            aria-hidden={current !== 'training-sound'}
+            inert={current !== 'training-sound'}
+          >
+            {current === 'training-sound' && (
+              <TrainingSoundSettings
+                disabled={busy && operation !== 'training-sound'}
+                onBusyChange={(saving) => setOperation(saving ? 'training-sound' : null)}
+              />
+            )}
+          </div>
+          <div
+            role="tabpanel"
             id="panel-security-title"
             aria-labelledby="tab-security-title"
             className={styles.tabPanel}
-            data-position={
-              current === 'security-title'
-                ? 'current'
-                : current === 'appearance-title'
-                  ? 'after'
-                  : 'before'
-            }
+            data-position={panelPosition(2)}
             aria-hidden={current !== 'security-title'}
             inert={current !== 'security-title'}
           >
@@ -576,7 +600,7 @@ export function AccountPage() {
             id="panel-connections"
             aria-labelledby="tab-connections"
             className={styles.tabPanel}
-            data-position={current === 'connections' ? 'current' : 'after'}
+            data-position={panelPosition(3)}
             aria-hidden={current !== 'connections'}
             inert={current !== 'connections'}
           >
@@ -605,7 +629,7 @@ export function AccountPage() {
             id="panel-ai"
             aria-labelledby="tab-ai"
             className={styles.tabPanel}
-            data-position={current === 'ai' ? 'current' : 'after'}
+            data-position={panelPosition(4)}
             aria-hidden={current !== 'ai'}
             inert={current !== 'ai'}
           >

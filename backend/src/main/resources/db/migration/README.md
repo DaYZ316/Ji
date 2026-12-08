@@ -253,3 +253,7 @@ V45 从 `ai_official_selection` 删除 `fast_channel_id` 及其外键/配置约�
 ## 四档会员与积分批次账本（V46）
 
 V46 将 `membership_subscription_tier_code_check` 放宽为 `tier >= 1 AND tier <= 3`（纳入 `DIRECT=3` 永久直连方案），并新增 `ai_point_grant` 表承担 Free / Go / Plus 的 FEFO 积分批次账本（`FREE_WELCOME=0`、`SUBSCRIPTION_MONTHLY=1`、`DAILY_BONUS=2`）；`ai_daily_usage` 原有字段保持不变以兼容滚动发布与日统计。设 5 秒锁等待与 30 秒语句超时；表结构见[数据库规范](../../../../../../docs/database-standards.md#四档会员与积分批次账本v46)，业务规则见[AI 接入](../../../../../../docs/ai.md#会员-ai-权益双层路由与-fefo-双池积分2026-11-28-更新)。
+
+## 训练提示音偏好（V47）
+
+V47 新增 `training_preference` 表，按账号保存训练提示音默认开关（`true`）、音效预设（`CHIME=0 / BEEP=1 / BELL=2 / SOFT=3`）、音量（`10..100`，默认 `75`）、节点提醒开关、震动开关与乐观版本（`>= 1`），外键使用 `ON DELETE RESTRICT`，设 5 秒锁等待与 30 秒语句超时；业务规则见[训练模块](../../../../../../docs/training.md)。

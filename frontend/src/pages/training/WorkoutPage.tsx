@@ -26,6 +26,17 @@ import {
   requestRestNotificationPermission,
   scheduleRestNotification,
 } from '@/shared/training/restNotification'
+import {
+  isTrainingAudioSupported,
+  playTrainingCue,
+  unlockTrainingAudio,
+  useTrainingAudioUnlock,
+} from '@/shared/training/soundEngine'
+import {
+  updateTrainingSoundPreferences,
+  useTrainingSoundPreferences,
+} from '@/shared/training/soundPreferences'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { MuscleDistributionChart } from '@/shared/training/MuscleDistributionChart'
 import {
   announceNutritionUpdated,
@@ -430,7 +441,8 @@ function Workout({ initial }: { initial: Session }) {
   const notesBodyRef = useRef<HTMLDivElement>(null)
   const notesAnimationRef = useRef<Animation | null>(null)
   const pendingNotesFromHeightRef = useRef<number | null>(null)
-  const [sound, setSound] = useState(false)
+  const soundPrefs = useTrainingSoundPreferences()
+  const sound = soundPrefs.enabled
   const [finishAction, setFinishAction] = useState<'FINISH' | 'END_EARLY' | 'ABANDON'>('FINISH')
   const [finishOpen, setFinishOpen] = useState(false)
   const [expandedRpeSetId, setExpandedRpeSetId] = useState<string | null>(null)
@@ -539,8 +551,10 @@ function Workout({ initial }: { initial: Session }) {
   )
 
   const stepTransition = useRef<ReturnType<Document['startViewTransition']> | null>(null)
-  const audio = useRef<AudioContext | null>(null)
   const alerted = useRef(new Set<string>())
+  const countdownAlerted = useRef(new Set<string>())
+
+  useTrainingAudioUnlock(open && sound)
 
   useEffect(() => {
     syncClockRef.current = syncClock
@@ -889,7 +903,6 @@ function Workout({ initial }: { initial: Session }) {
       stepTransition.current?.skipTransition()
       stepTransition.current = null
       document.documentElement.removeAttribute('data-workout-step')
-      void audio.current?.close().catch(() => undefined)
     },
     [],
   )
@@ -924,6 +937,32 @@ function Workout({ initial }: { initial: Session }) {
     )
   }, [open, paused, rest, restExerciseLabel, session.pauses, t])
 
+  // 最后 3 秒倒数提示音
+  useEffect(() => {
+    if (
+      !open ||
+      paused ||
+      !rest ||
+      restSeconds === undefined ||
+      restSeconds <= 0 ||
+      restSeconds > 3
+    ) {
+      return
+    }
+    const sec = Math.min(3, Math.max(1, Math.ceil(restSeconds)))
+    if (rest.targetSeconds < sec) return
+    const key = `${rest.afterSetId}:${rest.startedAt}:${sec}`
+    if (countdownAlerted.current.has(key)) return
+    countdownAlerted.current.add(key)
+    if (
+      soundPrefs.enabled &&
+      soundPrefs.countdownEnabled &&
+      document.visibilityState === 'visible'
+    ) {
+      playTrainingCue('countdown', soundPrefs, { countdownSecond: sec })
+    }
+  }, [open, paused, rest, restSeconds, soundPrefs])
+
   // 到时提示音与页内 Toast（用 afterSetId + startedAt 去重，避免乐观 rest 转正式 UUID 时重复响铃）
   useEffect(() => {
     if (!rest || !restExpired || paused || !open) return
@@ -931,23 +970,10 @@ function Workout({ initial }: { initial: Session }) {
     if (alerted.current.has(restDedupeKey)) return
     alerted.current.add(restDedupeKey)
     toast.show({ id: 'rest:' + restDedupeKey, tone: 'info', title: t(($) => $.restReady) })
-    const context = audio.current
-    if (sound && context?.state === 'running' && document.visibilityState === 'visible') {
-      const oscillator = context.createOscillator()
-      const gain = context.createGain()
-      oscillator.frequency.value = 880
-      gain.gain.setValueAtTime(0.12, context.currentTime)
-      gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.35)
-      oscillator.connect(gain)
-      gain.connect(context.destination)
-      oscillator.onended = () => {
-        oscillator.disconnect()
-        gain.disconnect()
-      }
-      oscillator.start()
-      oscillator.stop(context.currentTime + 0.35)
+    if (soundPrefs.enabled && soundPrefs.restEndEnabled && document.visibilityState === 'visible') {
+      playTrainingCue('restEnd', soundPrefs)
     }
-  }, [rest, restExpired, paused, open, sound, t, toast])
+  }, [rest, restExpired, paused, open, soundPrefs, t, toast])
 
   // 确认完成组后监听 serverSession，当组已在服务端落库且满足条件时触发小迹动态组间负荷调整建议
   const fastAiEnabled = jio.fastAiEnabled ?? jio.aiEnabled
@@ -1225,6 +1251,9 @@ function Workout({ initial }: { initial: Session }) {
       rpe: set.rpe ?? undefined,
     })
     setAdjustmentChip(null)
+    if (soundPrefs.enabled && soundPrefs.setCompleteEnabled) {
+      playTrainingCue('setComplete', soundPrefs)
+    }
     enqueueCommands(commands)
   }
 
@@ -1448,15 +1477,29 @@ function Workout({ initial }: { initial: Session }) {
     })
   }
 
-  async function enableSound(enabled: boolean) {
-    setSound(enabled)
-    if (!enabled) return
+  async function toggleSound(enabled: boolean) {
+    if (enabled) {
+      if (!isTrainingAudioSupported()) {
+        toast.show({
+          id: 'workout-sound-unavailable',
+          tone: 'info',
+          title: t(($) => $.soundUnavailable),
+        })
+      } else {
+        const ready = await unlockTrainingAudio()
+        if (!ready) {
+          toast.show({
+            id: 'workout-sound-unavailable',
+            tone: 'info',
+            title: t(($) => $.soundUnavailable),
+          })
+        }
+      }
+    }
     try {
-      audio.current ??= new AudioContext()
-      await audio.current.resume()
-    } catch {
-      setSound(false)
-      toast.show({ tone: 'info', title: t(($) => $.soundUnavailable) })
+      await updateTrainingSoundPreferences({ enabled })
+    } catch (failure) {
+      toast.showError({ id: 'workout-sound', error: describeError(failure) })
     }
   }
 
@@ -1582,16 +1625,18 @@ function Workout({ initial }: { initial: Session }) {
               </div>
               {open && (
                 <div className={styles.focusControls}>
-                  <Button
-                    className={styles.soundButton}
-                    variant={sound ? 'brand-soft' : 'secondary'}
-                    shape="circle"
-                    aria-label={t(($) => $.sound)}
-                    aria-pressed={sound}
-                    onClick={() => void enableSound(!sound)}
-                  >
-                    <WorkoutIcon kind={sound ? 'sound' : 'muted'} />
-                  </Button>
+                  <Tooltip content={sound ? t(($) => $.soundOn) : t(($) => $.soundOff)}>
+                    <Button
+                      className={styles.soundButton}
+                      variant={sound ? 'accent' : 'secondary'}
+                      shape="circle"
+                      aria-label={t(($) => $.sound)}
+                      aria-pressed={sound}
+                      onClick={() => void toggleSound(!sound)}
+                    >
+                      <WorkoutIcon kind={sound ? 'sound' : 'muted'} />
+                    </Button>
+                  </Tooltip>
                   <Button
                     variant="secondary"
                     size="sm"
@@ -2915,7 +2960,16 @@ function Workout({ initial }: { initial: Session }) {
         cancelLabel={common(($) => $.picker.cancel)}
         intent={finishAction === 'ABANDON' ? 'danger' : 'default'}
         onCancel={() => setFinishOpen(false)}
-        onConfirm={() => act({ action: finishAction })}
+        onConfirm={() => {
+          if (
+            finishAction === 'FINISH' &&
+            soundPrefs.enabled &&
+            soundPrefs.workoutCompleteEnabled
+          ) {
+            playTrainingCue('workoutComplete', soundPrefs)
+          }
+          act({ action: finishAction })
+        }}
       />
 
       {viewerImage && (

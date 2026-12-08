@@ -50,6 +50,7 @@ export default {
     description: 'Make Ji work for you',
     sections: 'Personal space navigation',
     appearance: 'Appearance and language',
+    trainingSound: 'Training sound',
     appearanceNote:
       'Your theme stays in this browser. Your language preference follows your account',
     theme: 'Theme',
@@ -64,6 +65,57 @@ export default {
     passwordTitle: 'Login password',
     sessionTitle: 'Login status',
     logoutNote: 'Log in again or switch accounts after logging out',
+  },
+  trainingSound: {
+    intro:
+      'Customize workout audio cues, sound presets, and timing triggers; settings sync with your account',
+    loading: 'Loading training sound settings',
+    saving: 'Saving training sound settings',
+    enabled: 'Training sound cues',
+    enabledNote: 'Enabled by default; audio unlocks automatically on your first tap or key press',
+    presetTitle: 'Sound preset',
+    presetNote:
+      'Pick a synthesized tone style suited to your gym environment; tap any option to preview',
+    preview: 'Preview',
+    currentBadge: 'Active',
+    presets: {
+      CHIME: {
+        name: 'Crisp chime',
+        description: 'Bright, gentle dual-tone chime tuned for everyday training clarity',
+      },
+      BEEP: {
+        name: 'Classic beep',
+        description: 'Sharp stopwatch double-pulse that cuts through busy gym noise',
+      },
+      BELL: {
+        name: 'Boxing bell',
+        description: 'Resonant metallic ring with crisp round-timer presence',
+      },
+      SOFT: {
+        name: 'Soft pulse',
+        description: 'Warm, low-frequency swell designed for home or late-night sessions',
+      },
+    },
+    volumeTitle: 'Cue volume',
+    volumeNote: 'Adjust playback loudness for synthesized workout cues (10%–100%)',
+    cuesTitle: 'Cue triggers & haptics',
+    cuesNote: 'Toggle individual workout moments and tactile vibration independently',
+    cues: {
+      restEnd: 'Rest timer finished',
+      restEndNote: 'Play the primary cue when your rest countdown reaches zero',
+      countdown: 'Final 3-second countdown',
+      countdownNote: 'Play a short pre-cue beat at 3, 2, and 1 seconds remaining',
+      setComplete: 'Set completed',
+      setCompleteNote: 'Play a light confirmation tone when checking off a set',
+      workoutComplete: 'Workout finished',
+      workoutCompleteNote: 'Play a celebratory chord on normal workout completion',
+      vibration: 'Tactile vibration',
+      vibrationNote: 'Add subtle haptic vibration on supported mobile devices',
+    },
+    foregroundNote:
+      'Audio cues play while the workout page is active; background rest alerts continue through system notifications',
+    audioUnavailable:
+      'Web Audio playback is unavailable in this browser; visual and system notifications remain active',
   },
   home: {
     title: 'Home',

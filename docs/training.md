@@ -58,7 +58,7 @@ workout 关联置空。前端使用站内确认框，默认取消，提交失败
 组、实际值与时间；新动作 / 新组追加，原项保留相对顺序，替换限完全未开始动作。建议绑定
 workoutVersion，进度变化不自动套用旧方案；应用与去重同事务，失败回滚。完整流程见[AI 接入](ai.md)。
 
-提示音由用户在训练页开启，通过用户交互初始化 AudioContext，可随时关闭。组间休息提醒同时接入跨端通知：在 Android WebView 壳内，同源页面通过 `window.JiNative?.scheduleRestTimer(endAtEpochMs, exerciseName)` 与 `cancelRestTimer()` 桥接 `MainActivity` 中的 `AlarmManager`（支持精确闹钟时使用 `setExactAndAllowWhileIdle`，否则降级 `setAndAllowWhileIdle`），到点由 `RestTimerReceiver` 发送高优先级系统通知（渠道 `ji_rest_timer`、震动与点按回跳，Android 13+ 按需申请 `POST_NOTIFICATIONS` 权限）；普通浏览器接入 Web Notifications API，仅在标签页隐藏时触发到点系统通知并按 `tag` 去重，避免与页内提醒重复打扰。
+训练提示音默认随账号开启（`training_preference` 表，`GET / PUT /api/v1/training-preferences`），在用户首次点击或按键时自动解锁 `AudioContext`，并在设置页「训练音效」（`/account#training-sound`）与训练页顶部开关间双向同步。支持总开关、4 种纯 Web Audio 合成音效（`CHIME` 清脆钟音、`BEEP` 经典蜂鸣、`BELL` 拳台铃声、`SOFT` 轻柔脉冲）、音量调节（10%–100%，默认 75%）、4 类提醒时机开关（休息结束、最后 3 秒倒数、完成一组、正常完成训练）及移动端触觉震动（`navigator.vibrate`）。组间休息提醒同时接入跨端通知：在 Android WebView 壳内，同源页面通过 `window.JiNative?.scheduleRestTimer(endAtEpochMs, exerciseName)` 与 `cancelRestTimer()` 桥接 `MainActivity` 中的 `AlarmManager`（支持精确闹钟时使用 `setExactAndAllowWhileIdle`，否则降级 `setAndAllowWhileIdle`），到点由 `RestTimerReceiver` 发送高优先级系统通知（渠道 `ji_rest_timer`、震动与点按回跳，Android 13+ 按需申请 `POST_NOTIFICATIONS` 权限）；普通浏览器接入 Web Notifications API，仅在标签页隐藏时触发到点系统通知并按 `tag` 去重，避免与页内提醒重复打扰。
 
 训练进行页接入基于 `localStorage`（键 `ji.workout.queue.v1:<workoutId>`，受限环境自动降级内存队列）的串行 `WorkoutCommandQueue`：开始本组、勾选完成、跳过、调整组类型 / RPE、增删组或动作、替换动作及结束操作先通过 `projectSession` 以 0 延迟投影更新页面状态与组间休息倒计时（仅 `PAUSED` 暂停状态冻结输入），再按 `operationId` 与单调 `occurredAt` 串行提交 `POST /api/v1/workouts/{id}/commands`。网络异常或 `408 / 429 / 5xx` 时保持队头命令字节不变按指数退避（`1s / 2s / 4s / 8s / 15s`）自动重试，并在联网（`online`）或页面恢复可见（`visibilitychange`）时唤醒；队列在后台静默自动同步与重试，页面不展示「正在同步 / 待同步」横幅，仅保留离线、冲突提示及离页提醒。遇到 `409 TRAINING_VERSION_CONFLICT` 时自动拉取最新快照，将队头未落库命令基于最新 `version` 重基（rebase）一次并继续重放；若服务端已结束（`TRAINING_FINISHED`）则清空未提交队列并同步终态；永久性 4xx 报错时丢弃该失败命令并拉取快照提示。存在未同步队列或未保存输入草稿时触发离页提醒。
 
@@ -93,6 +93,7 @@ workoutVersion，进度变化不自动套用旧方案；应用与去重同事务
 | POST /api/v1/training-plans/{id}/copy、DELETE /api/v1/training-plans/{id} | 复制及删除 |
 | GET /api/v1/training-schedule、PUT /api/v1/training-schedule、POST /apply-weekly-plan、DELETE /api/v1/training-schedule | 本人周课表读取（含周容量与小周期）、整周保存、整周草稿落库与清空 |
 | GET /api/v1/training-mesocycles/active、POST /api/v1/training-mesocycles、POST /api/v1/training-mesocycles/{id}/archive | 读取活动小周期、创建 4–8 周小周期与归档 |
+| GET /api/v1/training-preferences、PUT /api/v1/training-preferences | 读取及更新本人训练提示音偏好（默认开启，含版本校验与操作去重） |
 | GET /api/v1/training-progressions/latest、POST /api/v1/training-progressions/{id}/apply、POST /api/v1/training-progressions/{id}/dismiss | 懒物化周度负荷建议、一键应用到训练计划及忽略 |
 | POST /api/v1/workouts | 从 planId 与 planVersion 开始训练（减载周自动折算组数与负荷，不改模板） |
 | GET /api/v1/workouts/current | 当前训练；没有时返回 204 |
@@ -123,7 +124,7 @@ setId、训练动作项 exerciseId、values、exercise、target、notes、setTyp
 
 V21 新增
 training_plan、training_plan_exercise、training_plan_set、workout、workout_exercise、workout_set、workout_rest、workout_pause、training_operation
-九张表；V37 为 `training_plan_set` 与 `workout_set` 新增 `set_type`（smallint NOT NULL DEFAULT 0，CHECK `0..3`）与可空 `rpe`（numeric(3,1)，CHECK NULL 或 `5.0..10.0`）；V40 新增 `training_weekly_schedule` 与 `training_weekly_schedule_day` 存周一至周日循环课表；V43 新增 `training_mesocycle`、`training_mesocycle_week` 与 `training_weekly_progression` 存 4–8 周小周期与周度负荷建议。训练拥有独立目标、实际数据及教学快照；计划删除仅将历史 plan_id 及关联周课表 `plan_id` 置空。动作引用指向 V20
+九张表；V37 为 `training_plan_set` 与 `workout_set` 新增 `set_type`（smallint NOT NULL DEFAULT 0，CHECK `0..3`）与可空 `rpe`（numeric(3,1)，CHECK NULL 或 `5.0..10.0`）；V40 新增 `training_weekly_schedule` 与 `training_weekly_schedule_day` 存周一至周日循环课表；V43 新增 `training_mesocycle`、`training_mesocycle_week` 与 `training_weekly_progression` 存 4–8 周小周期与周度负荷建议；V47 新增 `training_preference` 存账号级训练提示音、音色、音量及提醒时机偏好。训练拥有独立目标、实际数据及教学快照；计划删除仅将历史 plan_id 及关联周课表 `plan_id` 置空。动作引用指向 V20
 的稳定身份表，内容分库规则见[动作库](exercises.md#官方与个人分库存储v20)。
 
 所有写操作先锁当前用户，批量动作按 UUID 顺序锁身份行；配额、版本校验、状态变更与去重记录在同一事务完成。分页批量读取组数，禁止逐个历史场次查询。实际重量、时长与距离使用

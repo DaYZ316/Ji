@@ -111,6 +111,17 @@ public final class TrainingModels {
         MAX_WEIGHT, MAX_E1RM, MAX_SET_VOLUME
     }
 
+    public enum SoundPreset {
+        CHIME(0), BEEP(1), BELL(2), SOFT(3);
+        @SuppressWarnings("FieldCanBeLocal") // MyBatis reads @EnumValue reflectively.
+        @EnumValue
+        private final int code;
+
+        SoundPreset(int code) {
+            this.code = code;
+        }
+    }
+
     public enum Action {
         START_SET, COMPLETE_SET, SKIP_SET, SKIP_EXERCISE, ADD_EXERCISE, ADD_SET, REMOVE_SET, REMOVE_EXERCISE,
         PAUSE, RESUME, FINISH, END_EARLY, ABANDON, NOTES,
@@ -470,5 +481,30 @@ public final class TrainingModels {
         UUID id,
         WeeklyScheduleView schedule,
         List<PlanSummary> createdPlans) {
+    }
+
+    public record SoundPreferences(
+        @NotNull Boolean enabled,
+        @NotNull SoundPreset preset,
+        @NotNull @Min(10) @Max(100) Integer volume,
+        @NotNull Boolean restEndEnabled,
+        @NotNull Boolean countdownEnabled,
+        @NotNull Boolean setCompleteEnabled,
+        @NotNull Boolean workoutCompleteEnabled,
+        @NotNull Boolean vibrationEnabled) {
+        public static SoundPreferences defaults() {
+            return new SoundPreferences(true, SoundPreset.CHIME, 75, true, true, true, true, true);
+        }
+    }
+
+    public record TrainingPreferencesView(
+        long version,
+        SoundPreferences sound) {
+    }
+
+    public record TrainingPreferencesInput(
+        @NotNull UUID operationId,
+        @NotNull @Min(0) Long version,
+        @NotNull @Valid SoundPreferences sound) {
     }
 }
