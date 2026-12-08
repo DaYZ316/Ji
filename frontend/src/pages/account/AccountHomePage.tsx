@@ -442,6 +442,7 @@ export function AccountHomePage() {
     [briefData],
   )
   const showRecovery = !pendingFocus && !current && recoveryItems.length > 0
+  const showRecoverySkeleton = layout === 'desktop' && pendingFocus
   const effectiveLens: MobileLens = showRecovery ? mobileLens : 'month'
 
   const monthTotals = useMemo(
@@ -519,6 +520,8 @@ export function AccountHomePage() {
       formatMuscleName={formatMuscleName}
       immediate={layout === 'mobile' && lensSwitched}
     />
+  ) : showRecoverySkeleton ? (
+    <RecoverySkeleton />
   ) : null
 
   const plansSection =
@@ -1281,8 +1284,13 @@ function NutritionPanel({
               <span className={styles.nutritionBarsSkeleton}>
                 {[0, 1, 2].map((row) => (
                   <span key={row} className={styles.nutritionBarSkeleton}>
-                    <Skeleton />
-                    <Skeleton />
+                    <span className={styles.nutritionBarHeaderSkeleton}>
+                      <Skeleton />
+                      <Skeleton />
+                    </span>
+                    <span className={styles.nutritionBarTrackSkeleton}>
+                      <Skeleton />
+                    </span>
                   </span>
                 ))}
               </span>
@@ -1293,7 +1301,15 @@ function NutritionPanel({
           </>
         )}
       </div>
-      {weight && <p className={styles.nutritionWeight}>{weight}</p>}
+      {weight ? (
+        <p className={styles.nutritionWeight}>{weight}</p>
+      ) : (
+        !resource.loaded && (
+          <div className={styles.nutritionWeightSkeleton} aria-hidden="true">
+            <Skeleton />
+          </div>
+        )
+      )}
     </section>
   )
 }
@@ -1795,6 +1811,48 @@ function RecoveryPanel({
   )
 }
 
+function RecoverySkeleton() {
+  const { t } = useTranslation('account')
+  return (
+    <section
+      className={styles.recovery}
+      data-layout="desktop"
+      aria-labelledby="home-recovery-title"
+      aria-busy="true"
+    >
+      <h2 id="home-recovery-title" className={styles.recoveryTitle}>
+        {t(($) => $.home.brief.recoveryLabel)}
+      </h2>
+      <div className={styles.recoveryStage} aria-hidden="true">
+        <div className={styles.recoveryBodyStage}>
+          {[0, 1].map((slot) => (
+            <div key={slot} className={styles.recoveryFigureSkeleton}>
+              <span className={styles.recoveryFigureBodySkeleton}>
+                <Skeleton shape="rectangle" />
+              </span>
+              <span className={styles.recoveryFigureLabelSkeleton}>
+                <Skeleton />
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className={styles.recoveryFooter}>
+          <div className={styles.recoveryLegendSkeleton}>
+            {[0, 1, 2, 3].map((slot) => (
+              <span key={slot} className={styles.recoveryLegendPillSkeleton}>
+                <Skeleton />
+              </span>
+            ))}
+          </div>
+          <span className={styles.recoveryHintSkeleton}>
+            <Skeleton />
+          </span>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 /* ------------------------------------------------------------------ */
 /* Month cadence — Touch-scrubbable Cadence Stemline & Horizon Sweep   */
 /* ------------------------------------------------------------------ */
@@ -2285,6 +2343,11 @@ function PlanLanes({
                     <span className={styles.planNameSkeleton}>
                       <Skeleton />
                     </span>
+                    {layout === 'mobile' && (
+                      <span className={styles.planMetaSkeleton}>
+                        <Skeleton />
+                      </span>
+                    )}
                     <span className={styles.planSegmentsSkeleton}>
                       <Skeleton />
                     </span>
