@@ -299,7 +299,7 @@ export function OAuthCompletePage() {
 
   if (result || terminal) {
     return (
-      <Shell fullWidth footer={false} hideHeader contentLang={getLocale()}>
+      <Shell fullWidth footer={false} hideHeader contentLang={getLocale()} disablePullToRefresh>
         <section className={styles.complete + ' ' + styles.recovery} aria-labelledby="oauth-title">
           <div className={styles.recoveryContent}>
             <img
@@ -348,7 +348,7 @@ export function OAuthCompletePage() {
     )
   }
   return (
-    <Shell fullWidth footer={false} hideHeader contentLang={getLocale()}>
+    <Shell fullWidth footer={false} hideHeader contentLang={getLocale()} disablePullToRefresh>
       <section className={styles.complete} aria-labelledby="oauth-title">
         <header ref={topbarReveal} className={styles.topbar}>
           <button

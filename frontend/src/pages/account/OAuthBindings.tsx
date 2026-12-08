@@ -11,6 +11,7 @@ import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { ConnectionsLoading } from './SettingsLoading'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
+import { PULL_REFRESH_EVENT } from '@/shared/lib/pageRefresh'
 import {
   getOAuthBindings,
   getOAuthProviders,
@@ -48,6 +49,8 @@ export function OAuthBindings({
   const [unlinking, setUnlinking] = useState<OAuthBinding>()
   const [closing, setClosing] = useState(false)
   const [operation, setOperation] = useState<string>()
+  const [refreshRev, setRefreshRev] = useState(0)
+  const busyRef = useRef(false)
   const form = useRef<HTMLFormElement>(null)
   const passwordInput = useRef<HTMLInputElement>(null)
   const returnTarget = useRef<HTMLElement>(null)
@@ -68,6 +71,16 @@ export function OAuthBindings({
         ?.focus()
   }, [unlinking])
   useEffect(() => {
+    busyRef.current = !!unlinking || !!operation
+  }, [unlinking, operation])
+  useEffect(() => {
+    const onRefresh = () => {
+      if (!busyRef.current) setRefreshRev((value) => value + 1)
+    }
+    window.addEventListener(PULL_REFRESH_EVENT, onRefresh)
+    return () => window.removeEventListener(PULL_REFRESH_EVENT, onRefresh)
+  }, [])
+  useEffect(() => {
     const controller = new AbortController()
     Promise.all([getOAuthProviders(controller.signal), getOAuthBindings(controller.signal)])
       .then(([providers, bindings]) => {
@@ -77,7 +90,7 @@ export function OAuthBindings({
         if (!controller.signal.aborted) setError(describeError(failure))
       })
     return () => controller.abort()
-  }, [username])
+  }, [username, refreshRev])
 
   async function authorize(provider: string) {
     if (operation || disabled) return

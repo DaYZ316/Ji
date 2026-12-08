@@ -1,0 +1,227 @@
+.host {
+  --ptr-top-offset: var(--page-top);
+
+  margin-top: calc(-1 * var(--ptr-top-offset));
+  padding-bottom: var(--ptr-top-offset);
+  pointer-events: none;
+}
+
+.host[data-flush='true'] {
+  --ptr-top-offset: 0px;
+}
+
+.viewport {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: var(--ptr-height, 0);
+  overflow: hidden;
+}
+
+.viewport:not([data-dragging]) {
+  transition: height var(--motion-move) var(--ease-out);
+}
+
+.indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 52px;
+  padding-inline: var(--space-3);
+  opacity: 0;
+  transform: translateY(-4px) scale(0.92);
+  transform-origin: center bottom;
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
+}
+
+.host[data-state='pulling'] .indicator,
+.host[data-state='ready'] .indicator {
+  opacity: clamp(0, calc(0.25 + var(--ptr-progress, 0) * 0.75), 1);
+  transform: translateY(0) scale(calc(0.92 + clamp(0, var(--ptr-progress, 0), 1) * 0.08));
+}
+
+.host[data-state='refreshing'] .indicator,
+.host[data-state='done'] .indicator {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.viewport[data-dragging] .indicator {
+  transition: none;
+}
+
+.emblem {
+  display: block;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  overflow: visible;
+  color: var(--ink);
+  transition: transform var(--motion-feedback) var(--ease-spring);
+}
+
+.host[data-state='ready'] .emblem {
+  transform: scale(1.06);
+}
+
+.track {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.6;
+  opacity: 0.45;
+}
+
+.progressArc {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  transform-box: view-box;
+  transform-origin: center;
+  transform: rotate(-90deg);
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: calc(100 - clamp(0, var(--ptr-progress, 0), 1) * 100);
+  transition:
+    stroke-dashoffset var(--motion-press) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out);
+}
+
+.viewport[data-dragging] .progressArc {
+  transition: none;
+}
+
+.host[data-state='refreshing'] .progressArc {
+  stroke-dasharray: 34 66;
+  stroke-dashoffset: 0;
+  transition: none;
+  animation: ptrOrbitSpin 960ms linear infinite;
+}
+
+.host[data-state='done'] .progressArc {
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: 0;
+}
+
+.arrowSpin {
+  transform-box: view-box;
+  transform-origin: center;
+  transform: rotate(calc(clamp(0, var(--ptr-progress, 0), 1) * 180deg));
+  opacity: 1;
+  transition: opacity var(--motion-press) var(--ease-out);
+}
+
+.host[data-state='refreshing'] .arrowSpin {
+  animation: ptrSpin 960ms linear infinite;
+}
+
+.host[data-state='done'] .arrowSpin {
+  opacity: 0;
+}
+
+.arrowAccent {
+  color: var(--primary);
+}
+
+.check {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+  opacity: 0;
+  transform-box: view-box;
+  transform-origin: center;
+  transform: scale(0.84);
+  transition:
+    opacity var(--motion-press) var(--ease-out),
+    transform var(--motion-feedback) var(--ease-spring),
+    stroke-dashoffset var(--motion-feedback) var(--ease-out);
+}
+
+.host[data-state='done'] .check {
+  opacity: 1;
+  transform: scale(1);
+  stroke-dashoffset: 0;
+}
+
+.label {
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.host[data-state='ready'] .label,
+.host[data-state='done'] .label {
+  color: var(--brand-ink);
+}
+
+.host[data-state='refreshing'] .label {
+  color: var(--ink);
+}
+
+.liveStatus {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
+}
+
+@keyframes ptrSpin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ptrOrbitSpin {
+  from {
+    transform: rotate(-90deg);
+  }
+
+  to {
+    transform: rotate(270deg);
+  }
+}
+
+@media (min-width: 768px) {
+  .host {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewport:not([data-dragging]),
+  .indicator,
+  .emblem,
+  .progressArc,
+  .arrowSpin,
+  .check,
+  .label {
+    transition: none;
+  }
+
+  .host[data-state='ready'] .emblem {
+    transform: none;
+  }
+
+  .host[data-state='refreshing'] .progressArc,
+  .host[data-state='refreshing'] .arrowSpin {
+    animation: none;
+  }
+}

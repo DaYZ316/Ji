@@ -21,6 +21,7 @@ import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { useTranslation } from 'react-i18next'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
+import { PULL_REFRESH_EVENT } from '@/shared/lib/pageRefresh'
 
 export function UsersPage() {
   return (
@@ -134,14 +135,21 @@ function Results({
   const navigate = useNavigate()
   const [data, setData] = useState<UserPage>()
   const [error, setError] = useState<ErrorDescription>()
+  const [refreshRev, setRefreshRev] = useState(0)
   useStartupTask('users', !!data || !!error)
   useErrorNotification('users', error)
+  useEffect(() => {
+    const onRefresh = () => setRefreshRev((value) => value + 1)
+    window.addEventListener(PULL_REFRESH_EVENT, onRefresh)
+    return () => window.removeEventListener(PULL_REFRESH_EVENT, onRefresh)
+  }, [])
   useEffect(() => {
     const controller = new AbortController()
     getUsers(query, page, status, controller.signal)
       .then((result) => {
         if (!controller.signal.aborted) {
           setData(result)
+          setError(undefined)
           setTotal(result.totalElements)
         }
       })
@@ -149,7 +157,7 @@ function Results({
         if (!controller.signal.aborted) setError(describeError(error))
       })
     return () => controller.abort()
-  }, [query, page, status, setTotal])
+  }, [query, page, status, setTotal, refreshRev])
   if (error) return null
   if (!data)
     return (

@@ -8,6 +8,7 @@ import { getLocale } from '@/shared/i18n/i18n'
 import type { Locale } from '@/shared/i18n/locale'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
+import { PullToRefresh } from '@/shared/ui/PullToRefresh'
 
 export function Shell({
   children,
@@ -19,6 +20,7 @@ export function Shell({
   sessionLoadingInContent = false,
   hideHeader = false,
   hideMobileNavigation = false,
+  disablePullToRefresh = false,
 }: {
   children: ReactNode
   wide?: boolean
@@ -29,6 +31,7 @@ export function Shell({
   sessionLoadingInContent?: boolean
   hideHeader?: boolean
   hideMobileNavigation?: boolean
+  disablePullToRefresh?: boolean
 }) {
   const auth = useAuth()
   useStartupTask('route', true)
@@ -64,6 +67,7 @@ export function Shell({
         }
         tabIndex={-1}
       >
+        <PullToRefresh disabled={disablePullToRefresh || hideHeader} flush={fullWidth} />
         {children}
       </main>
       {footer && (

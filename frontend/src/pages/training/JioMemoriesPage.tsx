@@ -12,6 +12,7 @@ import { Button } from '@/shared/ui/Button'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
+import { usePullRefresh } from '@/shared/lib/pageRefresh'
 import { type Memory, mutation, taskWrite } from './jioApi'
 import styles from './Jio.module.css'
 
@@ -36,6 +37,20 @@ export function JioMemoriesPage() {
       })
     return () => abort.abort()
   }, [])
+
+  usePullRefresh(async () => {
+    const abort = controller.current
+    if (lock.current || !abort || abort.signal.aborted) return
+    try {
+      const next = await requestJson<Memory[]>('/api/v1/ai/memories', { signal: abort.signal })
+      if (!abort.signal.aborted) {
+        setMemories(next)
+        setError(undefined)
+      }
+    } catch (failure: unknown) {
+      if (!abort.signal.aborted) setError(describeError(failure))
+    }
+  })
 
   async function change(memory: Memory, content?: string) {
     if (lock.current || !controller.current || controller.current.signal.aborted) return

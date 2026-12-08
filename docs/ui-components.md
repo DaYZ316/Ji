@@ -1,5 +1,13 @@
 # 全局基础组件
 
+## 手机端下拉刷新（2026-12-08）
+
+手机端（`< 768px`）统一在 [Shell](../frontend/src/shared/layout/Shell.tsx) 内 `<main id="main-content">` 首子节点挂载共享 `@/shared/ui/PullToRefresh`（[PullToRefresh](../frontend/src/shared/ui/PullToRefresh.tsx)），样式集中在相邻 CSS Module，在不包壳 `<main>`、不对 `<main>` 施加 `transform`（保留内部 `position: fixed` / `position: sticky` 控件及 `header:has(+ #main-content)`、`#main-content ~ footer` 兄弟选择器）的前提下为所有数据浏览与展示页提供原生式下拉刷新节点：
+
+- **结构与布局**：外层以 `margin-top: calc(-1 * var(--ptr-top-offset))` 与 `padding-bottom: var(--ptr-top-offset)`（常规页取 `--page-top`，`fullWidth` 页通过 `flush` 取 `0px`）零位移抵消页顶留白，静态高度为 `0px`；下拉时按指数阻尼（`MAX_PULL = 84px`、`THRESHOLD = 56px`）展开流式槽位 `--ptr-height` 并同步更新 `--ptr-progress` 环形轨迹与双弧刷新图标，松手保持 `56px` 旋转等待并在完成后淡显完成对勾再平滑收起。
+- **手势与触发边界**：仅在 `useIsMobile()` 成立且页面未通过 `Shell.disablePullToRefresh` 或 `hideHeader` 关闭时激活；页面滚动位于顶部（`scrollY <= 1`）、无打开中的对话框 / Popover / 小迹侧栏 / 页头展开浮层 / 软键盘、且触摸起点不在输入控件、底栏或可向下滚动的子容器内时才接管纵向手势，斜向或上滑即时放行。认证、引导、骨架加载与编辑页（登录注册、Welcome、OAuth 补全、模型渠道配置、训练计划 / AI 规划、动作编辑、路由加载及守卫态）传入 `disablePullToRefresh` 避免打断表单草稿。
+- **原地无闪烁刷新**：协调器 [pageRefresh](../frontend/src/shared/lib/pageRefresh.ts) 通过 `triggerPageRefresh()` 串联 [queryCache](../frontend/src/shared/api/queryCache.ts) 的 `invalidateAllQueries()` / `waitForInFlightQueries()`、`announceAiPlanRefresh()`、`ji:agent-data-updated` 与 `ji:pull-refresh`（`PULL_REFRESH_EVENT` / `usePullRefresh`），让已挂载的页面与全局用户状态在不重载文档、不清空现有视图的前提下原地刷新；桌面端（`>= 768px`）不挂载监听，`prefers-reduced-motion: reduce` 下取消过渡与循环旋转。
+
 ## 贴底抽屉弹窗（2026-12-07）
 
 手机端或需要从视口底边贴边滑出的模态内容统一复用 `@/shared/ui/BottomSheet`（[BottomSheet](../frontend/src/shared/ui/BottomSheet.tsx)），样式集中在相邻 CSS Module：
@@ -13,7 +21,7 @@
 
 - **模块构成**：[词库与切分器](../frontend/src/shared/ui/glossary/terms.ts) 维护 11 项术语词库及最长匹配优先、带 ASCII 边界约束的纯函数切分器；双语解释注册在独立 `glossary` namespace（[中文](../frontend/src/shared/ui/glossary/locales/zh-CN.ts)、[英文](../frontend/src/shared/ui/glossary/locales/en.ts)）；全局单例宿主 [GlossaryProvider](../frontend/src/shared/ui/glossary/GlossaryProvider.tsx) 挂载于 `mountApp.tsx`，并在 `App.tsx` 中随路由切换自动关闭。
 - **视觉与动效**：内联触发器 `GlossaryTerm` / `GlossaryText` 重置通用胶囊按钮默认样式，显式启用 `font-style: italic; font-synthesis: style;` 与 `weight-bold`（中文在全局禁止合成字重下对应最粗 600、英文与数字 700）以覆写全局禁止斜体合成规则，常态使用 `--brand-ink`，悬停、键盘聚焦与展开态使用 `--brand-soft` 柔底，不绘制下划线；桌面端（`>= 768px`）基于原生顶层 `popover="manual"`（若触发词位于 `<dialog>` 内则就近门户到该 `<dialog>`）锚定在触发词上方或下方避让视口，使用 `--surface` / `--raised` 纯色层级与 1px `--border-strong` 细框（无边缘高亮色条与左侧圆点）及 `@starting-style` / `allow-discrete` 成对过渡；手机端（`<= 767px`，`useIsMobile()`）直接复用共享 `@/shared/ui/BottomSheet`，带顶部拖条、全站遮罩与贴底边滑入/滑出动画；两者均支持 `prefers-reduced-motion: reduce`。
-- **接入与边界**：应用业务页面、公开首页及小迹 AI 对话正文（[JioMarkdown](../frontend/src/pages/training/JioMarkdown.tsx) 通过 `rehypeGlossaryTerms` 在安全清洗后自动跳过链接、代码与 KaTeX 公式并映射 `<abbr>`）共用同一词库与浮层；禁止将 `GlossaryTerm` / `GlossaryText` 嵌套进 `<button>`、`<a>`、`<label>` 或 `<summary>` 等交互控件内部（如逐组 RPE 录入折叠后于刻度带旁提供独立斜体 *RPE* 触发器）。实际双主题渲染与真机交互待用户本地浏览器验收。
+- **接入与边界**：应用业务页面、公开首页及小迹 AI 对话正文（[JioMarkdown](../frontend/src/pages/training/JioMarkdown.tsx) 通过 `rehypeGlossaryTerms` 在安全清洗后自动跳过链接、代码与 KaTeX 公式并映射 `<abbr>`）共用同一词库与浮层；禁止将 `GlossaryTerm` / `GlossaryText` 嵌套进 `<button>`、`<a>`、`<label>` 或 `<summary>` 等交互控件内部（如逐组 RPE 录入折叠后于刻度带旁提供独立斜体 _RPE_ 触发器）。实际双主题渲染与真机交互待用户本地浏览器验收。
 
 ## 服务来源列表（2026-11-17）
 

@@ -497,7 +497,7 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
   const outsideList = !!form.model && !models.some((item) => item.id === form.model)
 
   return (
-    <Shell wide contentLang="zh-CN" hideMobileNavigation>
+    <Shell wide contentLang="zh-CN" hideMobileNavigation disablePullToRefresh>
       <div className={styles.page}>
         <PageHeader
           back={

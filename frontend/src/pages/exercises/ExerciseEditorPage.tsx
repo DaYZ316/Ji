@@ -58,7 +58,7 @@ const blank: ExerciseInput = {
 
 export function ExerciseEditorPage({ admin = false }: { admin?: boolean }) {
   return (
-    <Shell wide hideMobileNavigation>
+    <Shell wide hideMobileNavigation disablePullToRefresh>
       {admin ? (
         <ExerciseAdminGuard>
           <EditorResource admin />

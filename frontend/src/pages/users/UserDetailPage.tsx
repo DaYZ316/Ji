@@ -21,6 +21,7 @@ import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
+import { PULL_REFRESH_EVENT } from '@/shared/lib/pageRefresh'
 import { AdminOnly } from './AdminOnly'
 import { changeUserMembership, changeUserStatus, getUserDetail, type UserDetail } from './api'
 import styles from './UsersPage.module.css'
@@ -51,6 +52,9 @@ function Detail({ id }: { id: string }) {
   const [saving, setSaving] = useState(false)
   const [tier, setTier] = useState<Tier>()
   const [savingTier, setSavingTier] = useState(false)
+  const [refreshRev, setRefreshRev] = useState(0)
+  const busyRef = useRef(false)
+  const serverTierRef = useRef<Tier | undefined>(undefined)
   const pending = useRef(false)
   const tierPending = useRef(false)
   const request = useRef<AbortController | null>(null)
@@ -58,12 +62,29 @@ function Detail({ id }: { id: string }) {
   useErrorNotification('user-detail', error)
   useStartupTask('user-detail', !!data || !!error)
   useEffect(() => {
+    busyRef.current = editing || saving || savingTier
+  }, [editing, saving, savingTier])
+  useEffect(() => {
+    const onRefresh = () => {
+      if (!busyRef.current) setRefreshRev((value) => value + 1)
+    }
+    window.addEventListener(PULL_REFRESH_EVENT, onRefresh)
+    return () => window.removeEventListener(PULL_REFRESH_EVENT, onRefresh)
+  }, [])
+  useEffect(() => {
     const controller = new AbortController()
     getUserDetail(id, controller.signal)
       .then((value) => {
         if (!controller.signal.aborted) {
+          const previousServerTier = serverTierRef.current
+          serverTierRef.current = value.membership.tier
           setData(value)
-          setTier(value.membership.tier)
+          setError(undefined)
+          setTier((current) =>
+            current === undefined || current === previousServerTier
+              ? value.membership.tier
+              : current,
+          )
         }
       })
       .catch((failure: unknown) => {
@@ -74,7 +95,7 @@ function Detail({ id }: { id: string }) {
       request.current?.abort()
       tierRequest.current?.abort()
     }
-  }, [id])
+  }, [id, refreshRev])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

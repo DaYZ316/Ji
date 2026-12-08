@@ -37,10 +37,18 @@ const DEFAULT_MIN_MAX_AGE_MS = 300_000
 const entries = new Map<string, CacheEntry>()
 const inFlight = new Map<string, InFlightEntry>()
 const invalidatedVersionByKey = new Map<string, number>()
+const inFlightIdleWaiters = new Set<() => void>()
 
 let epoch = 0
 let versionSeq = 0
 let bridgeAttached = false
+
+function notifyInFlightIdle() {
+  if (inFlight.size !== 0 || inFlightIdleWaiters.size === 0) return
+  const waiters = [...inFlightIdleWaiters]
+  inFlightIdleWaiters.clear()
+  for (const resolve of waiters) resolve()
+}
 
 function abortReason(signal?: AbortSignal): Error {
   if (signal?.reason instanceof Error) return signal.reason
@@ -96,11 +104,7 @@ function attachEventBridge() {
     invalidateTags(['training:schedule', 'training:plans', 'training:brief'])
   })
   window.addEventListener('ji:agent-data-updated', () => {
-    for (const [key, entry] of entries) {
-      if (entry.tags.includes('exercises:metadata')) continue
-      entry.staleAt = 0
-      invalidatedVersionByKey.set(key, ++versionSeq)
-    }
+    invalidateAllQueries()
   })
 }
 
@@ -177,6 +181,29 @@ export function invalidatePrefix(prefix: string, options?: { evict?: boolean }):
   }
 }
 
+export function invalidateAllQueries(): void {
+  const nextVersion = ++versionSeq
+  for (const [key, entry] of entries) {
+    if (entry.tags.includes('exercises:metadata')) continue
+    entry.staleAt = 0
+    invalidatedVersionByKey.set(key, nextVersion)
+  }
+}
+
+export function waitForInFlightQueries(options?: { maxWaitMs?: number }): Promise<void> {
+  if (inFlight.size === 0) return Promise.resolve()
+  const maxWaitMs = options?.maxWaitMs ?? 5000
+  return new Promise<void>((resolve) => {
+    const finish = () => {
+      inFlightIdleWaiters.delete(finish)
+      clearTimeout(timer)
+      resolve()
+    }
+    const timer = setTimeout(finish, Math.max(0, maxWaitMs))
+    inFlightIdleWaiters.add(finish)
+  })
+}
+
 export function clearQueryCache(): void {
   epoch++
   versionSeq++
@@ -186,6 +213,7 @@ export function clearQueryCache(): void {
     active.controller.abort()
   }
   inFlight.clear()
+  notifyInFlightIdle()
 }
 
 export function fetchQuery<T>(
@@ -225,7 +253,10 @@ export function fetchQuery<T>(
 
     void fetcher(controller.signal).then(
       (value) => {
-        if (inFlight.get(key) === created) inFlight.delete(key)
+        if (inFlight.get(key) === created) {
+          inFlight.delete(key)
+          notifyInFlightIdle()
+        }
         const latestInvalidation = invalidatedVersionByKey.get(key) ?? 0
         if (
           created.epoch === epoch &&
@@ -244,7 +275,10 @@ export function fetchQuery<T>(
         }
       },
       (error: unknown) => {
-        if (inFlight.get(key) === created) inFlight.delete(key)
+        if (inFlight.get(key) === created) {
+          inFlight.delete(key)
+          notifyInFlightIdle()
+        }
         const pending = [...created.waiters]
         created.waiters.clear()
         for (const waiter of pending) {
@@ -269,7 +303,10 @@ export function fetchQuery<T>(
         if (!target.waiters.delete(waiter)) return
         options.signal?.removeEventListener('abort', onAbort)
         if (target.waiters.size === 0 && !target.controller.signal.aborted) {
-          if (inFlight.get(key) === target) inFlight.delete(key)
+          if (inFlight.get(key) === target) {
+            inFlight.delete(key)
+            notifyInFlightIdle()
+          }
           target.controller.abort(abortReason(options.signal))
         }
         reject(abortReason(options.signal))

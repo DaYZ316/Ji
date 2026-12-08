@@ -219,7 +219,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   }
 
   return (
-    <Shell fullWidth footer={false} contentLang={getLocale()}>
+    <Shell fullWidth footer={false} contentLang={getLocale()} disablePullToRefresh>
       <div className={`${styles.auth} ${register ? styles.registerPage : ''}`}>
         {!register && (
           <section

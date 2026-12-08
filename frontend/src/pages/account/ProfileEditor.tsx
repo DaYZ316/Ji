@@ -21,6 +21,7 @@ import { describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { usePreferences } from '@/shared/lib/preferences'
+import { PULL_REFRESH_EVENT } from '@/shared/lib/pageRefresh'
 import { useCircleHover } from '@/shared/layout/useCircleHover'
 import { Button } from '@/shared/ui/Button'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
@@ -192,6 +193,8 @@ export function ProfileEditor({
   const { fields } = fieldErrors
   const [saving, setSaving] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [refreshRev, setRefreshRev] = useState(0)
+  const editingRef = useRef(editing)
   const nicknameInput = useRef<HTMLInputElement>(null)
   const editHover = useCircleHover(editing)
   const editButton = editHover.ref
@@ -201,6 +204,20 @@ export function ProfileEditor({
   const request = useRef<AbortController | null>(null)
   useStartupTask('profile-data', !!profile || !!error)
   useErrorNotification('profile', error, 'save')
+  useEffect(() => {
+    editingRef.current = editing
+  }, [editing])
+  useEffect(() => {
+    const onRefresh = () => {
+      if (!editingRef.current) setRefreshRev((value) => value + 1)
+    }
+    window.addEventListener(PULL_REFRESH_EVENT, onRefresh)
+    window.addEventListener('ji:agent-data-updated', onRefresh)
+    return () => {
+      window.removeEventListener(PULL_REFRESH_EVENT, onRefresh)
+      window.removeEventListener('ji:agent-data-updated', onRefresh)
+    }
+  }, [])
   useEffect(() => {
     const node = dialog.current
     if (!node) return
@@ -240,7 +257,7 @@ export function ProfileEditor({
       controller.abort()
       request.current?.abort()
     }
-  }, [onReadyChange])
+  }, [onReadyChange, refreshRev])
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

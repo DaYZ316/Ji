@@ -12,6 +12,7 @@ import { getLocale } from '@/shared/i18n/i18n'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { AdminOnly } from './AdminOnly'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
+import { PULL_REFRESH_EVENT } from '@/shared/lib/pageRefresh'
 import { getFlywayMigration, type MigrationDetail } from './api'
 import { highlightSql, type SqlLine, type SqlTokenKind } from './sqlHighlight'
 import styles from './FlywayDetailPage.module.css'
@@ -52,6 +53,7 @@ function FlywayDetail() {
   const [loaded, setLoaded] = useState<{ id: string; migration: MigrationDetail }>()
   const [missingId, setMissingId] = useState<string>()
   const [loadFailure, setLoadFailure] = useState<{ id: string; error: ErrorDescription }>()
+  const [refreshRev, setRefreshRev] = useState(0)
   const detail = loaded?.id === id ? loaded.migration : undefined
   const error = loadFailure?.id === id ? loadFailure.error : undefined
   const missing = missingId === id
@@ -66,10 +68,18 @@ function FlywayDetail() {
       .map((line) => (line ? [{ text: line }] : []))
   }, [detail, largeSql])
   useEffect(() => {
+    const onRefresh = () => setRefreshRev((value) => value + 1)
+    window.addEventListener(PULL_REFRESH_EVENT, onRefresh)
+    return () => window.removeEventListener(PULL_REFRESH_EVENT, onRefresh)
+  }, [])
+  useEffect(() => {
     const controller = new AbortController()
     getFlywayMigration(id, controller.signal)
       .then((migration) => {
-        if (!controller.signal.aborted) setLoaded({ id, migration })
+        if (!controller.signal.aborted) {
+          setLoaded({ id, migration })
+          setLoadFailure(undefined)
+        }
       })
       .catch((reason: unknown) => {
         if (controller.signal.aborted) return
@@ -77,7 +87,7 @@ function FlywayDetail() {
         else setLoadFailure({ id, error: describeError(reason) })
       })
     return () => controller.abort()
-  }, [id])
+  }, [id, refreshRev])
   const loading = !detail && !error && !missing
   return (
     <>

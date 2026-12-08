@@ -18,7 +18,7 @@ export function PlanEditorPage() {
   const jio = useJio()
   const { t } = useTranslation('training')
   return (
-    <Shell wide hideMobileNavigation>
+    <Shell wide hideMobileNavigation disablePullToRefresh>
       {id ? (
         <ExistingEditor id={id} />
       ) : (

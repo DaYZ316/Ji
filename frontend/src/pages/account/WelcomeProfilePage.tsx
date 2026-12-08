@@ -238,7 +238,7 @@ export function WelcomeProfilePage() {
     return <Navigate to={'/welcome?' + query.toString()} replace />
   }
   return (
-    <Shell fullWidth footer={false} hideHeader contentLang={getLocale()}>
+    <Shell fullWidth footer={false} hideHeader contentLang={getLocale()} disablePullToRefresh>
       <section
         ref={page}
         className={styles.complete + ' ' + styles.profileComplete}

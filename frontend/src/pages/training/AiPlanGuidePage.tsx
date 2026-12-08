@@ -177,7 +177,14 @@ export function AiPlanGuidePage() {
   const previewCollapsed = infoCollapsed || !hasFacts
 
   return (
-    <Shell fullWidth footer={false} hideHeader hideMobileNavigation contentLang={getLocale()}>
+    <Shell
+      fullWidth
+      footer={false}
+      hideHeader
+      hideMobileNavigation
+      disablePullToRefresh
+      contentLang={getLocale()}
+    >
       <section ref={pageRef} className={styles.page} aria-labelledby="ai-plan-guide-title">
         <header ref={topbarReveal} className={styles.topbar}>
           <BackLink

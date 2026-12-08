@@ -13,6 +13,7 @@ import type { ErrorDescription } from '@/shared/api/errors'
 import { formatDate, formatNumber } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import { date } from '@/shared/lib/date'
+import { usePullRefresh } from '@/shared/lib/pageRefresh'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { ConnectionMark } from './ConnectionMark'
 import { connectionName } from './presetNames'
@@ -243,10 +244,48 @@ export function AiUsagePage() {
   const [usageBusy, setUsageBusy] = useState(false)
   const [usageError, setUsageError] = useState<ErrorDescription>()
   const quotaController = useRef<AbortController | null>(null)
+  const pullController = useRef<AbortController | null>(null)
   const quotaGate = useRef(createRequestGate())
   const summaryGate = useRef(createRequestGate())
   useErrorNotification('ai-usage-settings', settingsError)
   useErrorNotification('ai-usage-summary', usageError)
+
+  useEffect(() => () => pullController.current?.abort(), [])
+
+  usePullRefresh(async () => {
+    pullController.current?.abort()
+    const abort = new AbortController()
+    pullController.current = abort
+    try {
+      const nextSettings = await requestJson<Settings>('/api/v1/ai/settings', {
+        signal: abort.signal,
+      })
+      if (abort.signal.aborted) return
+      setSettings(nextSettings)
+      setSettingsError(undefined)
+      if (tab === 'quota') {
+        const token = quotaGate.current.begin()
+        const results = await loadQuotaViews(nextSettings, true, abort.signal)
+        if (!abort.signal.aborted && quotaGate.current.accept(token)) {
+          setQuotas((current) => mergeQuotas(current, results))
+        }
+      } else {
+        const token = summaryGate.current.begin()
+        const value = await loadUsageSummary(period, abort.signal)
+        if (!abort.signal.aborted && summaryGate.current.accept(token)) {
+          setSummary(value)
+          setUsageError(undefined)
+        }
+      }
+    } catch (failure: unknown) {
+      if (!abort.signal.aborted) {
+        if (tab === 'usage') setUsageError(describeError(failure))
+        else setSettingsError(describeError(failure))
+      }
+    } finally {
+      if (pullController.current === abort) pullController.current = null
+    }
+  })
 
   useEffect(() => {
     const abort = new AbortController()

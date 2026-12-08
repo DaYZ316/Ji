@@ -266,4 +266,10 @@ export default {
       },
     },
   },
+  pullToRefresh: {
+    pull: 'Pull to refresh',
+    release: 'Release to refresh',
+    refreshing: 'Refreshing…',
+    done: 'Updated',
+  },
 } as const

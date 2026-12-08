@@ -23,6 +23,7 @@ import { useJio } from '@/shared/jio/context'
 import { JioIcon } from '@/shared/jio/JioIcon'
 import { Shell } from '@/shared/layout/Shell'
 import { useIsMobile } from '@/shared/layout/useMobileViewport'
+import { PULL_REFRESH_EVENT } from '@/shared/lib/pageRefresh'
 import {
   announceNutritionUpdated,
   applyWeeklyReport,
@@ -237,6 +238,7 @@ export function AccountHomePage() {
   const [progressionDismissing, setProgressionDismissing] = useState(false)
   const [mobileLens, setMobileLens] = useState<MobileLens>('month')
   const [lensSwitched, setLensSwitched] = useState(false)
+  const [homeExtrasRev, setHomeExtrasRev] = useState(0)
 
   const startController = useRef<AbortController | null>(null)
   const startAttempts = useRef(new Map<string, { operationId: string; occurredAt: string }>())
@@ -244,6 +246,16 @@ export function AccountHomePage() {
   useErrorNotification('home:current-workout', workout.error)
   useErrorNotification('home:start-workout', startError, 'save')
   useEffect(() => () => startController.current?.abort(), [])
+
+  useEffect(() => {
+    const onRefresh = () => setHomeExtrasRev((value) => value + 1)
+    window.addEventListener(PULL_REFRESH_EVENT, onRefresh)
+    window.addEventListener('ji:agent-data-updated', onRefresh)
+    return () => {
+      window.removeEventListener(PULL_REFRESH_EVENT, onRefresh)
+      window.removeEventListener('ji:agent-data-updated', onRefresh)
+    }
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -258,7 +270,7 @@ export function AccountHomePage() {
       })
       .catch(() => undefined)
     return () => controller.abort()
-  }, [])
+  }, [homeExtrasRev])
 
   async function handleApplyWeeklyProgression(progression: WeeklyProgressionView) {
     if (progressionApplying || progressionDismissing) return

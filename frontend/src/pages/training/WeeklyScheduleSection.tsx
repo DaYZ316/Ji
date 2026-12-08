@@ -11,6 +11,7 @@ import {
 } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { PULL_REFRESH_EVENT } from '@/shared/lib/pageRefresh'
 import { describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { formatDate } from '@/shared/i18n/format'
@@ -198,11 +199,18 @@ export function WeeklyScheduleSection({
       schedule.refresh()
       refreshProgression()
     }
+    const onRefresh = () => {
+      refreshProgression()
+    }
     window.addEventListener('ji:schedule-updated', onSchedule)
     window.addEventListener('ji:workout-updated', onWorkout)
+    window.addEventListener('ji:agent-data-updated', onRefresh)
+    window.addEventListener(PULL_REFRESH_EVENT, onRefresh)
     return () => {
       window.removeEventListener('ji:schedule-updated', onSchedule)
       window.removeEventListener('ji:workout-updated', onWorkout)
+      window.removeEventListener('ji:agent-data-updated', onRefresh)
+      window.removeEventListener(PULL_REFRESH_EVENT, onRefresh)
     }
   }, [schedule, refreshProgression])
 

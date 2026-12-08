@@ -30,7 +30,7 @@ export function Protected({
   if (onboardingLoading) return null
   if (auth.status === 'loading')
     return (
-      <Shell contentLang={getLocale()} sessionLoadingInContent>
+      <Shell contentLang={getLocale()} sessionLoadingInContent disablePullToRefresh>
         <h1>{sessionLoading.title}</h1>
         <LoadingState label={sessionLoading.description} layout="block" />
       </Shell>

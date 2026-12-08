@@ -268,4 +268,10 @@ export default {
       },
     },
   },
+  pullToRefresh: {
+    pull: '下拉刷新',
+    release: '松开立即刷新',
+    refreshing: '正在刷新…',
+    done: '已更新',
+  },
 } as const

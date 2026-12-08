@@ -6,17 +6,25 @@ import { describeError, requestJson } from '@/shared/api/client'
 import { writeQuery } from '@/shared/api/queryCache'
 import { bindLocalePersistence, getLocale, setLocale } from '@/shared/i18n/i18n'
 import { normalizeLocale } from '@/shared/i18n/locale'
+import { PULL_REFRESH_EVENT } from '@/shared/lib/pageRefresh'
 import { CurrentUser } from '@/shared/auth/currentUser'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 
 function useUserRequest() {
   const auth = useAuth()
+  const [refreshRev, setRefreshRev] = useState(0)
   const [result, setResult] = useState<{
     auth: typeof auth
     user?: User
     error?: ErrorDescription
   }>()
+  useEffect(() => {
+    if (auth.status !== 'ready') return
+    const onRefresh = () => setRefreshRev((value) => value + 1)
+    window.addEventListener(PULL_REFRESH_EVENT, onRefresh)
+    return () => window.removeEventListener(PULL_REFRESH_EVENT, onRefresh)
+  }, [auth.status])
   useEffect(() => {
     if (auth.status !== 'ready') return
     const controller = new AbortController()
@@ -38,7 +46,7 @@ function useUserRequest() {
         if (!controller.signal.aborted) setResult({ auth, error: describeError(error) })
       })
     return () => controller.abort()
-  }, [auth])
+  }, [auth, refreshRev])
   const updateNickname = useCallback(
     (nickname: string | null) => {
       setResult((previous) => {

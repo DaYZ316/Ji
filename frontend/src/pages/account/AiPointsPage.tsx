@@ -19,6 +19,7 @@ import { getLocale } from '@/shared/i18n/i18n'
 import { Shell } from '@/shared/layout/Shell'
 import { PageHeader } from '@/shared/layout/PageHeader'
 import { date } from '@/shared/lib/date'
+import { usePullRefresh } from '@/shared/lib/pageRefresh'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { BackLink } from '@/shared/ui/BackLink'
 import { ButtonLink } from '@/shared/ui/Button'
@@ -404,6 +405,16 @@ export function AiPointsPage() {
       }
     })
   }, [])
+
+  usePullRefresh(async () => {
+    const abort = controller.current
+    if (!abort || abort.signal.aborted) return
+    try {
+      await refreshLedger(abort.signal)
+    } catch (failure: unknown) {
+      if (!abort.signal.aborted) setError(describeError(failure))
+    }
+  })
 
   async function handleClaimDaily() {
     if (claiming) return

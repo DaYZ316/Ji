@@ -15,7 +15,7 @@ export function RouteLoading({
   const { t } = useTranslation('startup')
   useStartupTask('route-module', false)
   return (
-    <Shell wide hideMobileNavigation={hideMobileNavigation}>
+    <Shell wide hideMobileNavigation={hideMobileNavigation} disablePullToRefresh>
       <ContentSkeleton label={t(($) => $.loading)} variant={variant} />
     </Shell>
   )
@@ -26,7 +26,11 @@ const routeError = { kind: 'local', key: 'request' } as const
 function RouteFailure() {
   useStartupTask('route-module', true)
   useErrorNotification('route-module', routeError)
-  return <Shell wide>{null}</Shell>
+  return (
+    <Shell wide disablePullToRefresh>
+      {null}
+    </Shell>
+  )
 }
 
 export class RouteErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {

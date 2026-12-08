@@ -12,6 +12,7 @@ import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
+import { usePullRefresh } from '@/shared/lib/pageRefresh'
 import type { Connection, Settings } from './AiSettings'
 import { ServiceList, ServiceListItem, ServiceIconButton } from '@/shared/ui/ServiceList'
 import { ConnectionMark } from './ConnectionMark'
@@ -41,11 +42,35 @@ export function OfficialAiPage() {
   const [deleting, setDeleting] = useState<string>()
   const [checkResult, setCheckResult] = useState<string>()
   const controller = useRef<AbortController | null>(null)
+  const pullController = useRef<AbortController | null>(null)
   const pending = useRef(false)
   const reveal = useReveal<HTMLDivElement>()
   const active = settings?.connections.find((item) => item.id === settings.activeChannelId)
   const quotas = useOfficialQuotas(active)
   useErrorNotification('official-ai', error)
+  useEffect(() => () => pullController.current?.abort(), [])
+
+  usePullRefresh(async () => {
+    if (pending.current) return
+    pullController.current?.abort()
+    const abort = new AbortController()
+    pullController.current = abort
+    try {
+      const data = await requestJson<OfficialSettings>(endpoint + '/settings', {
+        signal: abort.signal,
+      })
+      if (!abort.signal.aborted) {
+        setSettings(data)
+        setError(undefined)
+        const nextActive = data.connections.find((item) => item.id === data.activeChannelId)
+        if (nextActive) quotas.refresh(nextActive.id)
+      }
+    } catch (failure: unknown) {
+      if (!abort.signal.aborted) setError(describeError(failure))
+    } finally {
+      if (pullController.current === abort) pullController.current = null
+    }
+  })
 
   useEffect(() => {
     const abort = new AbortController()

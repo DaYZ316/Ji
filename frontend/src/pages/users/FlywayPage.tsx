@@ -18,6 +18,7 @@ import { Table } from '@/shared/ui/Table'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { AdminOnly } from './AdminOnly'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
+import { PULL_REFRESH_EVENT } from '@/shared/lib/pageRefresh'
 import { type FlywaySnapshot, getFlywaySnapshot, type Migration } from './api'
 import styles from './FlywayPage.module.css'
 
@@ -50,6 +51,16 @@ function Browser() {
   const requestedPage =
     Number.isSafeInteger(parsedPage) && parsedPage >= 0 && parsedPage <= 1000000 ? parsedPage : 0
   useErrorNotification('flyway-read', error)
+  useEffect(() => {
+    const onRefresh = () => {
+      forceRefresh.current = true
+      setLoading(true)
+      setError(undefined)
+      setReload((value) => value + 1)
+    }
+    window.addEventListener(PULL_REFRESH_EVENT, onRefresh)
+    return () => window.removeEventListener(PULL_REFRESH_EVENT, onRefresh)
+  }, [])
   useEffect(() => {
     const controller = new AbortController()
     const refresh = forceRefresh.current
