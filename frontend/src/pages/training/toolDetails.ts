@@ -68,7 +68,7 @@ function formatListSummary(
   total: number | undefined,
 ): string | undefined {
   if (!items.length) return undefined
-  const joined = items.join('、')
+  const joined = items.join(t(($) => $.toolMeta.listSeparator))
   if (total !== undefined && total > items.length) {
     return t(($) => $.toolMeta.itemsWithMore, { items: joined, total })
   }
@@ -183,7 +183,7 @@ function describeToolFields(
     case 'exercise_search': {
       const query = str(args?.query)
       const parts = [
-        query ? `「${query}」` : undefined,
+        query ? t(($) => $.toolMeta.quotedText, { text: query }) : undefined,
         enumText(enums.muscles, args?.muscle),
         enumText(enums.equipment, args?.equipment),
         enumText(enums.categories, args?.category),
@@ -362,7 +362,9 @@ function describeToolFields(
         .map((field) => valueFields[field] ?? field)
         .filter(Boolean)
       const detailText = fields.length
-        ? t(($) => $.toolMeta.profileFieldsLoaded, { fields: fields.join('、') })
+        ? t(($) => $.toolMeta.profileFieldsLoaded, {
+            fields: fields.join(t(($) => $.toolMeta.listSeparator)),
+          })
         : undefined
       return { label, ...(detailText ? { detailText } : {}) }
     }
@@ -396,7 +398,7 @@ function describeToolFields(
     case 'memory_create':
     case 'memory_update': {
       const content = str(args?.content)
-      const detailText = content ? `「${content}」` : undefined
+      const detailText = content ? t(($) => $.toolMeta.quotedText, { text: content }) : undefined
       return { label, ...(detailText ? { detailText } : {}) }
     }
 

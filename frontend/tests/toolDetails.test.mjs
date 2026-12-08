@@ -1,29 +1,42 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import localeEn from '../src/pages/training/locales/jio.en.ts'
 import localeZh from '../src/pages/training/locales/jio.zh-CN.ts'
 import { describeTool } from '../src/pages/training/toolDetails.ts'
 
-function translate(selector, options) {
-  const path = selector
-    .toString()
-    .replace(/^[^=]+=>\s*\$\./, '')
-    .trim()
-  let value = localeZh
-  for (const key of path.split('.')) {
-    value = value?.[key]
-  }
-  if (typeof value !== 'string' && path) {
-    const otherKey = `${path}_other`
-    const parts = otherKey.split('.')
-    let candidate = localeZh
-    for (const key of parts) {
-      candidate = candidate?.[key]
+function createTranslator(locale) {
+  return (selector, options) => {
+    const path = selector
+      .toString()
+      .replace(/^[^=]+=>\s*\$\./, '')
+      .trim()
+    let value = locale
+    for (const key of path.split('.')) {
+      value = value?.[key]
     }
-    if (typeof candidate === 'string') value = candidate
+    if (typeof value !== 'string' && path) {
+      const count = options?.count
+      const suffix = count === 1 ? '_one' : '_other'
+      const candidatePath = `${path}${suffix}`
+      let candidate = locale
+      for (const key of candidatePath.split('.')) {
+        candidate = candidate?.[key]
+      }
+      if (typeof candidate !== 'string' && suffix === '_one') {
+        candidate = locale
+        for (const key of `${path}_other`.split('.')) {
+          candidate = candidate?.[key]
+        }
+      }
+      if (typeof candidate === 'string') value = candidate
+    }
+    if (typeof value !== 'string' || !options) return value
+    return value.replace(/\{\{(\w+)\}\}/g, (_, key) => String(options[key] ?? ''))
   }
-  if (typeof value !== 'string' || !options) return value
-  return value.replace(/\{\{(\w+)\}\}/g, (_, key) => String(options[key] ?? ''))
 }
+
+const translate = createTranslator(localeZh)
+const translateEn = createTranslator(localeEn)
 
 test('describeTool formats exercise search query, muscle filter, count, and result names', () => {
   const display = describeTool(
@@ -245,4 +258,62 @@ test('describeTool parses research advice claims with safe URLs, failures, and l
   )
   assert.equal(legacy.label, '查询训练历史')
   assert.equal(legacy.detailText, undefined)
+})
+
+test('describeTool uses English quotes and list separators under English locale', () => {
+  const search = describeTool(
+    {
+      id: 't9',
+      operationId: 'op1',
+      name: 'exercise_search',
+      state: 'SUCCEEDED',
+      arguments: { query: 'Face Pull', muscle: 'CHEST' },
+      preview: null,
+      result: {
+        status: 'SUCCEEDED',
+        data: { totalElements: 1, items: ['Face Pull'] },
+      },
+      revision: 1,
+      createdAt: '2026-12-08T00:00:00Z',
+    },
+    translateEn,
+  )
+  assert.equal(search.label, 'Search exercises')
+  assert.equal(search.subject, '"Face Pull" · Chest')
+  assert.equal(search.badge, '1 found')
+
+  const profile = describeTool(
+    {
+      id: 't10',
+      operationId: 'op1',
+      name: 'profile_get',
+      state: 'SUCCEEDED',
+      arguments: null,
+      preview: null,
+      result: {
+        status: 'SUCCEEDED',
+        data: { filledFields: ['trainingGoal', 'heightCm'] },
+      },
+      revision: 1,
+      createdAt: '2026-12-08T00:00:00Z',
+    },
+    translateEn,
+  )
+  assert.equal(profile.detailText, 'Loaded Training goal, Height (cm)')
+
+  const memory = describeTool(
+    {
+      id: 't11',
+      operationId: 'op1',
+      name: 'memory_create',
+      state: 'SUCCEEDED',
+      arguments: { content: 'Avoid heavy overhead pressing' },
+      preview: null,
+      result: { status: 'SUCCEEDED' },
+      revision: 1,
+      createdAt: '2026-12-08T00:00:00Z',
+    },
+    translateEn,
+  )
+  assert.equal(memory.detailText, '"Avoid heavy overhead pressing"')
 })

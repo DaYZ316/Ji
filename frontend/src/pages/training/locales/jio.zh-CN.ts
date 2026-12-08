@@ -236,6 +236,8 @@ export default {
     profileFieldsLoaded: '已读取 {{fields}}',
     itemsWithMore: '{{items}} 等共 {{total}} 项',
     archivedOnly: '含归档',
+    quotedText: '「{{text}}」',
+    listSeparator: '、',
   },
   toolEnums: {
     muscles: {

@@ -253,6 +253,8 @@ export default {
     profileFieldsLoaded: 'Loaded {{fields}}',
     itemsWithMore: '{{items}} ({{total}} total)',
     archivedOnly: 'Including archived',
+    quotedText: '"{{text}}"',
+    listSeparator: ', ',
   },
   toolEnums: {
     muscles: {

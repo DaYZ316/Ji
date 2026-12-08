@@ -444,12 +444,16 @@ public class AgentRuntime {
         runHub.startRun(user, task, operation);
         long started = System.nanoTime();
         long initialActive = 0;
+        var previousLocale = LocaleContextHolder.getLocaleContext();
         try {
+            String accountLocale = users.language(user);
+            LocaleContextHolder.setLocale(resolveLocale(List.of(), accountLocale));
             var op = operations.selectById(operation);
             if (op == null || op.agentState == null) {
                 throw problem(502, "AI_RESPONSE_INVALID");
             }
             var state = read(op);
+            LocaleContextHolder.setLocale(resolveLocale(userMessages(state), accountLocale));
             initialActive = state.activeMillis();
             long deadline = System.nanoTime() + Math.max(0, activeLimit.toMillis() - state.activeMillis()) * 1_000_000L;
             while (true) {
@@ -589,6 +593,11 @@ public class AgentRuntime {
             runHub.finishRun(task, operation, "turn_error", errPayload);
             runHub.requestResync(task);
         } finally {
+            if (previousLocale == null) {
+                LocaleContextHolder.resetLocaleContext();
+            } else {
+                LocaleContextHolder.setLocaleContext(previousLocale);
+            }
             running.remove(operation, Thread.currentThread());
         }
     }
@@ -675,10 +684,19 @@ public class AgentRuntime {
 
     private Context context(UUID user, UUID task, UUID operation) {
         var op = operations.selectById(operation);
-        var userMessages = op == null || op.agentState == null
-            ? List.<String>of()
-            : read(op).messages().stream().filter(m -> "user".equals(m.get("role"))).map(m -> Objects.toString(m.get("content"), "")).toList();
-        return new Context(user, task, operation, preferEnglish(userMessages, users.language(user)));
+        var messages = op == null || op.agentState == null ? List.<String>of() : userMessages(read(op));
+        return new Context(user, task, operation, preferEnglish(messages, users.language(user)));
+    }
+
+    private static List<String> userMessages(RunState state) {
+        return state.messages().stream()
+            .filter(m -> "user".equals(m.get("role")))
+            .map(m -> Objects.toString(m.get("content"), ""))
+            .toList();
+    }
+
+    static Locale resolveLocale(List<String> userMessages, String accountLocale) {
+        return preferEnglish(userMessages, accountLocale) ? Locale.ENGLISH : Locale.SIMPLIFIED_CHINESE;
     }
 
     static boolean preferEnglish(List<String> userMessages, String accountLocale) {
