@@ -533,19 +533,23 @@ export function AccountHomePage() {
           {layout === 'desktop' ? (
             <>
               <div className={styles.headingText}>
-                <p className={styles.date}>{todayLabel}</p>
                 <h1>
                   {displayName
                     ? t(($) => $.home.greeting, { name: displayName })
                     : t(($) => $.home.title)}
                 </h1>
+                <p className={styles.date}>{todayLabel}</p>
               </div>
               <DesktopHeaderPulse loaded={calendar.loaded} totals={monthTotals} locale={locale} />
             </>
           ) : (
             <>
               <div className={styles.mobileTopRow}>
-                <p className={styles.date}>{todayLabel}</p>
+                <h1>
+                  {displayName
+                    ? t(($) => $.home.greeting, { name: displayName })
+                    : t(($) => $.home.title)}
+                </h1>
                 <MobileMastheadPulse
                   schedule={todaySchedule}
                   calendarLoaded={calendar.loaded}
@@ -553,11 +557,7 @@ export function AccountHomePage() {
                   locale={locale}
                 />
               </div>
-              <h1>
-                {displayName
-                  ? t(($) => $.home.greeting, { name: displayName })
-                  : t(($) => $.home.title)}
-              </h1>
+              <p className={styles.date}>{todayLabel}</p>
             </>
           )}
         </header>
@@ -587,9 +587,13 @@ export function AccountHomePage() {
               {todaySection}
               {nutritionSection}
             </div>
-            <div className={styles.desktopBand}>{monthSection}</div>
-            {recoverySection && <div className={styles.desktopBand}>{recoverySection}</div>}
-            {plansSection}
+            <div className={styles.lowerGrid} data-single={!recoverySection ? 'true' : undefined}>
+              <div className={styles.lowerMain}>
+                {monthSection}
+                {plansSection}
+              </div>
+              {recoverySection}
+            </div>
           </div>
         ) : (
           <div className={styles.mobileFlow}>
@@ -2227,74 +2231,75 @@ function PlanLanes({
         </TextButtonLink>
       </div>
       {loaded ? (
-        <div className={styles.planRunway}>
-          {layout === 'desktop' && <div className={styles.planRuler} aria-hidden="true" />}
-          <ol className={styles.planGrid} data-count={plans.length}>
-            {plans.map((plan, index) => {
-              const segTotal = Math.max(1, Math.min(8, plan.exerciseCount))
-              return (
-                <li key={plan.id} className={styles.planItem}>
-                  <Link
-                    className={styles.planLane}
-                    to={`/training/plans/${encodeURIComponent(plan.id)}/read`}
-                  >
-                    <span className={styles.planIndex} aria-hidden="true">
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
-                    {layout === 'desktop' && (
+        <ol className={styles.planList} data-count={plans.length}>
+          {plans.map((plan, index) => {
+            const segTotal = Math.max(1, Math.min(8, plan.exerciseCount))
+            return (
+              <li key={plan.id} className={styles.planItem}>
+                <Link
+                  className={styles.planLane}
+                  to={`/training/plans/${encodeURIComponent(plan.id)}/read`}
+                >
+                  <span className={styles.planIndex} aria-hidden="true">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+
+                  <span className={styles.planMain}>
+                    <span className={styles.planName}>{plan.name}</span>
+                    {layout === 'mobile' && (
                       <span className={styles.planMeta}>
                         {t(($) => $.home.plans.exercises, { count: plan.exerciseCount })}
                       </span>
                     )}
-                    <span className={styles.planArrow} aria-hidden="true">
-                      <UpRightIcon />
+                    <span className={styles.planSegments} aria-hidden="true">
+                      {Array.from({ length: segTotal }, (_, segIdx) => (
+                        <span key={segIdx} className={styles.planSegment} />
+                      ))}
                     </span>
+                  </span>
 
-                    <span className={styles.planMain}>
-                      <span className={styles.planName}>{plan.name}</span>
-                      {layout === 'mobile' && (
-                        <span className={styles.planMeta}>
-                          {t(($) => $.home.plans.exercises, { count: plan.exerciseCount })}
-                        </span>
-                      )}
-                      <span className={styles.planSegments} aria-hidden="true">
-                        {Array.from({ length: segTotal }, (_, segIdx) => (
-                          <span key={segIdx} className={styles.planSegment} />
-                        ))}
-                      </span>
+                  {layout === 'desktop' && (
+                    <span className={styles.planMeta}>
+                      {t(($) => $.home.plans.exercises, { count: plan.exerciseCount })}
                     </span>
-                  </Link>
-                </li>
-              )
-            })}
-          </ol>
-        </div>
+                  )}
+
+                  <span className={styles.planArrow} aria-hidden="true">
+                    <UpRightIcon />
+                  </span>
+                </Link>
+              </li>
+            )
+          })}
+        </ol>
       ) : (
         <>
-          <div className={styles.planRunway} aria-hidden="true">
-            {layout === 'desktop' && <div className={styles.planRuler} />}
-            <div className={styles.planGrid}>
-              {[0, 1, 2].map((cell) => (
-                <div key={cell} className={styles.planItem}>
-                  <div className={styles.planSkeleton}>
-                    <span className={styles.planIndexSkeleton}>
+          <div className={styles.planList} aria-hidden="true">
+            {[0, 1, 2].map((cell) => (
+              <div key={cell} className={styles.planItem}>
+                <div className={styles.planSkeleton}>
+                  <span className={styles.planIndexSkeleton}>
+                    <Skeleton />
+                  </span>
+                  <div className={styles.planMain}>
+                    <span className={styles.planNameSkeleton}>
                       <Skeleton />
                     </span>
+                    <span className={styles.planSegmentsSkeleton}>
+                      <Skeleton />
+                    </span>
+                  </div>
+                  {layout === 'desktop' && (
                     <span className={styles.planMetaSkeleton}>
                       <Skeleton />
                     </span>
-                    <div className={styles.planMain}>
-                      <span className={styles.planNameSkeleton}>
-                        <Skeleton />
-                      </span>
-                      <span className={styles.planSegmentsSkeleton}>
-                        <Skeleton />
-                      </span>
-                    </div>
-                  </div>
+                  )}
+                  <span className={styles.planArrowSkeleton}>
+                    <Skeleton shape="circle" />
+                  </span>
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
           <span className={styles.srOnly} role="status">
             {t(($) => $.home.plans.loading)}
