@@ -93,6 +93,7 @@ export default {
   unreadCount_one: '{{count}} unread notification',
   unreadCount_other: '{{count}} unread notifications',
   plan: 'Build a training plan',
+  planGuideEntry: 'Visual training planner',
   adjust: 'Adjust this workout',
   start: 'Start chat',
   contextWorkout: 'Linked to workout',

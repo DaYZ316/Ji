@@ -3,12 +3,13 @@ import { type FormEvent, type MouseEvent, useEffect, useEffectEvent, useRef, use
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
-import { Button } from '@/shared/ui/Button'
+import { Button, ButtonLink } from '@/shared/ui/Button'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import type { JioContextRef } from '@/shared/jio/context'
 import { useJio } from '@/shared/jio/context'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { ApiError, describeError } from '@/shared/api/client'
+import { showAiPlanEntry } from './aiPlanEntry'
 import { usePageExitWarning } from './usePageExitWarning'
 import { type JioTask, mutation, taskPath, taskWrite } from './jioApi'
 import { JioComposer } from './JioComposer'
@@ -150,6 +151,19 @@ export function JioStart({
           )}
           <h3>{context.workoutId ? t(($) => $.adjust) : t(($) => $.empty)}</h3>
           <p className={styles.panelDescription}>{t(($) => $.emptyDescription)}</p>
+          {showAiPlanEntry && jio.aiEnabled && (
+            <div className={styles.panelActions}>
+              <ButtonLink
+                variant="secondary"
+                width="auto"
+                to="/training/plans/ai"
+                onClick={closeOnNavigate}
+              >
+                {t(($) => $.planGuideEntry)}
+                <ArrowIcon direction="up-right" />
+              </ButtonLink>
+            </div>
+          )}
         </div>
         <div className={styles.startDock}>
           <JioComposer

@@ -84,6 +84,7 @@ export default {
   unreadShort: '未读',
   unreadCount_other: '{{count}} 条未读通知',
   plan: '制定训练计划',
+  planGuideEntry: '可视化制定训练计划',
   adjust: '调整本次训练',
   start: '开始协作',
   contextWorkout: '已关联训练',
