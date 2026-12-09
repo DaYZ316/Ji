@@ -1310,10 +1310,12 @@
   padding: 0;
   border-top: var(--stroke-width) solid var(--border);
   list-style: none;
+  transition: border-color var(--motion-feedback) var(--ease-out);
 }
 
 .planItem {
   border-bottom: var(--stroke-width) solid var(--border);
+  transition: border-color var(--motion-feedback) var(--ease-out);
 }
 
 .planLane,
@@ -1323,8 +1325,9 @@
   align-items: center;
   gap: var(--space-3) var(--space-4);
   min-height: 60px;
-  padding: var(--space-3) var(--space-2);
-  border-radius: var(--radius-control);
+  margin-inline: calc(var(--space-4) * -1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-group);
   background: transparent;
   color: var(--ink);
   text-decoration: none;
@@ -1415,22 +1418,40 @@
 .planArrow svg {
   width: 15px;
   height: 15px;
+  transition: transform var(--motion-move) var(--ease-sprint);
+}
+
+.planList:has(> .planItem:first-child > .planLane:focus-visible) {
+  border-top-color: transparent;
+}
+
+.planItem:has(> .planLane:focus-visible),
+.planItem:has(+ .planItem > .planLane:focus-visible) {
+  border-bottom-color: transparent;
 }
 
 .planLane:focus-visible {
-  background: var(--hover);
+  background: var(--surface);
   outline: var(--focus-width) solid var(--primary);
   outline-offset: -2px;
 }
 
-.planLane:focus-visible .planName {
-  color: var(--brand-ink);
+.planLane:focus-visible .planIndex {
+  color: var(--primary);
+  transform: skewX(var(--figure-slant)) translateX(2px);
+}
+
+.planLane:focus-visible .planMeta {
+  color: var(--ink);
 }
 
 .planLane:focus-visible .planArrow {
   background: var(--primary);
   color: var(--button-hover-foreground);
-  transform: translate(1px, -1px);
+}
+
+.planLane:focus-visible .planArrow svg {
+  transform: translate(1.5px, -1.5px);
 }
 
 .planLane:focus-visible .planSegment {
@@ -1721,6 +1742,7 @@
   grid-template-columns: 2rem minmax(0, 1fr) auto;
   gap: var(--space-3);
   min-height: 60px;
+  margin-inline: 0;
   padding: var(--space-3) 0;
   border-radius: 0;
 }
@@ -1892,18 +1914,35 @@
     transform: scaleY(1.12);
   }
 
-  .page[data-layout='desktop'] .planLane:hover {
-    background: var(--hover);
+  .page[data-layout='desktop'] .planList:has(> .planItem:first-child > .planLane:hover) {
+    border-top-color: transparent;
   }
 
-  .page[data-layout='desktop'] .planLane:hover .planName {
-    color: var(--brand-ink);
+  .page[data-layout='desktop'] .planItem:has(> .planLane:hover),
+  .page[data-layout='desktop'] .planItem:has(+ .planItem > .planLane:hover) {
+    border-bottom-color: transparent;
+  }
+
+  .page[data-layout='desktop'] .planLane:hover {
+    background: var(--surface);
+  }
+
+  .page[data-layout='desktop'] .planLane:hover .planIndex {
+    color: var(--primary);
+    transform: skewX(var(--figure-slant)) translateX(2px);
+  }
+
+  .page[data-layout='desktop'] .planLane:hover .planMeta {
+    color: var(--ink);
   }
 
   .page[data-layout='desktop'] .planLane:hover .planArrow {
     background: var(--primary);
     color: var(--button-hover-foreground);
-    transform: translate(1px, -1px);
+  }
+
+  .page[data-layout='desktop'] .planLane:hover .planArrow svg {
+    transform: translate(1.5px, -1.5px);
   }
 
   .page[data-layout='desktop'] .planLane:hover .planSegment {
@@ -1940,11 +1979,14 @@
   .beatStem,
   .beatAnchor,
   .beatDay,
+  .planList,
+  .planItem,
   .planLane,
   .planIndex,
   .planName,
   .planMeta,
   .planArrow,
+  .planArrow svg,
   .planSegment,
   .nutrition,
   .scrubGuide,
