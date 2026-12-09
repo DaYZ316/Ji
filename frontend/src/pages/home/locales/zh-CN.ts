@@ -26,6 +26,11 @@ export default {
     unitExercises: '条',
     unitMesocycle: '周',
     unitTdee: '天',
+    kpiStageLabel: '节拍直道',
+    kpiStageIdle: '1.2s 均速节拍 · 点选指标切换跑道纹理，点击画布发出发令脉冲',
+    kpiStageExercises: '876 动作双帧交替 · 邻道半拍错位示范',
+    kpiStageMesocycle: '4–8 周负荷递增 · 末段自动减载回落',
+    kpiStageTdee: '28 天代谢阻尼校准 · 波动收敛至中轴基线',
   },
   marquee: {
     ariaLabel: '核心能力节拍速览',

@@ -11,11 +11,12 @@ import { ButtonLink } from '@/shared/ui/Button'
 import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { TextButtonAnchor } from '@/shared/ui/TextButton'
 import { ExerciseShowcase } from './ExerciseShowcase'
-import { FinishPulseCanvas } from './FinishPulseCanvas'
-import { HeroKineticCanvas } from './HeroKineticCanvas'
+import { FinishCadenceCanvas } from './FinishCadenceCanvas'
+import { HeroCadenceCanvas } from './HeroCadenceCanvas'
 import { HomeMarquee } from './HomeMarquee'
 import { RollingNumber, SplitHeading } from './HomeMotion'
 import styles from './HomePage.module.css'
+import { HomeTempoRail } from './HomeTempoRail'
 import { JioAiSection } from './JioAiSection'
 import { NutritionProgressSection } from './NutritionProgressSection'
 import { TrainingLiveStage } from './TrainingLiveStage'
@@ -39,6 +40,14 @@ export function HomePage() {
   const [finishCtaBoosted, setFinishCtaBoosted] = useState(false)
   const metricAnchorRefs = useRef<(HTMLButtonElement | null)[]>([])
   const activeMetric = hoveredMetric ?? pinnedMetric ?? -1
+  const stageModeKey =
+    activeMetric === 0
+      ? 'kpiStageExercises'
+      : activeMetric === 1
+        ? 'kpiStageMesocycle'
+        : activeMetric === 2
+          ? 'kpiStageTdee'
+          : 'kpiStageIdle'
 
   const faqItems = [
     {
@@ -98,7 +107,7 @@ export function HomePage() {
   return (
     <Shell contentLang={getLocale()} fullWidth footer={footer} sessionLoadingInContent>
       <section ref={heroStageRef} className={styles.hero} aria-labelledby="home-title">
-        <HeroKineticCanvas
+        <HeroCadenceCanvas
           stageRef={heroStageRef}
           boosted={heroCtaBoosted}
           activeMetric={activeMetric}
@@ -220,6 +229,12 @@ export function HomePage() {
               </button>
             ))}
           </div>
+          <p className={styles.kpiStageHint}>
+            <span className={styles.kpiStagePulse} aria-hidden="true" />
+            <span className={styles.kpiStageLabel}>{t(($) => $.hero.kpiStageLabel)}</span>
+            <span className={styles.kpiStageDivider} aria-hidden="true" />
+            <span className={styles.kpiStageMode}>{t(($) => $.hero[stageModeKey])}</span>
+          </p>
         </div>
       </section>
 
@@ -253,7 +268,7 @@ export function HomePage() {
       </section>
 
       <section ref={finishStageRef} className={styles.cta} aria-labelledby="cta-title">
-        <FinishPulseCanvas stageRef={finishStageRef} boosted={finishCtaBoosted} />
+        <FinishCadenceCanvas stageRef={finishStageRef} boosted={finishCtaBoosted} />
         <div
           ref={ctaRevealRef}
           className={styles.ctaInner}
@@ -298,6 +313,8 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      <HomeTempoRail />
     </Shell>
   )
 }

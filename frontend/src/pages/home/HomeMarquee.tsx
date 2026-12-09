@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import styles from './HomeMarquee.module.css'
+import { isPlainAnchorClick, scrollToSection } from './scrollToSection'
 import { useHomeReveal } from './useHomeReveal'
 
 const PRIMARY_ITEMS = [
@@ -48,27 +49,10 @@ export function HomeMarquee() {
   }))
 
   const handleJump = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
-    if (
-      event.defaultPrevented ||
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey ||
-      !href.startsWith('#')
-    ) {
-      return
-    }
-    const target = document.getElementById(href.slice(1))
-    if (!target) return
+    if (!isPlainAnchorClick(event) || !href.startsWith('#')) return
+    if (!document.getElementById(href.slice(1))) return
     event.preventDefault()
-    const reduced =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
-    if (window.location.hash !== href) {
-      window.history.pushState(null, '', href)
-    }
+    scrollToSection(href)
   }
 
   return (
