@@ -124,7 +124,6 @@ export function ExerciseGuideOverlay({
 
     cardRef.current = card
     const cardRect = card.getBoundingClientRect()
-    const contentHeight = content ? content.scrollHeight : 0
     const trigger = getTriggerRef.current()
 
     let originX = Math.max(0, Math.round(cardRect.width - 36))
@@ -132,11 +131,25 @@ export function ExerciseGuideOverlay({
     if (trigger) {
       const triggerRect = trigger.getBoundingClientRect()
       if (triggerRect.width > 0 && cardRect.width > 0) {
+        const contentStyle = content ? getComputedStyle(content) : null
+        const padTop = contentStyle ? Number.parseFloat(contentStyle.paddingTop) || 0 : 0
+        const padRight = contentStyle ? Number.parseFloat(contentStyle.paddingRight) || 0 : 0
+        const triggerTop = triggerRect.top - cardRect.top
+        const headPadTop = Math.max(0, Math.round(triggerTop - padTop))
+        const buttonHeight = Math.ceil(triggerRect.height)
+        const buttonClearance = Math.max(
+          0,
+          Math.ceil(cardRect.right - triggerRect.left - padRight + 16),
+        )
+        overlay.style.setProperty('--guide-head-pad-top', `${headPadTop}px`)
+        overlay.style.setProperty('--guide-button-height', `${buttonHeight}px`)
+        overlay.style.setProperty('--guide-button-clearance', `${buttonClearance}px`)
         originX = Math.round(triggerRect.left + triggerRect.width / 2 - cardRect.left)
         originY = Math.round(triggerRect.top + triggerRect.height / 2 - cardRect.top)
       }
     }
 
+    const contentHeight = content ? content.scrollHeight : 0
     card.style.setProperty('--guide-card-min-height', open ? `${contentHeight}px` : '0px')
 
     const targetHeight = open ? Math.max(cardRect.height, contentHeight) : cardRect.height
