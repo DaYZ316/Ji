@@ -238,6 +238,12 @@ export default {
     archivedOnly: '含归档',
     quotedText: '「{{text}}」',
     listSeparator: '、',
+    exerciseRange: '第 {{start}}–{{end}} / 共 {{total}} 个动作',
+    exerciseSingleIndex: '第 {{index}} / 共 {{total}} 个动作',
+    recordRange: '第 {{start}}–{{end}} / 共 {{total}} 条',
+    recordSingleIndex: '第 {{index}} / 共 {{total}} 条',
+    pageNumber: '第 {{page}} 页',
+    resultTruncated: '返回内容过长，已改为缩小范围分页读取',
   },
   toolEnums: {
     muscles: {
@@ -334,6 +340,13 @@ export default {
       SET_RPE: '记录 RPE',
       ADJUST_REMAINING_SETS: '调整剩余组目标',
       REPLACE_EXERCISE: '替换动作',
+    },
+    workoutStatuses: {
+      IN_PROGRESS: '进行中',
+      PAUSED: '已暂停',
+      COMPLETED: '已完成',
+      ENDED_EARLY: '提前结束',
+      ABANDONED: '已放弃',
     },
   },
   historyGroups: { today: '今天', yesterday: '昨天', week: '近 7 天', earlier: '更早' },

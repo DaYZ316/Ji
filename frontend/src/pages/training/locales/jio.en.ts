@@ -255,6 +255,12 @@ export default {
     archivedOnly: 'Including archived',
     quotedText: '"{{text}}"',
     listSeparator: ', ',
+    exerciseRange: 'Exercises {{start}}–{{end}} of {{total}}',
+    exerciseSingleIndex: 'Exercise {{index}} of {{total}}',
+    recordRange: 'Records {{start}}–{{end}} of {{total}}',
+    recordSingleIndex: 'Record {{index}} of {{total}}',
+    pageNumber: 'Page {{page}}',
+    resultTruncated: 'Result exceeded size limit; retried with smaller pages',
   },
   toolEnums: {
     muscles: {
@@ -351,6 +357,13 @@ export default {
       SET_RPE: 'Log RPE',
       ADJUST_REMAINING_SETS: 'Adjust remaining sets',
       REPLACE_EXERCISE: 'Replace exercise',
+    },
+    workoutStatuses: {
+      IN_PROGRESS: 'In progress',
+      PAUSED: 'Paused',
+      COMPLETED: 'Completed',
+      ENDED_EARLY: 'Ended early',
+      ABANDONED: 'Abandoned',
     },
   },
   historyGroups: {

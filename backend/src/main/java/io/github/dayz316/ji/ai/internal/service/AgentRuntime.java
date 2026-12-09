@@ -35,6 +35,7 @@ import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
 public class AgentRuntime {
     private static final int MAX_REQUESTS = 32;
     private static final int MAX_TOOL_CALLS = 128;
+    static final int MAX_TOOL_RESULT_CHARS = 32000;
     private static final String OUTPUT_LANGUAGE = """
         请始终使用与用户当前消息相同的语言回答（若用户持续使用某种语言则延续该语言；无法判断时参考系统界面语言，否则使用中文）。
         Always match the language of the user's message across the reply body, visible reasoning, and any generated plan/exercise text.
@@ -755,7 +756,7 @@ public class AgentRuntime {
                 continue;
             }
             var text = call.result;
-            if (text.length() > 32000) {
+            if (text.length() > MAX_TOOL_RESULT_CHARS) {
                 text = json.writeValueAsString(Map.of("status", state(call.state), "message", "结果过长，请缩小查询范围或分页读取"));
             }
             messagesList.add(Map.of("role", "tool", "tool_call_id", call.callId, "content", text));

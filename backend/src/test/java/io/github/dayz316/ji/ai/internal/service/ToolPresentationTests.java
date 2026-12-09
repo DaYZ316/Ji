@@ -157,4 +157,83 @@ class ToolPresentationTests {
         assertEquals("2023-07-06", readSources.get(0).get("publishedDate"));
         assertEquals("All resistance training prescriptions improved outcomes.", readSources.get(0).get("summary"));
     }
+
+    @Test
+    void projectsWorkoutHistoryRecordsPagedDetailsAndTruncationFlag() {
+        String historyRaw = json.writeValueAsString(Map.of(
+            "status", "SUCCEEDED",
+            "data", Map.of(
+                "page", 0,
+                "size", 5,
+                "totalElements", 15,
+                "totalPages", 3,
+                "items", List.of(
+                    Map.of(
+                        "id", UUID.randomUUID().toString(),
+                        "name", "背部训练 · 50 分钟",
+                        "status", "COMPLETED",
+                        "startedAt", "2026-12-08T10:28:40Z",
+                        "completedSets", 13,
+                        "totalSets", 17),
+                    Map.of(
+                        "id", UUID.randomUUID().toString(),
+                        "name", "背部训练 · 50 分钟",
+                        "status", "ABANDONED",
+                        "startedAt", "2026-12-07T08:36:00Z",
+                        "completedSets", 0,
+                        "totalSets", 17)))));
+        @SuppressWarnings("unchecked")
+        var history = (Map<String, Object>) presentation.result("workout_history", AgentModels.SUCCEEDED, false, historyRaw);
+        @SuppressWarnings("unchecked")
+        var historyData = (Map<String, Object>) history.get("data");
+        assertEquals(0, historyData.get("page"));
+        assertEquals(5, historyData.get("size"));
+        assertEquals(3, historyData.get("totalPages"));
+        @SuppressWarnings("unchecked")
+        var records = (List<Map<String, Object>>) historyData.get("records");
+        assertEquals(2, records.size());
+        assertEquals("COMPLETED", records.get(0).get("status"));
+        assertEquals("2026-12-08T10:28:40Z", records.get(0).get("startedAt"));
+        assertEquals(13, records.get(0).get("completedSets"));
+        assertEquals("ABANDONED", records.get(1).get("status"));
+
+        String detailArgs = json.writeValueAsString(Map.of("id", UUID.randomUUID().toString(), "page", 1, "size", 3));
+        @SuppressWarnings("unchecked")
+        var projectedArgs = (Map<String, Object>) presentation.arguments("plan_get", AgentModels.SUCCEEDED, detailArgs);
+        assertEquals(1, projectedArgs.get("page"));
+        assertEquals(3, projectedArgs.get("size"));
+
+        String detailRaw = json.writeValueAsString(Map.of(
+            "status", "SUCCEEDED",
+            "data", Map.of(
+                "workout", Map.of(
+                    "name", "背部训练",
+                    "status", "COMPLETED",
+                    "exercises", List.of(Map.of("name", "直臂下拉"), Map.of("name", "面拉"))),
+                "pagination", Map.of("page", 1, "size", 3, "totalElements", 5, "totalPages", 2))));
+        @SuppressWarnings("unchecked")
+        var detail = (Map<String, Object>) presentation.result("workout_get", AgentModels.SUCCEEDED, false, detailRaw);
+        @SuppressWarnings("unchecked")
+        var detailData = (Map<String, Object>) detail.get("data");
+        assertEquals(1, detailData.get("page"));
+        assertEquals(3, detailData.get("size"));
+        assertEquals(2, detailData.get("totalPages"));
+        assertEquals(2, detailData.get("pageItemCount"));
+        assertEquals(5, detailData.get("exerciseCount"));
+        assertFalse(detailData.containsKey("truncated"));
+
+        String oversizedRaw = json.writeValueAsString(Map.of(
+            "status", "SUCCEEDED",
+            "data", Map.of(
+                "workout", Map.of(
+                    "name", "背部训练",
+                    "notes", "x".repeat(AgentRuntime.MAX_TOOL_RESULT_CHARS),
+                    "exercises", List.of(Map.of("name", "辅助引体"))),
+                "pagination", Map.of("page", 0, "size", 10, "totalElements", 5, "totalPages", 1))));
+        @SuppressWarnings("unchecked")
+        var oversized = (Map<String, Object>) presentation.result("workout_get", AgentModels.SUCCEEDED, false, oversizedRaw);
+        @SuppressWarnings("unchecked")
+        var oversizedData = (Map<String, Object>) oversized.get("data");
+        assertEquals(Boolean.TRUE, oversizedData.get("truncated"));
+    }
 }

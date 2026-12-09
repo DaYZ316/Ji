@@ -75,6 +75,132 @@ function formatListSummary(
   return joined
 }
 
+function formatRecordTimestamp(iso: string | undefined, includeTime: boolean): string | undefined {
+  if (!iso) return undefined
+  const date = new Date(iso)
+  if (!Number.isFinite(date.getTime())) return undefined
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  if (!includeTime) return `${month}-${day}`
+  const hours = String(date.getHours()).padStart(2, '0')
+  const minutes = String(date.getMinutes()).padStart(2, '0')
+  return `${month}-${day} ${hours}:${minutes}`
+}
+
+function formatWorkoutRecordItems(
+  rawRecords: unknown,
+  statuses: Record<string, string> | undefined,
+): string[] {
+  if (!Array.isArray(rawRecords)) return []
+  const parsed = rawRecords
+    .map((item) => {
+      const entry = obj(item)
+      if (!entry) return undefined
+      const name = str(entry.name)
+      const startedAt = str(entry.startedAt)
+      const statusLabel = enumText(statuses, entry.status)
+      if (!name && !startedAt && !statusLabel) return undefined
+      const dateOnly = formatRecordTimestamp(startedAt, false)
+      const dedupeKey = [dateOnly ?? '', statusLabel ?? '', name ?? ''].join('\0')
+      return { name, startedAt, statusLabel, dateOnly, dedupeKey }
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => entry !== undefined)
+
+  if (!parsed.length) return []
+
+  const keyCounts = new Map<string, number>()
+  for (const entry of parsed) {
+    keyCounts.set(entry.dedupeKey, (keyCounts.get(entry.dedupeKey) ?? 0) + 1)
+  }
+
+  return parsed.map((entry) => {
+    const hasDuplicate = (keyCounts.get(entry.dedupeKey) ?? 0) > 1
+    const dateLabel = hasDuplicate
+      ? (formatRecordTimestamp(entry.startedAt, true) ?? entry.dateOnly)
+      : entry.dateOnly
+    return [dateLabel, entry.statusLabel, entry.name].filter(Boolean).join(' · ')
+  })
+}
+
+function withPagePrefix(
+  t: TFunction<'jio'>,
+  page: number | undefined,
+  badge: string | undefined,
+): string | undefined {
+  if (page === undefined || page <= 0) return badge
+  const pageText = t(($) => $.toolMeta.pageNumber, { page: page + 1 })
+  return badge ? `${pageText} · ${badge}` : pageText
+}
+
+function describeExerciseCollectionTool(
+  t: TFunction<'jio'>,
+  label: string,
+  subject: string | undefined,
+  note: string | undefined,
+  isPagedDetail: boolean,
+  args: JsonObject | undefined,
+  data: JsonObject | undefined,
+  exercises: string[],
+  count: number | undefined,
+): ToolDisplay {
+  if (isPagedDetail && data?.truncated === true) {
+    const badge =
+      count !== undefined && count > 0 ? t(($) => $.toolMeta.exerciseCount, { count }) : undefined
+    return {
+      label,
+      ...(subject ? { subject } : {}),
+      ...(badge ? { badge } : {}),
+      note: t(($) => $.toolMeta.resultTruncated),
+    }
+  }
+
+  if (isPagedDetail) {
+    const page = num(data?.page) ?? num(args?.page)
+    const size = num(data?.size) ?? num(args?.size)
+    const totalPages = num(data?.totalPages)
+    const isMultiPage =
+      (totalPages !== undefined && totalPages > 1) || (page !== undefined && page > 0)
+    if (isMultiPage && count !== undefined && count > 0) {
+      const pageItemCount = num(data?.pageItemCount) ?? exercises.length
+      if (pageItemCount > 0) {
+        const p = page ?? 0
+        const s = size ?? pageItemCount
+        const start = p * s + 1
+        const end = Math.min(count, start + pageItemCount - 1)
+        const badge =
+          start === end
+            ? t(($) => $.toolMeta.exerciseSingleIndex, { index: start, total: count })
+            : t(($) => $.toolMeta.exerciseRange, { start, end, total: count })
+        return {
+          label,
+          ...(subject ? { subject } : {}),
+          badge,
+          ...(exercises.length ? { items: exercises } : {}),
+          ...(pageItemCount > exercises.length ? { itemsTotal: pageItemCount } : {}),
+          ...(note ? { note } : {}),
+        }
+      }
+      return {
+        label,
+        ...(subject ? { subject } : {}),
+        badge: t(($) => $.toolMeta.pageNumber, { page: (page ?? 0) + 1 }),
+        ...(note ? { note } : {}),
+      }
+    }
+  }
+
+  const badge =
+    count !== undefined && count > 0 ? t(($) => $.toolMeta.exerciseCount, { count }) : undefined
+  return {
+    label,
+    ...(subject ? { subject } : {}),
+    ...(badge ? { badge } : {}),
+    ...(exercises.length ? { items: exercises } : {}),
+    ...(count !== undefined ? { itemsTotal: count } : {}),
+    ...(note ? { note } : {}),
+  }
+}
+
 function parseWebSource(raw: unknown): WebSourceDetail | undefined {
   const entry = obj(raw)
   if (!entry) return undefined
@@ -141,6 +267,7 @@ export function describeTool(tool: AgentTool, t: TFunction<'jio'>): ToolDisplay 
     researchTopics?: Record<string, string>
     researchPopulations?: Record<string, string>
     workoutActions?: Record<string, string>
+    workoutStatuses?: Record<string, string>
   }
 
   const label = names[tool.name] ?? t(($) => $.toolUnknown)
@@ -176,6 +303,7 @@ function describeToolFields(
     researchTopics?: Record<string, string>
     researchPopulations?: Record<string, string>
     workoutActions?: Record<string, string>
+    workoutStatuses?: Record<string, string>
   },
   t: TFunction<'jio'>,
 ): ToolDisplay {
@@ -193,7 +321,8 @@ function describeToolFields(
       const subject = parts.length ? parts.join(' · ') : undefined
       const total = num(data?.totalElements)
       const items = strList(data?.items)
-      const badge =
+      const page = num(data?.page) ?? num(args?.page)
+      const rawBadge =
         total === 0
           ? t(($) => $.toolMeta.noMatches)
           : total !== undefined
@@ -201,12 +330,14 @@ function describeToolFields(
             : items.length
               ? t(($) => $.toolMeta.foundCount, { count: items.length })
               : undefined
+      const badge = withPagePrefix(t, page, rawBadge)
+      const hasLaterPage = page !== undefined && page > 0
       return {
         label,
         ...(subject ? { subject } : {}),
         ...(badge ? { badge } : {}),
         ...(items.length ? { items } : {}),
-        ...(total !== undefined ? { itemsTotal: total } : {}),
+        ...(!hasLaterPage && total !== undefined ? { itemsTotal: total } : {}),
       }
     }
 
@@ -248,17 +379,20 @@ function describeToolFields(
     case 'plan_list': {
       const total = num(data?.totalElements)
       const items = strList(data?.items)
-      const badge =
+      const page = num(data?.page) ?? num(args?.page)
+      const rawBadge =
         total === 0
           ? t(($) => $.toolMeta.noMatches)
           : total !== undefined
             ? t(($) => $.toolMeta.planCount, { count: total })
             : undefined
+      const badge = withPagePrefix(t, page, rawBadge)
+      const hasLaterPage = page !== undefined && page > 0
       return {
         label,
         ...(badge ? { badge } : {}),
         ...(items.length ? { items } : {}),
-        ...(total !== undefined ? { itemsTotal: total } : {}),
+        ...(!hasLaterPage && total !== undefined ? { itemsTotal: total } : {}),
       }
     }
 
@@ -269,17 +403,18 @@ function describeToolFields(
       const subject = str(data?.name) ?? str(args?.name)
       const exercises = strList(data?.exercises)
       const count = num(data?.exerciseCount) ?? num(args?.exerciseCount)
-      const badge =
-        count !== undefined && count > 0 ? t(($) => $.toolMeta.exerciseCount, { count }) : undefined
       const note = str(data?.notes) ?? str(args?.notes)
-      return {
+      return describeExerciseCollectionTool(
+        t,
         label,
-        ...(subject ? { subject } : {}),
-        ...(badge ? { badge } : {}),
-        ...(exercises.length ? { items: exercises } : {}),
-        ...(count !== undefined ? { itemsTotal: count } : {}),
-        ...(note ? { note } : {}),
-      }
+        subject,
+        note,
+        toolName === 'plan_get',
+        args,
+        data,
+        exercises,
+        count,
+      )
     }
 
     case 'weekly_schedule_get':
@@ -321,7 +456,29 @@ function describeToolFields(
     case 'workout_history':
     case 'workout_reference': {
       const total = num(data?.totalElements) ?? num(data?.count)
-      const items = strList(data?.items)
+      const recordItems = formatWorkoutRecordItems(data?.records, enums.workoutStatuses)
+      const items = recordItems.length ? recordItems : strList(data?.items)
+      const page = num(data?.page) ?? num(args?.page)
+      const size = num(data?.size)
+      if (
+        toolName === 'workout_history' &&
+        page !== undefined &&
+        page > 0 &&
+        total !== undefined &&
+        items.length > 0
+      ) {
+        const start = page * (size ?? items.length) + 1
+        const end = Math.min(total, start + items.length - 1)
+        const badge =
+          start === end
+            ? t(($) => $.toolMeta.recordSingleIndex, { index: start, total })
+            : t(($) => $.toolMeta.recordRange, { start, end, total })
+        return {
+          label,
+          badge,
+          items,
+        }
+      }
       const badge =
         total === 0
           ? t(($) => $.toolMeta.noMatches)
@@ -344,17 +501,18 @@ function describeToolFields(
       const subject = action ?? str(data?.name)
       const exercises = strList(data?.exercises)
       const count = num(data?.exerciseCount) ?? num(args?.exerciseCount)
-      const badge =
-        count !== undefined && count > 0 ? t(($) => $.toolMeta.exerciseCount, { count }) : undefined
       const note = str(args?.notes)
-      return {
+      return describeExerciseCollectionTool(
+        t,
         label,
-        ...(subject ? { subject } : {}),
-        ...(badge ? { badge } : {}),
-        ...(exercises.length ? { items: exercises } : {}),
-        ...(count !== undefined ? { itemsTotal: count } : {}),
-        ...(note ? { note } : {}),
-      }
+        subject,
+        note,
+        toolName === 'workout_get',
+        args,
+        data,
+        exercises,
+        count,
+      )
     }
 
     case 'profile_get': {
@@ -381,13 +539,19 @@ function describeToolFields(
     case 'memory_list': {
       const total = num(data?.totalElements)
       const items = strList(data?.items)
-      const badge =
+      const page = num(data?.page) ?? num(args?.page)
+      const rawBadge =
         total === 0
           ? t(($) => $.toolMeta.noMatches)
           : total !== undefined
             ? t(($) => $.toolMeta.memoryCount, { count: total })
             : undefined
-      const detailText = formatListSummary(t, items, total)
+      const badge = withPagePrefix(t, page, rawBadge)
+      const detailText = formatListSummary(
+        t,
+        items,
+        page !== undefined && page > 0 ? undefined : total,
+      )
       return {
         label,
         ...(badge ? { badge } : {}),

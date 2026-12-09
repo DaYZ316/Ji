@@ -48,6 +48,20 @@ final class ToolPresentation {
                 if (root.path("archived").asBoolean(false)) {
                     projected.put("archived", true);
                 }
+                var pageNode = root.get("page");
+                if (pageNode != null && pageNode.isNumber() && pageNode.asInt() > 0) {
+                    putInt(projected, "page", pageNode);
+                }
+            }
+            case "plan_get", "workout_get" -> {
+                putInt(projected, "page", root.get("page"));
+                putInt(projected, "size", root.get("size"));
+            }
+            case "plan_list", "workout_history", "memory_list" -> {
+                var pageNode = root.get("page");
+                if (pageNode != null && pageNode.isNumber() && pageNode.asInt() > 0) {
+                    putInt(projected, "page", pageNode);
+                }
             }
             case "exercise_create", "exercise_update" -> {
                 var exercise = root.path("exercise");
@@ -191,7 +205,10 @@ final class ToolPresentation {
             }
             return Map.of("status", "SUCCEEDED");
         }
-        var projected = projectSuccessData(name, data);
+        var projected = new LinkedHashMap<>(projectSuccessData(name, data));
+        if (raw.length() > AgentRuntime.MAX_TOOL_RESULT_CHARS) {
+            projected.put("truncated", true);
+        }
         return projected.isEmpty() ? Map.of("status", "SUCCEEDED") : Map.of("status", "SUCCEEDED", "data", projected);
     }
 
@@ -200,6 +217,9 @@ final class ToolPresentation {
         switch (name) {
             case "exercise_search", "plan_list" -> {
                 putInt(projected, "totalElements", data.get("totalElements"));
+                putInt(projected, "page", data.get("page"));
+                putInt(projected, "size", data.get("size"));
+                putInt(projected, "totalPages", data.get("totalPages"));
                 var items = collectFieldTexts(data.path("items"), "name", 6, 80);
                 if (!items.isEmpty()) {
                     projected.put("items", items);
@@ -231,11 +251,19 @@ final class ToolPresentation {
             case "plan_get" -> {
                 var plan = data.path("plan");
                 putText(projected, "name", plan.get("name"), 80);
-                var total = data.path("pagination").get("totalElements");
+                var pagination = data.path("pagination");
+                putInt(projected, "page", pagination.get("page"));
+                putInt(projected, "size", pagination.get("size"));
+                putInt(projected, "totalPages", pagination.get("totalPages"));
+                putInt(projected, "totalElements", pagination.get("totalElements"));
+                var total = pagination.get("totalElements");
                 if (total != null && total.isNumber()) {
                     projected.put("exerciseCount", total.asInt());
                 } else if (plan.path("exercises").isArray()) {
                     projected.put("exerciseCount", plan.path("exercises").size());
+                }
+                if (plan.path("exercises").isArray()) {
+                    projected.put("pageItemCount", plan.path("exercises").size());
                 }
                 var exercises = collectFieldTexts(plan.path("exercises"), "name", 6, 80);
                 if (!exercises.isEmpty()) {
@@ -294,9 +322,16 @@ final class ToolPresentation {
             }
             case "workout_history" -> {
                 putInt(projected, "totalElements", data.get("totalElements"));
+                putInt(projected, "page", data.get("page"));
+                putInt(projected, "size", data.get("size"));
+                putInt(projected, "totalPages", data.get("totalPages"));
                 var items = collectFieldTexts(data.path("items"), "name", 5, 80);
                 if (!items.isEmpty()) {
                     projected.put("items", items);
+                }
+                var records = collectWorkoutRecords(data.path("items"), 5);
+                if (!records.isEmpty()) {
+                    projected.put("records", records);
                 }
             }
             case "workout_reference" -> {
@@ -306,17 +341,29 @@ final class ToolPresentation {
                     if (!items.isEmpty()) {
                         projected.put("items", items);
                     }
+                    var records = collectWorkoutRecords(data, 5);
+                    if (!records.isEmpty()) {
+                        projected.put("records", records);
+                    }
                 }
             }
             case "workout_get" -> {
                 var workout = data.path("workout");
                 putText(projected, "name", workout.get("name"), 80);
                 putText(projected, "status", workout.get("status"), 40);
-                var total = data.path("pagination").get("totalElements");
+                var pagination = data.path("pagination");
+                putInt(projected, "page", pagination.get("page"));
+                putInt(projected, "size", pagination.get("size"));
+                putInt(projected, "totalPages", pagination.get("totalPages"));
+                putInt(projected, "totalElements", pagination.get("totalElements"));
+                var total = pagination.get("totalElements");
                 if (total != null && total.isNumber()) {
                     projected.put("exerciseCount", total.asInt());
                 } else if (workout.path("exercises").isArray()) {
                     projected.put("exerciseCount", workout.path("exercises").size());
+                }
+                if (workout.path("exercises").isArray()) {
+                    projected.put("pageItemCount", workout.path("exercises").size());
                 }
                 var exercises = collectFieldTexts(workout.path("exercises"), "name", 6, 80);
                 if (!exercises.isEmpty()) {
@@ -350,6 +397,9 @@ final class ToolPresentation {
             case "profile_update" -> projected.put("updated", true);
             case "memory_list" -> {
                 putInt(projected, "totalElements", data.get("totalElements"));
+                putInt(projected, "page", data.get("page"));
+                putInt(projected, "size", data.get("size"));
+                putInt(projected, "totalPages", data.get("totalPages"));
                 var items = collectFieldTexts(data.path("items"), "content", 3, 60);
                 if (!items.isEmpty()) {
                     projected.put("items", items);
@@ -430,6 +480,37 @@ final class ToolPresentation {
             var value = textValue(item.get(field), maxChars);
             if (value != null) {
                 result.add(value);
+                if (result.size() >= limit) {
+                    break;
+                }
+            }
+        }
+        return result;
+    }
+
+    private static List<Map<String, Object>> collectWorkoutRecords(JsonNode arrayNode, int limit) {
+        if (!arrayNode.isArray()) {
+            return List.of();
+        }
+        var result = new ArrayList<Map<String, Object>>();
+        for (var item : arrayNode) {
+            if (!item.isObject()) {
+                continue;
+            }
+            var record = new LinkedHashMap<String, Object>();
+            putText(record, "name", item.get("name"), 80);
+            putText(record, "status", item.get("status"), 40);
+            var timestamp = textValue(item.get("startedAt"), 40);
+            if (timestamp == null) {
+                timestamp = textValue(item.get("endedAt"), 40);
+            }
+            if (timestamp != null) {
+                record.put("startedAt", timestamp);
+            }
+            putInt(record, "completedSets", item.get("completedSets"));
+            putInt(record, "totalSets", item.get("totalSets"));
+            if (!record.isEmpty()) {
+                result.add(record);
                 if (result.size() >= limit) {
                     break;
                 }

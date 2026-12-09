@@ -317,3 +317,201 @@ test('describeTool uses English quotes and list separators under English locale'
   )
   assert.equal(memory.detailText, '"Avoid heavy overhead pressing"')
 })
+
+test('describeTool distinguishes workout_history records by date and status and shows time for same-day duplicates', () => {
+  const iso1 = '2026-12-08T12:00:00Z'
+  const iso2 = '2026-12-07T12:00:00Z'
+  const iso3a = '2026-12-04T10:15:00Z'
+  const iso3b = '2026-12-04T10:01:00Z'
+  const formatHm = (iso) => {
+    const d = new Date(iso)
+    const hh = String(d.getHours()).padStart(2, '0')
+    const mm = String(d.getMinutes()).padStart(2, '0')
+    return `${hh}:${mm}`
+  }
+
+  const history = describeTool(
+    {
+      id: 't12',
+      operationId: 'op1',
+      name: 'workout_history',
+      state: 'SUCCEEDED',
+      arguments: null,
+      preview: null,
+      result: {
+        status: 'SUCCEEDED',
+        data: {
+          page: 0,
+          size: 5,
+          totalElements: 15,
+          totalPages: 3,
+          items: ['背部训练', '背部训练', '腿部力量', '腿部力量'],
+          records: [
+            { name: '背部训练', status: 'COMPLETED', startedAt: iso1 },
+            { name: '背部训练', status: 'ABANDONED', startedAt: iso2 },
+            { name: '腿部力量', status: 'ABANDONED', startedAt: iso3a },
+            { name: '腿部力量', status: 'ABANDONED', startedAt: iso3b },
+          ],
+        },
+      },
+      revision: 1,
+      createdAt: '2026-12-09T00:00:00Z',
+    },
+    translate,
+  )
+  assert.equal(history.badge, '15 条记录')
+  assert.equal(history.itemsTotal, 15)
+  assert.deepEqual(history.items, [
+    '12-08 · 已完成 · 背部训练',
+    '12-07 · 已放弃 · 背部训练',
+    `12-04 ${formatHm(iso3a)} · 已放弃 · 腿部力量`,
+    `12-04 ${formatHm(iso3b)} · 已放弃 · 腿部力量`,
+  ])
+
+  const historyEn = describeTool(
+    {
+      id: 't12-en',
+      operationId: 'op1',
+      name: 'workout_history',
+      state: 'SUCCEEDED',
+      arguments: null,
+      preview: null,
+      result: {
+        status: 'SUCCEEDED',
+        data: {
+          page: 1,
+          size: 2,
+          totalElements: 5,
+          totalPages: 3,
+          records: [
+            { name: 'Back Day', status: 'COMPLETED', startedAt: iso1 },
+            { name: 'Leg Day', status: 'ABANDONED', startedAt: iso2 },
+          ],
+        },
+      },
+      revision: 1,
+      createdAt: '2026-12-09T00:00:00Z',
+    },
+    translateEn,
+  )
+  assert.equal(historyEn.badge, 'Records 3–4 of 5')
+  assert.equal(historyEn.itemsTotal, undefined)
+  assert.deepEqual(historyEn.items, ['12-08 · Completed · Back Day', '12-07 · Abandoned · Leg Day'])
+})
+
+test('describeTool shows pagination ranges and truncation notice for workout_get and plan_get', () => {
+  const page1 = describeTool(
+    {
+      id: 't13',
+      operationId: 'op1',
+      name: 'plan_get',
+      state: 'SUCCEEDED',
+      arguments: { page: 0, size: 3 },
+      preview: null,
+      result: {
+        status: 'SUCCEEDED',
+        data: {
+          name: '背部训练',
+          page: 0,
+          size: 3,
+          totalPages: 2,
+          pageItemCount: 3,
+          exerciseCount: 5,
+          exercises: ['辅助引体', '杠铃划船', '绳索划船'],
+        },
+      },
+      revision: 1,
+      createdAt: '2026-12-09T00:00:00Z',
+    },
+    translate,
+  )
+  assert.equal(page1.badge, '第 1–3 / 共 5 个动作')
+  assert.equal(page1.itemsTotal, undefined)
+
+  const page2 = describeTool(
+    {
+      id: 't14',
+      operationId: 'op1',
+      name: 'workout_get',
+      state: 'SUCCEEDED',
+      arguments: { page: 1, size: 3 },
+      preview: null,
+      result: {
+        status: 'SUCCEEDED',
+        data: {
+          name: '背部训练',
+          page: 1,
+          size: 3,
+          totalPages: 2,
+          pageItemCount: 2,
+          exerciseCount: 5,
+          exercises: ['直臂下拉', '面拉'],
+        },
+      },
+      revision: 1,
+      createdAt: '2026-12-09T00:00:00Z',
+    },
+    translate,
+  )
+  assert.equal(page2.badge, '第 4–5 / 共 5 个动作')
+  assert.equal(page2.itemsTotal, undefined)
+
+  const singleItemPage = describeTool(
+    {
+      id: 't15',
+      operationId: 'op1',
+      name: 'workout_get',
+      state: 'SUCCEEDED',
+      arguments: { page: 2, size: 2 },
+      preview: null,
+      result: {
+        status: 'SUCCEEDED',
+        data: {
+          name: '背部训练',
+          page: 2,
+          size: 2,
+          totalPages: 3,
+          pageItemCount: 1,
+          exerciseCount: 5,
+          exercises: ['面拉'],
+        },
+      },
+      revision: 1,
+      createdAt: '2026-12-09T00:00:00Z',
+    },
+    translate,
+  )
+  assert.equal(singleItemPage.badge, '第 5 / 共 5 个动作')
+  assert.equal(singleItemPage.itemsTotal, undefined)
+
+  const truncated = describeTool(
+    {
+      id: 't16',
+      operationId: 'op1',
+      name: 'workout_get',
+      state: 'SUCCEEDED',
+      arguments: { page: 0, size: 10 },
+      preview: null,
+      result: {
+        status: 'SUCCEEDED',
+        data: {
+          name: '背部训练',
+          page: 0,
+          size: 10,
+          totalPages: 1,
+          pageItemCount: 5,
+          exerciseCount: 5,
+          exercises: ['辅助引体', '杠铃划船'],
+          truncated: true,
+        },
+      },
+      revision: 1,
+      createdAt: '2026-12-09T00:00:00Z',
+    },
+    translate,
+  )
+  assert.equal(truncated.badge, '5 个动作')
+  assert.equal(truncated.note, '返回内容过长，已改为缩小范围分页读取')
+  assert.equal(truncated.items, undefined)
+  assert.equal(truncated.itemsTotal, undefined)
+})

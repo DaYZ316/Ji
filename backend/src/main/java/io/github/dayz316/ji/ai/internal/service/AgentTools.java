@@ -70,7 +70,7 @@ public class AgentTools {
         add("exercise_status", "修改本人个人动作的发布/归档状态", true, ExerciseStatus.class);
         add("exercise_favorite", "设置或取消本人动作收藏", true, Favorite.class);
         add("plan_list", "分页查询本人训练计划摘要", false, Page.class);
-        add("plan_get", "分页读取本人计划详情与版本；page 默认0，size 默认3", false, DetailPage.class);
+        add("plan_get", "分页读取本人计划详情与版本；page 默认0，size 默认10", false, DetailPage.class);
         add("plan_create", "创建单次训练计划；id 必须为空。动作 ID 和 recordType 须来自真实查询结果", true, PlanWrite.class);
         add("plan_update", "修改本人计划；先读取版本并保留未要求修改的部分", true, PlanWrite.class);
         add("plan_copy", "按指定版本复制本人计划", true, VersionedId.class);
@@ -81,7 +81,7 @@ public class AgentTools {
         add("workout_current", "读取本人当前训练摘要和 ID；没有时返回空", false, Empty.class);
         add("workout_history", "分页查询本人训练历史摘要", false, Page.class);
         add("workout_reference", "读取本人近90天最多10次已完成训练的动作与实际值参考", false, Empty.class);
-        add("workout_get", "按动作分页读取本人训练详情及组状态、实际值、计时", false, DetailPage.class);
+        add("workout_get", "按动作分页读取本人训练详情及组状态、实际值、计时；page 默认0，size 默认10", false, DetailPage.class);
         add("workout_start", "仅在用户明确要求立即开始训练时调用：从指定版本的本人计划开始训练；严禁在制定/修改计划或日常沟通后自主替用户开启训练", true, VersionedId.class);
         add("workout_command", "操作真实训练进度，复用训练页命令", true, WorkoutWrite.class);
         add("workout_adjust", "调整当前训练未开始部分的完整布局，已开始部分必须原样保留", true, Adjust.class);
@@ -165,7 +165,7 @@ public class AgentTools {
                 var p = (DetailPage) a;
                 var plan = training.plan(ctx.user(), p.id());
                 var page = detailPage(p);
-                yield Map.of("plan", new Plan(plan.id(), plan.name(), plan.notes(), plan.version(), plan.updatedAt(), part(plan.exercises(), page)), "pagination", pagination(plan.exercises().size(), page));
+                yield Map.of("plan", new CompactPlan(plan.id(), plan.name(), plan.notes(), plan.version(), plan.updatedAt(), compactPlanItems(part(plan.exercises(), page))), "pagination", pagination(plan.exercises().size(), page));
             }
             case "weekly_schedule_get" -> {
                 var tz = ((TimeZoneArg) a).timeZone();
@@ -181,7 +181,7 @@ public class AgentTools {
                 var page = detailPage(p);
                 var items = part(w.exercises(), page);
                 var setIds = items.stream().flatMap(e -> e.sets().stream()).map(SetView::id).collect(java.util.stream.Collectors.toSet());
-                var view = new Session(w.id(), w.planId(), w.name(), w.notes(), w.status(), w.version(), w.startedAt(), w.endedAt(), w.serverNow(), items, w.rests().stream().filter(r -> setIds.contains(r.afterSetId())).toList(), w.pauses());
+                var view = new CompactSession(w.id(), w.planId(), w.name(), w.notes(), w.status(), w.version(), w.startedAt(), w.endedAt(), w.serverNow(), compactWorkoutItems(items), w.rests().stream().filter(r -> setIds.contains(r.afterSetId())).toList(), w.pauses());
                 yield Map.of("workout", view, "pagination", pagination(w.exercises().size(), page));
             }
             case "workout_history" -> {
@@ -244,7 +244,7 @@ public class AgentTools {
                 }
                 validateExercises(ctx.user(), p.draft().exercises());
                 var input = new PlanInput(operation, at, p.version(), p.draft().name(), p.draft().notes(), p.draft().exercises());
-                yield p.id() == null ? planning.createPlan(ctx.user(), input) : training.savePlan(ctx.user(), p.id(), input);
+                yield compactPlan(p.id() == null ? planning.createPlan(ctx.user(), input) : training.savePlan(ctx.user(), p.id(), input));
             }
             case "weekly_plan_apply" -> {
                 var draft = prepareWeeklyPlan(ctx, (WeeklyPlanWrite) a);
@@ -261,7 +261,7 @@ public class AgentTools {
                 if (before.version() != p.version() || training.plans(ctx.user()).size() >= 10) {
                     throw problem(409, "AI_PLANNING_CONFLICT");
                 }
-                yield training.copyPlan(ctx.user(), p.id(), new Mutation(operation, at, p.version()));
+                yield compactPlan(training.copyPlan(ctx.user(), p.id(), new Mutation(operation, at, p.version())));
             }
             case "plan_delete" -> {
                 var p = (VersionedId) a;
@@ -278,16 +278,16 @@ public class AgentTools {
                 if (before.version() != p.version() || training.current(ctx.user()) != null || before.exercises().isEmpty()) {
                     throw problem(409, "AI_PLANNING_CONFLICT");
                 }
-                yield training.start(ctx.user(), new StartInput(operation, at, p.id(), p.version()));
+                yield compactSession(training.start(ctx.user(), new StartInput(operation, at, p.id(), p.version())));
             }
             case "workout_command" -> {
                 var p = (WorkoutWrite) a;
-                yield training.command(ctx.user(), p.id(), command(p, operation, at));
+                yield compactSession(training.command(ctx.user(), p.id(), command(p, operation, at)));
             }
             case "workout_adjust" -> {
                 var p = (Adjust) a;
                 validateAdjustmentExercises(ctx.user(), p.adjustment());
-                yield adjustments.applyAdjustment(ctx.user(), p.id(), operation, at, p.adjustment());
+                yield compactSession(adjustments.applyAdjustment(ctx.user(), p.id(), operation, at, p.adjustment()));
             }
             case "memory_create" -> {
                 var p = (MemoryWrite) a;
@@ -326,7 +326,7 @@ public class AgentTools {
     }
 
     private Page detailPage(DetailPage page) {
-        return new Page(page.page() == null ? 0 : page.page(), page.size() == null ? 3 : page.size());
+        return new Page(page.page() == null ? 0 : page.page(), page.size() == null ? 10 : page.size());
     }
 
     private <T> List<T> part(List<T> list, Page page) {
@@ -627,7 +627,113 @@ public class AgentTools {
     public record Id(@NotNull UUID id) {
     }
 
-    public record DetailPage(@NotNull UUID id, @Min(0) @Max(100000) Integer page, @Min(1) @Max(10) Integer size) {
+    private static CompactExerciseSnapshot compactSnapshot(Detail snapshot) {
+        if (snapshot == null) {
+            return null;
+        }
+        return new CompactExerciseSnapshot(
+            snapshot.englishName(),
+            snapshot.origin(),
+            snapshot.status(),
+            snapshot.primaryMuscles(),
+            snapshot.secondaryMuscles(),
+            snapshot.equipment(),
+            snapshot.category(),
+            snapshot.recordType()
+        );
+    }
+
+    private static List<CompactPlanItem> compactPlanItems(List<PlanItem> items) {
+        return items.stream()
+            .map(i -> new CompactPlanItem(i.id(), i.exerciseId(), i.name(), i.recordType(), i.restSeconds(), i.notes(), compactSnapshot(i.snapshot()), i.sets()))
+            .toList();
+    }
+
+    private static CompactPlan compactPlan(Plan plan) {
+        return new CompactPlan(plan.id(), plan.name(), plan.notes(), plan.version(), plan.updatedAt(), compactPlanItems(plan.exercises()));
+    }
+
+    private static List<CompactWorkoutItem> compactWorkoutItems(List<WorkoutItem> items) {
+        return items.stream()
+            .map(i -> new CompactWorkoutItem(i.id(), i.exerciseId(), i.name(), i.recordType(), i.restSeconds(), i.notes(), compactSnapshot(i.snapshot()), i.sets()))
+            .toList();
+    }
+
+    private static CompactSession compactSession(Session session) {
+        return new CompactSession(
+            session.id(),
+            session.planId(),
+            session.name(),
+            session.notes(),
+            session.status(),
+            session.version(),
+            session.startedAt(),
+            session.endedAt(),
+            session.serverNow(),
+            compactWorkoutItems(session.exercises()),
+            session.rests(),
+            session.pauses()
+        );
+    }
+
+    public record DetailPage(@NotNull UUID id, @Min(0) @Max(100000) Integer page, @Min(1) @Max(20) Integer size) {
+    }
+
+    public record CompactExerciseSnapshot(
+        String englishName,
+        Origin origin,
+        Status status,
+        List<Muscle> primaryMuscles,
+        List<Muscle> secondaryMuscles,
+        List<Equipment> equipment,
+        Category category,
+        RecordType recordType) {
+    }
+
+    public record CompactPlanItem(
+        UUID id,
+        UUID exerciseId,
+        String name,
+        RecordType recordType,
+        int restSeconds,
+        String notes,
+        CompactExerciseSnapshot snapshot,
+        List<Target> sets) {
+    }
+
+    public record CompactPlan(
+        UUID id,
+        String name,
+        String notes,
+        long version,
+        Instant updatedAt,
+        List<CompactPlanItem> exercises) {
+    }
+
+    public record CompactWorkoutItem(
+        UUID id,
+        UUID exerciseId,
+        String name,
+        RecordType recordType,
+        int restSeconds,
+        String notes,
+        CompactExerciseSnapshot snapshot,
+        List<SetView> sets) {
+    }
+
+    public record CompactSession(
+        UUID id,
+        UUID planId,
+        String name,
+        String notes,
+        WorkoutStatus status,
+        long version,
+        Instant startedAt,
+        Instant endedAt,
+        Instant serverNow,
+        List<CompactWorkoutItem> exercises,
+        List<Rest> rests,
+        List<Pause> pauses) {
     }
 
     public record Page(@Min(0) @Max(100000) int page, @Min(1) @Max(30) int size) {
