@@ -92,7 +92,6 @@ const {
   fetchExerciseSubstitutes,
   fetchMuscleStats,
   fetchSetAdjustment,
-  fetchWorkoutRecap,
   fetchWorkoutSummary,
   planBody,
   sendWorkoutCommand,
@@ -405,7 +404,6 @@ test('new M1 workout stats, command, and inline AI callers target expected endpo
     workoutExerciseId: 'we-1',
     completedSetId: 's-1',
   })
-  await fetchWorkoutRecap('w-1')
 
   assert.equal(calls[0].path, '/api/v1/workouts/w%2F1/commands')
   assert.equal(calls[0].options.method, 'POST')
@@ -414,5 +412,4 @@ test('new M1 workout stats, command, and inline AI callers target expected endpo
   assert.equal(calls[2].path, '/api/v1/workouts/stats/muscles?days=30&timeZone=Asia%2FShanghai')
   assert.equal(calls[3].path, '/api/v1/ai/inline/exercise-substitutes')
   assert.equal(calls[4].path, '/api/v1/ai/inline/set-adjustment')
-  assert.equal(calls[5].path, '/api/v1/ai/inline/workout-recap')
 })

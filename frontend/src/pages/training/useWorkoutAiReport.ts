@@ -77,8 +77,7 @@ export function useWorkoutAiReport({
         loaded: true,
         status: res.status,
         report: res.report,
-        starting:
-          res.status === 'GENERATING' ? false : old.key === cacheKey ? old.starting : false,
+        starting: res.status === 'GENERATING' ? false : old.key === cacheKey ? old.starting : false,
       }))
       if (res.status === 'READY') {
         refreshAiPlan?.()
