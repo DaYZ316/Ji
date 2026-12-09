@@ -4,6 +4,33 @@
 
 后续变更在准备发布时整理到对应版本。
 
+## [0.5.0] - 2026-12-09
+
+### 头像存储与个人资料
+
+- 接入基于 Cloudflare R2（零额外依赖 S3 SigV4 签名）的用户头像存储，新增 `POST /api/v1/users/me/avatar` 与 `DELETE /api/v1/users/me/avatar`，提供服务端魔数校验、防解压炸弹尺寸预检、`ImageIO` 去 EXIF 重编码（统一 ≤ 512×512 JPEG）、请求体上限（2 MiB）与用户级固定窗口限流，以及事务外上传与旧托管对象清理。
+- 个人主页 `/profile` 与注册引导页 `/welcome` 同步开放头像上传、更换与恢复默认像素头像能力，选图后弹出交互式圆形裁剪弹窗（支持拖动定位、缩放滑块、滚轮/双指缩放与键盘微调）。
+
+### 训练与交互体验
+
+- 默认开启账号级训练提示音并在设置页新增音效配置，同步数据库迁移与验收断言。
+- 主页与计划页开始训练前新增确认弹窗；手机端页面统一接入原生式下拉刷新节点（编辑与引导页保持禁用避免打断草稿）。
+- 为训练中页面备注卡补充收起/展开成对过渡与统一出现动画，修复休息日卡片长计划名导致按钮溢出与右侧排版错位。
+
+### 视觉层级与共享组件
+
+- 新增全站专业训练与营养指标斜体点击与术语解释浮层（桌面端 Popover / 手机端共享 `BottomSheet`）。
+- 统一全站品牌橙实底白字标签配色、今日页视觉层级与同构骨架屏、浮动输入框斜体加粗标签、页头计划推荐下拉与主页肌群恢复人体图交互。
+
+### 小迹 AI
+
+- 重构为单一 SSE 长连接与工具驱动输出轮次，补充可读参数、结果摘要、联网来源头像及多步总折叠；精简计划与训练工具快照及动作平替上下文，上游限流时回退本地候选，后台工具绑定用户语言上下文并禁止未经明确要求自主开启训练。
+
+### 验证与说明
+
+- 本轮已完成后端定向单元测试（`ModularityTests`、`InternationalizationTests`、`ConfigurationBindingTests`、`RequestBodySizeFilterTests`、`RateLimitFilterTests`、`S3SigV4SignerTests`、`AvatarImageProcessorTests`、`R2AvatarStorageClientTests`、`UserAvatarServiceTests`，40 项通过）、`./mvnw -DskipTests package` 与前端全量 `pnpm check`（含 `avatar.test.mjs` 与生产构建）。
+- Cloudflare R2 真实桶端到端上传及云端部署后的页面交互需在配置对应 R2 环境变量后由用户验收。
+
 ## [0.4.1] - 2026-11-30
 
 ### Android 外壳封装与图标提纯
