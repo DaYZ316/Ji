@@ -551,6 +551,7 @@ function Workout({ initial }: { initial: Session }) {
   const [conflict, setConflict] = useState(false)
   const [drafts, setDrafts] = useState<Record<string, Values>>({})
   const [notesExpanded, setNotesExpanded] = useState(false)
+  const notesButtonRef = useRef<HTMLButtonElement>(null)
   const [numberSheet, setNumberSheet] = useState<{
     exerciseId: string
     setId: string
@@ -563,7 +564,6 @@ function Workout({ initial }: { initial: Session }) {
   const [finishOpen, setFinishOpen] = useState(false)
   const [expandedRpeSetId, setExpandedRpeSetId] = useState<string | null>(null)
   const [openGuides, setOpenGuides] = useState<Set<string>>(() => new Set())
-  const guideButtonRefs = useRef(new Map<string, HTMLButtonElement>())
   const [jumpExerciseId, setJumpExerciseId] = useState<string | undefined>(undefined)
 
   // 添加动作原生弹窗与连续加入提示状态
@@ -1642,10 +1642,12 @@ function Workout({ initial }: { initial: Session }) {
 
   function jumpToExercise(exerciseId: string) {
     setJumpExerciseId(exerciseId)
-    setExpansion((old) => ({
-      ...old,
-      overrides: { ...old.overrides, [exerciseId]: true },
-    }))
+    if (open) {
+      setExpansion((old) => ({
+        ...old,
+        overrides: { ...old.overrides, [exerciseId]: true },
+      }))
+    }
     window.requestAnimationFrame(() => {
       const target = exerciseRefs.current.get(exerciseId)
       if (!target) return
@@ -1944,7 +1946,7 @@ function Workout({ initial }: { initial: Session }) {
   return (
     <>
       <PageHeader
-        compactMobile={open}
+        compactMobile
         back={
           <BackLink
             to={open ? '/training' : historyReturnTo(params.get('returnTo'))}
@@ -1977,9 +1979,20 @@ function Workout({ initial }: { initial: Session }) {
           >
             <div className={styles.telemetryTop}>
               <div className={styles.phaseStage}>
-                <span className={styles.phaseLabel} data-active={(open && !paused) || undefined}>
-                  {phaseLabel}
-                </span>
+                {open ? (
+                  <span className={styles.phaseLabel} data-active={!paused || undefined}>
+                    {phaseLabel}
+                  </span>
+                ) : (
+                  <h2
+                    id="workout-focus-title"
+                    className={styles.phaseLabel}
+                    data-status={session.status}
+                    tabIndex={-1}
+                  >
+                    {phaseLabel}
+                  </h2>
+                )}
                 {!(open && rest) && (
                   <strong
                     className={styles.timerValue}
@@ -1993,7 +2006,7 @@ function Workout({ initial }: { initial: Session }) {
                   </strong>
                 )}
               </div>
-              {open && (
+              {open ? (
                 <div className={styles.focusControls}>
                   <Tooltip content={sound ? t(($) => $.soundOn) : t(($) => $.soundOff)}>
                     <Button
@@ -2016,31 +2029,55 @@ function Workout({ initial }: { initial: Session }) {
                     {paused ? t(($) => $.resume) : t(($) => $.pause)}
                   </Button>
                 </div>
+              ) : (
+                workoutNotes && (
+                  <Tooltip
+                    content={
+                      notesExpanded ? t(($) => $.workoutNotesCollapse) : t(($) => $.workoutNotes)
+                    }
+                  >
+                    <Button
+                      ref={notesButtonRef}
+                      shape="circle"
+                      size="sm"
+                      variant={notesExpanded ? 'accent' : 'secondary'}
+                      className={styles.notesIconButton}
+                      aria-expanded={notesExpanded}
+                      aria-controls={notesBodyId}
+                      aria-label={
+                        notesExpanded
+                          ? `${t(($) => $.workoutNotes)}：${t(($) => $.workoutNotesCollapse)}`
+                          : `${t(($) => $.workoutNotes)}：${t(($) => $.workoutNotesExpand)}`
+                      }
+                      data-notes-open={notesExpanded || undefined}
+                      onClick={() => setNotesExpanded((value) => !value)}
+                    >
+                      <NotesIcon />
+                    </Button>
+                  </Tooltip>
+                )
               )}
             </div>
 
-            <div className={styles.telemetryFocus}>
-              <div className={styles.telemetryFocusHeader}>
-                <h2 id="workout-focus-title" className={styles.telemetryFocusTitle} tabIndex={-1}>
-                  {open && currentDisplayExercise
-                    ? exerciseName(currentDisplayExercise, getLocale())
-                    : open
-                      ? t(($) => $.allSetsHandled)
-                      : t(($) => $.statuses[session.status])}
-                </h2>
-                {current && open && (
-                  <span className={styles.telemetrySetCount}>
-                    {t(($) => $.setOf, {
-                      number: current.set.position + 1,
-                      total: current.exercise.sets.length,
-                    })}
-                  </span>
-                )}
-              </div>
-              <p className={styles.timerHint}>
-                {!open
-                  ? t(($) => $.readOnlyHint)
-                  : paused
+            {open && (
+              <div className={styles.telemetryFocus}>
+                <div className={styles.telemetryFocusHeader}>
+                  <h2 id="workout-focus-title" className={styles.telemetryFocusTitle} tabIndex={-1}>
+                    {currentDisplayExercise
+                      ? exerciseName(currentDisplayExercise, getLocale())
+                      : t(($) => $.allSetsHandled)}
+                  </h2>
+                  {current && (
+                    <span className={styles.telemetrySetCount}>
+                      {t(($) => $.setOf, {
+                        number: current.set.position + 1,
+                        total: current.exercise.sets.length,
+                      })}
+                    </span>
+                  )}
+                </div>
+                <p className={styles.timerHint}>
+                  {paused
                     ? t(($) => $.pausedHint)
                     : rest
                       ? t(($) => $.restTarget, { seconds: rest.targetSeconds })
@@ -2049,8 +2086,9 @@ function Workout({ initial }: { initial: Session }) {
                         : current
                           ? t(($) => $.readySetHint)
                           : t(($) => $.allSetsHandledHint)}
-              </p>
-            </div>
+                </p>
+              </div>
+            )}
 
             <div className={styles.cadenceBlock}>
               <CadenceTrack
@@ -2059,10 +2097,36 @@ function Workout({ initial }: { initial: Session }) {
                 label={t(($) => $.processedSets, { count: settled, total: all.length })}
               />
               <span className={styles.cadenceMeta}>
-                {t(($) => $.remainingCount, { count: all.length - settled })}
+                {open
+                  ? t(($) => $.remainingCount, { count: all.length - settled })
+                  : t(($) => $.completed, { count: completed, total: all.length })}
                 {skipped > 0 && ' · ' + t(($) => $.skippedSets, { count: skipped })}
               </span>
             </div>
+
+            {!open && workoutNotes && (
+              <div
+                id={notesBodyId}
+                className={styles.telemetryNotesCollapse}
+                data-open={notesExpanded || undefined}
+                aria-hidden={!notesExpanded || undefined}
+                inert={!notesExpanded || undefined}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    event.stopPropagation()
+                    setNotesExpanded(false)
+                    notesButtonRef.current?.focus({ preventScroll: true })
+                  }
+                }}
+              >
+                <div className={styles.telemetryNotesCollapseInner}>
+                  <div className={styles.telemetryNotesBody}>
+                    <span className={styles.telemetryNotesLabel}>{t(($) => $.workoutNotes)}</span>
+                    <p className={styles.telemetryNotesText}>{workoutNotes}</p>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {open && (
               <dl className={styles.telemetryStats}>
@@ -2302,7 +2366,7 @@ function Workout({ initial }: { initial: Session }) {
             />
           )}
 
-          {workoutNotes && (
+          {open && workoutNotes && (
             <section
               ref={notesReveal}
               className={styles.workoutNotesCard}
@@ -2393,10 +2457,10 @@ function Workout({ initial }: { initial: Session }) {
                 }
                 const locale = getLocale()
                 const fields = valueFields(exercise.recordType)
-                const expanded = expansion.overrides[exercise.id] ?? (isActive || !open)
+                const guideOpen = openGuides.has(exercise.id)
+                const expanded = open ? (expansion.overrides[exercise.id] ?? isActive) : true
                 const exerciseLabel = exerciseName(exercise, locale)
                 const bodyId = `${pickerId}-exercise-${exercise.id}`
-                const guideOpen = openGuides.has(exercise.id)
                 const guideId = `${pickerId}-guide-${exercise.id}`
                 const guideHeadingId = `${pickerId}-guide-title-${exercise.id}`
                 const tutorialParts = countTutorialParts(exercise, locale)
@@ -2415,12 +2479,19 @@ function Workout({ initial }: { initial: Session }) {
                   guideSummarySegments.push(t(($) => $.reading.tutorialSummaryTips))
                 }
                 const guideSummary = guideSummarySegments.join(' · ')
+                const exerciseAllDone = exercise.sets.length > 0 && handled === exercise.sets.length
+                const exerciseHasRpe = !open && exercise.sets.some((set) => set.rpe != null)
+                const exerciseHasTextStatus =
+                  !open &&
+                  exercise.sets.some(
+                    (set) => set.status === 'SKIPPED' || set.status === 'UNFINISHED',
+                  )
                 const exerciseActions = [
                   ...(showSubstitute
                     ? [
                         {
                           label: t(($) => $.inlineAi.substituteTrigger),
-                          onAction: () => toggleSubstitutePopover(exercise),
+                          customKey: 'substitute',
                         },
                       ]
                     : []),
@@ -2442,6 +2513,583 @@ function Workout({ initial }: { initial: Session }) {
                       ]
                     : []),
                 ]
+                const exerciseIdentity = (
+                  <span className={styles.exerciseIdentity}>
+                    {!open && (
+                      <span className={styles.exerciseBigIndex} aria-hidden="true">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                    )}
+                    {exercise.snapshot.thumbnail && (
+                      <img
+                        className={styles.exerciseThumb}
+                        src={exercise.snapshot.thumbnail}
+                        alt=""
+                        loading="lazy"
+                      />
+                    )}
+                    <span className={styles.exerciseName}>
+                      <strong>{exerciseLabel}</strong>
+                      <span className={styles.exerciseMeta}>
+                        {open && (
+                          <span className={styles.exerciseIndex} aria-hidden="true">
+                            {String(index + 1).padStart(2, '0')}
+                          </span>
+                        )}
+                        <span
+                          className={!open && exerciseAllDone ? styles.exerciseMetaDone : undefined}
+                        >
+                          {t(($) => $.processedSets, {
+                            count: handled,
+                            total: exercise.sets.length,
+                          })}
+                        </span>
+                        {isActive && (
+                          <span className={styles.activeBadge}>{t(($) => $.currentExercise)}</span>
+                        )}
+                      </span>
+                    </span>
+                  </span>
+                )
+                const exerciseBody = (
+                  <div className={styles.exerciseBody}>
+                    {showSubstitute && !substituteOpen && (
+                      <div className={styles.mobileSubstituteBar}>
+                        <span className={styles.substitutePrompt}>
+                          {t(($) => $.inlineAi.substitutePrompt)}
+                        </span>
+                        <TextButton
+                          className={styles.substituteAction}
+                          aria-expanded={false}
+                          onClick={() => toggleSubstitutePopover(exercise)}
+                        >
+                          {t(($) => $.inlineAi.substituteTrigger)}
+                        </TextButton>
+                      </div>
+                    )}
+                    {substituteOpen && (
+                      <section
+                        className={styles.substitutePopover}
+                        aria-label={t(($) => $.inlineAi.substituteTitle)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Escape') {
+                            event.stopPropagation()
+                            setSubstituteTargetId(null)
+                          }
+                        }}
+                      >
+                        <div className={styles.substituteHeader}>
+                          <h3>{t(($) => $.inlineAi.substituteTitle)}</h3>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            shape="circle"
+                            aria-label={t(($) => $.inlineAi.closePopover)}
+                            onClick={() => setSubstituteTargetId(null)}
+                          >
+                            <CloseIcon />
+                          </Button>
+                        </div>
+                        {substituteState?.workoutExerciseId === exercise.id &&
+                        substituteState.loading ? (
+                          <p className={styles.substituteStatus}>
+                            {t(($) => $.inlineAi.substituteLoading)}
+                          </p>
+                        ) : substituteState?.workoutExerciseId === exercise.id &&
+                          substituteState.options.length > 0 ? (
+                          <ul className={styles.substituteList}>
+                            {substituteState.options.map((option) => (
+                              <li key={option.exerciseId}>
+                                <button
+                                  type="button"
+                                  className={styles.substituteOption}
+                                  onClick={() => applySubstitute(exercise, option)}
+                                >
+                                  <span className={styles.substituteMain}>
+                                    <strong>{option.name}</strong>
+                                    <span className={styles.substituteReason}>{option.reason}</span>
+                                  </span>
+                                  {option.suggestedReps !== null && (
+                                    <span className={styles.substituteLoad}>
+                                      {option.suggestedWeight !== null
+                                        ? t(($) => $.inlineAi.substituteTarget, {
+                                            weight: option.suggestedWeight,
+                                            reps: option.suggestedReps,
+                                          })
+                                        : t(($) => $.inlineAi.substituteRepsOnly, {
+                                            reps: option.suggestedReps,
+                                          })}
+                                    </span>
+                                  )}
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : substituteState?.workoutExerciseId === exercise.id &&
+                          substituteState.error ? (
+                          <div className={styles.substituteStatusRow}>
+                            <p className={styles.substituteStatus}>{substituteState.error}</p>
+                            <TextButton
+                              className={styles.substituteRetry}
+                              onClick={() => loadExerciseSubstitutes(exercise, { force: true })}
+                            >
+                              {t(($) => $.inlineAi.substituteRetry)}
+                            </TextButton>
+                          </div>
+                        ) : (
+                          <p className={styles.substituteStatus}>
+                            {t(($) => $.inlineAi.substituteEmpty)}
+                          </p>
+                        )}
+                      </section>
+                    )}
+                    {exercise.snapshot.provenance && (
+                      <ButtonLink
+                        variant="secondary"
+                        size="sm"
+                        width="auto"
+                        className={styles.sourceLink}
+                        to={'/exercises/' + exercise.exerciseId + '/source'}
+                      >
+                        {t(($) => $.copiedFrom, {
+                          name: exercise.snapshot.provenance.copiedFromName,
+                        })}
+                      </ButtonLink>
+                    )}
+                    {open && exercise.notes && <p className={styles.muted}>{exercise.notes}</p>}
+                    <div
+                      className={styles.setHeader}
+                      data-has-rpe={exerciseHasRpe || undefined}
+                      data-text-status={exerciseHasTextStatus || undefined}
+                      aria-hidden={exerciseHasRpe ? undefined : true}
+                    >
+                      <span>{t(($) => $.reading.setColumn)}</span>
+                      <div
+                        className={styles.logFields}
+                        data-single={fields.length === 1 || undefined}
+                      >
+                        {fields.map((field) => (
+                          <span key={field}>
+                            {valueLabels[field]}{' '}
+                            <span className={styles.columnUnit}>{valueUnits[field]}</span>
+                          </span>
+                        ))}
+                      </div>
+                      {exerciseHasRpe && (
+                        <span className={styles.rpeHeader}>
+                          <GlossaryTerm term="rpe">{t(($) => $.rpeLabel)}</GlossaryTerm>
+                        </span>
+                      )}
+                      <span>
+                        {open ? t(($) => $.setActionsColumn) : t(($) => $.calendar.statusColumn)}
+                      </span>
+                    </div>
+                    <ol className={styles.setRows}>
+                      {exercise.sets.map((set) => {
+                        const editable =
+                          open && (set.status === 'PENDING' || set.status === 'RUNNING')
+                        const isCurrent = open && current?.set.id === set.id
+                        const isRestRow = restSet?.id === set.id
+                        const setType: SetType = set.setType ?? 'NORMAL'
+                        const canSwitchType =
+                          open &&
+                          !paused &&
+                          (set.status === 'PENDING' ||
+                            set.status === 'RUNNING' ||
+                            set.status === 'COMPLETED')
+                        const value = editable ? (drafts[set.id] ?? set.target) : set.actual
+                        const prevHint = open
+                          ? formatPreviousHint(exercise.recordType, set.previous, valueUnits)
+                          : ''
+                        const canApplyPrev =
+                          isCurrent &&
+                          !paused &&
+                          editable &&
+                          !!set.previous &&
+                          hasUsablePrevious(exercise.recordType, set.previous)
+                        const canEditRpe =
+                          open &&
+                          !paused &&
+                          setType !== 'WARMUP' &&
+                          (set.status === 'RUNNING' || set.status === 'COMPLETED')
+                        const showQuickAdjust =
+                          isCurrent &&
+                          !paused &&
+                          editable &&
+                          (fields.includes('weight') || fields.includes('reps'))
+                        const rpeExpanded = canEditRpe && expandedRpeSetId === set.id
+                        const hasRowMenu =
+                          editable && (set.status === 'PENDING' || (isCurrent && !paused))
+                        const hasExtras =
+                          canEditRpe || (!canEditRpe && open && set.rpe != null) || showQuickAdjust
+                        return (
+                          <li key={set.id}>
+                            <form
+                              className={styles.setRow}
+                              role="group"
+                              data-state={set.status}
+                              data-set-type={setType}
+                              data-current={isCurrent || undefined}
+                              data-has-menu={hasRowMenu || undefined}
+                              data-has-rpe={exerciseHasRpe || undefined}
+                              data-text-status={exerciseHasTextStatus || undefined}
+                              aria-label={t(($) => $.set, { number: set.position + 1 })}
+                              onSubmit={(event) => {
+                                event.preventDefault()
+                                if (event.currentTarget.reportValidity()) complete(set)
+                              }}
+                            >
+                              {canSwitchType ? (
+                                <SetTypePicker
+                                  setNumber={set.position + 1}
+                                  setType={setType}
+                                  disabled={frozen}
+                                  onSelect={(nextType) =>
+                                    act({
+                                      action: 'SET_TYPE',
+                                      setId: set.id,
+                                      setType: nextType,
+                                    })
+                                  }
+                                />
+                              ) : (
+                                <span className={styles.setTypeStatic} data-set-type={setType}>
+                                  <span className={styles.setIndex} aria-hidden="true">
+                                    {open
+                                      ? String(set.position + 1).padStart(2, '0')
+                                      : `#${set.position + 1}`}
+                                  </span>
+                                  {setType !== 'NORMAL' && (
+                                    <span className={styles.setTypeBadge} data-set-type={setType}>
+                                      <span className={styles.setTypeFull}>
+                                        {t(($) => $.setTypes[setType])}
+                                      </span>
+                                      <span className={styles.setTypeShort}>
+                                        {t(($) => $.setTypesShort[setType])}
+                                      </span>
+                                    </span>
+                                  )}
+                                </span>
+                              )}
+                              <div className={styles.logCell}>
+                                <div
+                                  className={styles.logFields}
+                                  data-single={fields.length === 1 || undefined}
+                                >
+                                  {fields.map((field) => {
+                                    const limits = valueFieldLimits(field)
+                                    return (
+                                      <div key={field} className={styles.fieldColumn}>
+                                        {editable ? (
+                                          <WorkoutValueField
+                                            label={valueLabels[field]}
+                                            contextLabel={t(($) => $.setValueLabel, {
+                                              number: set.position + 1,
+                                              field: valueLabels[field],
+                                            })}
+                                            unit={valueUnits[field]}
+                                            value={value[field]}
+                                            min={limits.min}
+                                            max={limits.max}
+                                            step={limits.step}
+                                            disabled={frozen}
+                                            onMobileEdit={() =>
+                                              setNumberSheet({
+                                                exerciseId: exercise.id,
+                                                setId: set.id,
+                                                field,
+                                              })
+                                            }
+                                            onChange={(next) =>
+                                              setValue(set.id, { ...value, [field]: next })
+                                            }
+                                          />
+                                        ) : (
+                                          <div
+                                            className={styles.readValue}
+                                            role="group"
+                                            aria-label={`${valueLabels[field]} ${valueUnits[field]}`}
+                                          >
+                                            <strong>{value[field] ?? '—'}</strong>
+                                            <span>
+                                              {t(($) => $.target)} {set.target[field] ?? '—'}
+                                            </span>
+                                          </div>
+                                        )}
+                                      </div>
+                                    )
+                                  })}
+                                </div>
+                                {(prevHint || canApplyPrev) && (
+                                  <div className={styles.previousBar}>
+                                    {prevHint && (
+                                      <p className={styles.previousHint}>
+                                        {t(($) => $.previousHint, { value: prevHint })}
+                                      </p>
+                                    )}
+                                    {canApplyPrev && set.previous && (
+                                      <TextButton
+                                        type="button"
+                                        tone="brand"
+                                        size="sm"
+                                        className={styles.applyPrevButton}
+                                        onClick={() =>
+                                          setValue(
+                                            set.id,
+                                            applyPreviousValues(
+                                              exercise.recordType,
+                                              value,
+                                              set.previous!,
+                                            ),
+                                          )
+                                        }
+                                      >
+                                        {t(($) => $.usePrevious)}
+                                      </TextButton>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                              {exerciseHasRpe && (
+                                <span
+                                  className={styles.rpeCell}
+                                  data-empty={set.rpe == null || undefined}
+                                >
+                                  {set.rpe != null
+                                    ? Number.isInteger(set.rpe)
+                                      ? String(set.rpe)
+                                      : set.rpe.toFixed(1)
+                                    : '—'}
+                                </span>
+                              )}
+                              <div className={styles.rowActions}>
+                                {set.status === 'COMPLETED' && (
+                                  <>
+                                    <span className={styles.doneMark} aria-hidden="true">
+                                      <WorkoutIcon kind="check" />
+                                    </span>
+                                    <span className={styles.srOnly}>
+                                      {t(($) => $.setStatuses[set.status])}
+                                    </span>
+                                  </>
+                                )}
+                                {(set.status === 'SKIPPED' || set.status === 'UNFINISHED') && (
+                                  <span className={styles.rowState} data-state={set.status}>
+                                    {t(($) => $.setStatuses[set.status])}
+                                  </span>
+                                )}
+                                {isRestRow && restSeconds !== undefined && (
+                                  <RestCountdown
+                                    seconds={restSeconds}
+                                    targetSeconds={rest?.targetSeconds ?? 0}
+                                    busy={false}
+                                    disabled={frozen}
+                                    label={restLabel}
+                                    onClick={() => act({ action: 'START_SET', setId: set.id })}
+                                  />
+                                )}
+                                {isCurrent && !paused && !isRestRow && (
+                                  <Button
+                                    type="submit"
+                                    shape="circle"
+                                    className={styles.doneButton}
+                                    disabled={frozen}
+                                    aria-label={t(($) => $.completeSet)}
+                                  >
+                                    <WorkoutIcon kind="check" />
+                                  </Button>
+                                )}
+                                {hasRowMenu && (
+                                  <div className={styles.rowMenu}>
+                                    <WorkoutActions
+                                      label={t(($) => $.workoutSetActions, {
+                                        number: set.position + 1,
+                                      })}
+                                      disabled={frozen}
+                                      actions={[
+                                        ...(isCurrent && !paused
+                                          ? [
+                                              {
+                                                label: t(($) => $.skipSet),
+                                                command: {
+                                                  action: 'SKIP_SET' as const,
+                                                  setId: set.id,
+                                                },
+                                              },
+                                            ]
+                                          : []),
+                                        ...(set.status === 'PENDING'
+                                          ? [
+                                              {
+                                                label: t(($) => $.removeSetLabel, {
+                                                  number: set.position + 1,
+                                                }),
+                                                danger: true,
+                                                disabled: exercise.sets.length <= 1,
+                                                command: {
+                                                  action: 'REMOVE_SET' as const,
+                                                  setId: set.id,
+                                                },
+                                              },
+                                            ]
+                                          : []),
+                                      ]}
+                                      onSelect={act}
+                                    />
+                                  </div>
+                                )}
+                              </div>
+                              {hasExtras && (
+                                <div className={styles.setExtras}>
+                                  {showQuickAdjust && (
+                                    <div
+                                      className={styles.quickAdjustRow}
+                                      role="group"
+                                      aria-label={t(($) => $.quickAdjustLabel)}
+                                    >
+                                      {fields.includes('weight') && (
+                                        <>
+                                          <button
+                                            type="button"
+                                            className={styles.quickAdjustButton}
+                                            disabled={frozen}
+                                            onClick={() =>
+                                              setValue(set.id, nudgeSetValue(value, 'weight', -2.5))
+                                            }
+                                          >
+                                            {t(($) => $.weightStepMinus)}
+                                          </button>
+                                          <button
+                                            type="button"
+                                            className={styles.quickAdjustButton}
+                                            disabled={frozen}
+                                            onClick={() =>
+                                              setValue(set.id, nudgeSetValue(value, 'weight', 2.5))
+                                            }
+                                          >
+                                            {t(($) => $.weightStepPlus)}
+                                          </button>
+                                        </>
+                                      )}
+                                      {fields.includes('reps') && (
+                                        <>
+                                          <button
+                                            type="button"
+                                            className={styles.quickAdjustButton}
+                                            disabled={frozen}
+                                            onClick={() =>
+                                              setValue(set.id, nudgeSetValue(value, 'reps', -1))
+                                            }
+                                          >
+                                            {t(($) => $.repsStepMinus)}
+                                          </button>
+                                          <button
+                                            type="button"
+                                            className={styles.quickAdjustButton}
+                                            disabled={frozen}
+                                            onClick={() =>
+                                              setValue(set.id, nudgeSetValue(value, 'reps', 1))
+                                            }
+                                          >
+                                            {t(($) => $.repsStepPlus)}
+                                          </button>
+                                        </>
+                                      )}
+                                    </div>
+                                  )}
+                                  {canEditRpe && (
+                                    <div className={styles.rpeSection}>
+                                      <div className={styles.rpeMetaRow}>
+                                        <button
+                                          type="button"
+                                          className={styles.rpeToggle}
+                                          aria-expanded={rpeExpanded}
+                                          data-has-value={set.rpe != null || undefined}
+                                          onClick={() =>
+                                            setExpandedRpeSetId(rpeExpanded ? null : set.id)
+                                          }
+                                        >
+                                          {set.rpe != null
+                                            ? t(($) => $.rpeValue, { value: set.rpe })
+                                            : `+ ${t(($) => $.rpeLabel)}`}
+                                        </button>
+                                      </div>
+                                      <div
+                                        className={styles.rpeCollapse}
+                                        data-open={rpeExpanded || undefined}
+                                        aria-hidden={!rpeExpanded || undefined}
+                                        inert={!rpeExpanded || undefined}
+                                      >
+                                        <div className={styles.rpeCollapseInner}>
+                                          <span className={styles.rpeTrackLabel}>
+                                            <GlossaryTerm term="rpe">
+                                              {t(($) => $.rpeLabel)}
+                                            </GlossaryTerm>
+                                          </span>
+                                          <div
+                                            className={styles.rpeTrack}
+                                            role="group"
+                                            aria-label={t(($) => $.rpeLabel)}
+                                          >
+                                            {RPE_OPTIONS.map((option) => (
+                                              <button
+                                                key={option}
+                                                type="button"
+                                                className={styles.rpeOption}
+                                                aria-pressed={set.rpe === option}
+                                                onClick={() => {
+                                                  act({
+                                                    action: 'SET_RPE',
+                                                    setId: set.id,
+                                                    rpe: set.rpe === option ? null : option,
+                                                  })
+                                                  setExpandedRpeSetId(null)
+                                                }}
+                                              >
+                                                {Number.isInteger(option)
+                                                  ? String(option)
+                                                  : option.toFixed(1)}
+                                              </button>
+                                            ))}
+                                          </div>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  )}
+                                  {!canEditRpe && open && set.rpe != null && (
+                                    <p className={styles.rpeReadOnly}>
+                                      <GlossaryText
+                                        text={t(($) => $.rpeValue, { value: set.rpe })}
+                                      />
+                                    </p>
+                                  )}
+                                </div>
+                              )}
+                            </form>
+                          </li>
+                        )
+                      })}
+                    </ol>
+                    {open && (
+                      <Button
+                        className={styles.addSetButton}
+                        variant="secondary"
+                        motion="drop"
+                        disabled={frozen || exercise.sets.length >= 30}
+                        onClick={() =>
+                          act({
+                            action: 'ADD_SET',
+                            exerciseId: exercise.id,
+                            target: nextAddedSetTarget(exercise, drafts),
+                          })
+                        }
+                      >
+                        {t(($) => $.addSet)}
+                        <AddIcon />
+                      </Button>
+                    )}
+                  </div>
+                )
                 return (
                   <li
                     key={exercise.id}
@@ -2454,60 +3102,42 @@ function Workout({ initial }: { initial: Session }) {
                     <article
                       className={styles.exerciseCard}
                       data-active={isActive || undefined}
-                      data-expanded={expanded || undefined}
+                      data-expanded={(open && expanded) || undefined}
                     >
                       <div className={styles.exerciseHeader}>
-                        <button
-                          type="button"
-                          data-exercise-toggle=""
-                          className={styles.exerciseToggle}
-                          aria-expanded={expanded}
-                          aria-controls={bodyId}
-                          aria-hidden={guideOpen || undefined}
-                          inert={guideOpen}
-                          aria-label={
-                            expanded
-                              ? t(($) => $.collapseExercise, { name: exerciseLabel })
-                              : t(($) => $.expandExercise, { name: exerciseLabel })
-                          }
-                          onClick={() =>
-                            setExpansion((old) => ({
-                              ...old,
-                              overrides: { ...old.overrides, [exercise.id]: !expanded },
-                            }))
-                          }
-                        >
-                          <span className={styles.exerciseIdentity}>
-                            {exercise.snapshot.thumbnail && (
-                              <img
-                                className={styles.exerciseThumb}
-                                src={exercise.snapshot.thumbnail}
-                                alt=""
-                                loading="lazy"
-                              />
-                            )}
-                            <span className={styles.exerciseName}>
-                              <strong>{exerciseLabel}</strong>
-                              <span className={styles.exerciseMeta}>
-                                <span className={styles.exerciseIndex} aria-hidden="true">
-                                  {String(index + 1).padStart(2, '0')}
-                                </span>
-                                <span>
-                                  {t(($) => $.processedSets, {
-                                    count: handled,
-                                    total: exercise.sets.length,
-                                  })}
-                                </span>
-                                {isActive && (
-                                  <span className={styles.activeBadge}>
-                                    {t(($) => $.currentExercise)}
-                                  </span>
-                                )}
-                              </span>
-                            </span>
-                          </span>
-                          <WorkoutIcon kind="chevron" className={styles.chevron} />
-                        </button>
+                        {open ? (
+                          <button
+                            type="button"
+                            data-exercise-toggle=""
+                            className={styles.exerciseToggle}
+                            aria-expanded={expanded}
+                            aria-controls={bodyId}
+                            aria-hidden={guideOpen || undefined}
+                            inert={guideOpen}
+                            aria-label={
+                              expanded
+                                ? t(($) => $.collapseExercise, { name: exerciseLabel })
+                                : t(($) => $.expandExercise, { name: exerciseLabel })
+                            }
+                            onClick={() =>
+                              setExpansion((old) => ({
+                                ...old,
+                                overrides: { ...old.overrides, [exercise.id]: !expanded },
+                              }))
+                            }
+                          >
+                            {exerciseIdentity}
+                            <WorkoutIcon kind="chevron" className={styles.chevron} />
+                          </button>
+                        ) : (
+                          <div
+                            className={styles.exerciseStaticHeader}
+                            aria-hidden={guideOpen || undefined}
+                            inert={guideOpen}
+                          >
+                            {exerciseIdentity}
+                          </div>
+                        )}
                         <div className={styles.exerciseHeaderActions}>
                           {open && (showSubstitute || exerciseActions.length > 0) && (
                             <div
@@ -2537,15 +3167,14 @@ function Workout({ initial }: { initial: Session }) {
                                   disabled={frozen}
                                   actions={exerciseActions}
                                   onSelect={act}
+                                  onCustomAction={(key) => {
+                                    if (key === 'substitute') toggleSubstitutePopover(exercise)
+                                  }}
                                 />
                               )}
                             </div>
                           )}
                           <ExerciseGuideButton
-                            buttonRef={(node) => {
-                              if (node) guideButtonRefs.current.set(exercise.id, node)
-                              else guideButtonRefs.current.delete(exercise.id)
-                            }}
                             expanded={guideOpen}
                             controlsId={guideId}
                             label={
@@ -2569,559 +3198,29 @@ function Workout({ initial }: { initial: Session }) {
                           />
                         </div>
                       </div>
-                      <div
-                        id={bodyId}
-                        className={styles.exerciseCollapse}
-                        data-open={expanded || undefined}
-                        aria-hidden={!expanded || guideOpen || undefined}
-                        inert={!expanded || guideOpen}
-                      >
-                        <div className={styles.exerciseCollapseInner}>
-                          <div className={styles.exerciseBody}>
-                            {showSubstitute && !substituteOpen && (
-                              <div className={styles.mobileSubstituteBar}>
-                                <span className={styles.substitutePrompt}>
-                                  {t(($) => $.inlineAi.substitutePrompt)}
-                                </span>
-                                <TextButton
-                                  className={styles.substituteAction}
-                                  aria-expanded={false}
-                                  onClick={() => toggleSubstitutePopover(exercise)}
-                                >
-                                  {t(($) => $.inlineAi.substituteTrigger)}
-                                </TextButton>
-                              </div>
-                            )}
-                            {substituteOpen && (
-                              <section
-                                className={styles.substitutePopover}
-                                aria-label={t(($) => $.inlineAi.substituteTitle)}
-                                onKeyDown={(event) => {
-                                  if (event.key === 'Escape') {
-                                    event.stopPropagation()
-                                    setSubstituteTargetId(null)
-                                  }
-                                }}
-                              >
-                                <div className={styles.substituteHeader}>
-                                  <h3>{t(($) => $.inlineAi.substituteTitle)}</h3>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    shape="circle"
-                                    aria-label={t(($) => $.inlineAi.closePopover)}
-                                    onClick={() => setSubstituteTargetId(null)}
-                                  >
-                                    <CloseIcon />
-                                  </Button>
-                                </div>
-                                {substituteState?.workoutExerciseId === exercise.id &&
-                                substituteState.loading ? (
-                                  <p className={styles.substituteStatus}>
-                                    {t(($) => $.inlineAi.substituteLoading)}
-                                  </p>
-                                ) : substituteState?.workoutExerciseId === exercise.id &&
-                                  substituteState.options.length > 0 ? (
-                                  <ul className={styles.substituteList}>
-                                    {substituteState.options.map((option) => (
-                                      <li key={option.exerciseId}>
-                                        <button
-                                          type="button"
-                                          className={styles.substituteOption}
-                                          onClick={() => applySubstitute(exercise, option)}
-                                        >
-                                          <span className={styles.substituteMain}>
-                                            <strong>{option.name}</strong>
-                                            <span className={styles.substituteReason}>
-                                              {option.reason}
-                                            </span>
-                                          </span>
-                                          {option.suggestedReps !== null && (
-                                            <span className={styles.substituteLoad}>
-                                              {option.suggestedWeight !== null
-                                                ? t(($) => $.inlineAi.substituteTarget, {
-                                                    weight: option.suggestedWeight,
-                                                    reps: option.suggestedReps,
-                                                  })
-                                                : t(($) => $.inlineAi.substituteRepsOnly, {
-                                                    reps: option.suggestedReps,
-                                                  })}
-                                            </span>
-                                          )}
-                                        </button>
-                                      </li>
-                                    ))}
-                                  </ul>
-                                ) : substituteState?.workoutExerciseId === exercise.id &&
-                                  substituteState.error ? (
-                                  <div className={styles.substituteStatusRow}>
-                                    <p className={styles.substituteStatus}>
-                                      {substituteState.error}
-                                    </p>
-                                    <TextButton
-                                      className={styles.substituteRetry}
-                                      onClick={() =>
-                                        loadExerciseSubstitutes(exercise, { force: true })
-                                      }
-                                    >
-                                      {t(($) => $.inlineAi.substituteRetry)}
-                                    </TextButton>
-                                  </div>
-                                ) : (
-                                  <p className={styles.substituteStatus}>
-                                    {t(($) => $.inlineAi.substituteEmpty)}
-                                  </p>
-                                )}
-                              </section>
-                            )}
-                            {exercise.snapshot.provenance && (
-                              <ButtonLink
-                                variant="secondary"
-                                size="sm"
-                                width="auto"
-                                className={styles.sourceLink}
-                                to={'/exercises/' + exercise.exerciseId + '/source'}
-                              >
-                                {t(($) => $.copiedFrom, {
-                                  name: exercise.snapshot.provenance.copiedFromName,
-                                })}
-                              </ButtonLink>
-                            )}
-                            {exercise.notes && <p className={styles.muted}>{exercise.notes}</p>}
-                            <div className={styles.setHeader} aria-hidden="true">
-                              <span>{t(($) => $.reading.setColumn)}</span>
-                              <div
-                                className={styles.logFields}
-                                data-single={fields.length === 1 || undefined}
-                              >
-                                {fields.map((field) => (
-                                  <span key={field}>
-                                    {valueLabels[field]}{' '}
-                                    <span className={styles.columnUnit}>{valueUnits[field]}</span>
-                                  </span>
-                                ))}
-                              </div>
-                              <span>{t(($) => $.setActionsColumn)}</span>
-                            </div>
-                            <ol className={styles.setRows}>
-                              {exercise.sets.map((set) => {
-                                const editable =
-                                  open && (set.status === 'PENDING' || set.status === 'RUNNING')
-                                const isCurrent = open && current?.set.id === set.id
-                                const isRestRow = restSet?.id === set.id
-                                const setType: SetType = set.setType ?? 'NORMAL'
-                                const canSwitchType =
-                                  open &&
-                                  !paused &&
-                                  (set.status === 'PENDING' ||
-                                    set.status === 'RUNNING' ||
-                                    set.status === 'COMPLETED')
-                                const value = editable ? (drafts[set.id] ?? set.target) : set.actual
-                                const prevHint = formatPreviousHint(
-                                  exercise.recordType,
-                                  set.previous,
-                                  valueUnits,
-                                )
-                                const canApplyPrev =
-                                  isCurrent &&
-                                  !paused &&
-                                  editable &&
-                                  !!set.previous &&
-                                  hasUsablePrevious(exercise.recordType, set.previous)
-                                const canEditRpe =
-                                  open &&
-                                  !paused &&
-                                  setType !== 'WARMUP' &&
-                                  (set.status === 'RUNNING' || set.status === 'COMPLETED')
-                                const showQuickAdjust =
-                                  isCurrent &&
-                                  !paused &&
-                                  editable &&
-                                  (fields.includes('weight') || fields.includes('reps'))
-                                const rpeExpanded = canEditRpe && expandedRpeSetId === set.id
-                                const hasRowMenu =
-                                  editable && (set.status === 'PENDING' || (isCurrent && !paused))
-                                const hasExtras =
-                                  canEditRpe || (!canEditRpe && set.rpe != null) || showQuickAdjust
-                                return (
-                                  <li key={set.id}>
-                                    <form
-                                      className={styles.setRow}
-                                      role="group"
-                                      data-state={set.status}
-                                      data-set-type={setType}
-                                      data-current={isCurrent || undefined}
-                                      data-has-menu={hasRowMenu || undefined}
-                                      aria-label={t(($) => $.set, { number: set.position + 1 })}
-                                      onSubmit={(event) => {
-                                        event.preventDefault()
-                                        if (event.currentTarget.reportValidity()) complete(set)
-                                      }}
-                                    >
-                                      {canSwitchType ? (
-                                        <SetTypePicker
-                                          setNumber={set.position + 1}
-                                          setType={setType}
-                                          disabled={frozen}
-                                          onSelect={(nextType) =>
-                                            act({
-                                              action: 'SET_TYPE',
-                                              setId: set.id,
-                                              setType: nextType,
-                                            })
-                                          }
-                                        />
-                                      ) : (
-                                        <span
-                                          className={styles.setTypeStatic}
-                                          data-set-type={setType}
-                                        >
-                                          <span className={styles.setIndex} aria-hidden="true">
-                                            {String(set.position + 1).padStart(2, '0')}
-                                          </span>
-                                          {setType !== 'NORMAL' && (
-                                            <span
-                                              className={styles.setTypeBadge}
-                                              data-set-type={setType}
-                                            >
-                                              <span className={styles.setTypeFull}>
-                                                {t(($) => $.setTypes[setType])}
-                                              </span>
-                                              <span className={styles.setTypeShort}>
-                                                {t(($) => $.setTypesShort[setType])}
-                                              </span>
-                                            </span>
-                                          )}
-                                        </span>
-                                      )}
-                                      <div className={styles.logCell}>
-                                        <div
-                                          className={styles.logFields}
-                                          data-single={fields.length === 1 || undefined}
-                                        >
-                                          {fields.map((field) => {
-                                            const limits = valueFieldLimits(field)
-                                            return (
-                                              <div key={field} className={styles.fieldColumn}>
-                                                {editable ? (
-                                                  <WorkoutValueField
-                                                    label={valueLabels[field]}
-                                                    contextLabel={t(($) => $.setValueLabel, {
-                                                      number: set.position + 1,
-                                                      field: valueLabels[field],
-                                                    })}
-                                                    unit={valueUnits[field]}
-                                                    value={value[field]}
-                                                    min={limits.min}
-                                                    max={limits.max}
-                                                    step={limits.step}
-                                                    disabled={frozen}
-                                                    onMobileEdit={() =>
-                                                      setNumberSheet({
-                                                        exerciseId: exercise.id,
-                                                        setId: set.id,
-                                                        field,
-                                                      })
-                                                    }
-                                                    onChange={(next) =>
-                                                      setValue(set.id, { ...value, [field]: next })
-                                                    }
-                                                  />
-                                                ) : (
-                                                  <div
-                                                    className={styles.readValue}
-                                                    role="group"
-                                                    aria-label={`${valueLabels[field]} ${valueUnits[field]}`}
-                                                  >
-                                                    <strong>{value[field] ?? '—'}</strong>
-                                                    <span>
-                                                      {t(($) => $.target)}{' '}
-                                                      {set.target[field] ?? '—'}
-                                                    </span>
-                                                  </div>
-                                                )}
-                                              </div>
-                                            )
-                                          })}
-                                        </div>
-                                        {(prevHint || canApplyPrev) && (
-                                          <div className={styles.previousBar}>
-                                            {prevHint && (
-                                              <p className={styles.previousHint}>
-                                                {t(($) => $.previousHint, { value: prevHint })}
-                                              </p>
-                                            )}
-                                            {canApplyPrev && set.previous && (
-                                              <TextButton
-                                                type="button"
-                                                tone="brand"
-                                                size="sm"
-                                                className={styles.applyPrevButton}
-                                                onClick={() =>
-                                                  setValue(
-                                                    set.id,
-                                                    applyPreviousValues(
-                                                      exercise.recordType,
-                                                      value,
-                                                      set.previous!,
-                                                    ),
-                                                  )
-                                                }
-                                              >
-                                                {t(($) => $.usePrevious)}
-                                              </TextButton>
-                                            )}
-                                          </div>
-                                        )}
-                                      </div>
-                                      <div className={styles.rowActions}>
-                                        {set.status === 'COMPLETED' && (
-                                          <>
-                                            <span className={styles.doneMark} aria-hidden="true">
-                                              <WorkoutIcon kind="check" />
-                                            </span>
-                                            <span className={styles.srOnly}>
-                                              {t(($) => $.setStatuses[set.status])}
-                                            </span>
-                                          </>
-                                        )}
-                                        {(set.status === 'SKIPPED' ||
-                                          set.status === 'UNFINISHED') && (
-                                          <span className={styles.rowState} data-state={set.status}>
-                                            {t(($) => $.setStatuses[set.status])}
-                                          </span>
-                                        )}
-                                        {isRestRow && restSeconds !== undefined && (
-                                          <RestCountdown
-                                            seconds={restSeconds}
-                                            targetSeconds={rest?.targetSeconds ?? 0}
-                                            busy={false}
-                                            disabled={frozen}
-                                            label={restLabel}
-                                            onClick={() =>
-                                              act({ action: 'START_SET', setId: set.id })
-                                            }
-                                          />
-                                        )}
-                                        {isCurrent && !paused && !isRestRow && (
-                                          <Button
-                                            type="submit"
-                                            shape="circle"
-                                            className={styles.doneButton}
-                                            disabled={frozen}
-                                            aria-label={t(($) => $.completeSet)}
-                                          >
-                                            <WorkoutIcon kind="check" />
-                                          </Button>
-                                        )}
-                                        {hasRowMenu && (
-                                          <div className={styles.rowMenu}>
-                                            <WorkoutActions
-                                              label={t(($) => $.workoutSetActions, {
-                                                number: set.position + 1,
-                                              })}
-                                              disabled={frozen}
-                                              actions={[
-                                                ...(isCurrent && !paused
-                                                  ? [
-                                                      {
-                                                        label: t(($) => $.skipSet),
-                                                        command: {
-                                                          action: 'SKIP_SET' as const,
-                                                          setId: set.id,
-                                                        },
-                                                      },
-                                                    ]
-                                                  : []),
-                                                ...(set.status === 'PENDING'
-                                                  ? [
-                                                      {
-                                                        label: t(($) => $.removeSetLabel, {
-                                                          number: set.position + 1,
-                                                        }),
-                                                        danger: true,
-                                                        disabled: exercise.sets.length <= 1,
-                                                        command: {
-                                                          action: 'REMOVE_SET' as const,
-                                                          setId: set.id,
-                                                        },
-                                                      },
-                                                    ]
-                                                  : []),
-                                              ]}
-                                              onSelect={act}
-                                            />
-                                          </div>
-                                        )}
-                                      </div>
-                                      {hasExtras && (
-                                        <div className={styles.setExtras}>
-                                          {showQuickAdjust && (
-                                            <div
-                                              className={styles.quickAdjustRow}
-                                              role="group"
-                                              aria-label={t(($) => $.quickAdjustLabel)}
-                                            >
-                                              {fields.includes('weight') && (
-                                                <>
-                                                  <button
-                                                    type="button"
-                                                    className={styles.quickAdjustButton}
-                                                    disabled={frozen}
-                                                    onClick={() =>
-                                                      setValue(
-                                                        set.id,
-                                                        nudgeSetValue(value, 'weight', -2.5),
-                                                      )
-                                                    }
-                                                  >
-                                                    {t(($) => $.weightStepMinus)}
-                                                  </button>
-                                                  <button
-                                                    type="button"
-                                                    className={styles.quickAdjustButton}
-                                                    disabled={frozen}
-                                                    onClick={() =>
-                                                      setValue(
-                                                        set.id,
-                                                        nudgeSetValue(value, 'weight', 2.5),
-                                                      )
-                                                    }
-                                                  >
-                                                    {t(($) => $.weightStepPlus)}
-                                                  </button>
-                                                </>
-                                              )}
-                                              {fields.includes('reps') && (
-                                                <>
-                                                  <button
-                                                    type="button"
-                                                    className={styles.quickAdjustButton}
-                                                    disabled={frozen}
-                                                    onClick={() =>
-                                                      setValue(
-                                                        set.id,
-                                                        nudgeSetValue(value, 'reps', -1),
-                                                      )
-                                                    }
-                                                  >
-                                                    {t(($) => $.repsStepMinus)}
-                                                  </button>
-                                                  <button
-                                                    type="button"
-                                                    className={styles.quickAdjustButton}
-                                                    disabled={frozen}
-                                                    onClick={() =>
-                                                      setValue(
-                                                        set.id,
-                                                        nudgeSetValue(value, 'reps', 1),
-                                                      )
-                                                    }
-                                                  >
-                                                    {t(($) => $.repsStepPlus)}
-                                                  </button>
-                                                </>
-                                              )}
-                                            </div>
-                                          )}
-                                          {canEditRpe && (
-                                            <div className={styles.rpeSection}>
-                                              <div className={styles.rpeMetaRow}>
-                                                <button
-                                                  type="button"
-                                                  className={styles.rpeToggle}
-                                                  aria-expanded={rpeExpanded}
-                                                  data-has-value={set.rpe != null || undefined}
-                                                  onClick={() =>
-                                                    setExpandedRpeSetId(rpeExpanded ? null : set.id)
-                                                  }
-                                                >
-                                                  {set.rpe != null
-                                                    ? t(($) => $.rpeValue, { value: set.rpe })
-                                                    : `+ ${t(($) => $.rpeLabel)}`}
-                                                </button>
-                                              </div>
-                                              <div
-                                                className={styles.rpeCollapse}
-                                                data-open={rpeExpanded || undefined}
-                                                aria-hidden={!rpeExpanded || undefined}
-                                                inert={!rpeExpanded || undefined}
-                                              >
-                                                <div className={styles.rpeCollapseInner}>
-                                                  <span className={styles.rpeTrackLabel}>
-                                                    <GlossaryTerm term="rpe">
-                                                      {t(($) => $.rpeLabel)}
-                                                    </GlossaryTerm>
-                                                  </span>
-                                                  <div
-                                                    className={styles.rpeTrack}
-                                                    role="group"
-                                                    aria-label={t(($) => $.rpeLabel)}
-                                                  >
-                                                    {RPE_OPTIONS.map((option) => (
-                                                      <button
-                                                        key={option}
-                                                        type="button"
-                                                        className={styles.rpeOption}
-                                                        aria-pressed={set.rpe === option}
-                                                        onClick={() => {
-                                                          act({
-                                                            action: 'SET_RPE',
-                                                            setId: set.id,
-                                                            rpe: set.rpe === option ? null : option,
-                                                          })
-                                                          setExpandedRpeSetId(null)
-                                                        }}
-                                                      >
-                                                        {Number.isInteger(option)
-                                                          ? String(option)
-                                                          : option.toFixed(1)}
-                                                      </button>
-                                                    ))}
-                                                  </div>
-                                                </div>
-                                              </div>
-                                            </div>
-                                          )}
-                                          {!canEditRpe && set.rpe != null && (
-                                            <p className={styles.rpeReadOnly}>
-                                              <GlossaryText
-                                                text={t(($) => $.rpeValue, { value: set.rpe })}
-                                              />
-                                            </p>
-                                          )}
-                                        </div>
-                                      )}
-                                    </form>
-                                  </li>
-                                )
-                              })}
-                            </ol>
-                            {open && (
-                              <Button
-                                className={styles.addSetButton}
-                                variant="secondary"
-                                motion="drop"
-                                disabled={frozen || exercise.sets.length >= 30}
-                                onClick={() =>
-                                  act({
-                                    action: 'ADD_SET',
-                                    exerciseId: exercise.id,
-                                    target: nextAddedSetTarget(exercise, drafts),
-                                  })
-                                }
-                              >
-                                {t(($) => $.addSet)}
-                                <AddIcon />
-                              </Button>
-                            )}
-                          </div>
+                      {open ? (
+                        <div
+                          id={bodyId}
+                          className={styles.exerciseCollapse}
+                          data-open={expanded || undefined}
+                          aria-hidden={!expanded || guideOpen || undefined}
+                          inert={!expanded || guideOpen}
+                        >
+                          <div className={styles.exerciseCollapseInner}>{exerciseBody}</div>
                         </div>
-                      </div>
+                      ) : (
+                        <div id={bodyId} aria-hidden={guideOpen || undefined} inert={guideOpen}>
+                          {exerciseBody}
+                        </div>
+                      )}
                       <ExerciseGuideOverlay
                         id={guideId}
                         open={guideOpen}
-                        getTrigger={() => guideButtonRefs.current.get(exercise.id) ?? null}
+                        getTrigger={() =>
+                          document.querySelector<HTMLButtonElement>(
+                            `button[aria-controls="${guideId}"]`,
+                          )
+                        }
                         title={t(($) => $.teaching)}
                         exerciseTitle={exerciseLabel}
                         summary={guideSummary || undefined}
@@ -3763,7 +3862,7 @@ function WorkoutBattleReport({
               </div>
             )}
 
-            <div className={styles.prBlock}>
+            <div className={styles.prBlock} data-empty={report.prs.length === 0 || undefined}>
               <h3>
                 <GlossaryText text={t(($) => $.report.prsTitle)} />
               </h3>
@@ -3802,6 +3901,7 @@ function WorkoutBattleReport({
             </div>
 
             <MuscleDistributionChart
+              compact
               title={t(($) => $.report.musclesTitle)}
               unitLabel={t(($) => $.setsUnit)}
               emptyLabel={t(($) => $.report.musclesEmpty)}
@@ -4116,6 +4216,31 @@ function RestCountdown({
         <strong aria-hidden="true">{shortTimerLabel(seconds)}</strong>
       )}
     </Button>
+  )
+}
+
+/** Ji App 风格本次训练备注图标：折角便签轮廓配品牌橙折角。 */
+function NotesIcon() {
+  return (
+    <svg className={styles.notesIcon} viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <g className={styles.notesPose}>
+        <path
+          d="M8.5 5.5h10.2l4.8 4.8v16.2a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-19a2 2 0 0 1 2-2Z"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path className={styles.notesAccent} d="M18.7 5.5v4.8h4.8l-4.8-4.8Z" fill="currentColor" />
+        <path
+          className={styles.notesLines}
+          d="M11.2 15h9.6M11.2 20h6.6"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+      </g>
+    </svg>
   )
 }
 

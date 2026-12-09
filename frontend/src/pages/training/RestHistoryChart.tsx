@@ -1,11 +1,4 @@
-import {
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type PointerEvent,
-} from 'react'
+import { useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import type { Rest } from './api'
@@ -57,7 +50,9 @@ function buildSteppedTargetPath(
 ): string {
   if (bars.length === 0) return ''
   const first = bars[0]
-  const segments: string[] = [`M ${first.slotLeft} ${first.targetY} H ${first.slotLeft + first.slotWidth}`]
+  const segments: string[] = [
+    `M ${first.slotLeft} ${first.targetY} H ${first.slotLeft + first.slotWidth}`,
+  ]
   for (let i = 1; i < bars.length; i += 1) {
     const prev = bars[i - 1]
     const curr = bars[i]
@@ -85,10 +80,7 @@ export function RestHistoryChart({ rests }: { rests: readonly Rest[] }) {
 
   const layout = useMemo(() => {
     const completed = rests.filter((r) => r.actualSeconds !== null)
-    const maxVal = rests.reduce(
-      (acc, r) => Math.max(acc, r.targetSeconds, r.actualSeconds ?? 0),
-      0,
-    )
+    const maxVal = rests.reduce((acc, r) => Math.max(acc, r.targetSeconds, r.actualSeconds ?? 0), 0)
     const scale = computeNiceScale(maxVal * 1.12)
     const count = rests.length
     const slotWidth = count > 0 ? PLOT_WIDTH / count : PLOT_WIDTH
@@ -106,9 +98,7 @@ export function RestHistoryChart({ rests }: { rests: readonly Rest[] }) {
         : null
     const maxActual =
       completed.length > 0
-        ? Math.round(
-            completed.reduce((max, r) => Math.max(max, r.actualSeconds ?? 0), 0),
-          )
+        ? Math.round(completed.reduce((max, r) => Math.max(max, r.actualSeconds ?? 0), 0))
         : null
 
     const yFor = (seconds: number) =>
@@ -307,9 +297,7 @@ export function RestHistoryChart({ rests }: { rests: readonly Rest[] }) {
               </span>
             )}
             <span className={styles.inspectMetric}>
-              <span className={styles.inspectMetricLabel}>
-                {t(($) => $.restChart.targetShort)}
-              </span>
+              <span className={styles.inspectMetricLabel}>{t(($) => $.restChart.targetShort)}</span>
               <span className={styles.inspectMetricTarget}>
                 {activeBar.rest.targetSeconds}
                 {unit}
@@ -356,12 +344,7 @@ export function RestHistoryChart({ rests }: { rests: readonly Rest[] }) {
                   x2={VIEWBOX_WIDTH - PAD.right}
                   y2={y}
                 />
-                <text
-                  className={styles.axisLabel}
-                  x={PAD.left - 8}
-                  y={y + 4}
-                  textAnchor="end"
-                >
+                <text className={styles.axisLabel} x={PAD.left - 8} y={y + 4} textAnchor="end">
                   {tickText}
                 </text>
               </g>

@@ -583,9 +583,23 @@
     align-items: center;
   }
 
+  .chart[data-compact='true'] .content:not([data-empty='true']) {
+    grid-template-columns: minmax(168px, 212px) minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
   .content:not([data-empty='true']) .bodyStage {
     max-width: none;
     margin-inline: 0;
+  }
+}
+
+@container (min-width: 600px) {
+  .chart[data-compact='true'] .chipTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
   }
 }
 
@@ -703,9 +717,46 @@
     padding: var(--space-4);
   }
 
+  .chart[data-compact='true'] {
+    padding: var(--space-3) 0 0;
+  }
+
   .totalFigure {
     font-size: var(--font-section);
   }
+}
+
+.chart[data-compact='true'] {
+  gap: var(--space-2-5);
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.chart[data-compact='true'] .title {
+  font-size: var(--font-body);
+}
+
+.chart[data-compact='true'] .totalFigure {
+  font-size: var(--font-section);
+}
+
+.chart[data-compact='true'] .content {
+  gap: var(--space-3);
+}
+
+.chart[data-compact='true'] .bodySvg {
+  max-height: 192px;
+}
+
+.chart[data-compact='true'] .content[data-empty='true'] .bodySvg {
+  max-height: 150px;
+}
+
+.chart[data-compact='true'] .chip {
+  min-height: 36px;
+  padding: 6px var(--space-2);
 }
 
 @media (hover: none) {

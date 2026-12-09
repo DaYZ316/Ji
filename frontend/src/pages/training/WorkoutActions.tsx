@@ -13,10 +13,10 @@ type Action = {
 } & (
   | {
       command: CommandPayload
-      onAction?: never
+      customKey?: never
     }
   | {
-      onAction: () => void
+      customKey: string
       command?: never
     }
 )
@@ -27,11 +27,13 @@ export function WorkoutActions({
   disabled,
   actions,
   onSelect,
+  onCustomAction,
 }: {
   label: string
   disabled: boolean
   actions: Action[]
   onSelect: (command: CommandPayload) => void
+  onCustomAction?: (key: string) => void
 }) {
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)
@@ -163,7 +165,7 @@ export function WorkoutActions({
             disabled={disabled || action.disabled}
             onClick={() => {
               close()
-              if (action.onAction) action.onAction()
+              if (action.customKey) onCustomAction?.(action.customKey)
               else if (action.command) onSelect(action.command)
             }}
           >

@@ -28,6 +28,7 @@ export type MuscleDistributionChartProps = {
   frontLabel?: string
   backLabel?: string
   loading?: boolean
+  compact?: boolean
   ariaLabel?: string
   className?: string
 }
@@ -94,6 +95,7 @@ export function MuscleDistributionChart({
   frontLabel = '正面',
   backLabel = '背面',
   loading = false,
+  compact = false,
   ariaLabel,
   className,
 }: MuscleDistributionChartProps) {
@@ -146,6 +148,7 @@ export function MuscleDistributionChart({
       className={rootClass}
       data-revealed={revealed || undefined}
       data-loading={loading || undefined}
+      data-compact={compact || undefined}
       aria-labelledby={headingId}
     >
       <header className={styles.header}>

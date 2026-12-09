@@ -130,7 +130,7 @@
   min-height: calc(
     var(--guide-head-pad-top, 0px) + var(--guide-button-height, 40px) + var(--space-4)
   );
-  padding-top: var(--guide-head-pad-top, 0px);
+  padding-top: var(--guide-head-pad-top, 0);
   padding-inline-end: var(--guide-button-clearance, 48px);
   padding-bottom: var(--space-4);
   margin-bottom: var(--space-4);

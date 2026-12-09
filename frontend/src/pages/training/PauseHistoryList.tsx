@@ -57,8 +57,6 @@ export function PauseHistoryList({
   }
 
   const sessionStartDate = new Date(sessionStartedAt)
-  let totalSeconds = 0
-  let longestSeconds = 0
 
   const entries = pauses.map((item) => {
     const startDate = new Date(item.startedAt)
@@ -68,10 +66,6 @@ export function PauseHistoryList({
       0,
       Math.round(((endDate ? endDate.getTime() : nowMs) - startDate.getTime()) / 1000),
     )
-    totalSeconds += durationSeconds
-    if (durationSeconds > longestSeconds) {
-      longestSeconds = durationSeconds
-    }
     return {
       id: item.id,
       startedAt: item.startedAt,
@@ -79,11 +73,15 @@ export function PauseHistoryList({
       ongoing,
       durationSeconds,
       startLabel: formatClock(startDate, locale, !sameLocalDay(startDate, sessionStartDate)),
-      endLabel: endDate
-        ? formatClock(endDate, locale, !sameLocalDay(endDate, startDate))
-        : null,
+      endLabel: endDate ? formatClock(endDate, locale, !sameLocalDay(endDate, startDate)) : null,
     }
   })
+
+  const totalSeconds = entries.reduce((sum, entry) => sum + entry.durationSeconds, 0)
+  const longestSeconds = entries.reduce(
+    (max, entry) => (entry.durationSeconds > max ? entry.durationSeconds : max),
+    0,
+  )
 
   return (
     <div className={styles.panel}>

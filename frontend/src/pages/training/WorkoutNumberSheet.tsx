@@ -100,7 +100,8 @@ export function WorkoutNumberSheet({
 
   const allowDecimal = activeField !== 'reps'
   const fieldIndex = fields.indexOf(activeField)
-  const nextField = fieldIndex >= 0 && fieldIndex + 1 < fields.length ? fields[fieldIndex + 1] : null
+  const nextField =
+    fieldIndex >= 0 && fieldIndex + 1 < fields.length ? fields[fieldIndex + 1] : null
   const previousValue = previousValues?.[activeField] ?? null
   const stepDeltas = STEP_DELTAS[activeField]
 
@@ -208,7 +209,11 @@ export function WorkoutNumberSheet({
           </header>
 
           {fields.length > 1 && (
-            <div className={styles.fieldTabs} role="tablist" aria-label={t(($) => $.numberSheet.title)}>
+            <div
+              className={styles.fieldTabs}
+              role="tablist"
+              aria-label={t(($) => $.numberSheet.title)}
+            >
               {fields.map((field) => (
                 <button
                   key={field}
@@ -220,9 +225,7 @@ export function WorkoutNumberSheet({
                 >
                   <span>{fieldLabels[field]}</span>
                   <span className={styles.fieldTabValue}>
-                    {field === activeField
-                      ? rawInput || '—'
-                      : (values[field] ?? '—')}
+                    {field === activeField ? rawInput || '—' : (values[field] ?? '—')}
                   </span>
                 </button>
               ))}
@@ -283,11 +286,7 @@ export function WorkoutNumberSheet({
             ) : (
               <span className={styles.keySpacer} aria-hidden="true" />
             )}
-            <button
-              type="button"
-              className={styles.keyButton}
-              onClick={() => handleDigit('0')}
-            >
+            <button type="button" className={styles.keyButton} onClick={() => handleDigit('0')}>
               0
             </button>
             <button
@@ -319,7 +318,12 @@ export function WorkoutNumberSheet({
                 </Button>
               </div>
             ) : (
-              <Button variant="primary" width="default" className={styles.footerConfirm} onClick={handleConfirm}>
+              <Button
+                variant="primary"
+                width="default"
+                className={styles.footerConfirm}
+                onClick={handleConfirm}
+              >
                 {common(($) => $.picker.confirm)}
               </Button>
             )}
