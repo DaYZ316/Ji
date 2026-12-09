@@ -4,13 +4,15 @@ import { MoreIcon } from '@/shared/ui/MoreIcon'
 import type { Command } from './api'
 import styles from './WorkoutActions.module.css'
 
+type CommandPayload = Omit<Command, 'version' | 'operationId' | 'occurredAt'>
+
 type Action = {
   label: string
   disabled?: boolean
   danger?: boolean
 } & (
   | {
-      command: Omit<Command, 'version' | 'operationId' | 'occurredAt'>
+      command: CommandPayload
       onAction?: never
     }
   | {
@@ -29,7 +31,7 @@ export function WorkoutActions({
   label: string
   disabled: boolean
   actions: Action[]
-  onSelect: (command: Action['command']) => void
+  onSelect: (command: CommandPayload) => void
 }) {
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)

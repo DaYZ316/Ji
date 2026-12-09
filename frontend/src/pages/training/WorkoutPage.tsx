@@ -1721,15 +1721,6 @@ function Workout({ initial }: { initial: Session }) {
     durationSeconds: t(($) => $.seconds),
     distanceMeters: t(($) => $.meters),
   }
-  const currentFieldLabels: Record<ValueField, string> = {
-    reps: t(($) => $.reps),
-    weight:
-      currentDisplayExercise?.recordType === 'ASSISTED_REPS'
-        ? t(($) => $.assistance)
-        : t(($) => $.weight),
-    durationSeconds: t(($) => $.duration),
-    distanceMeters: t(($) => $.distance),
-  }
   const currentDockSummary =
     current && currentDisplayExercise
       ? formatSetCompactSummary(
@@ -2036,7 +2027,9 @@ function Workout({ initial }: { initial: Session }) {
                 const handled = exercise.sets.filter(
                   (set) => !['PENDING', 'RUNNING'].includes(set.status),
                 ).length
-                const isCurrentPill = open ? activeExerciseId === exercise.id : isRailCurrent
+                const isCurrentPill = open
+                  ? activeExerciseId === exercise.id
+                  : highlightedExerciseId === exercise.id
                 const isViewingPill =
                   open && jumpExerciseId === exercise.id && activeExerciseId !== exercise.id
                 const allDone = exercise.sets.length > 0 && handled === exercise.sets.length
