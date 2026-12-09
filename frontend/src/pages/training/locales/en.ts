@@ -532,6 +532,8 @@ export default {
     },
   },
   workoutNotes: 'Workout notes',
+  workoutNotesExpand: 'Expand',
+  workoutNotesCollapse: 'Collapse',
   statuses: {
     IN_PROGRESS: 'In progress',
     PAUSED: 'Paused',

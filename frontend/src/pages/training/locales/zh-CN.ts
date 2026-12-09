@@ -498,6 +498,8 @@ export default {
     },
   },
   workoutNotes: '本次训练备注',
+  workoutNotesExpand: '展开',
+  workoutNotesCollapse: '收起',
   statuses: {
     IN_PROGRESS: '进行中',
     PAUSED: '已暂停',

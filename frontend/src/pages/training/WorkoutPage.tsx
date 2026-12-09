@@ -538,18 +538,13 @@ function Workout({ initial }: { initial: Session }) {
   const [offline, setOffline] = useState(() => !navigator.onLine)
   const [conflict, setConflict] = useState(false)
   const [drafts, setDrafts] = useState<Record<string, Values>>({})
-  const [notesExpanded, setNotesExpanded] = useState(() =>
-    typeof window === 'undefined' ? true : !window.matchMedia('(max-width: 767px)').matches,
-  )
+  const [notesExpanded, setNotesExpanded] = useState(false)
   const [numberSheet, setNumberSheet] = useState<{
     exerciseId: string
     setId: string
     field: ValueField
   } | null>(null)
   const notesBodyId = useId()
-  const notesBodyRef = useRef<HTMLDivElement>(null)
-  const notesAnimationRef = useRef<Animation | null>(null)
-  const pendingNotesFromHeightRef = useRef<number | null>(null)
   const soundPrefs = useTrainingSoundPreferences()
   const sound = soundPrefs.enabled
   const [finishAction, setFinishAction] = useState<'FINISH' | 'END_EARLY' | 'ABANDON'>('FINISH')
@@ -912,60 +907,6 @@ function Workout({ initial }: { initial: Session }) {
     t(($) => $.notSavedWarning),
   )
   const workoutNotes = session.notes.trim()
-  const longWorkoutNotes = workoutNotes.length > 120 || workoutNotes.split('\n').length > 3
-  const notesCollapsed = longWorkoutNotes && !notesExpanded
-
-  const handleToggleNotes = useCallback(() => {
-    const body = notesBodyRef.current
-    if (body) {
-      pendingNotesFromHeightRef.current = body.getBoundingClientRect().height
-    }
-    notesAnimationRef.current?.cancel()
-    notesAnimationRef.current = null
-    setNotesExpanded((value) => !value)
-  }, [])
-
-  useLayoutEffect(() => {
-    const fromHeight = pendingNotesFromHeightRef.current
-    pendingNotesFromHeightRef.current = null
-    const body = notesBodyRef.current
-    if (fromHeight === null || !body) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const toHeight = body.getBoundingClientRect().height
-    if (Math.abs(fromHeight - toHeight) < 1) return
-    const computed = getComputedStyle(body)
-    const rawDuration = computed.getPropertyValue('--motion-resize').trim()
-    const parsed = Number.parseFloat(rawDuration)
-    const duration = Number.isFinite(parsed)
-      ? rawDuration.endsWith('ms')
-        ? parsed
-        : parsed * 1000
-      : 360
-    const easing =
-      computed.getPropertyValue('--ease-out').trim() || 'cubic-bezier(0.22, 1, 0.36, 1)'
-    const animation = body.animate(
-      [
-        { height: `${fromHeight}px`, maxHeight: 'none', overflow: 'hidden' },
-        { height: `${toHeight}px`, maxHeight: 'none', overflow: 'hidden' },
-      ],
-      { duration, easing },
-    )
-    notesAnimationRef.current = animation
-    const clear = () => {
-      if (notesAnimationRef.current === animation) {
-        notesAnimationRef.current = null
-      }
-    }
-    animation.onfinish = clear
-    animation.oncancel = clear
-  }, [notesExpanded])
-
-  useEffect(() => {
-    return () => {
-      notesAnimationRef.current?.cancel()
-      notesAnimationRef.current = null
-    }
-  }, [])
 
   useEffect(() => {
     if (!open) return
@@ -2128,35 +2069,36 @@ function Workout({ initial }: { initial: Session }) {
               className={styles.workoutNotesCard}
               aria-labelledby="workout-notes-title"
             >
-              <div className={styles.workoutNotesHeader}>
-                <h2 id="workout-notes-title" className={styles.workoutNotesTitle}>
-                  {t(($) => $.workoutNotes)}
-                </h2>
-                {longWorkoutNotes && (
-                  <TextButton
-                    className={styles.workoutNotesToggle}
-                    size="sm"
-                    tone="brand"
-                    aria-expanded={notesExpanded}
-                    aria-controls={notesBodyId}
-                    onClick={handleToggleNotes}
-                  >
+              <h2 id="workout-notes-title" className={styles.workoutNotesHeading}>
+                <button
+                  type="button"
+                  className={styles.workoutNotesTrigger}
+                  aria-expanded={notesExpanded}
+                  aria-controls={notesBodyId}
+                  onClick={() => setNotesExpanded((value) => !value)}
+                >
+                  <span className={styles.workoutNotesTitle}>{t(($) => $.workoutNotes)}</span>
+                  <span className={styles.workoutNotesAction}>
                     <span>
                       {notesExpanded
-                        ? t(($) => $.calendar.showLess)
-                        : t(($) => $.calendar.showMore)}
+                        ? t(($) => $.workoutNotesCollapse)
+                        : t(($) => $.workoutNotesExpand)}
                     </span>
                     <WorkoutIcon kind="chevron" className={styles.workoutNotesChevron} />
-                  </TextButton>
-                )}
-              </div>
+                  </span>
+                </button>
+              </h2>
               <div
-                ref={notesBodyRef}
                 id={notesBodyId}
-                className={styles.workoutNotesBody}
-                data-collapsed={notesCollapsed || undefined}
+                className={styles.workoutNotesCollapse}
+                data-open={notesExpanded || undefined}
+                inert={!notesExpanded || undefined}
               >
-                <p className={styles.workoutNotesText}>{workoutNotes}</p>
+                <div className={styles.workoutNotesCollapseInner}>
+                  <div className={styles.workoutNotesBody}>
+                    <p className={styles.workoutNotesText}>{workoutNotes}</p>
+                  </div>
+                </div>
               </div>
             </section>
           )}
