@@ -377,14 +377,33 @@ public class AgentRuntime {
 
     public List<ToolView> list(UUID user, UUID task) {
         planning.owned(user, task);
-        return calls.selectList(new QueryWrapper<AiToolCall>().eq("user_id", user).eq("task_id", task).orderByDesc("created_at", "id").last("LIMIT 200"))
-            .stream().map(this::toToolView).toList();
+        var rows = calls.selectList(new QueryWrapper<AiToolCall>().eq("user_id", user).eq("task_id", task).orderByDesc("created_at", "id").last("LIMIT 200"));
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+        var exerciseIds = new LinkedHashSet<UUID>();
+        for (var row : rows) {
+            presentation.collectExerciseIds(row.name, row.state, row.result, exerciseIds);
+        }
+        Map<UUID, String> localizedNames = exerciseIds.isEmpty()
+            ? Map.of()
+            : Objects.requireNonNullElse(tools.localizedOfficialExerciseNames(exerciseIds), Map.of());
+        return rows.stream().map(row -> toToolView(row, localizedNames)).toList();
     }
 
     private ToolView toToolView(AiToolCall c) {
+        var exerciseIds = new LinkedHashSet<UUID>();
+        presentation.collectExerciseIds(c.name, c.state, c.result, exerciseIds);
+        Map<UUID, String> localizedNames = exerciseIds.isEmpty()
+            ? Map.of()
+            : Objects.requireNonNullElse(tools.localizedOfficialExerciseNames(exerciseIds), Map.of());
+        return toToolView(c, localizedNames);
+    }
+
+    private ToolView toToolView(AiToolCall c, Map<UUID, String> localizedExerciseNames) {
         return new ToolView(c.id, c.operationId, c.name,
             presentation.arguments(c.name, c.state, c.arguments), presentation.preview(c.name, c.preview),
-            presentation.result(c.name, c.state, tools.knownWrite(c.name), c.result), state(c.state),
+            presentation.result(c.name, c.state, tools.knownWrite(c.name), c.result, localizedExerciseNames), state(c.state),
             c.revision, c.createdAt, c.assistantEntryId);
     }
 

@@ -380,7 +380,7 @@ export function chatSessionReducer(state: ChatSessionState, action: Action): Cha
   }
 }
 
-export function useChatSession(id: string, active: boolean) {
+export function useChatSession(id: string, active: boolean, locale?: string) {
   const toast = useToast()
   const { refreshPlan } = useJio()
   const [state, dispatch] = useReducer(chatSessionReducer, initialState)
@@ -672,7 +672,7 @@ export function useChatSession(id: string, active: boolean) {
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('online', onOnline)
     }
-  }, [id, active, refreshPlan, toast])
+  }, [id, active, locale, refreshPlan, toast])
 
   const refreshSnapshot = useCallback(
     async (signal: AbortSignal): Promise<TaskSnapshot | undefined> => {

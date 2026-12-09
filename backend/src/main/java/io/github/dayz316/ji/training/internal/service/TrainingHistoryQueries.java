@@ -28,13 +28,15 @@ public class TrainingHistoryQueries {
     private final WorkoutMapper workouts;
     private final WorkoutExerciseMapper workoutExercises;
     private final WorkoutSetMapper workoutSets;
+    private final TrainingExerciseSupport exercises;
     private final Clock clock;
 
     public TrainingHistoryQueries(WorkoutMapper workouts, WorkoutExerciseMapper workoutExercises,
-                                  WorkoutSetMapper workoutSets, Clock clock) {
+                                  WorkoutSetMapper workoutSets, TrainingExerciseSupport exercises, Clock clock) {
         this.workouts = workouts;
         this.workoutExercises = workoutExercises;
         this.workoutSets = workoutSets;
+        this.exercises = exercises;
         this.clock = clock;
     }
 
@@ -112,7 +114,7 @@ public class TrainingHistoryQueries {
                 var all = sets.getOrDefault(e.id, List.of());
                 var completed = all.stream().filter(s -> s.status == SetStatus.COMPLETED).toList();
                 var last = completed.isEmpty() ? null : completed.getLast();
-                return new HistoryExercise(e.exerciseId, e.name, e.recordType, completed.size(), all.size(),
+                return new HistoryExercise(e.exerciseId, exercises.localizedName(e.name, e.snapshot), e.recordType, completed.size(), all.size(),
                     last == null ? null : new Values(last.reps, last.weight, last.durationSeconds, last.distanceMeters),
                     last == null ? null : last.completedAt);
             }).toList())).toList();

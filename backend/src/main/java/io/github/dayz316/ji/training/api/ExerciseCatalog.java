@@ -1,6 +1,8 @@
 package io.github.dayz316.ji.training.api;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -27,6 +29,8 @@ public interface ExerciseCatalog {
 
     CandidatePool planningCandidates(UUID user, List<ExerciseModels.Equipment> equipment,
                                      List<ExerciseModels.Muscle> muscles, List<String> names, List<UUID> preferred);
+
+    Map<UUID, String> localizedOfficialNames(Collection<UUID> ids);
 
     record Reference(UUID id, String name, String englishName, String instructions) {
     }

@@ -29,9 +29,12 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class AgentRuntimeLocaleTests {
@@ -123,6 +126,73 @@ class AgentRuntimeLocaleTests {
 
         assertEquals(Locale.SIMPLIFIED_CHINESE, observedMessageLocale.get());
         assertEquals(Locale.US, LocaleContextHolder.getLocale());
+    }
+
+    @Test
+    void listBatchLocalizesOfficialExercisesAcrossToolCalls() {
+        UUID user = UUID.randomUUID();
+        UUID task = UUID.randomUUID();
+        UUID ex1 = UUID.randomUUID();
+        UUID ex2 = UUID.randomUUID();
+
+        var planning = mock(PlanningService.class);
+        var history = mock(TaskHistory.class);
+        var ai = mock(AiService.class);
+        var tools = mock(AgentTools.class);
+        var operations = mock(AiPlanOperationMapper.class);
+        var calls = mock(AiToolCallMapper.class);
+        var preferences = mock(AiAgentPreferenceMapper.class);
+        var users = mock(UserDirectory.class);
+        var txManager = mock(PlatformTransactionManager.class);
+        var chat = mock(ChatUpdates.class);
+        var runHub = mock(ChatRunHub.class);
+        var titles = mock(ChatTitles.class);
+        var executor = mock(ExecutorService.class);
+        var messages = mock(MessageSource.class);
+
+        when(planning.owned(user, task)).thenReturn(activeSession(user, task, UUID.randomUUID()));
+
+        var c1 = new AiToolCall();
+        c1.id = UUID.randomUUID();
+        c1.operationId = UUID.randomUUID();
+        c1.name = "plan_get";
+        c1.state = AgentModels.SUCCEEDED;
+        c1.revision = 1L;
+        c1.createdAt = NOW;
+        c1.result = json.writeValueAsString(Map.of(
+            "status", "SUCCEEDED",
+            "data", Map.of(
+                "plan", Map.of("name", "核心训练", "exercises", List.of(Map.of("exerciseId", ex1.toString(), "name", "Dead Bug"))),
+                "pagination", Map.of("page", 0, "size", 10, "totalElements", 1, "totalPages", 1))));
+
+        var c2 = new AiToolCall();
+        c2.id = UUID.randomUUID();
+        c2.operationId = UUID.randomUUID();
+        c2.name = "exercise_get";
+        c2.state = AgentModels.SUCCEEDED;
+        c2.revision = 1L;
+        c2.createdAt = NOW.plusSeconds(1);
+        c2.result = json.writeValueAsString(Map.of(
+            "status", "SUCCEEDED",
+            "data", Map.of("id", ex2.toString(), "name", "Plank", "category", "STRENGTH")));
+
+        when(calls.selectList(any())).thenReturn(List.of(c1, c2));
+        when(tools.localizedOfficialExerciseNames(anyCollection())).thenReturn(Map.of(ex1, "死虫式", ex2, "平板支撑"));
+
+        var runtime = new AgentRuntime(
+            planning, history, ai, tools, operations, calls, preferences, users,
+            Clock.fixed(NOW, ZoneOffset.UTC), json, txManager, chat, runHub, titles,
+            executor, messages, new AiProperties(null, null, null, null, null, null, null, null, null));
+
+        var views = runtime.list(user, task);
+        assertEquals(2, views.size());
+        verify(tools, times(1)).localizedOfficialExerciseNames(anyCollection());
+        @SuppressWarnings("unchecked")
+        var data1 = (Map<String, Object>) ((Map<String, Object>) views.get(0).result()).get("data");
+        assertEquals(List.of("死虫式"), data1.get("exercises"));
+        @SuppressWarnings("unchecked")
+        var data2 = (Map<String, Object>) ((Map<String, Object>) views.get(1).result()).get("data");
+        assertEquals("平板支撑", data2.get("name"));
     }
 
     private void runWithToolCall(String userMessage, String accountLocale, AtomicReference<Locale> observedToolLocale) {

@@ -3,6 +3,7 @@ package io.github.dayz316.ji.ai.internal.service;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -235,5 +236,78 @@ class ToolPresentationTests {
         @SuppressWarnings("unchecked")
         var oversizedData = (Map<String, Object>) oversized.get("data");
         assertEquals(Boolean.TRUE, oversizedData.get("truncated"));
+    }
+
+    @Test
+    void collectsAndAppliesLocalizedOfficialExerciseNamesAcrossTools() {
+        UUID official1 = UUID.randomUUID();
+        UUID official2 = UUID.randomUUID();
+        UUID customId = UUID.randomUUID();
+        UUID planId = UUID.randomUUID();
+
+        String planGetRaw = json.writeValueAsString(Map.of(
+            "status", "SUCCEEDED",
+            "data", Map.of(
+                "plan", Map.of(
+                    "name", "健身房有氧 + 核心",
+                    "exercises", List.of(
+                        Map.of("exerciseId", official1.toString(), "name", "Dead Bug"),
+                        Map.of("exerciseId", customId.toString(), "name", "自定义拉伸"))),
+                "pagination", Map.of("page", 0, "size", 10, "totalElements", 2, "totalPages", 1))));
+        String searchRaw = json.writeValueAsString(Map.of(
+            "status", "SUCCEEDED",
+            "data", Map.of(
+                "totalElements", 1,
+                "items", List.of(Map.of("id", official2.toString(), "name", "Plank")))));
+        String getRaw = json.writeValueAsString(Map.of(
+            "status", "SUCCEEDED",
+            "data", Map.of("id", official1.toString(), "name", "Dead Bug", "category", "STRENGTH")));
+        String sourceActiveRaw = json.writeValueAsString(Map.of(
+            "status", "SUCCEEDED",
+            "data", Map.of("id", official2.toString(), "name", "Plank", "status", "ACTIVE")));
+        String sourceDraftRaw = json.writeValueAsString(Map.of(
+            "status", "SUCCEEDED",
+            "data", Map.of("id", official2.toString(), "name", "已保存源动作", "status", "DRAFT")));
+        String planListRaw = json.writeValueAsString(Map.of(
+            "status", "SUCCEEDED",
+            "data", Map.of(
+                "totalElements", 1,
+                "items", List.of(Map.of("id", planId.toString(), "name", "Plan Name")))));
+
+        var collected = new LinkedHashSet<UUID>();
+        presentation.collectExerciseIds("plan_get", AgentModels.SUCCEEDED, planGetRaw, collected);
+        presentation.collectExerciseIds("exercise_search", AgentModels.SUCCEEDED, searchRaw, collected);
+        presentation.collectExerciseIds("exercise_source", AgentModels.SUCCEEDED, sourceDraftRaw, collected);
+        presentation.collectExerciseIds("plan_list", AgentModels.SUCCEEDED, planListRaw, collected);
+        assertTrue(collected.contains(official1));
+        assertTrue(collected.contains(official2));
+        assertTrue(collected.contains(customId));
+        assertFalse(collected.contains(planId));
+
+        Map<UUID, String> localized = Map.of(official1, "死虫式", official2, "平板支撑");
+
+        @SuppressWarnings("unchecked")
+        var planGetData = (Map<String, Object>) ((Map<String, Object>) presentation.result("plan_get", AgentModels.SUCCEEDED, false, planGetRaw, localized)).get("data");
+        assertEquals(List.of("死虫式", "自定义拉伸"), planGetData.get("exercises"));
+
+        @SuppressWarnings("unchecked")
+        var searchData = (Map<String, Object>) ((Map<String, Object>) presentation.result("exercise_search", AgentModels.SUCCEEDED, false, searchRaw, localized)).get("data");
+        assertEquals(List.of("平板支撑"), searchData.get("items"));
+
+        @SuppressWarnings("unchecked")
+        var getData = (Map<String, Object>) ((Map<String, Object>) presentation.result("exercise_get", AgentModels.SUCCEEDED, false, getRaw, localized)).get("data");
+        assertEquals("死虫式", getData.get("name"));
+
+        @SuppressWarnings("unchecked")
+        var sourceActiveData = (Map<String, Object>) ((Map<String, Object>) presentation.result("exercise_source", AgentModels.SUCCEEDED, false, sourceActiveRaw, localized)).get("data");
+        assertEquals("平板支撑", sourceActiveData.get("name"));
+
+        @SuppressWarnings("unchecked")
+        var sourceDraftData = (Map<String, Object>) ((Map<String, Object>) presentation.result("exercise_source", AgentModels.SUCCEEDED, false, sourceDraftRaw, localized)).get("data");
+        assertEquals("已保存源动作", sourceDraftData.get("name"));
+
+        @SuppressWarnings("unchecked")
+        var planListData = (Map<String, Object>) ((Map<String, Object>) presentation.result("plan_list", AgentModels.SUCCEEDED, false, planListRaw, Map.of(planId, "Wrong"))).get("data");
+        assertEquals(List.of("Plan Name"), planListData.get("items"));
     }
 }

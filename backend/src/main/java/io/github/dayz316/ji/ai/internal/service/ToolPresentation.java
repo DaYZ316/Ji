@@ -8,6 +8,8 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 import static io.github.dayz316.ji.ai.internal.service.AgentModels.*;
 
@@ -169,7 +171,36 @@ final class ToolPresentation {
         return destination == null ? null : Map.of("destination", destination);
     }
 
+    void collectExerciseIds(String name, int state, String raw, Set<UUID> target) {
+        if (state != SUCCEEDED || raw == null || raw.isBlank() || target == null) {
+            return;
+        }
+        var root = readObject(raw);
+        if (root == null) {
+            return;
+        }
+        var data = root.path("data");
+        switch (name) {
+            case "exercise_search" -> collectIds(data.path("items"), "id", 6, target);
+            case "exercise_get" -> addUuid(target, data.get("id"));
+            case "exercise_source" -> {
+                if (!"DRAFT".equals(data.path("status").asString(""))) {
+                    addUuid(target, data.get("id"));
+                }
+            }
+            case "plan_get" -> collectIds(data.path("plan").path("exercises"), "exerciseId", 6, target);
+            case "plan_create", "plan_update", "plan_copy" -> collectIds(data.path("exercises"), "exerciseId", 6, target);
+            case "workout_get" -> collectIds(data.path("workout").path("exercises"), "exerciseId", 6, target);
+            default -> {
+            }
+        }
+    }
+
     Object result(String name, int state, boolean write, String raw) {
+        return result(name, state, write, raw, Map.of());
+    }
+
+    Object result(String name, int state, boolean write, String raw, Map<UUID, String> localizedExerciseNames) {
         if (raw == null) {
             return null;
         }
@@ -205,17 +236,28 @@ final class ToolPresentation {
             }
             return Map.of("status", "SUCCEEDED");
         }
-        var projected = new LinkedHashMap<>(projectSuccessData(name, data));
+        var safeNames = localizedExerciseNames == null ? Map.<UUID, String>of() : localizedExerciseNames;
+        var projected = new LinkedHashMap<>(projectSuccessData(name, data, safeNames));
         if (raw.length() > AgentRuntime.MAX_TOOL_RESULT_CHARS) {
             projected.put("truncated", true);
         }
         return projected.isEmpty() ? Map.of("status", "SUCCEEDED") : Map.of("status", "SUCCEEDED", "data", projected);
     }
 
-    private Map<String, Object> projectSuccessData(String name, JsonNode data) {
+    private Map<String, Object> projectSuccessData(String name, JsonNode data, Map<UUID, String> localizedExerciseNames) {
         var projected = new LinkedHashMap<String, Object>();
         switch (name) {
-            case "exercise_search", "plan_list" -> {
+            case "exercise_search" -> {
+                putInt(projected, "totalElements", data.get("totalElements"));
+                putInt(projected, "page", data.get("page"));
+                putInt(projected, "size", data.get("size"));
+                putInt(projected, "totalPages", data.get("totalPages"));
+                var items = collectLocalizedExerciseNames(data.path("items"), "id", "name", localizedExerciseNames, 6, 80);
+                if (!items.isEmpty()) {
+                    projected.put("items", items);
+                }
+            }
+            case "plan_list" -> {
                 putInt(projected, "totalElements", data.get("totalElements"));
                 putInt(projected, "page", data.get("page"));
                 putInt(projected, "size", data.get("size"));
@@ -226,11 +268,19 @@ final class ToolPresentation {
                 }
             }
             case "exercise_get" -> {
-                putText(projected, "name", data.get("name"), 80);
+                var exerciseName = localizedExerciseName(data, "id", "name", localizedExerciseNames, 80);
+                if (exerciseName != null) {
+                    projected.put("name", exerciseName);
+                }
                 putText(projected, "category", data.get("category"), 40);
             }
             case "exercise_source" -> {
-                var sourceName = textValue(data.get("name"), 80);
+                String sourceName = null;
+                if (!"DRAFT".equals(data.path("status").asString(""))) {
+                    sourceName = localizedExerciseName(data, "id", "name", localizedExerciseNames, 80);
+                } else {
+                    sourceName = textValue(data.get("name"), 80);
+                }
                 if (sourceName == null) {
                     sourceName = textValue(data.get("sourceName"), 80);
                 }
@@ -265,7 +315,7 @@ final class ToolPresentation {
                 if (plan.path("exercises").isArray()) {
                     projected.put("pageItemCount", plan.path("exercises").size());
                 }
-                var exercises = collectFieldTexts(plan.path("exercises"), "name", 6, 80);
+                var exercises = collectLocalizedExerciseNames(plan.path("exercises"), "exerciseId", "name", localizedExerciseNames, 6, 80);
                 if (!exercises.isEmpty()) {
                     projected.put("exercises", exercises);
                 }
@@ -276,7 +326,7 @@ final class ToolPresentation {
                 var exercises = data.path("exercises");
                 if (exercises.isArray()) {
                     projected.put("exerciseCount", exercises.size());
-                    var names = collectFieldTexts(exercises, "name", 6, 80);
+                    var names = collectLocalizedExerciseNames(exercises, "exerciseId", "name", localizedExerciseNames, 6, 80);
                     if (!names.isEmpty()) {
                         projected.put("exercises", names);
                     }
@@ -365,7 +415,7 @@ final class ToolPresentation {
                 if (workout.path("exercises").isArray()) {
                     projected.put("pageItemCount", workout.path("exercises").size());
                 }
-                var exercises = collectFieldTexts(workout.path("exercises"), "name", 6, 80);
+                var exercises = collectLocalizedExerciseNames(workout.path("exercises"), "exerciseId", "name", localizedExerciseNames, 6, 80);
                 if (!exercises.isEmpty()) {
                     projected.put("exercises", exercises);
                 }
@@ -486,6 +536,77 @@ final class ToolPresentation {
             }
         }
         return result;
+    }
+
+    private static List<String> collectLocalizedExerciseNames(JsonNode arrayNode, String idField, String fallbackField,
+                                                              Map<UUID, String> localizedNames, int limit, int maxChars) {
+        if (!arrayNode.isArray()) {
+            return List.of();
+        }
+        var result = new ArrayList<String>();
+        for (var item : arrayNode) {
+            var value = localizedExerciseName(item, idField, fallbackField, localizedNames, maxChars);
+            if (value != null) {
+                result.add(value);
+                if (result.size() >= limit) {
+                    break;
+                }
+            }
+        }
+        return result;
+    }
+
+    private static String localizedExerciseName(JsonNode item, String idField, String fallbackField,
+                                                Map<UUID, String> localizedNames, int maxChars) {
+        if (item == null || !item.isObject()) {
+            return null;
+        }
+        var id = parseUuid(item.get(idField));
+        if (id != null) {
+            var localized = localizedNames.get(id);
+            if (localized != null && !localized.isBlank()) {
+                return clip(localized.strip(), maxChars);
+            }
+        }
+        return textValue(item.get(fallbackField), maxChars);
+    }
+
+    private static void collectIds(JsonNode arrayNode, String idField, int limit, Set<UUID> target) {
+        if (!arrayNode.isArray()) {
+            return;
+        }
+        int seen = 0;
+        for (var item : arrayNode) {
+            if (!item.isObject()) {
+                continue;
+            }
+            addUuid(target, item.get(idField));
+            if (++seen >= limit) {
+                break;
+            }
+        }
+    }
+
+    private static void addUuid(Set<UUID> target, JsonNode node) {
+        var id = parseUuid(node);
+        if (id != null) {
+            target.add(id);
+        }
+    }
+
+    private static UUID parseUuid(JsonNode node) {
+        if (node == null || !node.isString()) {
+            return null;
+        }
+        var raw = node.asString().strip();
+        if (raw.isEmpty()) {
+            return null;
+        }
+        try {
+            return UUID.fromString(raw);
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
     }
 
     private static List<Map<String, Object>> collectWorkoutRecords(JsonNode arrayNode, int limit) {

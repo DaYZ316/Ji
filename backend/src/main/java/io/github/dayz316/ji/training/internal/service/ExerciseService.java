@@ -237,6 +237,53 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
 
     @Override
     @Transactional(readOnly = true)
+    public Map<UUID, String> localizedOfficialNames(Collection<UUID> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Map.of();
+        }
+        var unique = new LinkedHashSet<UUID>();
+        for (var id : ids) {
+            if (id != null) {
+                unique.add(id);
+            }
+        }
+        if (unique.isEmpty()) {
+            return Map.of();
+        }
+        var result = new LinkedHashMap<UUID, String>();
+        var missing = new ArrayList<UUID>();
+        for (var id : unique) {
+            var cached = catalogCache.get(id);
+            if (cached != null) {
+                if (cached.exercise().origin == Origin.SYSTEM && cached.exercise().status != Status.DRAFT) {
+                    var name = localization.display(cached.exercise(), cached.translations()).name();
+                    if (name != null && !name.isBlank()) {
+                        result.put(id, name.strip());
+                    }
+                }
+            } else {
+                missing.add(id);
+            }
+        }
+        if (!missing.isEmpty()) {
+            var found = exercises.selectByIds(missing).stream()
+                .filter(e -> e.origin == Origin.SYSTEM && e.status != Status.DRAFT)
+                .toList();
+            if (!found.isEmpty()) {
+                var texts = localization.translations(found.stream().map(e -> e.id).toList());
+                for (var e : found) {
+                    var name = localization.display(e, texts.getOrDefault(e.id, Map.of())).name();
+                    if (name != null && !name.isBlank()) {
+                        result.put(e.id, name.strip());
+                    }
+                }
+            }
+        }
+        return Map.copyOf(result);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public SourceSummary copySource(UUID user, UUID id) {
         var copy = accessible(user, id, false);
         if (copy.copiedFromId == null) {

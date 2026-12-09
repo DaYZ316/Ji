@@ -105,6 +105,10 @@ public class AgentTools {
         return d != null && d.write();
     }
 
+    Map<UUID, String> localizedOfficialExerciseNames(Collection<UUID> ids) {
+        return exercises == null || ids == null || ids.isEmpty() ? Map.of() : exercises.localizedOfficialNames(ids);
+    }
+
     public List<Object> definitions() {
         return registry.values().stream().map(d -> (Object) Map.of("type", "function", "function", Map.of("name", d.name(), "description", d.description(), "parameters", schema(d.input())))).toList();
     }

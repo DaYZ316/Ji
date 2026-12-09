@@ -72,9 +72,11 @@ public class TrainingPlanService {
         var p = ownedPlan(user, id);
         var items = planItems(id);
         var sets = targetSets(items);
-        return new Plan(p.id, p.name, p.notes, p.version, p.updatedAt, items.stream().map(e ->
-            new PlanItem(e.id, e.exerciseId, e.name, e.recordType, e.restSeconds, e.notes,
-                exercises.snapshot(e.snapshot), sets.getOrDefault(e.id, List.of()).stream().map(this::target).toList())).toList());
+        return new Plan(p.id, p.name, p.notes, p.version, p.updatedAt, items.stream().map(e -> {
+            var snapshot = exercises.snapshot(e.snapshot);
+            return new PlanItem(e.id, e.exerciseId, exercises.localizedName(e.name, snapshot), e.recordType, e.restSeconds, e.notes,
+                snapshot, sets.getOrDefault(e.id, List.of()).stream().map(this::target).toList());
+        }).toList());
     }
 
     @Transactional(readOnly = true)

@@ -53,10 +53,10 @@ export function JioChat({
   active: boolean
   onTitle?: (title: string | undefined, pending: boolean) => void
 }) {
-  const { t } = useTranslation('jio')
+  const { t, i18n } = useTranslation('jio')
   const toast = useToast()
   const { setActivity, close } = useJio()
-  const session = useChatSession(id, active)
+  const session = useChatSession(id, active, i18n.resolvedLanguage ?? i18n.language)
   const { task, entries, tools, loaded, olderPage, totalPages, loadingOlder, busy } = session
 
   const streaming =

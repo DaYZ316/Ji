@@ -6,6 +6,8 @@ import io.github.dayz316.ji.shared.api.RequestIds;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.i18n.LocaleContext;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -101,8 +103,9 @@ public class ChatStreamService implements AutoCloseable {
             emitter.complete();
         });
         emitter.onError(failure -> release.run());
+        LocaleContext requestLocale = LocaleContextHolder.getLocaleContext();
         try {
-            workers.submit(RequestIds.wrap(() -> pump(user, taskId, emitter, subscription, closed, release)));
+            workers.submit(RequestIds.wrap(() -> pump(user, taskId, emitter, subscription, closed, release, requestLocale)));
         } catch (RejectedExecutionException failure) {
             release.run();
             emitter.completeWithError(failure);
@@ -111,7 +114,13 @@ public class ChatStreamService implements AutoCloseable {
     }
 
     private void pump(UUID user, UUID taskId, SseEmitter emitter, ChatRunHub.Subscription subscription,
-                      AtomicBoolean closed, Runnable release) {
+                      AtomicBoolean closed, Runnable release, LocaleContext requestLocale) {
+        LocaleContext previousLocale = LocaleContextHolder.getLocaleContext();
+        if (requestLocale == null) {
+            LocaleContextHolder.resetLocaleContext();
+        } else {
+            LocaleContextHolder.setLocaleContext(requestLocale);
+        }
         try {
             var initial = buildSnapshot(user, taskId);
             long snapshotSeq = initial.seq();
@@ -158,6 +167,11 @@ public class ChatStreamService implements AutoCloseable {
         } catch (RuntimeException ex) {
             LOG.warn("AI conversation stream stopped for {}: {}", taskId, ex.getClass().getSimpleName());
         } finally {
+            if (previousLocale == null) {
+                LocaleContextHolder.resetLocaleContext();
+            } else {
+                LocaleContextHolder.setLocaleContext(previousLocale);
+            }
             release.run();
             try {
                 emitter.complete();

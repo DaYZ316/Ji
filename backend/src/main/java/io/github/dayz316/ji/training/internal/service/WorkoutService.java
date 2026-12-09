@@ -127,7 +127,8 @@ public class WorkoutService {
         return new Session(w.id, w.planId, w.name, w.notes, w.status, w.version, w.startedAt, w.endedAt, clock.instant(),
             items.stream().map(e -> {
                 var exercisePrevious = previous.getOrDefault(e.exerciseId, Map.of());
-                return new WorkoutItem(e.id, e.exerciseId, e.name, e.recordType, e.restSeconds, e.notes, exercises.snapshot(e.snapshot),
+                var snapshot = exercises.snapshot(e.snapshot);
+                return new WorkoutItem(e.id, e.exerciseId, exercises.localizedName(e.name, snapshot), e.recordType, e.restSeconds, e.notes, snapshot,
                     sets.getOrDefault(e.id, List.of()).stream().map(s -> new SetView(s.id, s.position, s.status,
                         new Values(s.targetReps, s.targetWeight, s.targetDurationSeconds, s.targetDistanceMeters),
                         new Values(s.reps, s.weight, s.durationSeconds, s.distanceMeters), s.restSeconds, s.startedAt,
@@ -662,7 +663,7 @@ public class WorkoutService {
             if (old != null && old.sets().stream().anyMatch(s -> s.status() != SetStatus.PENDING && !seenSets.contains(s.id()))) {
                 throw invalid();
             }
-            after.add(new WorkoutItem(item.workoutExerciseId(), item.exerciseId(), detail.name(), item.recordType(), item.restSeconds(), clean(item.notes()), detail, List.copyOf(sets)));
+            after.add(new WorkoutItem(item.workoutExerciseId(), item.exerciseId(), exercises.localizedName(detail.name(), detail), item.recordType(), item.restSeconds(), clean(item.notes()), detail, List.copyOf(sets)));
         }
         if (before.exercises().stream().anyMatch(e -> !seenItems.contains(e.id()) && e.sets().stream().anyMatch(s -> s.status() != SetStatus.PENDING))) {
             throw invalid();

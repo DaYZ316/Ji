@@ -3,7 +3,9 @@ package io.github.dayz316.ji.ai.internal.service;
 import io.github.dayz316.ji.ai.internal.config.AiSseLimits;
 import io.github.dayz316.ji.ai.internal.mapper.AiTaskEntryMapper;
 import io.github.dayz316.ji.support.TestConfig;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,6 +26,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class ChatStreamServiceTests {
     private final JsonMapper json = JsonMapper.builder().build();
+
+    @AfterEach
+    void resetLocaleContext() {
+        LocaleContextHolder.resetLocaleContext();
+    }
 
     private static TaskModels.Task task(UUID taskId, long version, String title, boolean titlePending,
                                         boolean processing, UUID opId, Instant now) {
@@ -196,6 +203,44 @@ class ChatStreamServiceTests {
             assertTrue(limits.active() <= 3);
             service.close();
             await(() -> limits.active() == 0);
+        }
+    }
+
+    @Test
+    void openPropagatesRequestLocaleToSseWorkerThread() throws Exception {
+        UUID user = UUID.randomUUID();
+        UUID taskId = UUID.randomUUID();
+        UUID opId = UUID.randomUUID();
+        Instant now = Instant.now();
+
+        var mapper = mock(AiTaskEntryMapper.class);
+        try (var hub = new ChatRunHub(mapper, json);
+             var limits = new AiSseLimits(TestConfig.properties(TestConfig.stream(false, "", "")));
+             var workers = Executors.newSingleThreadExecutor()) {
+            var taskService = mock(TaskService.class);
+            var agent = mock(AgentRuntime.class);
+            var current = task(taskId, 1L, "对话", false, false, opId, now);
+            when(taskService.get(user, taskId)).thenReturn(current);
+            when(taskService.entries(user, taskId, 0)).thenReturn(new TaskModels.Slice<>(List.of(), 0, 1, 0));
+
+            var observedLocale = new java.util.concurrent.atomic.AtomicReference<Locale>();
+            when(agent.list(user, taskId)).thenAnswer(inv -> {
+                observedLocale.set(LocaleContextHolder.getLocale());
+                return List.of();
+            });
+
+            var service = new ChatStreamService(hub, taskService, agent, limits,
+                TestConfig.properties(TestConfig.stream(false, "", "")), workers);
+
+            LocaleContextHolder.setLocale(Locale.ENGLISH);
+            service.open(user, taskId);
+            await(() -> observedLocale.get() != null);
+            assertEquals(Locale.ENGLISH, observedLocale.get());
+
+            service.close();
+            await(() -> limits.active() == 0);
+            var workerLocaleAfterClose = workers.submit(LocaleContextHolder::getLocaleContext).get();
+            assertNull(workerLocaleAfterClose);
         }
     }
 }

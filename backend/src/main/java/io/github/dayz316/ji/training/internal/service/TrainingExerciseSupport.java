@@ -2,14 +2,18 @@ package io.github.dayz316.ji.training.internal.service;
 
 import io.github.dayz316.ji.shared.api.ApiProblem;
 import io.github.dayz316.ji.training.api.ExerciseModels.Detail;
+import io.github.dayz316.ji.training.api.ExerciseModels.Origin;
 import io.github.dayz316.ji.training.api.ExerciseModels.RecordType;
 import io.github.dayz316.ji.training.api.ExerciseModels.Status;
+import io.github.dayz316.ji.training.api.ExerciseModels.Translation;
 import io.github.dayz316.ji.training.api.TrainingModels.PlanItemInput;
 import io.github.dayz316.ji.training.internal.entity.TrainingPlanExercise;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static io.github.dayz316.ji.training.internal.service.TrainingRules.*;
@@ -81,5 +85,38 @@ public class TrainingExerciseSupport {
 
     public String toSnapshot(Detail detail) {
         return json.writeValueAsString(detail);
+    }
+
+    public String localizedName(String fallbackName, Detail snapshot) {
+        if (snapshot == null || snapshot.origin() != Origin.SYSTEM) {
+            return fallbackName;
+        }
+        String localeKey = "en".equals(LocaleContextHolder.getLocale().getLanguage()) ? "en" : "zh-CN";
+        Map<String, Translation> translations = snapshot.translations();
+        if (translations != null) {
+            Translation selected = translations.get(localeKey);
+            if (selected != null && selected.name() != null && !selected.name().isBlank()) {
+                return selected.name().strip();
+            }
+            Translation english = translations.get("en");
+            if (english != null && english.name() != null && !english.name().isBlank()) {
+                return english.name().strip();
+            }
+        }
+        if (snapshot.englishName() != null && !snapshot.englishName().isBlank()) {
+            return snapshot.englishName().strip();
+        }
+        return fallbackName;
+    }
+
+    public String localizedName(String fallbackName, String rawSnapshot) {
+        if (rawSnapshot == null || rawSnapshot.isBlank()) {
+            return fallbackName;
+        }
+        try {
+            return localizedName(fallbackName, snapshot(rawSnapshot));
+        } catch (RuntimeException ignored) {
+            return fallbackName;
+        }
     }
 }
