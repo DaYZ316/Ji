@@ -23,6 +23,7 @@ export type TurnToolGroupStep = {
   id: string
   tools: AgentTool[]
   running: boolean
+  recoveredToolIds: string[]
 }
 
 export type TurnNoticeStep = {
@@ -46,6 +47,7 @@ export type TurnProcessSummary = {
   toolCount: number
   completedToolCount: number
   failedToolCount: number
+  recoveredToolCount: number
   durationMs?: number
 }
 
@@ -116,7 +118,178 @@ function pushToolGroup(steps: TurnStep[], id: string, tools: AgentTool[], runnin
     id,
     tools: [...tools],
     running: running && tools.some((tool) => tool.state === 'NEW'),
+    recoveredToolIds: [],
   })
+}
+
+const KNOWN_PROFILE_FIELDS = new Set([
+  'trainingGoal',
+  'trainingExperience',
+  'trainingLocation',
+  'trainingLimitations',
+  'heightCm',
+  'weightKg',
+  'gender',
+  'age',
+])
+
+const KNOWN_WORKOUT_ACTIONS = new Set([
+  'START_SET',
+  'COMPLETE_SET',
+  'SKIP_SET',
+  'SKIP_EXERCISE',
+  'ADD_EXERCISE',
+  'ADD_SET',
+  'REMOVE_SET',
+  'REMOVE_EXERCISE',
+  'PAUSE',
+  'RESUME',
+  'FINISH',
+  'END_EARLY',
+  'ABANDON',
+  'NOTES',
+  'SET_TYPE',
+  'SET_RPE',
+  'ADJUST_REMAINING_SETS',
+  'REPLACE_EXERCISE',
+])
+
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined
+}
+
+function trimmedText(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const trimmed = value.trim()
+  return trimmed ? trimmed : undefined
+}
+
+function strictToolScope(tool: AgentTool): string | undefined {
+  const args = asRecord(tool.arguments)
+  if (!args) return undefined
+  if (tool.name === 'profile_update') {
+    const field = trimmedText(args.field)
+    return field && KNOWN_PROFILE_FIELDS.has(field) ? field : undefined
+  }
+  if (tool.name === 'workout_command') {
+    const action = trimmedText(args.action)
+    return action && KNOWN_WORKOUT_ACTIONS.has(action) ? action : undefined
+  }
+  return undefined
+}
+
+function softToolTarget(tool: AgentTool): string | undefined {
+  const args = asRecord(tool.arguments)
+  const argName = trimmedText(args?.name)
+  if (argName) return argName
+  const res = asRecord(tool.result)
+  const data = asRecord(res?.data)
+  const dataName = trimmedText(data?.name)
+  if (dataName) return dataName
+  if (tool.name === 'exercise_search') {
+    return trimmedText(args?.query)
+  }
+  return undefined
+}
+
+type FailedSlot = {
+  attempts: AgentTool[]
+  scope?: string
+  preferredTarget?: string
+  lastBatchIndex: number
+}
+
+function findRecoveredToolIds(steps: TurnStep[]): Set<string> {
+  const chronologicalTools: AgentTool[] = []
+  for (const step of steps) {
+    if (step.kind === 'tools') {
+      chronologicalTools.push(...step.tools)
+    }
+  }
+  if (!chronologicalTools.length) return new Set()
+
+  const batches: AgentTool[][] = []
+  let previousBatchKey: string | undefined
+  chronologicalTools.forEach((tool, index) => {
+    const batchKey = tool.assistantEntryId ? 'entry:' + tool.assistantEntryId : 'orphan:' + index
+    if (batchKey === previousBatchKey && batches.length > 0) {
+      batches[batches.length - 1].push(tool)
+    } else {
+      batches.push([tool])
+      previousBatchKey = batchKey
+    }
+  })
+
+  const openSlotsByTool = new Map<string, FailedSlot[]>()
+  const recovered = new Set<string>()
+
+  batches.forEach((batch, batchIndex) => {
+    // Pass 1: SUCCEEDED calls in this batch can resolve FAILED slots from strictly earlier batches.
+    for (const tool of batch) {
+      if (tool.state !== 'SUCCEEDED') continue
+      const slots = openSlotsByTool.get(tool.name)
+      if (!slots?.length) continue
+      const sScope = strictToolScope(tool)
+      const sTarget = softToolTarget(tool)
+      const candidates: number[] = []
+      for (let i = 0; i < slots.length; i++) {
+        const slot = slots[i]
+        if (slot.lastBatchIndex >= batchIndex) continue
+        if (slot.scope && sScope && slot.scope !== sScope) continue
+        candidates.push(i)
+      }
+      if (!candidates.length) continue
+      const picked =
+        (sTarget !== undefined
+          ? candidates.find((i) => slots[i].preferredTarget === sTarget)
+          : undefined) ??
+        (sScope !== undefined ? candidates.find((i) => slots[i].scope === sScope) : undefined) ??
+        candidates[0]
+      const [matched] = slots.splice(picked, 1)
+      if (matched) {
+        for (const attempt of matched.attempts) {
+          recovered.add(attempt.id)
+        }
+      }
+    }
+
+    // Pass 2: FAILED calls in this batch chain onto compatible earlier slots or open new ones.
+    for (const tool of batch) {
+      if (tool.state !== 'FAILED') continue
+      const fScope = strictToolScope(tool)
+      const fTarget = softToolTarget(tool)
+      let slots = openSlotsByTool.get(tool.name)
+      if (!slots) {
+        slots = []
+        openSlotsByTool.set(tool.name, slots)
+      }
+      const candidates = slots.filter(
+        (slot) =>
+          slot.lastBatchIndex < batchIndex && (!slot.scope || !fScope || slot.scope === fScope),
+      )
+      const chainSlot =
+        (fTarget !== undefined
+          ? candidates.find((slot) => slot.preferredTarget === fTarget)
+          : undefined) ?? candidates[0]
+      if (chainSlot) {
+        chainSlot.attempts.push(tool)
+        chainSlot.lastBatchIndex = batchIndex
+        if (!chainSlot.scope && fScope) chainSlot.scope = fScope
+        if (fTarget !== undefined) chainSlot.preferredTarget = fTarget
+      } else {
+        slots.push({
+          attempts: [tool],
+          ...(fScope !== undefined ? { scope: fScope } : {}),
+          ...(fTarget !== undefined ? { preferredTarget: fTarget } : {}),
+          lastBatchIndex: batchIndex,
+        })
+      }
+    }
+  })
+
+  return recovered
 }
 
 function deduplicateNavTools(tools: AgentTool[]): AgentTool[] {
@@ -266,11 +439,14 @@ function buildTurnBlock(
     (step) => step.kind === 'tools' && step.tools.some((tool) => tool.state === 'SUCCEEDED'),
   )
 
+  const recoveredToolIds = findRecoveredToolIds(steps)
+
   let stepCount = 0
   let thoughtCount = 0
   let toolCount = 0
   let completedToolCount = 0
   let failedToolCount = 0
+  let recoveredToolCount = 0
   let thoughtDurationSum = 0
   const timestamps: number[] = []
 
@@ -302,12 +478,22 @@ function buildTurnBlock(
         thoughtDurationSum += step.reasoning.durationMs
       }
     } else if (step.kind === 'tools') {
+      const groupRecovered: string[] = []
       for (const tool of step.tools) {
         toolCount += 1
-        if (tool.state === 'SUCCEEDED') completedToolCount += 1
-        else if (tool.state === 'FAILED') failedToolCount += 1
+        if (tool.state === 'SUCCEEDED') {
+          completedToolCount += 1
+        } else if (tool.state === 'FAILED') {
+          if (recoveredToolIds.has(tool.id)) {
+            recoveredToolCount += 1
+            groupRecovered.push(tool.id)
+          } else {
+            failedToolCount += 1
+          }
+        }
         pushTimestamp(tool.createdAt)
       }
+      step.recoveredToolIds = groupRecovered
     }
   }
 
@@ -327,6 +513,7 @@ function buildTurnBlock(
     toolCount,
     completedToolCount,
     failedToolCount,
+    recoveredToolCount,
     ...(durationMs !== undefined ? { durationMs } : {}),
   }
 
@@ -420,6 +607,7 @@ export function buildChatBlocks(
         toolCount: 0,
         completedToolCount: 0,
         failedToolCount: 0,
+        recoveredToolCount: 0,
       },
       navTools: [],
       footerText: '',

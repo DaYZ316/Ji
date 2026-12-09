@@ -27,7 +27,28 @@ function SpinnerIcon() {
   )
 }
 
-function ToolStateIcon({ state }: { state: AgentTool['state'] }) {
+function RetryIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M4.5 11.5a7.5 7.5 0 0 1 13.1-4.9L19.5 8.5M19.5 4.5v4h-4"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M19.5 12.5a7.5 7.5 0 0 1-13.1 4.9L4.5 15.5M4.5 19.5v-4h4"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+function ToolStateIcon({ state, recovered }: { state: AgentTool['state']; recovered?: boolean }) {
   if (state === 'NEW') {
     return (
       <span className={styles.rowIcon} data-tone="active" aria-hidden="true">
@@ -47,6 +68,13 @@ function ToolStateIcon({ state }: { state: AgentTool['state'] }) {
             strokeLinejoin="round"
           />
         </svg>
+      </span>
+    )
+  }
+  if (state === 'FAILED' && recovered) {
+    return (
+      <span className={styles.rowIcon} data-tone="muted" aria-hidden="true">
+        <RetryIcon />
       </span>
     )
   }
@@ -76,7 +104,17 @@ function ToolStateIcon({ state }: { state: AgentTool['state'] }) {
   )
 }
 
-function HeaderIcon({ running, hasFailure }: { running: boolean; hasFailure: boolean }) {
+function HeaderIcon({
+  running,
+  hasFailure,
+  hasSuccess,
+  allRecovered,
+}: {
+  running: boolean
+  hasFailure: boolean
+  hasSuccess: boolean
+  allRecovered: boolean
+}) {
   if (running) {
     return (
       <span className={styles.headerGlyph} data-tone="active">
@@ -100,17 +138,34 @@ function HeaderIcon({ running, hasFailure }: { running: boolean; hasFailure: boo
       </span>
     )
   }
+  if (allRecovered) {
+    return (
+      <span className={styles.headerGlyph} data-tone="muted">
+        <RetryIcon />
+      </span>
+    )
+  }
+  if (hasSuccess) {
+    return (
+      <span className={styles.headerGlyph} data-tone="positive">
+        <svg viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
+          <path
+            d="m8.5 12.2 2.4 2.4 4.8-5.2"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </span>
+    )
+  }
   return (
-    <span className={styles.headerGlyph} data-tone="positive">
+    <span className={styles.headerGlyph} data-tone="muted">
       <svg viewBox="0 0 24 24" fill="none">
         <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
-        <path
-          d="m8.5 12.2 2.4 2.4 4.8-5.2"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+        <path d="M8.5 12h7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       </svg>
     </span>
   )
@@ -251,11 +306,13 @@ function ToolDetailBody({ display }: { display: ToolDisplay }) {
 export const ChatToolGroup = memo(function ChatToolGroup({
   tools,
   running,
+  recoveredToolIds,
   defaultOpen,
   onProgress,
 }: {
   tools: AgentTool[]
   running: boolean
+  recoveredToolIds?: readonly string[]
   defaultOpen?: boolean
   onProgress?: () => void
 }) {
@@ -264,12 +321,19 @@ export const ChatToolGroup = memo(function ChatToolGroup({
 
   if (!tools.length) return null
 
+  const recoveredSet = new Set(recoveredToolIds)
+  const isRecovered = (tool: AgentTool) => tool.state === 'FAILED' && recoveredSet.has(tool.id)
+
   const items = tools.map((tool) => ({ tool, display: describeTool(tool, t) }))
   const activeIndex = items.findIndex((item) => item.tool.state === 'NEW')
   const activeItem = activeIndex >= 0 ? items[activeIndex] : undefined
   const stepRunning = running && !!activeItem
-  const failedCount = tools.filter((tool) => tool.state === 'FAILED').length
+  const unresolvedFailedCount = tools.filter(
+    (tool) => tool.state === 'FAILED' && !isRecovered(tool),
+  ).length
+  const recoveredCount = tools.filter(isRecovered).length
   const doneCount = tools.filter((tool) => tool.state === 'SUCCEEDED').length
+  const allRecovered = recoveredCount === tools.length
   const single = items.length === 1 ? items[0] : undefined
   const hasSingleOverview = single
     ? Boolean(single.display.subject || single.display.badge || hasToolDetailBody(single.display))
@@ -277,10 +341,13 @@ export const ChatToolGroup = memo(function ChatToolGroup({
 
   let title: string
   if (single) {
-    title =
-      stepRunning || single.tool.state === 'SUCCEEDED'
-        ? single.display.label
-        : `${single.display.label} · ${t(($) => $.toolStates[single.tool.state])}`
+    if (stepRunning || single.tool.state === 'SUCCEEDED') {
+      title = single.display.label
+    } else if (isRecovered(single.tool)) {
+      title = `${single.display.label} · ${t(($) => $.toolRetried)}`
+    } else {
+      title = `${single.display.label} · ${t(($) => $.toolStates[single.tool.state])}`
+    }
   } else if (stepRunning && activeItem) {
     const finishedCount = tools.filter((tool) => tool.state !== 'NEW').length
     title = t(($) => $.toolStepProgress, {
@@ -288,10 +355,16 @@ export const ChatToolGroup = memo(function ChatToolGroup({
       current: Math.min(finishedCount + 1, tools.length),
       total: tools.length,
     })
-  } else if (failedCount > 0) {
-    title = t(($) => $.toolStepsPartial, { done: doneCount, failed: failedCount })
+  } else if (unresolvedFailedCount > 0 && doneCount > 0) {
+    title = t(($) => $.toolStepsPartial, { done: doneCount, failed: unresolvedFailedCount })
+  } else if (unresolvedFailedCount > 0) {
+    title = t(($) => $.toolStepsFailed, { count: unresolvedFailedCount })
+  } else if (doneCount > 0) {
+    title = t(($) => $.toolStepsDone, { count: doneCount })
+  } else if (recoveredCount > 0) {
+    title = t(($) => $.toolStepsRecovered, { count: recoveredCount })
   } else {
-    title = t(($) => $.toolStepsDone, { count: tools.length })
+    title = t(($) => $.toolGroupComplete)
   }
 
   return (
@@ -301,13 +374,23 @@ export const ChatToolGroup = memo(function ChatToolGroup({
       expand={expandTools}
       defaultOpen={defaultOpen}
       collapsible={hasSingleOverview}
-      icon={<HeaderIcon running={stepRunning} hasFailure={failedCount > 0} />}
+      icon={
+        <HeaderIcon
+          running={stepRunning}
+          hasFailure={unresolvedFailedCount > 0}
+          hasSuccess={doneCount > 0}
+          allRecovered={allRecovered}
+        />
+      }
       title={title}
       onProgress={onProgress}
     >
       {single ? (
         hasSingleOverview ? (
-          <div className={styles.singleOverview} data-state={single.tool.state}>
+          <div
+            className={styles.singleOverview}
+            data-state={isRecovered(single.tool) ? 'RECOVERED' : single.tool.state}
+          >
             {(single.display.subject || single.display.badge) && (
               <div className={styles.overviewHead}>
                 {single.display.subject && (
@@ -324,17 +407,24 @@ export const ChatToolGroup = memo(function ChatToolGroup({
       ) : (
         <ul className={styles.list}>
           {items.map(({ tool, display }) => {
+            const recovered = isRecovered(tool)
             const isRowRunning = running && tool.state === 'NEW'
             const statusLabel = isRowRunning
               ? t(($) => $.toolRunning)
               : tool.state === 'SUCCEEDED'
                 ? undefined
-                : t(($) => $.toolStates[tool.state])
+                : recovered
+                  ? t(($) => $.toolRetried)
+                  : t(($) => $.toolStates[tool.state])
             const showBody = hasToolDetailBody(display)
             return (
-              <li key={tool.id} className={styles.row} data-state={tool.state}>
+              <li
+                key={tool.id}
+                className={styles.row}
+                data-state={recovered ? 'RECOVERED' : tool.state}
+              >
                 <div className={styles.rowHead}>
-                  <ToolStateIcon state={tool.state} />
+                  <ToolStateIcon state={tool.state} recovered={recovered} />
                   <span className={styles.name} data-shimmer={isRowRunning || undefined}>
                     {display.label}
                   </span>

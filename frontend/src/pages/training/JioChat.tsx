@@ -447,15 +447,17 @@ function TurnProcessIcon({ hasFailure }: { hasFailure: boolean }) {
 
 function formatProcessTitle(summary: TurnProcessSummary, t: TFunction<'jio'>): string {
   const parts: string[] = [t(($) => $.turnProcess)]
-  if (summary.toolCount > 0 && summary.failedToolCount > 0) {
+  if (summary.failedToolCount > 0 && summary.completedToolCount > 0) {
     parts.push(
       t(($) => $.toolStepsPartial, {
         done: summary.completedToolCount,
         failed: summary.failedToolCount,
       }),
     )
-  } else if (summary.toolCount > 0) {
-    parts.push(t(($) => $.toolStepsDone, { count: summary.toolCount }))
+  } else if (summary.failedToolCount > 0) {
+    parts.push(t(($) => $.toolStepsFailed, { count: summary.failedToolCount }))
+  } else if (summary.completedToolCount > 0) {
+    parts.push(t(($) => $.toolStepsDone, { count: summary.completedToolCount }))
   } else if (summary.thoughtCount > 0) {
     parts.push(t(($) => $.turnProcessThoughts, { count: summary.thoughtCount }))
   }
@@ -517,12 +519,15 @@ const AgentTurn = memo(function AgentTurn({
       )
     }
     if (step.kind === 'tools') {
+      const allRecovered =
+        step.tools.length > 0 && step.recoveredToolIds.length === step.tools.length
       return (
         <ChatToolGroup
           key={step.id}
           tools={step.tools}
           running={step.running}
-          defaultOpen={insideCompletedProcess ? true : undefined}
+          recoveredToolIds={step.recoveredToolIds}
+          defaultOpen={insideCompletedProcess ? !allRecovered : undefined}
           onProgress={onProgress}
         />
       )

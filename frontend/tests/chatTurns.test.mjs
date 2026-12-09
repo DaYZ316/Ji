@@ -338,6 +338,7 @@ test('buildChatBlocks wraps completed multi-step turns and computes summary excl
     toolCount: 2,
     completedToolCount: 1,
     failedToolCount: 1,
+    recoveredToolCount: 0,
     durationMs: 8000,
   })
 
@@ -367,4 +368,389 @@ test('buildChatBlocks wraps completed multi-step turns and computes summary excl
   )[0]
   assert.equal(singleThoughtTurn.processSummary.stepCount, 1)
   assert.equal(singleThoughtTurn.wrapProcess, false)
+})
+
+test('buildChatBlocks marks cross-step retried failures as recovered and excludes them from unresolved failures', () => {
+  const entries = [
+    {
+      id: 'u1',
+      operationId: 'op-1',
+      kind: 'USER',
+      content: '把周三改成有氧 + 器械核心',
+      createdAt: '2026-12-05T00:00:00Z',
+    },
+    {
+      id: 'a1',
+      operationId: 'op-1',
+      kind: 'ASSISTANT',
+      createdAt: '2026-12-05T00:00:01Z',
+      content: {
+        rationale: '我把周三改成「有氧 + 器械核心」。',
+        streamState: 'COMPLETE',
+        reasoning: {
+          text: '准备修改周三计划',
+          kind: 'THINKING',
+          state: 'COMPLETE',
+          durationMs: 2000,
+        },
+      },
+    },
+    {
+      id: 'a2',
+      operationId: 'op-1',
+      kind: 'ASSISTANT',
+      createdAt: '2026-12-05T00:00:05Z',
+      content: {
+        rationale: '刚才漏了计划名称，我重新提交一次。',
+        streamState: 'COMPLETE',
+        reasoning: {
+          text: '补上计划名称重试',
+          kind: 'THINKING',
+          state: 'COMPLETE',
+          durationMs: 1500,
+        },
+      },
+    },
+    {
+      id: 'a3',
+      operationId: 'op-1',
+      kind: 'ASSISTANT',
+      createdAt: '2026-12-05T00:00:10Z',
+      content: { rationale: '已经改好了。', streamState: 'COMPLETE' },
+    },
+  ]
+  const tools = [
+    makeTool({
+      id: 't-ok',
+      assistantEntryId: 'a2',
+      name: 'plan_update',
+      state: 'SUCCEEDED',
+      arguments: { name: '健身房有氧 + 器械核心', exerciseCount: 3 },
+      result: { status: 'SUCCEEDED', data: { name: '健身房有氧 + 器械核心' } },
+      createdAt: '2026-12-05T00:00:07Z',
+    }),
+    makeTool({
+      id: 't-fail',
+      assistantEntryId: 'a1',
+      name: 'plan_update',
+      state: 'FAILED',
+      arguments: { exerciseCount: 3 },
+      result: { status: 'FAILED', message: '计划名称不能为空' },
+      createdAt: '2026-12-05T00:00:03Z',
+    }),
+  ]
+
+  const turn = buildChatBlocks(entries, tools, {
+    processing: false,
+    activeOperationId: null,
+    stoppedOperationId: null,
+  })[1]
+  assert.equal(turn.wrapProcess, true)
+  assert.deepEqual(turn.processSummary, {
+    stepCount: 6,
+    thoughtCount: 2,
+    toolCount: 2,
+    completedToolCount: 1,
+    failedToolCount: 0,
+    recoveredToolCount: 1,
+    durationMs: 9000,
+  })
+  const toolSteps = turn.steps.filter((s) => s.kind === 'tools')
+  assert.equal(toolSteps.length, 2)
+  assert.deepEqual(toolSteps[0].recoveredToolIds, ['t-fail'])
+  assert.deepEqual(toolSteps[1].recoveredToolIds, [])
+})
+
+test('buildChatBlocks chains multiple retries and keeps unrecovered chains unresolved', () => {
+  const entries = [
+    {
+      id: 'u1',
+      operationId: 'op-1',
+      kind: 'USER',
+      content: '改计划',
+      createdAt: '2026-12-05T00:00:00Z',
+    },
+    {
+      id: 'a1',
+      operationId: 'op-1',
+      kind: 'ASSISTANT',
+      createdAt: '2026-12-05T00:00:01Z',
+      content: { rationale: '尝试1', streamState: 'COMPLETE' },
+    },
+    {
+      id: 'a2',
+      operationId: 'op-1',
+      kind: 'ASSISTANT',
+      createdAt: '2026-12-05T00:00:02Z',
+      content: { rationale: '尝试2', streamState: 'COMPLETE' },
+    },
+    {
+      id: 'a3',
+      operationId: 'op-1',
+      kind: 'ASSISTANT',
+      createdAt: '2026-12-05T00:00:03Z',
+      content: { rationale: '尝试3', streamState: 'COMPLETE' },
+    },
+    {
+      id: 'a4',
+      operationId: 'op-1',
+      kind: 'ASSISTANT',
+      createdAt: '2026-12-05T00:00:04Z',
+      content: { rationale: '完成', streamState: 'COMPLETE' },
+    },
+  ]
+  const resolvedChain = [
+    makeTool({ id: 't3', assistantEntryId: 'a3', name: 'plan_update', state: 'SUCCEEDED' }),
+    makeTool({ id: 't2', assistantEntryId: 'a2', name: 'plan_update', state: 'FAILED' }),
+    makeTool({ id: 't1', assistantEntryId: 'a1', name: 'plan_update', state: 'FAILED' }),
+  ]
+  const resolvedTurn = buildChatBlocks(entries, resolvedChain, {
+    processing: false,
+    activeOperationId: null,
+    stoppedOperationId: null,
+  })[1]
+  assert.equal(resolvedTurn.processSummary.failedToolCount, 0)
+  assert.equal(resolvedTurn.processSummary.recoveredToolCount, 2)
+  assert.equal(resolvedTurn.processSummary.completedToolCount, 1)
+
+  const unresolvedTurn = buildChatBlocks(
+    entries.slice(0, 3),
+    [
+      makeTool({ id: 't2', assistantEntryId: 'a2', name: 'plan_update', state: 'FAILED' }),
+      makeTool({ id: 't1', assistantEntryId: 'a1', name: 'plan_update', state: 'FAILED' }),
+    ],
+    { processing: false, activeOperationId: null, stoppedOperationId: null },
+  )[1]
+  assert.equal(unresolvedTurn.processSummary.failedToolCount, 2)
+  assert.equal(unresolvedTurn.processSummary.recoveredToolCount, 0)
+  assert.equal(unresolvedTurn.processSummary.completedToolCount, 0)
+})
+
+test('buildChatBlocks resolves silent consecutive retries merged into one tool group', () => {
+  const entries = [
+    {
+      id: 'u1',
+      operationId: 'op-1',
+      kind: 'USER',
+      content: '改计划',
+      createdAt: '2026-12-05T00:00:00Z',
+    },
+    {
+      id: 'a1',
+      operationId: 'op-1',
+      kind: 'ASSISTANT',
+      createdAt: '2026-12-05T00:00:01Z',
+      content: { rationale: '', streamState: 'COMPLETE' },
+    },
+    {
+      id: 'a2',
+      operationId: 'op-1',
+      kind: 'ASSISTANT',
+      createdAt: '2026-12-05T00:00:02Z',
+      content: { rationale: '', streamState: 'COMPLETE' },
+    },
+    {
+      id: 'a3',
+      operationId: 'op-1',
+      kind: 'ASSISTANT',
+      createdAt: '2026-12-05T00:00:03Z',
+      content: { rationale: '完成了。', streamState: 'COMPLETE' },
+    },
+  ]
+  const tools = [
+    makeTool({ id: 't2', assistantEntryId: 'a2', name: 'plan_update', state: 'SUCCEEDED' }),
+    makeTool({ id: 't1', assistantEntryId: 'a1', name: 'plan_update', state: 'FAILED' }),
+  ]
+  const turn = buildChatBlocks(entries, tools, {
+    processing: false,
+    activeOperationId: null,
+    stoppedOperationId: null,
+  })[1]
+  assert.equal(turn.steps.length, 1)
+  assert.equal(turn.steps[0].kind, 'tools')
+  assert.deepEqual(turn.steps[0].recoveredToolIds, ['t1'])
+  assert.equal(turn.processSummary.failedToolCount, 0)
+  assert.equal(turn.processSummary.recoveredToolCount, 1)
+  assert.equal(turn.processSummary.completedToolCount, 1)
+})
+
+test('buildChatBlocks does not recover across same-batch parallel calls and prefers matching soft target', () => {
+  const entries = [
+    {
+      id: 'u1',
+      operationId: 'op-1',
+      kind: 'USER',
+      content: '处理两个计划',
+      createdAt: '2026-12-05T00:00:00Z',
+    },
+    {
+      id: 'a1',
+      operationId: 'op-1',
+      kind: 'ASSISTANT',
+      createdAt: '2026-12-05T00:00:01Z',
+      content: { rationale: '批量执行', streamState: 'COMPLETE' },
+    },
+    {
+      id: 'a2',
+      operationId: 'op-1',
+      kind: 'ASSISTANT',
+      createdAt: '2026-12-05T00:00:03Z',
+      content: { rationale: '补一个', streamState: 'COMPLETE' },
+    },
+    {
+      id: 'a3',
+      operationId: 'op-1',
+      kind: 'ASSISTANT',
+      createdAt: '2026-12-05T00:00:05Z',
+      content: { rationale: '结束', streamState: 'COMPLETE' },
+    },
+  ]
+  // Same-batch [failA, succeedB] must not resolve failA.
+  const sameBatchTurn = buildChatBlocks(
+    [entries[0], entries[1], entries[3]],
+    [
+      makeTool({
+        id: 't2',
+        assistantEntryId: 'a1',
+        name: 'plan_update',
+        state: 'SUCCEEDED',
+        arguments: { name: '有氧' },
+      }),
+      makeTool({
+        id: 't1',
+        assistantEntryId: 'a1',
+        name: 'plan_update',
+        state: 'FAILED',
+        arguments: { name: '胸背' },
+      }),
+    ],
+    { processing: false, activeOperationId: null, stoppedOperationId: null },
+  )[1]
+  assert.equal(sameBatchTurn.processSummary.failedToolCount, 1)
+  assert.equal(sameBatchTurn.processSummary.recoveredToolCount, 0)
+
+  // Parallel dual failures followed by single retry matching '有氧' resolves only '有氧'.
+  const partialBatchTurn = buildChatBlocks(
+    entries,
+    [
+      makeTool({
+        id: 't3',
+        assistantEntryId: 'a2',
+        name: 'plan_update',
+        state: 'SUCCEEDED',
+        arguments: { name: '有氧' },
+      }),
+      makeTool({
+        id: 't2',
+        assistantEntryId: 'a1',
+        name: 'plan_update',
+        state: 'FAILED',
+        arguments: { name: '有氧' },
+      }),
+      makeTool({
+        id: 't1',
+        assistantEntryId: 'a1',
+        name: 'plan_update',
+        state: 'FAILED',
+        arguments: { name: '胸背' },
+      }),
+    ],
+    { processing: false, activeOperationId: null, stoppedOperationId: null },
+  )[1]
+  assert.equal(partialBatchTurn.processSummary.failedToolCount, 1)
+  assert.equal(partialBatchTurn.processSummary.recoveredToolCount, 1)
+  const firstTools = partialBatchTurn.steps.find((s) => s.kind === 'tools')
+  assert.deepEqual(firstTools.recoveredToolIds, ['t2'])
+})
+
+test('buildChatBlocks enforces strict field scope on profile_update and ignores INVALIDATED in counts', () => {
+  const entries = [
+    {
+      id: 'u1',
+      operationId: 'op-1',
+      kind: 'USER',
+      content: '更新资料',
+      createdAt: '2026-12-05T00:00:00Z',
+    },
+    {
+      id: 'a1',
+      operationId: 'op-1',
+      kind: 'ASSISTANT',
+      createdAt: '2026-12-05T00:00:01Z',
+      content: { rationale: '步1', streamState: 'COMPLETE' },
+    },
+    {
+      id: 'a2',
+      operationId: 'op-1',
+      kind: 'ASSISTANT',
+      createdAt: '2026-12-05T00:00:02Z',
+      content: { rationale: '步2', streamState: 'COMPLETE' },
+    },
+    {
+      id: 'a3',
+      operationId: 'op-1',
+      kind: 'ASSISTANT',
+      createdAt: '2026-12-05T00:00:03Z',
+      content: { rationale: '完成', streamState: 'COMPLETE' },
+    },
+  ]
+
+  // Different known fields must not resolve each other.
+  const mismatchTurn = buildChatBlocks(
+    entries,
+    [
+      makeTool({
+        id: 't2',
+        assistantEntryId: 'a2',
+        name: 'profile_update',
+        state: 'SUCCEEDED',
+        arguments: { field: 'heightCm' },
+      }),
+      makeTool({
+        id: 't1',
+        assistantEntryId: 'a1',
+        name: 'profile_update',
+        state: 'FAILED',
+        arguments: { field: 'weightKg' },
+      }),
+    ],
+    { processing: false, activeOperationId: null, stoppedOperationId: null },
+  )[1]
+  assert.equal(mismatchTurn.processSummary.failedToolCount, 1)
+  assert.equal(mismatchTurn.processSummary.recoveredToolCount, 0)
+
+  // Invalid/typo field on failure is wildcard and can be recovered by valid field update.
+  const typoRecoveredTurn = buildChatBlocks(
+    entries,
+    [
+      makeTool({
+        id: 't2',
+        assistantEntryId: 'a2',
+        name: 'profile_update',
+        state: 'SUCCEEDED',
+        arguments: { field: 'weightKg' },
+      }),
+      makeTool({
+        id: 't1',
+        assistantEntryId: 'a1',
+        name: 'profile_update',
+        state: 'FAILED',
+        arguments: { field: 'weight' },
+      }),
+    ],
+    { processing: false, activeOperationId: null, stoppedOperationId: null },
+  )[1]
+  assert.equal(typoRecoveredTurn.processSummary.failedToolCount, 0)
+  assert.equal(typoRecoveredTurn.processSummary.recoveredToolCount, 1)
+
+  // INVALIDATED tool does not inflate completedToolCount or failedToolCount.
+  const invalidatedTurn = buildChatBlocks(
+    [entries[0], entries[1], entries[3]],
+    [makeTool({ id: 't1', assistantEntryId: 'a1', name: 'plan_update', state: 'INVALIDATED' })],
+    { processing: false, activeOperationId: null, stoppedOperationId: 'op-1' },
+  )[1]
+  assert.equal(invalidatedTurn.processSummary.toolCount, 1)
+  assert.equal(invalidatedTurn.processSummary.completedToolCount, 0)
+  assert.equal(invalidatedTurn.processSummary.failedToolCount, 0)
+  assert.equal(invalidatedTurn.processSummary.recoveredToolCount, 0)
 })

@@ -239,6 +239,11 @@
   color: var(--negative);
 }
 
+.row[data-state='RECOVERED'] .errorDetail,
+.singleOverview[data-state='RECOVERED'] .errorDetail {
+  color: var(--muted);
+}
+
 .claimApplicability {
   color: var(--tertiary);
 }
