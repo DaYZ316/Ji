@@ -31,6 +31,10 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 2560KB
 
 mybatis-plus:
   type-handlers-package: io.github.dayz316.ji.shared.internal.typehandler
@@ -103,6 +107,17 @@ app:
       namespace: ${USER_PROFILE_CACHE_NAMESPACE:ji:dev}
       ttl: ${USER_PROFILE_CACHE_TTL:60s}
       redis-url: ${REDIS_URL:}
+    avatar-storage:
+      enabled: ${AVATAR_STORAGE_ENABLED:false}
+      endpoint: ${AVATAR_R2_ENDPOINT:}
+      bucket: ${AVATAR_R2_BUCKET:}
+      access-key-id: ${AVATAR_R2_ACCESS_KEY_ID:}
+      secret-access-key: ${AVATAR_R2_SECRET_ACCESS_KEY:}
+      public-base-url: ${AVATAR_PUBLIC_BASE_URL:}
+      key-prefix: ${AVATAR_KEY_PREFIX:avatars}
+      region: ${AVATAR_R2_REGION:auto}
+      connect-timeout: ${AVATAR_STORAGE_CONNECT_TIMEOUT:5s}
+      read-timeout: ${AVATAR_STORAGE_READ_TIMEOUT:15s}
   ai:
     security:
       encryption-key: ${AI_ENCRYPTION_KEY:}
@@ -189,7 +204,11 @@ app:
       ai-write:
         max-requests: ${RATE_LIMIT_AI_WRITE_MAX:30}
         window: ${RATE_LIMIT_AI_WRITE_WINDOW:1m}
+      avatar-write:
+        max-requests: ${RATE_LIMIT_AVATAR_WRITE_MAX:10}
+        window: ${RATE_LIMIT_AVATAR_WRITE_WINDOW:5m}
     body-limit:
       enabled: ${BODY_LIMIT_ENABLED:true}
       default-max-bytes: ${BODY_LIMIT_DEFAULT_BYTES:262144}
       meal-parse-max-bytes: ${BODY_LIMIT_MEAL_PARSE_BYTES:4194304}
+      avatar-max-bytes: ${BODY_LIMIT_AVATAR_BYTES:2097152}

@@ -30,6 +30,7 @@ import java.nio.charset.StandardCharsets;
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class RequestBodySizeFilter extends OncePerRequestFilter {
     private static final String MEAL_PARSE_PATH = "/api/v1/ai/inline/meal-parse";
+    private static final String AVATAR_PATH = "/api/v1/users/me/avatar";
 
     private final SecurityHardeningProperties.BodyLimit settings;
     private final ProblemResponses problems;
@@ -96,7 +97,13 @@ public class RequestBodySizeFilter extends OncePerRequestFilter {
     }
 
     private long maxBytesFor(String path) {
-        return MEAL_PARSE_PATH.equals(path) ? settings.mealParseMaxBytes() : settings.defaultMaxBytes();
+        if (MEAL_PARSE_PATH.equals(path)) {
+            return settings.mealParseMaxBytes();
+        }
+        if (AVATAR_PATH.equals(path)) {
+            return settings.avatarMaxBytes();
+        }
+        return settings.defaultMaxBytes();
     }
 
     private static final class BoundedRequestWrapper extends HttpServletRequestWrapper {

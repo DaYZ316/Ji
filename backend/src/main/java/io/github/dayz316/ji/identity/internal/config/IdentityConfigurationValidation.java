@@ -9,8 +9,11 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class IdentityConfigurationValidation {
-    public IdentityConfigurationValidation(AuthProperties auth, ProfileCacheProperties cache, Environment environment) {
-        auth.validate(environment.acceptsProfiles(Profiles.of("prod")));
+    public IdentityConfigurationValidation(AuthProperties auth, ProfileCacheProperties cache,
+                                           AvatarStorageProperties avatarStorage, Environment environment) {
+        boolean prod = environment.acceptsProfiles(Profiles.of("prod"));
+        auth.validate(prod);
         cache.validate();
+        avatarStorage.validate(prod);
     }
 }

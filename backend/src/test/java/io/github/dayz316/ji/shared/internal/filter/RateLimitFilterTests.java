@@ -103,6 +103,34 @@ class RateLimitFilterTests {
     }
 
     @Test
+    void rateLimitsAvatarWritesPerAuthenticatedUser() throws Exception {
+        var clock = new MutableClock(Instant.parse("2026-12-03T00:00:00Z"));
+        var props = new SecurityHardeningProperties(
+            new RateLimit(
+                true, 0, 1000,
+                new Rule(5, Duration.ofMinutes(10)),
+                new Rule(5, Duration.ofMinutes(5)),
+                new Rule(5, Duration.ofMinutes(5)),
+                new Rule(5, Duration.ofMinutes(1)),
+                new Rule(5, Duration.ofMinutes(1)),
+                new Rule(2, Duration.ofMinutes(5))
+            ),
+            BodyLimit.defaults()
+        );
+        var filter = new RateLimitFilter(props, problemResponses(), clock);
+        UUID userA = UUID.randomUUID();
+        UUID userB = UUID.randomUUID();
+
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(userA, null, List.of()));
+        assertEquals(200, invoke(filter, "POST", "/api/v1/users/me/avatar", "198.51.100.5", null, "zh-CN").getStatus());
+        assertEquals(200, invoke(filter, "DELETE", "/api/v1/users/me/avatar", "198.51.100.5", null, "zh-CN").getStatus());
+        assertEquals(429, invoke(filter, "POST", "/api/v1/users/me/avatar", "198.51.100.5", null, "zh-CN").getStatus());
+
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(userB, null, List.of()));
+        assertEquals(200, invoke(filter, "POST", "/api/v1/users/me/avatar", "198.51.100.5", null, "zh-CN").getStatus());
+    }
+
+    @Test
     void enforcesMaxKeysCapAndReclaimsExpiredWindows() throws Exception {
         var clock = new MutableClock(Instant.parse("2026-12-03T00:00:00Z"));
         var filter = new RateLimitFilter(properties(0, 100, 5, 5, 5, 5, 5), problemResponses(), clock);
@@ -143,7 +171,8 @@ class RateLimitFilterTests {
                 new Rule(loginMax, Duration.ofMinutes(5)),
                 new Rule(oauthMax, Duration.ofMinutes(5)),
                 new Rule(refreshMax, Duration.ofMinutes(1)),
-                new Rule(aiWriteMax, Duration.ofMinutes(1))
+                new Rule(aiWriteMax, Duration.ofMinutes(1)),
+                new Rule(10, Duration.ofMinutes(5))
             ),
             BodyLimit.defaults()
         );

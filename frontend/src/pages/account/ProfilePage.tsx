@@ -6,7 +6,10 @@ import { tierName } from '@/shared/account/labels'
 import { Shell } from '@/shared/layout/Shell'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Skeleton } from '@/shared/ui/Skeleton'
+import { TextButton } from '@/shared/ui/TextButton'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { useAccountData } from './useAccountData'
+import { useAvatarUpload } from './useAvatarUpload'
 import { ProfileEditor } from './ProfileEditor'
 import { ProfileReveal } from './ProfileReveal'
 import { ProfileEntrance } from './profileEntrance'
@@ -92,9 +95,13 @@ export function ProfilePage() {
   const { user } = useCurrentUser()
   const [operation, setOperation] = useState<'profile' | null>(null)
   const [profileReady, setProfileReady] = useState(false)
-  const busy = operation !== null
+  const avatar = useAvatarUpload()
+  const busy = operation !== null || avatar.busy
   const identity = user?.id === data?.user.id ? user : data?.user
   const displayName = identity?.nickname || identity?.username || ''
+  const avatarLabel = identity?.avatarUrl
+    ? accountText(($) => $.avatar.change)
+    : accountText(($) => $.avatar.upload)
   const ready = (!!data || !!error) && profileReady
   return (
     <Shell wide>
@@ -110,11 +117,36 @@ export function ProfilePage() {
           <div className={styles.hero}>
             <div className={styles.identity}>
               <ProfileReveal beat={2} shape="circle">
-                <span className={styles.dial} aria-hidden="true">
-                  <span className={styles.avatar}>
-                    <Avatar seed={identity?.id} url={identity?.avatarUrl} />
-                  </span>
-                </span>
+                <Tooltip content={avatarLabel} side="bottom">
+                  <button
+                    type="button"
+                    className={`${styles.dial} ${styles.avatarButton}`}
+                    disabled={busy}
+                    aria-label={avatarLabel}
+                    onClick={avatar.openPicker}
+                  >
+                    <span className={styles.avatar}>
+                      <Avatar seed={identity?.id} url={identity?.avatarUrl} />
+                    </span>
+                    <span className={styles.avatarBadge} aria-hidden="true">
+                      <svg viewBox="0 0 16 16" fill="none">
+                        <path
+                          d="M2.5 5.25A1.25 1.25 0 0 1 3.75 4h1.35l.75-1.1a.9.9 0 0 1 .75-.4h2.8a.9.9 0 0 1 .75.4L10.9 4h1.35a1.25 1.25 0 0 1 1.25 1.25v6.5A1.25 1.25 0 0 1 12.25 13h-8.5A1.25 1.25 0 0 1 2.5 11.75v-6.5Z"
+                          stroke="currentColor"
+                          strokeWidth="1.35"
+                          strokeLinejoin="round"
+                        />
+                        <circle
+                          cx="8"
+                          cy="8.25"
+                          r="2.25"
+                          stroke="currentColor"
+                          strokeWidth="1.35"
+                        />
+                      </svg>
+                    </span>
+                  </button>
+                </Tooltip>
               </ProfileReveal>
               <div className={styles.nameplate}>
                 <ProfileReveal
@@ -128,6 +160,19 @@ export function ProfilePage() {
                 >
                   <h2>{displayName}</h2>
                   <p className={styles.username}>{data?.user.username}</p>
+                  {identity?.avatarUrl && (
+                    <div className={styles.avatarResetRow}>
+                      <TextButton
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => void avatar.removeAvatar()}
+                      >
+                        {avatar.removing
+                          ? accountText(($) => $.avatar.resetting)
+                          : accountText(($) => $.avatar.reset)}
+                      </TextButton>
+                    </div>
+                  )}
                 </ProfileReveal>
               </div>
             </div>
@@ -186,6 +231,7 @@ export function ProfilePage() {
           </div>
         </ProfileEntrance>
       </div>
+      {avatar.host}
     </Shell>
   )
 }

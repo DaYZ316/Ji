@@ -29,7 +29,7 @@ class RequestBodySizeFilterTests {
     @Test
     void rejectsOversizedDeclaredContentLengthBeforeChainRuns() throws Exception {
         var filter = new RequestBodySizeFilter(
-            new SecurityHardeningProperties(RateLimit.defaults(), new BodyLimit(true, 1024, 4096)),
+            new SecurityHardeningProperties(RateLimit.defaults(), new BodyLimit(true, 1024, 4096, 2048)),
             problemResponses());
         var request = new MockHttpServletRequest("POST", "/api/v1/training-plans");
         request.setContent(new byte[1025]);
@@ -45,7 +45,7 @@ class RequestBodySizeFilterTests {
     @Test
     void enforcesStreamingLimitWhenContentLengthIsUnknown() throws Exception {
         var filter = new RequestBodySizeFilter(
-            new SecurityHardeningProperties(RateLimit.defaults(), new BodyLimit(true, 1024, 4096)),
+            new SecurityHardeningProperties(RateLimit.defaults(), new BodyLimit(true, 1024, 4096, 2048)),
             problemResponses());
         var request = new MockHttpServletRequest("POST", "/api/v1/training-plans") {
             @Override
@@ -64,7 +64,7 @@ class RequestBodySizeFilterTests {
     @Test
     void allowsLargerPayloadsOnMealParseUpToMealLimit() throws Exception {
         var filter = new RequestBodySizeFilter(
-            new SecurityHardeningProperties(RateLimit.defaults(), new BodyLimit(true, 1024, 4096)),
+            new SecurityHardeningProperties(RateLimit.defaults(), new BodyLimit(true, 1024, 4096, 2048)),
             problemResponses());
         var allowedRequest = new MockHttpServletRequest("POST", "/api/v1/ai/inline/meal-parse");
         allowedRequest.setContent(new byte[2048]);
@@ -82,9 +82,29 @@ class RequestBodySizeFilterTests {
     }
 
     @Test
+    void allowsLargerPayloadsOnAvatarUploadUpToAvatarLimit() throws Exception {
+        var filter = new RequestBodySizeFilter(
+            new SecurityHardeningProperties(RateLimit.defaults(), new BodyLimit(true, 1024, 4096, 3072)),
+            problemResponses());
+        var allowedRequest = new MockHttpServletRequest("POST", "/api/v1/users/me/avatar");
+        allowedRequest.setContent(new byte[2500]);
+        var allowedResponse = new MockHttpServletResponse();
+        filter.doFilter(allowedRequest, allowedResponse, (req, res) -> {
+            assertEquals(2500, req.getInputStream().readAllBytes().length);
+        });
+        assertEquals(200, allowedResponse.getStatus());
+
+        var rejectedRequest = new MockHttpServletRequest("POST", "/api/v1/users/me/avatar");
+        rejectedRequest.setContent(new byte[3073]);
+        var rejectedResponse = new MockHttpServletResponse();
+        filter.doFilter(rejectedRequest, rejectedResponse, new MockFilterChain());
+        assertEquals(413, rejectedResponse.getStatus());
+    }
+
+    @Test
     void skipsGetAndNonApiRequests() throws Exception {
         var filter = new RequestBodySizeFilter(
-            new SecurityHardeningProperties(RateLimit.defaults(), new BodyLimit(true, 1024, 4096)),
+            new SecurityHardeningProperties(RateLimit.defaults(), new BodyLimit(true, 1024, 4096, 2048)),
             problemResponses());
         var getRequest = new MockHttpServletRequest("GET", "/api/v1/training-plans");
         getRequest.setContent(new byte[4096]);

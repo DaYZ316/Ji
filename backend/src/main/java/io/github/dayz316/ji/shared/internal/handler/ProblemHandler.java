@@ -20,6 +20,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.util.LinkedHashMap;
@@ -88,6 +90,25 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
         log.error("Unhandled API failure requestId={} type={} at={}",
             requestId == null ? "-" : requestId, exception.getClass().getSimpleName(), frame);
         return problems.response(request, 500, null, "problem.unexpected");
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMaxUploadSizeExceededException(@NonNull MaxUploadSizeExceededException exception,
+                                                                          @NonNull HttpHeaders headers,
+                                                                          @NonNull HttpStatusCode status,
+                                                                          @NonNull WebRequest request) {
+        var response = problems.response(((ServletWebRequest) request).getRequest(), 413,
+            "PAYLOAD_TOO_LARGE", "problem.payloadTooLarge");
+        return new ResponseEntity<>(response.getBody(), response.getHeaders(), response.getStatusCode());
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    ResponseEntity<ProblemDetail> multipart(MultipartException exception, HttpServletRequest request) {
+        if (hasCause(exception, PayloadTooLargeException.class)
+            || hasCause(exception, MaxUploadSizeExceededException.class)) {
+            return problems.response(request, 413, "PAYLOAD_TOO_LARGE", "problem.payloadTooLarge");
+        }
+        return problems.response(request, 400, null, "problem.request");
     }
 
     @Override

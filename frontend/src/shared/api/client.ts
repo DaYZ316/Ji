@@ -81,7 +81,8 @@ async function raw<T>(path: string, options: RequestOptions = {}, stream = false
       ? 'text/event-stream, application/problem+json'
       : 'application/json, application/problem+json',
   )
-  if (options.body) headers.set('Content-Type', 'application/json')
+  if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type'))
+    headers.set('Content-Type', 'application/json')
   // Refresh is a prerequisite, not confirmation that the caller's business change was sent.
   const write =
     path !== '/api/v1/auth/refresh' &&

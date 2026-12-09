@@ -31,6 +31,7 @@ import {
   skipOnboarding,
 } from './api'
 import { WelcomeJourney } from './WelcomeJourney'
+import { useAvatarUpload } from './useAvatarUpload'
 import { useWelcomeStepMotion } from './useWelcomeStepMotion'
 import styles from './OAuth.module.css'
 import accountStyles from './Account.module.css'
@@ -94,6 +95,9 @@ export function WelcomeProfilePage() {
   const [signingOut, setSigningOut] = useState(false)
   const [logoutError, setLogoutError] = useState<ErrorDescription>()
   const [error, setError] = useState<ErrorDescription>()
+  const avatarControl = useAvatarUpload((avatarUrl) => {
+    setProfile((previous) => (previous ? { ...previous, avatarUrl } : previous))
+  })
   useStartupTask('welcomeProfile', !!profile || !!error)
   const accountFacts = [
     {
@@ -366,9 +370,27 @@ export function WelcomeProfilePage() {
                         <Avatar seed={user?.id} url={profile.avatarUrl} />
                       </div>
                       <div className={styles.avatarActions}>
-                        <Button variant="outline" size="sm" disabled>
-                          {t(($) => $.welcome.upload)}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={busy || signingOut || avatarControl.busy}
+                          onClick={avatarControl.openPicker}
+                        >
+                          {profile.avatarUrl
+                            ? t(($) => $.welcome.changeAvatar)
+                            : t(($) => $.welcome.upload)}
                         </Button>
+                        {profile.avatarUrl && (
+                          <TextButton
+                            size="sm"
+                            disabled={busy || signingOut || avatarControl.busy}
+                            onClick={() => void avatarControl.removeAvatar()}
+                          >
+                            {avatarControl.removing
+                              ? t(($) => $.welcome.resettingAvatar)
+                              : t(($) => $.welcome.resetAvatar)}
+                          </TextButton>
+                        )}
                       </div>
                     </div>
                     <div data-field className={accountStyles.field}>
@@ -501,6 +523,7 @@ export function WelcomeProfilePage() {
           <WelcomeJourney stage={step} />
         </details>
       </section>
+      {avatarControl.host}
     </Shell>
   )
 }

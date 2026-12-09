@@ -18,6 +18,7 @@ export type Profile = {
   onboardingStep: OnboardingStep
 }
 export type ProfileInput = Omit<Profile, 'updatedAt' | 'avatarUrl' | 'onboardingStep'>
+export type AvatarResult = { avatarUrl: string | null }
 
 export const getProfile = (signal?: AbortSignal) =>
   requestJson<Profile>('/api/v1/users/me/profile', { signal })
@@ -77,6 +78,28 @@ export const saveOnboardingBody = async (
 
 export const skipOnboarding = async () => {
   const saved = await requestJson<Profile>('/api/v1/users/me/onboarding/skip', { method: 'POST' })
+  invalidateTags(['account:me'])
+  return saved
+}
+
+export const uploadAvatar = async (blob: Blob, signal?: AbortSignal) => {
+  const form = new FormData()
+  form.append('file', blob, 'avatar.jpg')
+  const saved = await requestJson<AvatarResult>('/api/v1/users/me/avatar', {
+    method: 'POST',
+    body: form,
+    signal,
+    timeoutMs: 20000,
+  })
+  invalidateTags(['account:me'])
+  return saved
+}
+
+export const deleteAvatar = async (signal?: AbortSignal) => {
+  const saved = await requestJson<AvatarResult>('/api/v1/users/me/avatar', {
+    method: 'DELETE',
+    signal,
+  })
   invalidateTags(['account:me'])
   return saved
 }

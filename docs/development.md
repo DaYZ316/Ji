@@ -573,3 +573,28 @@ Render 仅合并上述两项非敏感变量，保留所有既有密钥和配置�
 ## AI 模型配置
 
 后端环境配置、加密密钥备份和内置服务启用见 [AI 接入](ai.md)。本轮没有配置真实密钥或执行云端迁移。
+
+## Cloudflare R2 头像存储配置
+
+用户自定义头像使用兼容 S3 协议的 Cloudflare R2（默认开关 `AVATAR_STORAGE_ENABLED=false`，未启用时不影响服务启动，仅头像上传接口返回 503，恢复默认头像仍可用）。
+
+1. **创建 Bucket 与绑定自定义域名**：
+   - 在 Cloudflare 控制台进入 R2，新建 Bucket（如 `ji-avatars`）。
+   - 在 Bucket Settings → Custom Domains 中绑定托管在同一 Cloudflare 账号下的公开访问子域名（如 `https://assets.example.com`），不建议生产使用自带 `r2.dev` 调试域名；不需要为浏览器配置 CORS（由后端代传）。
+2. **创建最小权限 R2 API Token**：
+   - 在 R2 → Manage R2 API Tokens 创建仅授予目标 Bucket「Object Read & Write」权限的 Token，记录 `Access Key ID`、`Secret Access Key` 与 S3 API Endpoint（`https://<accountId>.r2.cloudflarestorage.com`）。
+3. **配置后端环境变量**（本地写入被 Git 忽略的 `backend/.env`，生产写入 Render 环境变量，不进入前端 `VITE_*`）：
+
+~~~properties
+AVATAR_STORAGE_ENABLED=true
+AVATAR_R2_ENDPOINT=https://<accountId>.r2.cloudflarestorage.com
+AVATAR_R2_BUCKET=ji-avatars
+AVATAR_R2_ACCESS_KEY_ID=<Access Key ID>
+AVATAR_R2_SECRET_ACCESS_KEY=<Secret Access Key>
+AVATAR_PUBLIC_BASE_URL=https://assets.example.com
+AVATAR_KEY_PREFIX=avatars
+AVATAR_R2_REGION=auto
+~~~
+
+- 生产环境（`prod` profile）启动强制要求 `AVATAR_R2_ENDPOINT` 与 `AVATAR_PUBLIC_BASE_URL` 使用 `https`。
+- 限流与体积边界可通过 `BODY_LIMIT_AVATAR_BYTES`（默认 `2097152`）、`RATE_LIMIT_AVATAR_WRITE_MAX`（默认 `10`）与 `RATE_LIMIT_AVATAR_WRITE_WINDOW`（默认 `5m`）调整；本机与生产建议使用不同 `AVATAR_KEY_PREFIX`（如 `dev/avatars` 与 `avatars`）避免共用桶互相覆盖或清理测试数据。

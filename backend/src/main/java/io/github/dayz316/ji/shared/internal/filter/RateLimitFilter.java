@@ -105,7 +105,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
         if (isWriteMethod(method) && path.startsWith("/api/v1/ai/")
             && !path.endsWith("/stop") && !path.endsWith("/read") && !path.endsWith("/feedback")) {
-            return new Match("ai_write", resolveAiSubject(request), settings.aiWrite());
+            return new Match("ai_write", resolveSubject(request), settings.aiWrite());
+        }
+        if (("POST".equalsIgnoreCase(method) || "DELETE".equalsIgnoreCase(method))
+            && "/api/v1/users/me/avatar".equals(path)) {
+            return new Match("avatar_write", resolveSubject(request), settings.avatarWrite());
         }
         return null;
     }
@@ -117,7 +121,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             || "DELETE".equalsIgnoreCase(method);
     }
 
-    private String resolveAiSubject(HttpServletRequest request) {
+    private String resolveSubject(HttpServletRequest request) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.getPrincipal() instanceof UUID userId) {
             return "user:" + userId;

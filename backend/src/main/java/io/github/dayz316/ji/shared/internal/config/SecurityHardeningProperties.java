@@ -32,7 +32,8 @@ public record SecurityHardeningProperties(
         Rule login,
         Rule oauthStart,
         Rule refresh,
-        Rule aiWrite
+        Rule aiWrite,
+        Rule avatarWrite
     ) {
         public RateLimit {
             register = register == null ? new Rule(5, Duration.ofMinutes(10)) : register;
@@ -40,6 +41,7 @@ public record SecurityHardeningProperties(
             oauthStart = oauthStart == null ? new Rule(20, Duration.ofMinutes(5)) : oauthStart;
             refresh = refresh == null ? new Rule(30, Duration.ofMinutes(1)) : refresh;
             aiWrite = aiWrite == null ? new Rule(30, Duration.ofMinutes(1)) : aiWrite;
+            avatarWrite = avatarWrite == null ? new Rule(10, Duration.ofMinutes(5)) : avatarWrite;
         }
 
         public static RateLimit defaults() {
@@ -51,7 +53,8 @@ public record SecurityHardeningProperties(
                 new Rule(20, Duration.ofMinutes(5)),
                 new Rule(20, Duration.ofMinutes(5)),
                 new Rule(30, Duration.ofMinutes(1)),
-                new Rule(30, Duration.ofMinutes(1))
+                new Rule(30, Duration.ofMinutes(1)),
+                new Rule(10, Duration.ofMinutes(5))
             );
         }
 
@@ -67,6 +70,7 @@ public record SecurityHardeningProperties(
             oauthStart.validate("RATE_LIMIT_OAUTH");
             refresh.validate("RATE_LIMIT_REFRESH");
             aiWrite.validate("RATE_LIMIT_AI_WRITE");
+            avatarWrite.validate("RATE_LIMIT_AVATAR_WRITE");
         }
     }
 
@@ -88,13 +92,14 @@ public record SecurityHardeningProperties(
     public record BodyLimit(
         boolean enabled,
         long defaultMaxBytes,
-        long mealParseMaxBytes
+        long mealParseMaxBytes,
+        long avatarMaxBytes
     ) {
         private static final long MIN_BYTES = 1024L;
         private static final long MAX_BYTES = 16_777_216L;
 
         public static BodyLimit defaults() {
-            return new BodyLimit(true, 262_144L, 4_194_304L);
+            return new BodyLimit(true, 262_144L, 4_194_304L, 2_097_152L);
         }
 
         void validate() {
@@ -104,6 +109,10 @@ public record SecurityHardeningProperties(
             if (mealParseMaxBytes < defaultMaxBytes || mealParseMaxBytes > MAX_BYTES) {
                 throw new IllegalStateException(
                     "BODY_LIMIT_MEAL_PARSE_BYTES must be between BODY_LIMIT_DEFAULT_BYTES and 16777216");
+            }
+            if (avatarMaxBytes < defaultMaxBytes || avatarMaxBytes > MAX_BYTES) {
+                throw new IllegalStateException(
+                    "BODY_LIMIT_AVATAR_BYTES must be between BODY_LIMIT_DEFAULT_BYTES and 16777216");
             }
         }
     }
