@@ -222,7 +222,9 @@ export function TrainingHistory() {
     const root = document.documentElement
     if (
       !document.startViewTransition ||
-      root.matches('[data-startup], [data-theme-transition], [data-route-transition], [data-history-turn]') ||
+      root.matches(
+        '[data-startup], [data-theme-transition], [data-route-transition], [data-history-turn]',
+      ) ||
       reducedMotion()
     ) {
       muscleTransition.current = null
@@ -1226,9 +1228,7 @@ function RecordDetail({ session, open }: { session: Session; open: boolean }) {
           const valueLabels = {
             reps: t(($) => $.reps),
             weight:
-              exercise.recordType === 'ASSISTED_REPS'
-                ? t(($) => $.assistance)
-                : t(($) => $.weight),
+              exercise.recordType === 'ASSISTED_REPS' ? t(($) => $.assistance) : t(($) => $.weight),
             durationSeconds: t(($) => $.duration),
             distanceMeters: t(($) => $.distance),
           }
@@ -1263,10 +1263,7 @@ function RecordDetail({ session, open }: { session: Session; open: boolean }) {
                 aria-hidden={exerciseHasRpe ? undefined : true}
               >
                 <span>{t(($) => $.reading.setColumn)}</span>
-                <div
-                  className={styles.logFields}
-                  data-single={fields.length === 1 || undefined}
-                >
+                <div className={styles.logFields} data-single={fields.length === 1 || undefined}>
                   {fields.map((field) => (
                     <span key={field}>
                       {valueLabels[field]}{' '}
@@ -1302,7 +1299,9 @@ function RecordDetail({ session, open }: { session: Session; open: boolean }) {
                         </span>
                         {setType !== 'NORMAL' && (
                           <span className={styles.setTypeBadge} data-set-type={setType}>
-                            <span className={styles.setTypeFull}>{t(($) => $.setTypes[setType])}</span>
+                            <span className={styles.setTypeFull}>
+                              {t(($) => $.setTypes[setType])}
+                            </span>
                             <span className={styles.setTypeShort}>
                               {t(($) => $.setTypesShort[setType])}
                             </span>

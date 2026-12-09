@@ -993,7 +993,6 @@
 
 .notes p[data-clamped] {
   max-height: calc(3em * var(--leading-comfortable));
-  -webkit-mask-image: linear-gradient(to bottom, var(--ink) 58%, transparent);
   mask-image: linear-gradient(to bottom, var(--ink) 58%, transparent);
 }
 
@@ -1845,15 +1844,15 @@
     animation: none;
   }
 
-  :global(:root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn]))::view-transition-group(
-    history-muscle
-  ),
-  :global(:root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn]))::view-transition-old(
-    history-muscle
-  ),
-  :global(:root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn]))::view-transition-new(
-    history-muscle
-  ) {
+  :global(
+    :root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn])
+  )::view-transition-group(history-muscle),
+  :global(
+    :root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn])
+  )::view-transition-old(history-muscle),
+  :global(
+    :root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn])
+  )::view-transition-new(history-muscle) {
     animation: none;
   }
 }
@@ -1864,25 +1863,27 @@
   view-transition-name: history-muscle;
 }
 
-:global(:root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn]))::view-transition {
+:global(
+  :root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn])
+)::view-transition {
   pointer-events: none;
 }
 
-:global(:root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn]))::view-transition-old(
-  root
-) {
+:global(
+  :root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn])
+)::view-transition-old(root) {
   display: none;
 }
 
-:global(:root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn]))::view-transition-new(
-  root
-) {
+:global(
+  :root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn])
+)::view-transition-new(root) {
   animation: none;
 }
 
-:global(:root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn]))::view-transition-group(
-  history-muscle
-) {
+:global(
+  :root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn])
+)::view-transition-group(history-muscle) {
   overflow: clip;
   border-radius: var(--radius-panel);
   background: var(--surface);
@@ -1890,26 +1891,26 @@
   animation-timing-function: var(--ease-out);
 }
 
-:global(:root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn]))::view-transition-old(
-  history-muscle
-),
-:global(:root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn]))::view-transition-new(
-  history-muscle
-) {
+:global(
+  :root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn])
+)::view-transition-old(history-muscle),
+:global(
+  :root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn])
+)::view-transition-new(history-muscle) {
   inline-size: 100%;
   block-size: auto;
   mix-blend-mode: normal;
 }
 
-:global(:root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn]))::view-transition-old(
-  history-muscle
-) {
+:global(
+  :root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn])
+)::view-transition-old(history-muscle) {
   animation: muscleFadeOut var(--motion-feedback) var(--ease-out) both;
 }
 
-:global(:root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn]))::view-transition-new(
-  history-muscle
-) {
+:global(
+  :root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn])
+)::view-transition-new(history-muscle) {
   animation: muscleFadeIn var(--motion-resize) var(--ease-out) both;
 }
 
