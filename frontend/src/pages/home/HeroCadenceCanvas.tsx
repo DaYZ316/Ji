@@ -2,8 +2,8 @@ import { type RefObject, useEffect, useRef } from 'react'
 import styles from './HeroCadenceCanvas.module.css'
 import { compileProgram, computeCanvasDpr, readCssTokenRgb, type Rgb } from './webglUtils'
 
-const SEG_X = 160
-const SEG_Y = 64
+const SEG_X = 200
+const SEG_Y = 72
 
 type RibbonMesh = {
   uvs: Float32Array
@@ -67,6 +67,7 @@ const vertexShader = `
   varying vec3 v_normal;
   varying vec2 v_screenUv;
   varying float v_crest;
+  varying float v_elevation;
   varying float v_ripple;
   varying float v_pointer;
   varying float v_anchor;
@@ -117,15 +118,14 @@ const vertexShader = `
     return 130.0 * dot(m, g);
   }
 
-  float evalRipple(vec2 worldXy, vec3 ripple, float layer) {
+  float evalRipple(vec2 worldXy, vec3 ripple, float worldHalfX, float layer) {
     if (ripple.z < 0.0 || ripple.z > 2.6) return 0.0;
-    float spanX = mix(2.3, 3.6, clamp((u_aspect - 0.75) / 1.5, 0.0, 1.0));
-    vec2 originWorld = vec2(ripple.x * spanX * 0.5, ripple.y * 1.15);
-    float dist = length((worldXy - originWorld) * vec2(0.75, 1.0));
-    float radius = pow(ripple.z / 2.6, 0.82) * 2.25;
-    float ring = exp(-pow((dist - radius) * 3.1, 2.0));
+    vec2 originWorld = vec2(ripple.x * worldHalfX * 0.68, ripple.y * 1.24);
+    float dist = length((worldXy - originWorld) * vec2(0.72, 1.0));
+    float radius = pow(ripple.z / 2.6, 0.82) * (1.8 + worldHalfX * 0.34);
+    float ring = exp(-pow((dist - radius) * 2.6, 2.0));
     float env = smoothstep(0.0, 0.14, ripple.z) * (1.0 - smoothstep(0.65, 2.6, ripple.z));
-    float layerAtten = mix(1.0, 0.52, layer);
+    float layerAtten = mix(1.0, 0.48, layer);
     return ring * env * layerAtten;
   }
 
@@ -133,11 +133,13 @@ const vertexShader = `
     vec2 uv,
     float layer,
     out float crestOut,
+    out float elevOut,
     out float rippleOut,
     out float pointerOut,
     out float anchorOut
   ) {
-    float spanX = mix(2.3, 3.6, clamp((u_aspect - 0.75) / 1.5, 0.0, 1.0));
+    // Derive full-bleed horizontal extent directly from viewport aspect so edges never clip inside.
+    float worldHalfX = (3.65 / 1.65) * max(u_aspect, 0.85) * 1.48;
     float u = uv.x;
     float v = uv.y;
     float s = (u - 0.5) * 2.0;
@@ -146,52 +148,61 @@ const vertexShader = `
     // Smooth 2.4s breathing beat (2 * PI / 2.4 = 2.6179938).
     float beat = u_time * 2.6179938;
     float breath = 0.5 + 0.5 * sin(beat);
-    float travel = u_time * (0.46 + u_boost * 0.48);
+    float travel = u_time * (0.44 + u_boost * 0.46);
 
-    // Base ribbon placement: foreground sweeps diagonally up-right; echo arcs softly higher & deeper.
-    float x = s * spanX * mix(0.54, 0.58, layer);
-    float spineMain = -0.34 + 0.54 * smoothstep(0.06, 0.94, u) + 0.09 * sin(u * 3.4 - 0.6);
-    float spineEcho = 0.34 - 0.22 * smoothstep(0.08, 0.92, u) + 0.11 * sin(u * 2.9 + 1.1);
+    float x = s * worldHalfX;
+
+    // Foreground sweeps gracefully across the full width; distant echo arcs higher on the opposite diagonal.
+    float spineMain =
+      -0.50 +
+      0.52 * smoothstep(-0.35, 0.95, s) +
+      0.30 * pow(max(0.0, -s - 0.15), 1.6) -
+      0.12 * cos(s * 2.2);
+    float spineEcho =
+      0.58 -
+      0.76 * smoothstep(-0.85, 0.88, s) +
+      0.14 * sin(s * 2.4 + 0.8);
     float yCenter = mix(spineMain, spineEcho, layer);
 
-    float halfW = mix(0.86, 0.56, layer);
-    float zBase = mix(0.0, -1.25, layer);
+    float halfW = mix(1.42, 0.96, layer);
+    float zBase = mix(0.0, -1.15, layer);
 
-    // KPI metric anchor weights & smooth spatial coupling.
+    // KPI metric anchor weights & spatial focus along the full-width ribbon.
     float anchorWeight = clamp(u_anchorW.x + u_anchorW.y + u_anchorW.z, 0.0, 1.0);
-    float a0 = exp(-pow((s - u_anchorX.x) * 3.8, 2.0)) * u_anchorW.x;
-    float a1 = exp(-pow((s - u_anchorX.y) * 3.8, 2.0)) * u_anchorW.y;
-    float a2 = exp(-pow((s - u_anchorX.z) * 3.8, 2.0)) * u_anchorW.z;
+    float normX = x / max(worldHalfX * 0.68, 0.5);
+    float a0 = exp(-pow((normX - u_anchorX.x) * 3.4, 2.0)) * u_anchorW.x;
+    float a1 = exp(-pow((normX - u_anchorX.y) * 3.4, 2.0)) * u_anchorW.y;
+    float a2 = exp(-pow((normX - u_anchorX.z) * 3.4, 2.0)) * u_anchorW.z;
     float anchorSpot = clamp(a0 + a1 + a2, 0.0, 1.0);
 
-    // Idle fluid wave: dual-octave sine + smooth simplex undulation.
-    float n1 = snoise(vec2(u * 2.2 - travel * 0.28 + layer * 3.1, v * 1.1 + u_time * 0.14));
-    float n2 = snoise(vec2(u * 3.8 + travel * 0.19, v * 1.8 - u_time * 0.11 + layer * 1.7));
+    // Idle fluid sculptural wave: generous 3D elevation (0.34 - 0.52 world units).
+    float n1 = snoise(vec2(s * 1.45 - travel * 0.24 + layer * 2.7, v * 1.15 + u_time * 0.12));
+    float n2 = snoise(vec2(s * 2.55 + travel * 0.16, v * 1.9 - u_time * 0.09 + layer * 1.9));
     float waveIdle =
-      0.16 * sin(u * 5.2 - travel * 1.05 + v * 1.2) +
-      0.11 * n1 +
-      0.045 * n2 +
-      0.045 * breath * cos(w * 1.4 + u * 2.4 - beat * 0.5);
+      0.34 * sin(s * 2.4 - travel * 0.95 + w * 0.85) +
+      0.24 * n1 +
+      0.09 * n2 +
+      0.08 * breath * cos(w * 1.45 + s * 1.6 - beat * 0.5);
 
     // Mode 0 (876 dual-frame): alternating start / peak wave phases across the ribbon width.
-    float dualPhase = sin(u * 7.2 - travel * 1.35 + v * 3.14159);
+    float dualPhase = sin(s * 3.8 - travel * 1.2 + w * 2.6);
     float waveExercises =
-      0.17 * dualPhase * (0.75 + 0.25 * sin(beat)) + 0.07 * n1;
+      0.36 * dualPhase * (0.76 + 0.24 * sin(beat)) + 0.14 * n1;
 
     // Mode 1 (4-8 wk mesocycle): progressive amplitude ramp left-to-right, tapering into deload.
-    float ramp = smoothstep(0.08, 0.78, u);
-    float deload = smoothstep(0.78, 0.96, u);
-    float ampRamp = mix(0.32, 1.32, ramp) * (1.0 - 0.58 * deload);
+    float ramp = smoothstep(0.08, 0.74, u);
+    float deload = smoothstep(0.78, 0.98, u);
+    float ampRamp = mix(0.35, 1.28, ramp) * (1.0 - 0.58 * deload);
     float waveMesocycle =
-      (0.18 * sin(u * 6.0 - travel * 1.1 + v * 0.9) + 0.09 * n1) * ampRamp +
-      0.08 * ramp * (1.0 - deload);
+      (0.35 * sin(s * 3.0 - travel * 1.0 + w * 0.7) + 0.18 * n1) * ampRamp +
+      0.16 * ramp * (1.0 - deload);
 
-    // Mode 2 (28-day adaptive TDEE): outer oscillations damped toward calm center baseline.
-    float centerDamp = exp(-pow((u - 0.5) * 2.8, 2.0));
-    float outerEnv = 1.0 - 0.78 * centerDamp;
+    // Mode 2 (28-day adaptive TDEE): outer oscillations smoothly damped onto full-width center baseline.
+    float centerDamp = exp(-pow(s * 1.45, 2.0));
+    float outerEnv = 1.0 - 0.74 * centerDamp;
     float waveTdee =
-      (0.16 * sin(u * 8.4 - travel * 0.9 + w * 0.8) + 0.08 * n2) * outerEnv +
-      0.09 * centerDamp * (0.65 + 0.35 * breath);
+      (0.34 * sin(s * 4.2 - travel * 0.85 + w * 0.75) + 0.15 * n2) * outerEnv +
+      0.14 * centerDamp * (0.65 + 0.35 * breath);
 
     float dispZ =
       waveIdle * (1.0 - anchorWeight) +
@@ -199,51 +210,49 @@ const vertexShader = `
       waveMesocycle * u_anchorW.y +
       waveTdee * u_anchorW.z;
 
-    float layerAmp = mix(1.0, 0.72, layer);
+    float layerAmp = mix(1.0, 0.68, layer);
     dispZ *= layerAmp;
 
-    // Controlled sculptural twist (<= 0.34 rad) so single layer never self-intersects.
+    // Graceful cross-ribbon twist strictly clamped to [-0.38, 0.38] rad to prevent self-intersection.
     float twistAngle =
-      0.24 * sin(u * 3.14159 - travel * 0.34 + layer * 0.9) +
+      0.28 * sin(u * 3.14159 - travel * 0.32 + layer * 0.85) +
       0.08 * n1 +
       0.05 * u_pointer.x * u_pointerActive;
-    twistAngle = clamp(twistAngle, -0.34, 0.34);
+    twistAngle = clamp(twistAngle, -0.38, 0.38);
 
-    // Pointer damping lift & velocity wake.
-    vec2 approxWorld = vec2(x, yCenter + w * halfW * 0.55);
-    vec2 pointerWorld = vec2(u_pointer.x * spanX * 0.5, u_pointer.y * 1.15);
-    float pDist = length((approxWorld - pointerWorld) * vec2(0.72, 1.0));
-    float pointerField = u_pointerActive * exp(-pDist * pDist * 1.65) * mix(1.0, 0.42, layer);
+    // Pointer damping lift & velocity wake mapped consistently into world space.
+    vec2 approxWorld = vec2(x, yCenter + w * halfW * 0.62);
+    vec2 pointerWorld = vec2(u_pointer.x * worldHalfX * 0.68, u_pointer.y * 1.24);
+    float pDist = length((approxWorld - pointerWorld) * vec2(0.56, 1.0));
+    float pointerField = u_pointerActive * exp(-pDist * pDist * 1.25) * mix(1.0, 0.4, layer);
+    float pointerLift = pointerField * (0.22 + 0.18 * u_pointerVel) * cos(pDist * 2.6 - u_time * 2.1);
 
-    float pointerLift = pointerField * (0.14 + 0.14 * u_pointerVel) * cos(pDist * 3.2 - u_time * 2.2);
-
-    // 3-slot click physical ripples lifting the 3D mesh.
-    float r0 = evalRipple(approxWorld, u_ripple0, layer);
-    float r1 = evalRipple(approxWorld, u_ripple1, layer);
-    float r2 = evalRipple(approxWorld, u_ripple2, layer);
+    // 3-slot click physical ripples lifting the 3D surface.
+    float r0 = evalRipple(approxWorld, u_ripple0, worldHalfX, layer);
+    float r1 = evalRipple(approxWorld, u_ripple1, worldHalfX, layer);
+    float r2 = evalRipple(approxWorld, u_ripple2, worldHalfX, layer);
     float rippleTotal = clamp(r0 + r1 + r2, 0.0, 1.25);
 
-    float totalDispZ = dispZ + pointerLift + rippleTotal * 0.19 + anchorSpot * 0.09;
+    float totalDispZ = dispZ + pointerLift + rippleTotal * 0.32 + anchorSpot * 0.18;
     float localY = w * halfW * cos(twistAngle);
-    float localZ = w * halfW * sin(twistAngle) * 0.52;
-
-    // Gentle vertical swell following the wave height for natural sculptural silhouette.
-    float swellY = totalDispZ * 0.28;
+    float localZ = w * halfW * sin(twistAngle) * 0.56;
+    float swellY = totalDispZ * 0.34;
 
     vec3 worldPos = vec3(x, yCenter + localY + swellY, zBase + localZ + totalDispZ);
 
-    // Traveling crest energy band along the sculptural ridge.
-    float ridgeWave = exp(-pow(w - 0.16 * sin(u * 4.5 - travel * 0.8), 2.0) * 3.6);
-    float travellingPulse = 0.5 + 0.5 * sin(u * 4.4 - beat * 0.85 + layer * 1.2);
-    float ridgeHeight = smoothstep(0.02, 0.26, dispZ + 0.09);
+    // Traveling crest energy concentrated along sculptural wave peaks.
+    float ridgeWave = exp(-pow(w - 0.22 * sin(s * 2.2 - travel * 0.72), 2.0) * 3.2);
+    float travellingPulse = 0.5 + 0.5 * sin(s * 2.8 - beat * 0.82 + layer * 1.1);
+    float ridgeHeight = smoothstep(0.05, 0.44, dispZ + 0.14);
 
     crestOut = clamp(
-      ridgeWave * (0.28 + 0.48 * ridgeHeight + 0.32 * pow(travellingPulse, 2.0)) +
-        u_boost * 0.22 * ridgeWave +
-        anchorSpot * 0.52,
+      ridgeWave * (0.24 + 0.56 * ridgeHeight + 0.36 * pow(travellingPulse, 2.0)) +
+        u_boost * 0.28 * ridgeWave +
+        anchorSpot * 0.56,
       0.0,
       1.0
     );
+    elevOut = clamp((totalDispZ + 0.42) / 0.88, 0.0, 1.0);
     rippleOut = clamp(rippleTotal, 0.0, 1.0);
     pointerOut = clamp(pointerField, 0.0, 1.0);
     anchorOut = anchorSpot;
@@ -255,68 +264,73 @@ const vertexShader = `
     v_uv = a_uv;
 
     float crest = 0.0;
+    float elev = 0.0;
     float rippleEnergy = 0.0;
     float pointerGlow = 0.0;
     float anchorEnergy = 0.0;
-    vec3 pos = evalSurface(a_uv, u_layer, crest, rippleEnergy, pointerGlow, anchorEnergy);
+    vec3 pos = evalSurface(a_uv, u_layer, crest, elev, rippleEnergy, pointerGlow, anchorEnergy);
 
-    // Finite-difference analytic surface normal on the GPU.
     float cU = 0.0;
+    float eU = 0.0;
     float rU = 0.0;
     float pU = 0.0;
     float aU = 0.0;
     vec3 posU = evalSurface(
-      a_uv + vec2(0.0045, 0.0),
+      a_uv + vec2(0.004, 0.0),
       u_layer,
       cU,
+      eU,
       rU,
       pU,
       aU
     );
 
     float cV = 0.0;
+    float eV = 0.0;
     float rV = 0.0;
     float pV = 0.0;
     float aV = 0.0;
     vec3 posV = evalSurface(
-      a_uv + vec2(0.0, 0.009),
+      a_uv + vec2(0.0, 0.008),
       u_layer,
       cV,
+      eV,
       rV,
       pV,
       aV
     );
 
-    vec3 dPdu = posU - pos;
-    vec3 dPdv = posV - pos;
-    v_normal = normalize(cross(dPdu, dPdv));
+    v_normal = normalize(cross(posU - pos, posV - pos));
     v_worldPos = pos;
     v_crest = crest;
+    v_elevation = elev;
     v_ripple = rippleEnergy;
     v_pointer = pointerGlow;
     v_anchor = anchorEnergy;
 
-    // Gentle low-angle camera (~26 deg tilt) with pointer parallax & scroll pitch.
-    float pitch = 0.45 + u_scroll * 0.14 - u_pointer.y * 0.03 * u_pointerActive;
-    float yaw = u_pointer.x * 0.045 * u_pointerActive;
+    // Gentle low-angle camera (~18 deg tilt) with scroll pitch and subtle pointer parallax.
+    float pitch = 0.30 + u_scroll * 0.12 - u_pointer.y * 0.025 * u_pointerActive;
+    float yaw = u_pointer.x * 0.038 * u_pointerActive;
 
     float cp = cos(pitch);
     float sp = sin(pitch);
     float cy = cos(yaw);
     float sy = sin(yaw);
 
-    // Transform world point to camera space.
-    vec3 p = pos - vec3(0.0, 0.05 - u_scroll * 0.12, 0.0);
+    vec3 p = pos - vec3(0.0, 0.04 - u_scroll * 0.1, 0.0);
     vec3 pYaw = vec3(p.x * cy - p.z * sy, p.y, p.x * sy + p.z * cy);
     vec3 pView = vec3(pYaw.x, pYaw.y * cp - pYaw.z * sp, pYaw.y * sp + pYaw.z * cp);
 
-    float camDist = mix(3.1, 3.6, clamp((u_aspect - 0.75) / 1.5, 0.0, 1.0));
+    float camDist = 3.25;
     float zCam = pView.z - camDist;
-    float focal = 1.68;
-    vec2 ndc = vec2((pView.x * focal) / (-zCam * max(u_aspect, 0.45)), (pView.y * focal) / (-zCam));
+    float focal = 1.65;
+    vec2 ndc = vec2(
+      (pView.x * focal) / (-zCam * max(u_aspect, 0.45)),
+      (pView.y * focal) / (-zCam)
+    );
 
     v_screenUv = ndc * 0.5 + 0.5;
-    float depthNdc = clamp((-zCam - 1.2) / 5.5, 0.0, 1.0) * 2.0 - 1.0;
+    float depthNdc = clamp((-zCam - 1.0) / 6.0, 0.0, 1.0) * 2.0 - 1.0;
     gl_Position = vec4(ndc, depthNdc, 1.0);
   }
 `
@@ -328,8 +342,6 @@ const fragmentShaderBody = `
   uniform float u_boost;
   uniform float u_layer;
   uniform float u_light;
-  uniform vec3 u_ground;
-  uniform vec3 u_surface;
   uniform vec3 u_raised;
   uniform vec3 u_muted;
   uniform vec3 u_ink;
@@ -340,116 +352,98 @@ const fragmentShaderBody = `
   varying vec3 v_normal;
   varying vec2 v_screenUv;
   varying float v_crest;
+  varying float v_elevation;
   varying float v_ripple;
   varying float v_pointer;
   varying float v_anchor;
 
-  float fibrePattern(float coord, float halfW, float fallbackWidth) {
-    float dist = abs(fract(coord) - 0.5);
+  float strandPattern(float coord, float halfWidthPx, out float bandLimit) {
+    float dist = abs(fract(coord + 0.5) - 0.5);
     #ifdef HAS_DERIVATIVES
-      float fw = max(fwidth(coord), 0.004);
-      return 1.0 - smoothstep(halfW - fw * 0.9, halfW + fw * 0.9, dist);
+      float fw = max(fwidth(coord), 0.0008);
+      float distPx = dist / fw;
+      bandLimit = 1.0 - smoothstep(0.42, 0.92, fw);
+      return (1.0 - smoothstep(halfWidthPx - 0.55, halfWidthPx + 0.65, distPx)) * bandLimit;
     #else
-      return 1.0 - smoothstep(halfW - fallbackWidth, halfW + fallbackWidth, dist);
+      bandLimit = 1.0;
+      return 1.0 - smoothstep(halfWidthPx * 0.028, halfWidthPx * 0.056, dist);
     #endif
   }
 
   void main() {
     float intro = smoothstep(0.08, 1.25, u_time);
 
-    // Double-sided safe normal and view vector.
+    // Double-sided safe normal and view vector for 3D fold perception.
     vec3 N = normalize(v_normal);
-    vec3 camPos = vec3(0.0, 1.35, 3.35);
+    vec3 camPos = vec3(0.0, 1.0, 3.25);
     vec3 V = normalize(camPos - v_worldPos);
     if (dot(N, V) < 0.0) {
       N = -N;
     }
 
-    vec3 L1 = normalize(vec3(-0.35, 0.82, 0.55));
-    vec3 L2 = normalize(vec3(0.65, 0.25, 0.65));
-    float diff1 = max(dot(N, L1), 0.0);
-    float diff2 = max(dot(N, L2), 0.0);
-    float lightShade = clamp(0.28 + diff1 * 0.58 + diff2 * 0.24, 0.0, 1.0);
+    vec3 L1 = normalize(vec3(-0.32, 0.84, 0.52));
+    float diff = max(dot(N, L1), 0.0);
+    float lightShade = clamp(0.32 + diff * 0.68, 0.0, 1.0);
+    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.3);
 
-    vec3 H = normalize(L1 + V);
-    float spec = pow(max(dot(N, H), 0.0), 22.0);
-    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.5);
+    // 36 contour strands on foreground, 24 on distant echo, with 1:3 major/minor cadence hierarchy.
+    float strandCount = mix(36.0, 24.0, u_layer);
+    float strandCoord = v_uv.y * strandCount;
+    float strandIndex = floor(strandCoord + 0.5);
+    float isMajor = step(mod(abs(strandIndex), 4.0), 0.5);
+    float halfWidthPx = mix(0.48, 0.90, isMajor);
 
-    // 28 anti-aliased longitudinal fibres flowing along the sculpted ribbon.
-    float fibreCoord = v_uv.y * 28.0;
-    float fibres = fibrePattern(fibreCoord, 0.055, 0.036);
+    float bandLimit = 1.0;
+    float strandMask = strandPattern(strandCoord, halfWidthPx, bandLimit);
 
-    // Subtle transverse cadence ticks visible mainly along energized crests & ripples.
-    float tickCoord = v_uv.x * 84.0 - u_time * (0.28 + u_boost * 0.25);
-    float ticks = fibrePattern(tickCoord, 0.045, 0.042);
-
-    // Soft feathering along ribbon edges and ends to avoid hard polygon boundaries.
+    // Longitudinal feathering only; horizontal edges extend cleanly past the viewport.
     float edgeV = smoothstep(0.0, 0.14, v_uv.y) * smoothstep(1.0, 0.86, v_uv.y);
-    float edgeU = smoothstep(0.0, 0.07, v_uv.x) * smoothstep(1.0, 0.93, v_uv.x);
-    float ribbonMask = edgeV * edgeU;
 
-    // Gentle readability breathing room behind centered hero headline (no hard cutout).
-    vec2 titleDelta = (v_screenUv - vec2(0.5, 0.64)) * vec2(1.1, 1.75);
-    float titleCalm = exp(-dot(titleDelta, titleDelta) * 2.6);
-    float titleAtten = 1.0 - titleCalm * 0.26;
+    // Gentle readability attenuation (~45%) behind centered hero headline without breaking lines.
+    vec2 titleDelta = (v_screenUv - vec2(0.5, 0.66)) * vec2(1.05, 1.75);
+    float titleCalm = exp(-dot(titleDelta, titleDelta) * 2.5);
+    float titleAtten = 1.0 - titleCalm * 0.45;
 
-    // Restrained brand-orange energy concentration on wave crests, Fresnel rims, ripples & hover.
-    float orangeEnergy = clamp(
-      v_crest * (0.48 + 0.34 * fresnel) +
-        v_ripple * 0.88 +
-        v_pointer * 0.42 +
-        v_anchor * 0.36 +
-        u_boost * (0.22 * v_crest + 0.12 * fresnel),
+    // Concentrated brand-orange energy only along wave peaks, ripples, pointer glow, and CTA boost.
+    float heatRaw = clamp(
+      v_crest * (0.56 + 0.28 * v_elevation + 0.24 * fresnel) +
+        v_ripple * 0.92 +
+        v_pointer * 0.48 +
+        v_anchor * 0.42 +
+        u_boost * (0.28 * v_crest + 0.16 * fresnel),
       0.0,
       1.0
     );
-    float orangePeak = smoothstep(0.26, 0.92, orangeEnergy);
+    float heat = smoothstep(0.32, 0.88, heatRaw);
 
-    vec3 color;
-    float baseAlpha;
+    // Zero opaque white slab: only an ultra-light grazing fold sheen (<= 0.065 light / <= 0.09 dark).
+    float sheenAlpha = fresnel * mix(0.065, 0.09, 1.0 - u_light) * edgeV * titleAtten;
+    vec3 sheenColor = u_light > 0.5 ? u_muted : u_raised;
 
-    if (u_light > 0.5) {
-      // Air Active (light): matte ceramic folds (raised -> surface) with crisp graphite fibres.
-      vec3 foldShadow = mix(u_raised, u_muted, 0.22);
-      vec3 foldLit = mix(u_surface, u_ground, 0.08);
-      vec3 baseTone = mix(foldShadow, foldLit, smoothstep(0.18, 0.88, lightShade));
-      baseTone = mix(baseTone, u_surface, spec * 0.38 + fresnel * 0.28);
+    // Crisp 3D contour lines carry all visual structure and brand-orange energy.
+    vec3 neutralLineColor =
+      u_light > 0.5 ? mix(u_muted, u_ink, 0.58) : mix(u_muted, u_ink, 0.68);
+    vec3 orangeLineColor =
+      u_light > 0.5
+        ? u_primary
+        : mix(u_primary, vec3(1.0, 0.74, 0.48), 0.22 * heat + 0.12 * u_boost);
 
-      vec3 graphite = mix(u_muted, u_ink, 0.45);
-      float fibreWeight = fibres * (0.16 + 0.18 * fresnel + 0.16 * v_crest);
-      baseTone = mix(baseTone, graphite, clamp(fibreWeight, 0.0, 0.46));
+    float neutralLineAlpha =
+      mix(0.15, 0.28, lightShade * 0.5 + v_elevation * 0.5) * mix(1.0, 1.8, isMajor);
+    float orangeLineAlpha =
+      mix(0.78, 0.96, lightShade * 0.4 + v_elevation * 0.6) * mix(0.92, 1.0, isMajor);
 
-      float crestLine = fibres * orangePeak * 0.65 + ticks * orangePeak * 0.22;
-      vec3 hotOrange = mix(u_primary, u_primary * 0.92, 0.12 * (1.0 - u_boost));
-      color = mix(baseTone, hotOrange, clamp(orangePeak * 0.52 + crestLine * 0.48, 0.0, 0.92));
+    vec3 lineColor = mix(neutralLineColor, orangeLineColor, heat);
+    float lineAlpha = strandMask * mix(neutralLineAlpha, orangeLineAlpha, heat) * edgeV * titleAtten;
 
-      baseAlpha = mix(0.66, 0.9, smoothstep(0.08, 0.72, edgeV)) * (0.76 + 0.24 * orangePeak);
-    } else {
-      // Night Pulse (dark): obsidian sculptural silk folds with silver-grey Fresnel rims.
-      vec3 silkValley = mix(u_ground, u_surface, 0.55);
-      vec3 silkSlope = mix(u_surface, u_raised, 0.78);
-      vec3 baseTone = mix(silkValley, silkSlope, smoothstep(0.16, 0.86, lightShade));
-      vec3 rimTint = mix(u_muted, u_ink, 0.42);
-      baseTone = mix(baseTone, rimTint, fresnel * 0.26 + spec * 0.16);
+    float layerFade = mix(1.0, 0.46, u_layer);
+    float totalSheen = sheenAlpha * layerFade * intro;
+    float totalLine = lineAlpha * layerFade * intro;
 
-      float fibreWeight = fibres * (0.14 + 0.26 * fresnel + 0.18 * lightShade);
-      baseTone = mix(baseTone, rimTint, clamp(fibreWeight, 0.0, 0.48));
-
-      vec3 warmOrange = mix(u_primary, vec3(1.0, 0.76, 0.52), 0.26 * orangePeak + 0.18 * u_boost);
-      float crestLine = fibres * orangePeak * 0.72 + ticks * orangePeak * 0.25;
-      color = mix(baseTone, warmOrange, clamp(orangePeak * 0.62 + crestLine * 0.45, 0.0, 0.96));
-
-      baseAlpha = mix(0.62, 0.88, smoothstep(0.08, 0.72, edgeV)) * (0.78 + 0.22 * orangePeak);
-    }
-
-    // Distant echo ribbon is lighter and softer to frame depth without competing with the foreground.
-    float layerFade = mix(1.0, 0.48, u_layer);
-    if (u_layer > 0.5) {
-      color = mix(color, mix(u_raised, u_surface, 0.5), 0.22);
-    }
-
-    float alpha = clamp(baseAlpha * ribbonMask * titleAtten * layerFade * intro, 0.0, 0.94);
+    float alpha = clamp(totalSheen + totalLine * (1.0 - totalSheen * 0.5), 0.0, 0.96);
     if (alpha < 0.004) discard;
+
+    vec3 color = (sheenColor * totalSheen + lineColor * totalLine) / max(alpha, 0.004);
     gl_FragColor = vec4(color, alpha);
   }
 `
@@ -469,8 +463,6 @@ const UNIFORM_NAMES = [
   'u_anchorX',
   'u_anchorW',
   'u_light',
-  'u_ground',
-  'u_surface',
   'u_raised',
   'u_muted',
   'u_ink',
@@ -482,8 +474,6 @@ type Uniforms = Record<UniformName, WebGLUniformLocation | null>
 
 type Palette = {
   light: number
-  ground: Rgb
-  surface: Rgb
   raised: Rgb
   muted: Rgb
   ink: Rgb
@@ -492,8 +482,6 @@ type Palette = {
 
 const PALETTE_LIGHT: Palette = {
   light: 1,
-  ground: [0.953, 0.957, 0.965],
-  surface: [1, 1, 1],
   raised: [0.918, 0.929, 0.949],
   muted: [0.333, 0.369, 0.42],
   ink: [0.086, 0.094, 0.114],
@@ -502,8 +490,6 @@ const PALETTE_LIGHT: Palette = {
 
 const PALETTE_DARK: Palette = {
   light: 0,
-  ground: [0.051, 0.059, 0.075],
-  surface: [0.086, 0.098, 0.125],
   raised: [0.133, 0.153, 0.196],
   muted: [0.612, 0.651, 0.71],
   ink: [0.961, 0.969, 0.98],
@@ -520,10 +506,10 @@ type Scene = {
 }
 
 /**
- * Hero backdrop for the public landing page: dual-layer 3D sculpted kinetic wave ribbons with
- * procedural anti-aliased fibres, smooth 2.4s breathing cadence, and traveling brand-orange
- * crests. Pointer motion gently tilts and lifts the mesh, clicks send 3D physical ripples,
- * and the three hero readouts morph the wave geometry.
+ * Hero backdrop for the public landing page: full-bleed dual-layer 3D sculpted contour wave
+ * ribbons rendered as crisp pixel-antialiased strands with a 1:3 major/minor hierarchy and
+ * traveling brand-orange energy crests. Pointer motion tilts and lifts the waves, clicks send
+ * 3D physical ripples, and the three hero readouts morph the full-width wave geometry.
  */
 export function HeroCadenceCanvas({
   stageRef,
@@ -659,7 +645,7 @@ export function HeroCadenceCanvas({
       let gx = 0
       let gy = -0.2
       for (let attempt = 0; attempt < 5; attempt++) {
-        gx = (Math.random() * 2 - 1) * 0.68
+        gx = (Math.random() * 2 - 1) * 0.72
         gy = -0.45 + Math.random() * 0.45
         if (Math.hypot(gx - lastAutoX, gy - lastAutoY) >= 0.4) break
       }
@@ -770,8 +756,6 @@ export function HeroCadenceCanvas({
       gl.uniform3f(uniforms.u_anchorX, anchors[0], anchors[1], anchors[2])
       gl.uniform3f(uniforms.u_anchorW, anchorWeights[0], anchorWeights[1], anchorWeights[2])
       gl.uniform1f(uniforms.u_light, palette.light)
-      gl.uniform3f(uniforms.u_ground, palette.ground[0], palette.ground[1], palette.ground[2])
-      gl.uniform3f(uniforms.u_surface, palette.surface[0], palette.surface[1], palette.surface[2])
       gl.uniform3f(uniforms.u_raised, palette.raised[0], palette.raised[1], palette.raised[2])
       gl.uniform3f(uniforms.u_muted, palette.muted[0], palette.muted[1], palette.muted[2])
       gl.uniform3f(uniforms.u_ink, palette.ink[0], palette.ink[1], palette.ink[2])
@@ -806,8 +790,6 @@ export function HeroCadenceCanvas({
       const fallback = isDark ? PALETTE_DARK : PALETTE_LIGHT
       palette = {
         light: isDark ? 0 : 1,
-        ground: readCssTokenRgb(root, '--ground', fallback.ground),
-        surface: readCssTokenRgb(root, '--surface', fallback.surface),
         raised: readCssTokenRgb(root, '--raised', fallback.raised),
         muted: readCssTokenRgb(root, '--muted', fallback.muted),
         ink: readCssTokenRgb(root, '--ink', fallback.ink),
