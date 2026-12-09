@@ -41,9 +41,9 @@
   inset: 0;
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--ground) 42%, transparent) 0%,
-    transparent 14%,
-    transparent 90%,
+    color-mix(in srgb, var(--ground) 56%, transparent) 0%,
+    transparent 16%,
+    transparent 86%,
     var(--ground) 100%
   );
 }
