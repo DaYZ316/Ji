@@ -12,12 +12,10 @@ import { flushSync } from 'react-dom'
 import { useLocation, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
-import { formatDate } from '@/shared/i18n/format'
 import { describeError, requestJson, ApiError } from '@/shared/api/client'
 import { Shell } from '@/shared/layout/Shell'
 import { PageHeader } from '@/shared/layout/PageHeader'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
-import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { ImageViewer } from '@/shared/ui/ImageViewer'
 import { DisclosureLabel } from '@/shared/ui/DisclosureLabel'
@@ -49,14 +47,12 @@ import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { MuscleDistributionChart } from '@/shared/training/MuscleDistributionChart'
 import {
   announceWorkoutReportUpdated,
-  fetchWorkoutAiReportState,
-  startWorkoutAiReport,
   type WorkoutAiReport,
   type WorkoutAiReportStatus,
 } from '@/shared/training/workoutAiReport'
-import { type ChatEvent, getNotices, readNotice } from '@/shared/jio/chatApi'
-import { registerActiveNoticeHandler } from '@/shared/jio/unread'
 import { useTrainingResource } from './useTrainingResource'
+import { useWorkoutAiReport } from './useWorkoutAiReport'
+import { WorkoutAiReportCard } from './WorkoutAiReportCard'
 import { usePageExitWarning } from './usePageExitWarning'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { usePresence } from '@/shared/ui/reveal/usePresence'
@@ -603,19 +599,6 @@ function Workout({ initial }: { initial: Session }) {
     key: string
     report?: WorkoutReport
   }>({ key: '' })
-  const [aiReportState, setAiReportState] = useState<{
-    key: string
-    loaded: boolean
-    status: WorkoutAiReportStatus
-    report: WorkoutAiReport | null
-    starting: boolean
-  }>({
-    key: '',
-    loaded: false,
-    status: 'NONE',
-    report: null,
-    starting: false,
-  })
   const [reportPromptOpen, setReportPromptOpen] = useState(false)
   const promptReportOnFinishRef = useRef(false)
   const autoGenerateHandledRef = useRef(false)
@@ -1144,77 +1127,14 @@ function Workout({ initial }: { initial: Session }) {
       : ''
   const reportLoading = !!reportKey && reportState.key !== reportKey
   const reportEligible = !!reportKey && snapshot.serverSession.status !== 'ABANDONED'
-  const currentAiReport =
-    aiReportState.key === reportKey
-      ? aiReportState
-      : {
-          key: reportKey,
-          loaded: false,
-          status: 'NONE' as WorkoutAiReportStatus,
-          report: null,
-          starting: false,
-        }
+  const aiReport = useWorkoutAiReport({
+    workoutId: snapshot.serverSession.id,
+    cacheKey: reportKey,
+    enabled: reportEligible,
+  })
+  const generateAiReport = aiReport.generate
 
-  const refreshAiReportState = useCallback(
-    async (signal?: AbortSignal) => {
-      if (!reportEligible) return
-      const res = await fetchWorkoutAiReportState(snapshot.serverSession.id, signal)
-      if (signal?.aborted) return
-      setAiReportState((old) => ({
-        key: reportKey,
-        loaded: true,
-        status: res.status,
-        report: res.report,
-        starting:
-          res.status === 'GENERATING' ? false : old.key === reportKey ? old.starting : false,
-      }))
-      if (res.status === 'READY') {
-        refreshAiPlan?.()
-        announceWorkoutReportUpdated()
-      }
-    },
-    [reportEligible, reportKey, snapshot.serverSession.id, refreshAiPlan],
-  )
-
-  const handleGenerateAiReport = useCallback(async () => {
-    if (!reportEligible || !fastAiEnabled) return
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-    setAiReportState({
-      key: reportKey,
-      loaded: true,
-      status: 'GENERATING',
-      report: null,
-      starting: true,
-    })
-    try {
-      const res = await startWorkoutAiReport(snapshot.serverSession.id, timeZone)
-      setAiReportState({
-        key: reportKey,
-        loaded: true,
-        status: res.status,
-        report: res.report,
-        starting: false,
-      })
-      if (res.status === 'READY') {
-        refreshAiPlan?.()
-        announceWorkoutReportUpdated()
-      }
-    } catch (error: unknown) {
-      setAiReportState({
-        key: reportKey,
-        loaded: true,
-        status: 'NONE',
-        report: null,
-        starting: false,
-      })
-      toastRef.current.showError({
-        id: 'training-ai-report',
-        error: describeError(error),
-      })
-    }
-  }, [reportEligible, fastAiEnabled, reportKey, snapshot.serverSession.id, refreshAiPlan])
-
-  // 训练结束后拉取客观战报与已保存的小迹练后报告状态（不主动触发 AI 消耗）
+  // 训练结束后拉取客观战报
   useEffect(() => {
     if (!reportKey) return
     const controller = new AbortController()
@@ -1233,123 +1153,8 @@ function Workout({ initial }: { initial: Session }) {
           })
         }
       })
-
-    if (reportEligible) {
-      void fetchWorkoutAiReportState(snapshot.serverSession.id, controller.signal)
-        .then((res) => {
-          if (!controller.signal.aborted) {
-            setAiReportState({
-              key: reportKey,
-              loaded: true,
-              status: res.status,
-              report: res.report,
-              starting: false,
-            })
-          }
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) {
-            setAiReportState({
-              key: reportKey,
-              loaded: true,
-              status: 'NONE',
-              report: null,
-              starting: false,
-            })
-          }
-        })
-    }
     return () => controller.abort()
-  }, [reportKey, reportEligible, snapshot.serverSession.id])
-
-  // 停留在当前训练详情页时自动关闭本场练后报告红点并同步报告状态
-  useEffect(() => {
-    if (!reportEligible) return
-    const workoutId = snapshot.serverSession.id
-    const unregister = registerActiveNoticeHandler(
-      (event) =>
-        event.kind === 'NOTIFICATION' &&
-        !event.data.read &&
-        event.data.kind === 'WORKOUT_REPORT' &&
-        event.data.workoutId === workoutId,
-    )
-    const onStream = (rawEvent: Event) => {
-      const event = (rawEvent as CustomEvent<ChatEvent>).detail
-      if (
-        !event ||
-        event.kind !== 'NOTIFICATION' ||
-        event.data.kind !== 'WORKOUT_REPORT' ||
-        event.data.workoutId !== workoutId
-      ) {
-        return
-      }
-      void refreshAiReportState().then(() => {
-        if (event.data.outcome === 'FAILED') {
-          refreshAiPlan?.()
-          toastRef.current.show({
-            id: `workout-report-failed:${workoutId}`,
-            tone: 'warning',
-            title: t(($) => $.report.aiReportFailedToast),
-          })
-        }
-      })
-    }
-    window.addEventListener('ji:jio-stream', onStream)
-    return () => {
-      unregister()
-      window.removeEventListener('ji:jio-stream', onStream)
-    }
-  }, [reportEligible, snapshot.serverSession.id, refreshAiReportState, refreshAiPlan, t])
-
-  // 进入已结束训练详情时自动将本场未读报告通知标为已读
-  useEffect(() => {
-    if (!reportEligible || document.visibilityState !== 'visible') return
-    const workoutId = snapshot.serverSession.id
-    const abort = new AbortController()
-    void getNotices(0, abort.signal)
-      .then(async (page) => {
-        for (const notice of page.items) {
-          if (
-            !notice.readAt &&
-            notice.content.kind === 'WORKOUT_REPORT' &&
-            notice.content.workoutId === workoutId
-          ) {
-            await readNotice(notice.id, abort.signal)
-          }
-        }
-      })
-      .catch(() => undefined)
-    return () => abort.abort()
-  }, [reportEligible, snapshot.serverSession.id])
-
-  // 生成中兜底轮询（若 SSE 延迟或离线恢复）
-  useEffect(() => {
-    if (!reportEligible || currentAiReport.status !== 'GENERATING') return
-    let cancelled = false
-    const timerId = window.setInterval(() => {
-      if (cancelled) return
-      void fetchWorkoutAiReportState(snapshot.serverSession.id)
-        .then((res) => {
-          if (cancelled || res.status === 'GENERATING') return
-          setAiReportState({
-            key: reportKey,
-            loaded: true,
-            status: res.status,
-            report: res.report,
-            starting: false,
-          })
-          if (res.status === 'READY') {
-            refreshAiPlan?.()
-            announceWorkoutReportUpdated()
-          }
-        })
-        .catch(() => undefined)
-    }, 3000)
-    return () => {
-      cancelled = true
-      window.clearInterval(timerId)
-    }
-  }, [reportEligible, currentAiReport.status, snapshot.serverSession.id, reportKey, refreshAiPlan])
+  }, [reportKey, snapshot.serverSession.id])
 
   // 训练完成或提前结束后弹出一次生成询问；若从待办直达 (?generateReport=1) 则自动发起生成
   useEffect(() => {
@@ -1357,7 +1162,7 @@ function Workout({ initial }: { initial: Session }) {
       !reportEligible ||
       reportState.key !== reportKey ||
       !reportState.report ||
-      !currentAiReport.loaded
+      !aiReport.loaded
     ) {
       return
     }
@@ -1372,17 +1177,17 @@ function Workout({ initial }: { initial: Session }) {
         },
         { replace: true },
       )
-      if (hasCompletedSets && currentAiReport.status === 'NONE' && fastAiEnabled) {
+      if (hasCompletedSets && aiReport.status === 'NONE' && aiReport.fastAiEnabled) {
         promptReportOnFinishRef.current = false
         queueMicrotask(() => {
-          void handleGenerateAiReport()
+          void generateAiReport()
         })
         return
       }
     }
     if (!promptReportOnFinishRef.current) return
     promptReportOnFinishRef.current = false
-    if (hasCompletedSets && currentAiReport.status === 'NONE' && fastAiEnabled) {
+    if (hasCompletedSets && aiReport.status === 'NONE' && aiReport.fastAiEnabled) {
       queueMicrotask(() => {
         setReportPromptOpen(true)
       })
@@ -1392,12 +1197,12 @@ function Workout({ initial }: { initial: Session }) {
     reportKey,
     reportState.key,
     reportState.report,
-    currentAiReport.loaded,
-    currentAiReport.status,
-    fastAiEnabled,
+    aiReport.loaded,
+    aiReport.status,
+    aiReport.fastAiEnabled,
     params,
     setParams,
-    handleGenerateAiReport,
+    generateAiReport,
   ])
 
   // 从通知或待办跳转带 #ai-report 时定位到练后报告区块
@@ -2357,12 +2162,12 @@ function Workout({ initial }: { initial: Session }) {
               report={reportState.key === reportKey ? reportState.report : undefined}
               reportLoading={reportLoading}
               aiReportRef={aiReportRef}
-              aiReportStatus={currentAiReport.status}
-              aiReport={currentAiReport.report}
-              aiReportLoaded={currentAiReport.loaded}
-              aiReportStarting={currentAiReport.starting}
-              fastAiEnabled={fastAiEnabled}
-              onGenerateAiReport={() => void handleGenerateAiReport()}
+              aiReportStatus={aiReport.status}
+              aiReport={aiReport.report}
+              aiReportLoaded={aiReport.loaded}
+              aiReportStarting={aiReport.starting}
+              fastAiEnabled={aiReport.fastAiEnabled}
+              onGenerateAiReport={() => void aiReport.generate()}
             />
           )}
 
@@ -3512,7 +3317,7 @@ function Workout({ initial }: { initial: Session }) {
             behavior: reduced ? 'auto' : 'smooth',
             block: 'nearest',
           })
-          void handleGenerateAiReport()
+          void generateAiReport()
         }}
       />
 
@@ -3691,195 +3496,16 @@ function WorkoutBattleReport({
             </dl>
 
             {showAiReportBlock && (
-              <div id="ai-report" ref={aiReportRef} className={styles.aiReportCard}>
-                <div className={styles.aiReportHeader}>
-                  <span className={styles.aiReportLabel}>
-                    <JioIcon active={false} className={styles.aiReportJio} />
-                    <span>{t(($) => $.report.aiReportTitle)}</span>
-                  </span>
-                  {aiReportStatus === 'READY' && aiReport && (
-                    <time className={styles.aiReportTime} dateTime={aiReport.generatedAt}>
-                      {t(($) => $.report.aiReportGeneratedAt, {
-                        time: formatDate(aiReport.generatedAt, locale, {
-                          month: 'numeric',
-                          day: 'numeric',
-                          hour: 'numeric',
-                          minute: 'numeric',
-                        }),
-                      })}
-                    </time>
-                  )}
-                </div>
-
-                {!aiReportLoaded ? (
-                  <div className={styles.aiReportSkeleton} aria-hidden="true">
-                    <Skeleton />
-                    <Skeleton />
-                  </div>
-                ) : aiReportStatus === 'GENERATING' ? (
-                  <div className={styles.aiReportGenerating}>
-                    <p className={styles.aiReportHint}>{t(($) => $.report.aiReportGenerating)}</p>
-                    <div className={styles.aiReportSkeleton} aria-hidden="true">
-                      <Skeleton />
-                      <Skeleton />
-                      <Skeleton />
-                    </div>
-                  </div>
-                ) : aiReportStatus === 'READY' && aiReport ? (
-                  <div className={styles.aiReportBody}>
-                    <div className={styles.aiReportSummary}>
-                      <h3 className={styles.aiReportHeadline}>
-                        <GlossaryText text={aiReport.headline} />
-                      </h3>
-                      <p className={styles.aiReportReview}>
-                        <GlossaryText text={aiReport.overallReview} />
-                      </p>
-                    </div>
-
-                    <div className={styles.aiReportColumns}>
-                      <div className={styles.aiReportPanel}>
-                        <h4 className={styles.aiReportSubheading}>
-                          {t(($) => $.report.aiReportHighlightsTitle)}
-                        </h4>
-                        <ul className={styles.aiReportBulletList}>
-                          {aiReport.highlights.map((item, idx) => (
-                            <li key={idx}>
-                              <GlossaryText text={item} />
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                      <div className={styles.aiReportPanel}>
-                        <h4 className={styles.aiReportSubheading}>
-                          {t(($) => $.report.aiReportImprovementsTitle)}
-                        </h4>
-                        <ul className={styles.aiReportBulletList}>
-                          {aiReport.improvements.map((item, idx) => (
-                            <li key={idx}>
-                              <GlossaryText text={item} />
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-
-                    <div className={styles.aiReportPanel}>
-                      <div className={styles.aiReportNutritionHead}>
-                        <div className={styles.aiReportTitleRow}>
-                          <h4 className={styles.aiReportSubheading}>
-                            {t(($) => $.report.aiReportNutritionTitle)}
-                          </h4>
-                          <span className={styles.aiReportReference}>
-                            {t(($) => $.report.postWorkoutReference)}
-                          </span>
-                        </div>
-                        <div className={styles.aiReportEnergyRow}>
-                          <div className={styles.aiReportEnergy}>
-                            <strong className={styles.reportFigure}>
-                              {number.format(aiReport.nutrition.caloriesKcal)}
-                            </strong>
-                            <span className={styles.reportUnit}>
-                              {t(($) => $.report.postWorkoutKcalUnit)}
-                            </span>
-                          </div>
-                          <span className={styles.aiReportMacros}>
-                            {t(($) => $.report.postWorkoutMacros, {
-                              protein: aiReport.nutrition.proteinG,
-                              carbs: aiReport.nutrition.carbsG,
-                              fat: aiReport.nutrition.fatG,
-                            })}
-                          </span>
-                        </div>
-                        <p className={styles.aiReportTimingTip}>
-                          <GlossaryText text={aiReport.nutrition.timingTip} />
-                        </p>
-                      </div>
-
-                      {aiReport.nutrition.options.length > 0 && (
-                        <ul
-                          className={styles.aiReportOptions}
-                          aria-label={t(($) => $.report.aiReportNutritionTitle)}
-                        >
-                          {aiReport.nutrition.options.map((opt, idx) => (
-                            <li key={idx} className={styles.aiReportOption}>
-                              <div className={styles.aiReportOptionHead}>
-                                <span className={styles.aiReportOptionTitle}>
-                                  <GlossaryText text={opt.title} />
-                                </span>
-                                <span className={styles.aiReportOptionKcal}>
-                                  {t(($) => $.report.postWorkoutKcal, {
-                                    value: opt.caloriesKcal,
-                                  })}
-                                </span>
-                              </div>
-                              <span className={styles.aiReportOptionMacros}>
-                                {t(($) => $.report.postWorkoutMacros, {
-                                  protein: opt.proteinG,
-                                  carbs: opt.carbsG,
-                                  fat: opt.fatG,
-                                })}
-                              </span>
-                              <p className={styles.aiReportOptionNote}>
-                                <GlossaryText text={opt.note} />
-                              </p>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-
-                    <div className={styles.aiReportPanel}>
-                      <h4 className={styles.aiReportSubheading}>
-                        {t(($) => $.report.aiReportRecoveryTitle)}
-                      </h4>
-                      <p className={styles.aiReportRestWindow}>
-                        <GlossaryText text={aiReport.recovery.restWindow} />
-                      </p>
-                      <ul className={styles.aiReportBulletList}>
-                        {aiReport.recovery.tips.map((tip, idx) => (
-                          <li key={idx}>
-                            <GlossaryText text={tip} />
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                ) : fastAiEnabled ? (
-                  <div className={styles.aiReportEmpty}>
-                    <div className={styles.aiReportEmptyCopy}>
-                      <strong className={styles.aiReportEmptyTitle}>
-                        {t(($) => $.report.aiReportEmptyTitle)}
-                      </strong>
-                      <p className={styles.aiReportHint}>
-                        <GlossaryText text={t(($) => $.report.aiReportEmptyDesc)} />
-                      </p>
-                    </div>
-                    <LoadingButton
-                      type="button"
-                      variant="primary"
-                      size="sm"
-                      width="auto"
-                      busy={aiReportStarting}
-                      busyLabel={t(($) => $.report.aiReportGenerate)}
-                      disabled={aiReportStarting}
-                      onClick={onGenerateAiReport}
-                    >
-                      <ArrowButtonContent
-                        direction="right"
-                        label={t(($) => $.report.aiReportGenerate)}
-                      />
-                    </LoadingButton>
-                  </div>
-                ) : (
-                  <div className={styles.aiReportEmpty}>
-                    <p className={styles.aiReportHint}>{t(($) => $.report.aiReportUnavailable)}</p>
-                    <ButtonLink variant="secondary" size="sm" width="auto" to="/account/ai">
-                      {t(($) => $.report.aiReportSettingsLink)}
-                      <ArrowIcon direction="up-right" />
-                    </ButtonLink>
-                  </div>
-                )}
-              </div>
+              <WorkoutAiReportCard
+                id="ai-report"
+                cardRef={aiReportRef}
+                status={aiReportStatus}
+                report={aiReport}
+                loaded={aiReportLoaded}
+                starting={aiReportStarting}
+                fastAiEnabled={fastAiEnabled}
+                onGenerate={onGenerateAiReport}
+              />
             )}
 
             <div className={styles.prBlock} data-empty={report.prs.length === 0 || undefined}>

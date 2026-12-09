@@ -58,6 +58,8 @@ import {
 } from './historySummary'
 import { exerciseName } from './exerciseName'
 import { ValuesText } from './ValuesFields'
+import { useWorkoutAiReport } from './useWorkoutAiReport'
+import { WorkoutAiReportCard } from './WorkoutAiReportCard'
 import styles from './TrainingHistory.module.css'
 
 type Entry = History['items'][number]
@@ -989,7 +991,7 @@ function DayRecords({
                         label={t(($) => $.loadingWorkout)}
                         fallback={<HistoryDetailSkeleton />}
                       >
-                        {session && <RecordDetail session={session} />}
+                        {session && <RecordDetail session={session} open={open} />}
                       </LoadingRegion>
                     </div>
                   </div>
@@ -1024,7 +1026,7 @@ function DayRecords({
   )
 }
 
-function RecordDetail({ session }: { session: Session }) {
+function RecordDetail({ session, open }: { session: Session; open: boolean }) {
   const { t } = useTranslation('training')
   const formatDuration = useFormatDuration()
   const [notesOpen, setNotesOpen] = useState(false)
@@ -1032,6 +1034,16 @@ function RecordDetail({ session }: { session: Session }) {
   const notes = session.notes.trim()
   const longNotes = notes.length > 120 || notes.split('\n').length > 3
   const number = new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 })
+  const reportEligible =
+    (session.status === 'COMPLETED' || session.status === 'ENDED_EARLY') &&
+    session.exercises.some((exercise) =>
+      exercise.sets.some((set) => set.status === 'COMPLETED'),
+    )
+  const aiReport = useWorkoutAiReport({
+    workoutId: session.id,
+    cacheKey: session.id,
+    enabled: open && reportEligible,
+  })
   const rest = summary.averageRest
   const facts: [string | undefined, string][] = [
     [t(($) => $.calendar.totalDuration), formatDuration(summary.total)],
@@ -1056,6 +1068,16 @@ function RecordDetail({ session }: { session: Session }) {
           </li>
         ))}
       </ul>
+      {reportEligible && (
+        <WorkoutAiReportCard
+          status={aiReport.status}
+          report={aiReport.report}
+          loaded={aiReport.loaded}
+          starting={aiReport.starting}
+          fastAiEnabled={aiReport.fastAiEnabled}
+          onGenerate={() => void aiReport.generate()}
+        />
+      )}
       {notes && (
         <section className={styles.notes}>
           <h4>{t(($) => $.calendar.notes)}</h4>
