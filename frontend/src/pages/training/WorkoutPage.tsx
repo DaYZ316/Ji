@@ -2034,6 +2034,7 @@ function Workout({ initial }: { initial: Session }) {
 
           {!open && snapshot.queue.length === 0 && (reportLoading || reportState.report) && (
             <WorkoutBattleReport
+              exercises={session.exercises}
               report={reportState.key === reportKey ? reportState.report : undefined}
               reportLoading={reportLoading}
               recap={recapState.key === reportKey ? recapState.recap : undefined}
@@ -3244,12 +3245,14 @@ function CadenceTrack({
 }
 
 function WorkoutBattleReport({
+  exercises,
   report,
   reportLoading,
   recap,
   recapLoading,
   aiEnabled,
 }: {
+  exercises: readonly WorkoutItem[]
   report?: WorkoutReport
   reportLoading: boolean
   recap?: string
@@ -3257,7 +3260,9 @@ function WorkoutBattleReport({
   aiEnabled: boolean
 }) {
   const { t } = useTranslation('training')
-  const number = new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 })
+  const locale = getLocale()
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
+  const exerciseById = new Map(exercises.map((item) => [item.exerciseId, item]))
   const [suggestion, setSuggestion] = useState<PostWorkoutSuggestion>()
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
   const eligibleWorkoutId =
@@ -3398,24 +3403,30 @@ function WorkoutBattleReport({
               </h3>
               {report.prs.length > 0 ? (
                 <ul className={styles.prList}>
-                  {report.prs.map((pr) => (
-                    <li key={`${pr.setId}-${pr.kind}`} className={styles.prItem}>
-                      <span className={styles.prKind}>
-                        <GlossaryText text={t(($) => $.report.prKinds[pr.kind])} />
-                      </span>
-                      <strong className={styles.prExercise}>{pr.exerciseName}</strong>
-                      <span className={styles.prValue}>
-                        {pr.previousValue !== null
-                          ? t(($) => $.report.prUpgrade, {
-                              prev: number.format(pr.previousValue),
-                              next: number.format(pr.newValue),
-                            })
-                          : t(($) => $.report.prFirst, {
-                              next: number.format(pr.newValue),
-                            })}
-                      </span>
-                    </li>
-                  ))}
+                  {report.prs.map((pr) => {
+                    const matchedExercise = exerciseById.get(pr.exerciseId)
+                    const displayName = matchedExercise
+                      ? exerciseName(matchedExercise, locale)
+                      : pr.exerciseName
+                    return (
+                      <li key={`${pr.setId}-${pr.kind}`} className={styles.prItem}>
+                        <span className={styles.prKind}>
+                          <GlossaryText text={t(($) => $.report.prKinds[pr.kind])} />
+                        </span>
+                        <strong className={styles.prExercise}>{displayName}</strong>
+                        <span className={styles.prValue}>
+                          {pr.previousValue !== null
+                            ? t(($) => $.report.prUpgrade, {
+                                prev: number.format(pr.previousValue),
+                                next: number.format(pr.newValue),
+                              })
+                            : t(($) => $.report.prFirst, {
+                                next: number.format(pr.newValue),
+                              })}
+                        </span>
+                      </li>
+                    )
+                  })}
                 </ul>
               ) : (
                 <p className={styles.muted}>

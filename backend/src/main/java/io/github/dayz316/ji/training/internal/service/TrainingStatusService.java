@@ -85,9 +85,11 @@ public class TrainingStatusService implements TrainingStatusQueries {
         var primaryCounts = new EnumMap<Muscle, Integer>(Muscle.class);
         var secondaryCounts = new EnumMap<Muscle, Integer>(Muscle.class);
         var currentBests = new LinkedHashMap<UUID, Map<RecordKind, BestCandidate>>();
+        String localeKey = currentLocaleKey();
 
         for (var e : items) {
             var detail = safeSnapshot(e.snapshot);
+            String exerciseName = localizedExerciseName(e.name, e.snapshot, localeKey);
             for (var s : groupedSets.getOrDefault(e.id, List.of())) {
                 if (s.status == SetStatus.COMPLETED) {
                     completedSets++;
@@ -96,7 +98,7 @@ public class TrainingStatusService implements TrainingStatusQueries {
                         totalVolumeKg = totalVolumeKg.add(setVolume(e.recordType, s.status, s.setType, s.weight, s.reps));
                         accumulateMuscles(detail, primaryCounts, secondaryCounts);
                         if (w.status != WorkoutStatus.ABANDONED) {
-                            recordCurrentBest(currentBests, e, s);
+                            recordCurrentBest(currentBests, e, exerciseName, s);
                         }
                     }
                 } else if (s.status == SetStatus.SKIPPED) {
@@ -245,11 +247,15 @@ public class TrainingStatusService implements TrainingStatusQueries {
         if (limit < 1 || limit > 20) {
             throw invalid();
         }
-        String localeKey = "en".equals(LocaleContextHolder.getLocale().getLanguage()) ? "en" : "zh-CN";
+        String localeKey = currentLocaleKey();
         return workouts.recentExercises(user, limit).stream()
             .map(row -> new RecentExercise(row.exerciseId(), localizedExerciseName(row.name(), row.snapshot(), localeKey),
                 row.recordType()))
             .toList();
+    }
+
+    private static String currentLocaleKey() {
+        return "en".equals(LocaleContextHolder.getLocale().getLanguage()) ? "en" : "zh-CN";
     }
 
     private String localizedExerciseName(String fallbackName, String rawSnapshot, String localeKey) {
@@ -610,19 +616,19 @@ public class TrainingStatusService implements TrainingStatusQueries {
     }
 
     private void recordCurrentBest(Map<UUID, Map<RecordKind, BestCandidate>> currentBests,
-                                   WorkoutExercise e, WorkoutSet s) {
+                                   WorkoutExercise e, String exerciseName, WorkoutSet s) {
         var kinds = currentBests.computeIfAbsent(e.exerciseId, unused -> new EnumMap<>(RecordKind.class));
         if ((e.recordType == RecordType.WEIGHT_REPS || e.recordType == RecordType.WEIGHT_DURATION)
             && s.weight != null && s.weight.signum() > 0) {
-            keepHigher(kinds, RecordKind.MAX_WEIGHT, e.name, s.weight, s.id);
+            keepHigher(kinds, RecordKind.MAX_WEIGHT, exerciseName, s.weight, s.id);
         }
         BigDecimal e1rm = epleyE1rm(e.recordType, s.status, s.setType, s.weight, s.reps);
         if (e1rm != null && e1rm.signum() > 0) {
-            keepHigher(kinds, RecordKind.MAX_E1RM, e.name, e1rm, s.id);
+            keepHigher(kinds, RecordKind.MAX_E1RM, exerciseName, e1rm, s.id);
         }
         BigDecimal volume = setVolume(e.recordType, s.status, s.setType, s.weight, s.reps);
         if (volume.signum() > 0) {
-            keepHigher(kinds, RecordKind.MAX_SET_VOLUME, e.name, volume, s.id);
+            keepHigher(kinds, RecordKind.MAX_SET_VOLUME, exerciseName, volume, s.id);
         }
     }
 
