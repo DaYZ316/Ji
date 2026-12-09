@@ -16,12 +16,13 @@
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(17rem, 0.8fr) minmax(0, 1.35fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: var(--layout-gap);
 }
 
 .calendarPanel {
+  min-width: 0;
   padding: var(--space-4);
   border-radius: var(--radius-panel);
   background: var(--surface);
@@ -1592,9 +1593,47 @@
   }
 }
 
-@media (max-width: 959px) {
+@media (min-width: 960px) {
   .workspace {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(17rem, 0.8fr) minmax(0, 1.35fr);
+  }
+
+  .calendarPanel {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .dayPanel {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .musclePanel {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .workspace[data-muscle-docked] {
+    grid-template-rows: auto 1fr;
+  }
+
+  .workspace[data-muscle-docked] .dayPanel {
+    grid-row: 1 / span 2;
+  }
+
+  .workspace[data-muscle-docked] .musclePanel {
+    grid-column: 1;
+    gap: var(--space-3);
+  }
+
+  .workspace[data-muscle-docked] .musclePanelHeader {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .workspace[data-muscle-docked] .muscleRange {
+    --segment-track-width: 100%;
+    --segment-min-width: 0;
   }
 }
 
@@ -1805,12 +1844,91 @@
   ) {
     animation: none;
   }
+
+  :global(:root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn]))::view-transition-group(
+    history-muscle
+  ),
+  :global(:root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn]))::view-transition-old(
+    history-muscle
+  ),
+  :global(:root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn]))::view-transition-new(
+    history-muscle
+  ) {
+    animation: none;
+  }
+}
+
+/* 展开记录时将肌群统计平稳缩放收进左栏，收起后恢复通栏。 */
+:global(:root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn]))
+  .musclePanel {
+  view-transition-name: history-muscle;
+}
+
+:global(:root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn]))::view-transition {
+  pointer-events: none;
+}
+
+:global(:root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn]))::view-transition-old(
+  root
+) {
+  display: none;
+}
+
+:global(:root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn]))::view-transition-new(
+  root
+) {
+  animation: none;
+}
+
+:global(:root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn]))::view-transition-group(
+  history-muscle
+) {
+  overflow: clip;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  animation-duration: var(--motion-resize);
+  animation-timing-function: var(--ease-out);
+}
+
+:global(:root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn]))::view-transition-old(
+  history-muscle
+),
+:global(:root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn]))::view-transition-new(
+  history-muscle
+) {
+  inline-size: 100%;
+  block-size: auto;
+  mix-blend-mode: normal;
+}
+
+:global(:root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn]))::view-transition-old(
+  history-muscle
+) {
+  animation: muscleFadeOut var(--motion-feedback) var(--ease-out) both;
+}
+
+:global(:root[data-history-muscle-move]:not([data-theme-transition], [data-history-turn]))::view-transition-new(
+  history-muscle
+) {
+  animation: muscleFadeIn var(--motion-resize) var(--ease-out) both;
+}
+
+@keyframes muscleFadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes muscleFadeIn {
+  from {
+    opacity: 0;
+  }
 }
 
 .musclePanel {
   display: grid;
   gap: var(--space-4);
-  margin-top: var(--layout-gap);
+  min-width: 0;
   padding: var(--space-4);
   border-radius: var(--radius-panel);
   background: var(--surface);
@@ -1822,6 +1940,14 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+}
+
+.muscleRange {
+  min-width: 0;
+}
+
+.muscleRange > div {
+  margin-bottom: 0;
 }
 
 .musclePanelHeader h3 {
@@ -1857,7 +1983,6 @@
 
 @media (max-width: 767px) {
   .musclePanel {
-    margin-top: var(--space-5);
     padding: var(--space-3) var(--space-4);
   }
 }

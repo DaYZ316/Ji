@@ -9,6 +9,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router'
@@ -74,9 +75,21 @@ import styles from './TrainingHistory.module.css'
 
 type Entry = History['items'][number]
 type Direction = 'forward' | 'back'
+type ExpandedRecord = { id: string; key: string; revision: number }
 const statuses = ['COMPLETED', 'ENDED_EARLY', 'ABANDONED'] as const
 const statusFields = ['completed', 'endedEarly', 'abandoned'] as const
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const DESKTOP_WORKSPACE_QUERY = '(min-width: 960px)'
+
+function subscribeDesktopWorkspace(onStoreChange: () => void) {
+  const media = window.matchMedia(DESKTOP_WORKSPACE_QUERY)
+  media.addEventListener('change', onStoreChange)
+  return () => media.removeEventListener('change', onStoreChange)
+}
+
+function getDesktopWorkspace() {
+  return window.matchMedia(DESKTOP_WORKSPACE_QUERY).matches
+}
 
 /** 标题已在阅读区上半屏内时不滚动，避免打断当前阅读位置。 */
 function bringIntoView(node: HTMLElement | null) {
@@ -151,7 +164,16 @@ export function TrainingHistory() {
   const [muscleDays, setMuscleDays] = useState<7 | 30>(7)
   const [details] = useState(() => new Map<string, Session>())
   const [focusDay, setFocusDay] = useState<string>()
+  const [expanded, setExpanded] = useState<ExpandedRecord>()
+  const [muscleDocked, setMuscleDocked] = useState(false)
+  const desktopWorkspace = useSyncExternalStore(
+    subscribeDesktopWorkspace,
+    getDesktopWorkspace,
+    () => true,
+  )
   const transition = useRef<ReturnType<Document['startViewTransition']> | null>(null)
+  const muscleTransition = useRef<ReturnType<Document['startViewTransition']> | null>(null)
+  const undockTimer = useRef<number>(undefined)
   const calendarTable = useRef<HTMLTableElement>(null)
   const focusAfterRender = useRef(false)
   const revealDay = useRef(false)
@@ -167,6 +189,10 @@ export function TrainingHistory() {
   )
   const date =
     selection.date ?? (calendar.data && initialHistoryDay(month, today, calendar.data.days))
+  const viewKey = date ? date + ':' + String(page).padStart(7, '0') : ''
+  const expandedId =
+    date && expanded?.revision === revision && expanded.key === viewKey ? expanded.id : undefined
+  const isMuscleDocked = desktopWorkspace && muscleDocked
   const totals = calendar.data ? monthTotals(calendar.data.days) : undefined
   const status = calendar.data ? statusTotals(calendar.data.days) : undefined
   const maxSets = calendar.data
@@ -191,6 +217,33 @@ export function TrainingHistory() {
     setRevision((value) => value + 1)
   }, [details])
 
+  const runMuscleTransition = useCallback((apply: () => void) => {
+    muscleTransition.current?.skipTransition()
+    const root = document.documentElement
+    if (
+      !document.startViewTransition ||
+      root.matches('[data-startup], [data-theme-transition], [data-route-transition], [data-history-turn]') ||
+      reducedMotion()
+    ) {
+      muscleTransition.current = null
+      root.removeAttribute('data-history-muscle-move')
+      apply()
+      return
+    }
+    root.setAttribute('data-history-muscle-move', '')
+    const motion = document.startViewTransition(() => {
+      if (muscleTransition.current === motion) flushSync(apply)
+    })
+    muscleTransition.current = motion
+    const cleanup = () => {
+      if (muscleTransition.current !== motion) return
+      muscleTransition.current = null
+      root.removeAttribute('data-history-muscle-move')
+    }
+    void motion.ready.catch(() => motion.skipTransition())
+    void motion.finished.then(cleanup, cleanup)
+  }, [])
+
   useEffect(() => {
     if (!date) return
     const params = new URLSearchParams(search)
@@ -210,12 +263,34 @@ export function TrainingHistory() {
 
   useEffect(
     () => () => {
+      window.clearTimeout(undockTimer.current)
+      muscleTransition.current?.skipTransition()
+      muscleTransition.current = null
+      document.documentElement.removeAttribute('data-history-muscle-move')
       transition.current?.skipTransition()
       transition.current = null
       document.documentElement.removeAttribute('data-history-turn')
     },
     [],
   )
+
+  useEffect(() => {
+    if (expandedId) {
+      window.clearTimeout(undockTimer.current)
+      return
+    }
+    if (!muscleDocked) return
+    const delay = reducedMotion() || !desktopWorkspace ? 0 : 360
+    undockTimer.current = window.setTimeout(() => {
+      undockTimer.current = undefined
+      if (!window.matchMedia(DESKTOP_WORKSPACE_QUERY).matches) {
+        setMuscleDocked(false)
+        return
+      }
+      runMuscleTransition(() => setMuscleDocked(false))
+    }, delay)
+    return () => window.clearTimeout(undockTimer.current)
+  }, [expandedId, muscleDocked, desktopWorkspace, runMuscleTransition])
 
   // 方向键移动后把焦点交给新的日期按钮；跨月时等新月历渲染完成。
   useEffect(() => {
@@ -241,9 +316,29 @@ export function TrainingHistory() {
     navigateHistory({ month, date: value, page: '0' })
   }
 
+  function handleExpandedChange(next: ExpandedRecord | undefined) {
+    if (next) {
+      window.clearTimeout(undockTimer.current)
+      if (desktopWorkspace && !muscleDocked) {
+        runMuscleTransition(() => {
+          setExpanded(next)
+          setMuscleDocked(true)
+        })
+        return
+      }
+      setExpanded(next)
+      setMuscleDocked(true)
+      return
+    }
+    setExpanded(undefined)
+  }
+
   function turnMonth(value: string, day?: string) {
     const apply = () =>
       navigateHistory(day ? { month: value, date: day, page: '0' } : { month: value })
+    muscleTransition.current?.skipTransition()
+    muscleTransition.current = null
+    document.documentElement.removeAttribute('data-history-muscle-move')
     transition.current?.skipTransition()
     const root = document.documentElement
     if (
@@ -327,7 +422,7 @@ export function TrainingHistory() {
       <h2 ref={headingReveal} id={trainingHistoryAnchor} className={styles.heading}>
         {t(($) => $.history)}
       </h2>
-      <div className={styles.workspace}>
+      <div className={styles.workspace} data-muscle-docked={isMuscleDocked || undefined}>
         <section
           ref={calendarReveal}
           className={styles.calendarPanel}
@@ -521,6 +616,8 @@ export function TrainingHistory() {
             day={calendar.data?.days.find((item) => item.date === date)}
             days={calendar.data?.days}
             isCurrentMonth={month === today.slice(0, 7)}
+            expandedId={expandedId}
+            onExpandedChange={handleExpandedChange}
             onSelectDate={selectDate}
             onThisMonth={goThisMonth}
             onRefresh={refresh}
@@ -545,51 +642,54 @@ export function TrainingHistory() {
             )}
           </section>
         )}
-      </div>
-      <section className={styles.musclePanel} aria-labelledby="history-muscle-stats-title">
-        <div className={styles.musclePanelHeader}>
-          <div>
-            <h3 id="history-muscle-stats-title">{t(($) => $.muscleStats.title)}</h3>
-            {muscleStats.data && (
-              <p className={styles.musclePanelMeta}>
-                {t(($) => $.muscleStats.workoutsCount, { count: muscleStats.data.workoutCount })}
-              </p>
-            )}
+        <section className={styles.musclePanel} aria-labelledby="history-muscle-stats-title">
+          <div className={styles.musclePanelHeader}>
+            <div>
+              <h3 id="history-muscle-stats-title">{t(($) => $.muscleStats.title)}</h3>
+              {muscleStats.data && (
+                <p className={styles.musclePanelMeta}>
+                  {t(($) => $.muscleStats.workoutsCount, { count: muscleStats.data.workoutCount })}
+                </p>
+              )}
+            </div>
+            <div className={styles.muscleRange}>
+              <SegmentedControl
+                label={t(($) => $.muscleStats.rangeLabel)}
+                value={String(muscleDays)}
+                options={[
+                  { value: '7', label: t(($) => $.muscleStats.days7) },
+                  { value: '30', label: t(($) => $.muscleStats.days30) },
+                ]}
+                onChange={(value) => setMuscleDays(value === '30' ? 30 : 7)}
+                variant="option"
+              />
+            </div>
           </div>
-          <SegmentedControl
-            label={t(($) => $.muscleStats.rangeLabel)}
-            value={String(muscleDays)}
-            options={[
-              { value: '7', label: t(($) => $.muscleStats.days7) },
-              { value: '30', label: t(($) => $.muscleStats.days30) },
-            ]}
-            onChange={(value) => setMuscleDays(value === '30' ? 30 : 7)}
-            variant="option"
-          />
-        </div>
-        <LoadingRegion
-          pending={!muscleStats.loaded}
-          label={t(($) => $.loadingHistory)}
-          fallback={<MuscleStatsSkeleton />}
-        >
-          <MuscleDistributionChart
-            title={
-              muscleDays === 7 ? t(($) => $.muscleStats.days7) : t(($) => $.muscleStats.days30)
-            }
-            unitLabel={t(($) => $.setsUnit)}
-            emptyLabel={t(($) => $.muscleStats.empty)}
-            totalOverride={muscleStats.data?.totalEffectiveSets}
-            primaryLegendLabel={t(($) => $.report.primaryLegend)}
-            secondaryLegendLabel={t(($) => $.report.secondaryLegend)}
-            items={(muscleStats.data?.muscles ?? []).map((entry) => ({
-              key: entry.muscle,
-              label: muscleDisplayName(entry.muscle, t),
-              primarySets: entry.primarySets,
-              secondarySets: entry.secondarySets,
-            }))}
-          />
-        </LoadingRegion>
-      </section>
+          <LoadingRegion
+            pending={!muscleStats.loaded}
+            label={t(($) => $.loadingHistory)}
+            fallback={<MuscleStatsSkeleton />}
+          >
+            <MuscleDistributionChart
+              compact={isMuscleDocked}
+              title={
+                muscleDays === 7 ? t(($) => $.muscleStats.days7) : t(($) => $.muscleStats.days30)
+              }
+              unitLabel={t(($) => $.setsUnit)}
+              emptyLabel={t(($) => $.muscleStats.empty)}
+              totalOverride={muscleStats.data?.totalEffectiveSets}
+              primaryLegendLabel={t(($) => $.report.primaryLegend)}
+              secondaryLegendLabel={t(($) => $.report.secondaryLegend)}
+              items={(muscleStats.data?.muscles ?? []).map((entry) => ({
+                key: entry.muscle,
+                label: muscleDisplayName(entry.muscle, t),
+                primarySets: entry.primarySets,
+                secondarySets: entry.secondarySets,
+              }))}
+            />
+          </LoadingRegion>
+        </section>
+      </div>
     </section>
   )
 }
@@ -604,6 +704,8 @@ function DayRecords({
   day,
   days,
   isCurrentMonth,
+  expandedId,
+  onExpandedChange,
   onSelectDate,
   onThisMonth,
   onRefresh,
@@ -618,6 +720,8 @@ function DayRecords({
   day?: CalendarDay
   days?: CalendarDay[]
   isCurrentMonth: boolean
+  expandedId?: string
+  onExpandedChange: (next: ExpandedRecord | undefined) => void
   onSelectDate: (date: string) => void
   onThisMonth: () => void
   onRefresh: () => void
@@ -649,9 +753,6 @@ function DayRecords({
   if (title.date !== date) setTitle({ date, direction: date < title.date ? 'back' : 'forward' })
   const data = shown?.data
   const pending = !history.loaded && !!data
-  const [expanded, setExpanded] = useState<{ id: string; key: string; revision: number }>()
-  const expandedId =
-    expanded?.revision === revision && expanded.key === viewKey ? expanded.id : undefined
   const detail = useHistoryResource<Session>(
     expandedId ? workoutPath(expandedId) : undefined,
     revision,
@@ -898,7 +999,7 @@ function DayRecords({
                       onBlur={() => window.clearTimeout(prefetchTimer.current)}
                       onClick={() => {
                         window.clearTimeout(prefetchTimer.current)
-                        setExpanded(open ? undefined : { id: item.id, key: viewKey, revision })
+                        onExpandedChange(open ? undefined : { id: item.id, key: viewKey, revision })
                       }}
                     >
                       <span className={styles.recordMain}>
@@ -1028,7 +1129,7 @@ function DayRecords({
         onDeleted={(id) => {
           focusAfterDelete.current = true
           setDeleting(false)
-          setExpanded(undefined)
+          onExpandedChange(undefined)
           setRemoving({ id, revision })
         }}
       />
