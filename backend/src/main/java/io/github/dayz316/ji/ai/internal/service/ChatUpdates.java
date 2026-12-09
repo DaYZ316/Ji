@@ -24,6 +24,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
 
@@ -34,6 +35,8 @@ import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
  */
 @Service
 public class ChatUpdates implements AutoCloseable {
+    private static final int MAX_STREAMS_PER_USER = 3;
+
     private final AiChatEventMapper events;
     private final AiNotificationMapper notifications;
     private final AiTaskEntryMapper entries;
@@ -48,7 +51,8 @@ public class ChatUpdates implements AutoCloseable {
     private final AiSseLimits limits;
     private final ExecutorService subscribers;
     private final long heartbeatMillis;
-    private final Set<SseEmitter> active = ConcurrentHashMap.newKeySet();
+    private final Set<ActiveStream> active = ConcurrentHashMap.newKeySet();
+    private final ConcurrentHashMap<UUID, ConcurrentLinkedDeque<ActiveStream>> userStreams = new ConcurrentHashMap<>();
 
     public ChatUpdates(AiChatEventMapper events, AiNotificationMapper notifications, AiTaskEntryMapper entries, AiPlanSessionMapper tasks,
                        AiToolCallMapper calls, AgentTools tools, UserDirectory users, JsonMapper json, Clock clock, PlatformTransactionManager manager,
@@ -184,23 +188,55 @@ public class ChatUpdates implements AutoCloseable {
     }
 
     public SseEmitter subscribe(UUID user, Long after) {
+        var deque = userStreams.computeIfAbsent(user, ignored -> new ConcurrentLinkedDeque<>());
+        List<ActiveStream> evicted = null;
+        synchronized (deque) {
+            while (deque.size() >= MAX_STREAMS_PER_USER) {
+                var oldest = deque.pollFirst();
+                if (oldest == null) {
+                    break;
+                }
+                if (evicted == null) {
+                    evicted = new ArrayList<>();
+                }
+                evicted.add(oldest);
+            }
+        }
+        if (evicted != null) {
+            for (var stale : evicted) {
+                stale.evict();
+            }
+        }
         var lease = limits.acquire(user);
         var emitter = new SseEmitter(0L);
-        active.add(emitter);
         var closed = new java.util.concurrent.atomic.AtomicBoolean();
+        var subscription = signals.subscribe(user);
+        var streamRef = new ActiveStream[1];
         Runnable release = () -> {
             if (closed.compareAndSet(false, true)) {
-                active.remove(emitter);
+                var stream = streamRef[0];
+                if (stream != null) {
+                    active.remove(stream);
+                    synchronized (deque) {
+                        deque.remove(stream);
+                    }
+                }
+                subscription.close();
                 lease.close();
             }
         };
+        var stream = new ActiveStream(emitter, release);
+        streamRef[0] = stream;
+        active.add(stream);
+        synchronized (deque) {
+            deque.addLast(stream);
+        }
         emitter.onCompletion(release);
         emitter.onTimeout(() -> {
             release.run();
             emitter.complete();
         });
         emitter.onError(e -> release.run());
-        var subscription = signals.subscribe(user);
         try {
             subscribers.submit(RequestIds.wrap(() -> {
                 try {
@@ -267,12 +303,20 @@ public class ChatUpdates implements AutoCloseable {
 
     @Override
     public void close() {
-        for (var emitter : active) {
-            try {
-                emitter.complete();
-            } catch (RuntimeException ignored) { /* already disconnected */ }
+        for (var stream : List.copyOf(active)) {
+            stream.evict();
         }
         active.clear();
+        userStreams.clear();
+    }
+
+    private record ActiveStream(SseEmitter emitter, Runnable release) {
+        void evict() {
+            release.run();
+            try {
+                emitter.complete();
+            } catch (RuntimeException ignored) { /* already completed */ }
+        }
     }
 
     public record Notice(UUID id, UUID taskId, UUID operationId, String outcome, Object content, Instant readAt,

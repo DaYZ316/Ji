@@ -108,10 +108,17 @@ export type Memory = {
 
 export type Slice<T> = { items: T[]; page: number; totalPages: number; totalElements: number }
 
+export type TaskSnapshot = {
+  task: JioTask
+  entries: Entry[]
+  totalPages: number
+  tools: AgentTool[]
+}
+
 export type ChatStreamEvent =
   | {
       type: 'snapshot'
-      data: { task: JioTask; entries: Entry[]; totalPages: number; tools: AgentTool[] }
+      data: TaskSnapshot
     }
   | { type: 'message_start'; data: { entryId: string; operationId: string; createdAt: string } }
   | { type: 'text_delta'; data: { entryId: string; delta: string } }
@@ -124,9 +131,12 @@ export type ChatStreamEvent =
       type: 'message_done'
       data: { entryId: string; text: string; state: string; reasoning?: Reasoning }
     }
-  | { type: 'tool_start'; data: { tool: AgentTool } }
-  | { type: 'tool_done'; data: { tool: AgentTool } }
-  | { type: 'title_updated'; data: { taskId: string; title: string; titlePending: boolean } }
+  | { type: 'tool_start'; data: { tool: AgentTool; version?: number; updatedAt?: string } }
+  | { type: 'tool_done'; data: { tool: AgentTool; version?: number; updatedAt?: string } }
+  | {
+      type: 'title_updated'
+      data: { taskId: string; title: string; titlePending: boolean; version?: number }
+    }
   | { type: 'turn_done'; data: { operationId: string; version?: number; updatedAt?: string } }
   | { type: 'turn_stopped'; data: { operationId: string; version?: number; updatedAt?: string } }
   | {
@@ -221,14 +231,28 @@ export function readStreamEvent(event: string, value: unknown): ChatStreamEvent 
     }
     case 'tool_start':
     case 'tool_done':
-      return record(data.tool) ? { type: event, data: { tool: data.tool as AgentTool } } : undefined
+      return record(data.tool)
+        ? {
+            type: event,
+            data: {
+              tool: data.tool as AgentTool,
+              ...(typeof data.version === 'number' ? { version: data.version } : {}),
+              ...(typeof data.updatedAt === 'string' ? { updatedAt: data.updatedAt } : {}),
+            },
+          }
+        : undefined
     case 'title_updated': {
       const taskId = text(data.taskId)
       const title = text(data.title)
       if (!taskId || title === undefined) return undefined
       return {
         type: 'title_updated',
-        data: { taskId, title, titlePending: Boolean(data.titlePending) },
+        data: {
+          taskId,
+          title,
+          titlePending: Boolean(data.titlePending),
+          ...(typeof data.version === 'number' ? { version: data.version } : {}),
+        },
       }
     }
     case 'turn_done': {
@@ -286,6 +310,9 @@ export function updateReplyFeedback(taskId: string, entryId: string, feedback: F
 
 export const taskPath = (id?: string, action?: string) =>
   '/api/v1/ai/tasks' + (id ? '/' + encodeURIComponent(id) : '') + (action ? '/' + action : '')
+
+export const taskSnapshot = (id: string, signal?: AbortSignal) =>
+  requestJson<TaskSnapshot>(taskPath(id, 'snapshot'), { signal })
 
 export function taskStream(
   id: string,

@@ -316,6 +316,9 @@ final class AiProtocolStreams {
         var data = new StringBuilder();
         String line;
         while ((line = reader.readLine()) != null) {
+            if (Thread.currentThread().isInterrupted()) {
+                throw problem(502, "AI_UPSTREAM_FAILED");
+            }
             if (line.isEmpty()) {
                 if (!data.isEmpty()) {
                     dispatch(event, data.toString(), handler);

@@ -75,6 +75,11 @@ public class TaskController {
         return tasks.entries(user, id, page);
     }
 
+    @GetMapping("/tasks/{id}/snapshot")
+    public java.util.Map<String, Object> snapshot(@AuthenticationPrincipal UUID user, @PathVariable UUID id) {
+        return streams.snapshotPayload(user, id);
+    }
+
     @GetMapping(value = "/tasks/{id}/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream(@AuthenticationPrincipal UUID user, @PathVariable UUID id, HttpServletResponse response) {
         response.setHeader("Cache-Control", "no-cache, no-transform");

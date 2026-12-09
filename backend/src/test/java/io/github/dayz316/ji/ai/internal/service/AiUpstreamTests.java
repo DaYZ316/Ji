@@ -611,4 +611,69 @@ class AiUpstreamTests {
         assertEquals("text", anthMessages.get(1).get("content").get(0).get("type").asString());
         assertEquals("previous", anthMessages.get(1).get("content").get(0).get("text").asString());
     }
+
+    @Test
+    void interruptingAgentStreamAbortsSocketImmediatelyAndReleasesCapacity() throws Exception {
+        var firstDelta = new java.util.concurrent.CountDownLatch(1);
+        var releaseStall = new java.util.concurrent.CountDownLatch(1);
+        var requests = new java.util.concurrent.atomic.AtomicInteger();
+        var server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
+        server.createContext("/v1/chat/completions", exchange -> {
+            int call = requests.incrementAndGet();
+            exchange.getRequestBody().readAllBytes();
+            exchange.getResponseHeaders().set("Content-Type", "text/event-stream");
+            exchange.sendResponseHeaders(200, 0);
+            try (var out = exchange.getResponseBody()) {
+                if (call == 1) {
+                    out.write("data: {\"choices\":[{\"delta\":{\"content\":\"部分\"},\"finish_reason\":null}]}\n\n".getBytes(StandardCharsets.UTF_8));
+                    out.flush();
+                    try {
+                        releaseStall.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                    } catch (InterruptedException ex) {
+                        Thread.currentThread().interrupt();
+                    }
+                } else {
+                    out.write("data: {\"choices\":[{\"delta\":{\"content\":\"正常\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n".getBytes(StandardCharsets.UTF_8));
+                    out.flush();
+                }
+            }
+        });
+        server.start();
+        try (var workers = Executors.newVirtualThreadPerTaskExecutor();
+             var caller = Executors.newSingleThreadExecutor()) {
+            var props = new io.github.dayz316.ji.ai.internal.config.AiProperties.Upstream(
+                true, 1, java.time.Duration.ofSeconds(5), java.time.Duration.ofSeconds(30));
+            var upstream = new AiUpstream(props, workers);
+            String base = "http://127.0.0.1:" + server.getAddress().getPort() + "/v1";
+            var workerThread = new java.util.concurrent.atomic.AtomicReference<Thread>();
+            var finished = new java.util.concurrent.CountDownLatch(1);
+            var failure = new java.util.concurrent.atomic.AtomicReference<Throwable>();
+            caller.submit(() -> {
+                workerThread.set(Thread.currentThread());
+                try {
+                    upstream.agentStream(base, "key", "gpt-4o", java.util.List.of(message("user", "hi")),
+                        tools(), System.nanoTime() + 10_000_000_000L, delta -> firstDelta.countDown());
+                } catch (Throwable ex) {
+                    failure.set(ex);
+                } finally {
+                    finished.countDown();
+                }
+            });
+
+            assertTrue(firstDelta.await(3, java.util.concurrent.TimeUnit.SECONDS));
+            long start = System.nanoTime();
+            workerThread.get().interrupt();
+            assertTrue(finished.await(2, java.util.concurrent.TimeUnit.SECONDS), "Interrupted stream must abort without waiting for socket timeout");
+            assertInstanceOf(ApiProblem.class, failure.get());
+            assertTrue(System.nanoTime() - start < 2_000_000_000L);
+
+            var second = upstream.agentStream(base, "key", "gpt-4o", java.util.List.of(message("user", "next")),
+                tools(), System.nanoTime() + 5_000_000_000L, delta -> {});
+            assertEquals("正常", second.content());
+        } finally {
+            releaseStall.countDown();
+            server.stop(0);
+        }
+    }
 }

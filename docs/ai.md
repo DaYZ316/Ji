@@ -134,8 +134,8 @@ V35 新增独立的 `ai_official_channel` 与单行 `ai_official_selection`，�
   去重，首次六行骨架、追加两行骨架。删除前读取任务版本，确认时可同时删除来源额外记忆；删除当前对话回到新对话。打开对话显示共享四点加载动画。当前没有置顶、收藏或历史搜索入口。
 - 日常聊天继续使用同一 Agent、记忆及训练工具。侧栏桌面与业务页并排，窄屏全屏；支持历史会话、新对话、输入保留和逐步文字；工具与预览按助手消息分组展示。AI 输出及输入区尺寸变化时自动跟随底部，内容增高本身不解除跟随；用户向上滚动时暂停，回到底部、点击新消息或发送消息后恢复。阅读历史不强制滚底，向上加载保留位置。
   自动滚动的帧取消后须清空调度标记，避免开发环境 StrictMode 重挂载 Effect 后无法继续调度。`/ai` 工作台已删除（2026-11-05 用户要求），路由暂时为空白页；详情和记忆路由继续可用。
-- 回复与流式架构（2026-12）：取消任务级 `/tasks/{id}/live` 与 Harness 逐项确认，改为单一长连接 `GET /api/v1/ai/tasks/{id}/stream`（SSE）驱动。连接建立时立即推送数据库与内存运行中心 `ChatRunHub` 合并后的权威 `snapshot`（支持刷新、切走恢复及多端同步），随后实时推送 `message_start`、`text_delta`、`reasoning_delta`、`reasoning_done`、`message_done`、`tool_start`、`tool_done`、`title_updated`（标题概括完成后直推前端页头与历史）、`turn_done`/`turn_stopped`/`turn_error` 与 10 秒心跳注释。前端 `useChatSession`（`useReducer` + RAF 批量更新）与 `JioChat`（侧栏与 `/ai/tasks/:id` 详情页共用）按时间顺序自然渲染思考、工具单行可折叠条、Markdown 回复与跳转按钮，不再受短超时或硬编码交互卡片影响。
-- Agent 后台提交后由独立异步执行器立即派发并在虚拟线程运行，不依赖前端保持连接；`ChatRunHub` 每 1.5 秒无锁检查点持久化生成中增量，停止操作立即中断运行线程并保留已生成内容。上游流式读取兼容尾随 `usage` 分片、正常 `length`/`end_turn` 截断及洁净 EOF，单框上限 2 MiB。
+- 回复与流式架构（2026-12）：取消任务级 `/tasks/{id}/live` 与 Harness 逐项确认，改为单一长连接 `GET /api/v1/ai/tasks/{id}/stream`（SSE）驱动，并辅以 `GET /api/v1/ai/tasks/{id}/snapshot` 做首屏并发拉取与冲突兜底刷新。SSE 建立时立即推送数据库与内存运行中心 `ChatRunHub` 合并后的权威 `snapshot`（支持刷新、切走恢复及多端同步），随后实时推送 `message_start`、`text_delta`、`reasoning_delta`、`reasoning_done`、`message_done`、`tool_start`、`tool_done`、`title_updated`（标题概括完成后直推前端页头与历史并同步任务 `version`）、`turn_done`/`turn_stopped`/`turn_error` 与 10 秒心跳注释。同用户在 `ChatStreamService` / `ChatUpdates` 各保留最多 3 条并发订阅，超出时主动回收最旧连接并立即释放 `AiSseLimits` 名额，防止页面反复刷新在代理链路下堆积挂死流触发 429 `AI_STREAM_LIMIT`。前端 `useChatSession`（`useReducer` + RAF 批量更新）与 `JioChat`（侧栏与 `/ai/tasks/:id` 详情页共用）按时间顺序自然渲染思考、工具单行可折叠条、Markdown 回复与跳转按钮，并在遇到 409 `AI_PLANNING_CONFLICT` 时自动拉取最新快照刷新版本、安全重发或消除过期冲突。
+- Agent 后台提交后由独立异步执行器立即派发并在虚拟线程运行，不依赖前端保持连接；`ChatRunHub` 每 1.5 秒无锁检查点持久化生成中增量（与终态持久化互斥防回写覆盖）。`POST /tasks/{id}/stop` 在任务 `OPEN` 期间容忍标题或工具导致的版本推进，立即中断运行线程并通过 `CloseMode.IMMEDIATE` 立即关闭底层上游 HTTP 客户端释放并发容量，同时在中断收尾清理积分与进度前暂清线程中断标记以避免数据库驱动异常。上游流式读取兼容尾随 `usage` 分片、正常 `length`/`end_turn` 截断及洁净 EOF，单框上限 2 MiB。
 - **工具直行与按需跳转**：移除 `ask_user`、`skill_read`、`ConsentRules`、`PrescriptionRules`、3 级信任菜单与待确认弹窗（保留数据库表列兼容）。模型直接执行读写工具并将结果或错误返回模型处理；仅当模型实际调用 `navigate` 工具且执行成功时，前端才在该条回复下方内联渲染对应 `<Link>` 跳转按钮（如 `/training/plans/{id}/read`、`/training#schedule`、`/profile` 等）。2026-12-06 约定：从 AI 对话界面点击站内页面跳转入口（含 `navigate` 跳转按钮、上下文关联链接、正文站内链接及渠道配置/升级跳转）时，普通左键跳转会顺便调用 `jio.close()` 关闭 AI 模块（无论桌面 `docked`/`expanded` 模式还是窄屏），修饰键新标签打开、消息内 `#` 锚点及外链保持原行为。
 
 新增接口均要求登录，写操作保留 CSRF：
@@ -144,7 +144,8 @@ V35 新增独立的 `ai_official_channel` 与单行 `ai_official_selection`，�
 |-----------------------------------------------|--------------------------------------------------------------------|
 | GET /events?after=游标                        | 用户级任务状态与通知事件；失效游标返回 RESET                       |
 | GET /tasks/{id}/stream                        | 会话级单一长连接（SSE，推送 snapshot、流式正文/思考、工具与标题）  |
-| POST /tasks/{id}/stop                         | 携带 operationId、version，幂等停止本轮并中断模型线程              |
+| GET /tasks/{id}/snapshot                      | 会话最新权威快照（与 SSE 首帧同构，用于首屏加速与版本冲突恢复）   |
+| POST /tasks/{id}/stop                         | 携带 operationId、version，幂等停止本轮并中断模型线程与上游连接    |
 | GET /notifications、GET /notifications/unread | 分页通知和未读数量                                                 |
 | PUT /notifications/{id}/read                  | 按本人通知 ID 幂等标记已读                                         |
 

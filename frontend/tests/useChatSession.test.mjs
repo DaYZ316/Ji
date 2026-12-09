@@ -222,3 +222,67 @@ test('chatSessionReducer discards empty interrupted entries and ignores mismatch
   assert.equal(parsedError?.type, 'turn_error')
   assert.equal(parsedError?.data.version, 4)
 })
+
+test('chatSessionReducer syncs version from title/tool events and ignores stale snapshots', () => {
+  let state = chatSessionReducer(undefined, { type: 'reset' })
+  state = chatSessionReducer(state, {
+    type: 'snapshot',
+    task: makeTask({ version: 2 }),
+    entries: [],
+    totalPages: 1,
+    tools: [],
+  })
+
+  const parsedTitle = readStreamEvent('title_updated', {
+    taskId: 'task-1',
+    title: '力量规划',
+    titlePending: false,
+    version: 3,
+  })
+  assert.equal(parsedTitle?.data.version, 3)
+
+  state = chatSessionReducer(state, {
+    type: 'title_updated',
+    title: '力量规划',
+    titlePending: false,
+    version: 3,
+  })
+  assert.equal(state.task.version, 3)
+
+  const parsedTool = readStreamEvent('tool_done', {
+    tool: {
+      id: 'tool-1',
+      operationId: 'op-1',
+      name: 'plan_create',
+      state: 'SUCCEEDED',
+      preview: null,
+      result: null,
+      revision: 1,
+      createdAt: '2026-12-05T00:00:03Z',
+    },
+    version: 5,
+    updatedAt: '2026-12-05T00:00:03Z',
+  })
+  assert.equal(parsedTool?.data.version, 5)
+  assert.equal(parsedTool?.data.updatedAt, '2026-12-05T00:00:03Z')
+
+  state = chatSessionReducer(state, {
+    type: 'tool_upsert',
+    tool: parsedTool.data.tool,
+    version: parsedTool.data.version,
+    updatedAt: parsedTool.data.updatedAt,
+  })
+  assert.equal(state.task.version, 5)
+  assert.equal(state.task.updatedAt, '2026-12-05T00:00:03Z')
+
+  // An older REST or pre-submit snapshot must not roll back a newer task version.
+  state = chatSessionReducer(state, {
+    type: 'snapshot',
+    task: makeTask({ version: 4, title: '旧标题' }),
+    entries: [],
+    totalPages: 1,
+    tools: [],
+  })
+  assert.equal(state.task.version, 5)
+  assert.equal(state.task.title, '力量规划')
+})

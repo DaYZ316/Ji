@@ -25,8 +25,10 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static io.github.dayz316.ji.ai.internal.service.AgentModels.*;
 import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
@@ -70,7 +72,7 @@ public class AgentRuntime {
     private final ChatTitles titles;
     private final ExecutorService taskExecutor;
     private final MessageSource messages;
-    private final java.util.concurrent.ConcurrentHashMap<UUID, Thread> running = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.concurrent.ConcurrentHashMap<UUID, RunningTurn> running = new java.util.concurrent.ConcurrentHashMap<>();
 
     public AgentRuntime(PlanningService planning, TaskHistory history, AiService ai, AgentTools tools, AiPlanOperationMapper operations,
                         AiToolCallMapper calls, AiAgentPreferenceMapper preferences, UserDirectory users, Clock clock, JsonMapper json,
@@ -328,9 +330,9 @@ public class AgentRuntime {
             return List.copyOf(affected);
         });
         for (var id : stopped) {
-            var thread = running.get(id);
-            if (thread != null) {
-                thread.interrupt();
+            var turn = running.get(id);
+            if (turn != null) {
+                turn.cancel();
             }
         }
     }
@@ -387,13 +389,16 @@ public class AgentRuntime {
     }
 
     public void stop(UUID user, UUID task, PlanningModels.Mutation input) {
-        record StopOutcome(List<UUID> ids, long version, java.time.Instant updatedAt) {}
+        record StopOutcome(List<UUID> ids, long version, Instant updatedAt) {}
         var outcome = tx.execute(s -> {
             users.lockExisting(user);
             if (history.replay(user, input.operationId(), task, "STOP", input) != null) {
                 return new StopOutcome(List.of(), 0L, null);
             }
-            var row = planning.editable(user, task, input.version());
+            var row = planning.owned(user, task);
+            if (row.status != 0) {
+                throw conflict();
+            }
             var ids = new LinkedHashSet<UUID>();
             var pending = calls.selectList(new QueryWrapper<AiToolCall>().eq("task_id", task).in("state", NEW, WAITING, CLIENT));
             if (row.processingOperationId == null && pending.isEmpty()) {
@@ -423,9 +428,9 @@ public class AgentRuntime {
         });
         if (outcome != null && !outcome.ids().isEmpty()) {
             for (var id : outcome.ids()) {
-                var thread = running.get(id);
-                if (thread != null) {
-                    thread.interrupt();
+                var turn = running.get(id);
+                if (turn != null) {
+                    turn.cancel();
                 }
                 runHub.interruptActiveEntry(task, id);
                 var payload = new LinkedHashMap<String, Object>();
@@ -441,8 +446,8 @@ public class AgentRuntime {
     }
 
     public void process(UUID user, UUID task, UUID operation) {
-        running.put(operation, Thread.currentThread());
-        runHub.startRun(user, task, operation);
+        var turn = new RunningTurn(Thread.currentThread(), new AtomicBoolean());
+        running.put(operation, turn);
         long started = System.nanoTime();
         long initialActive = 0;
         var previousLocale = LocaleContextHolder.getLocaleContext();
@@ -450,25 +455,31 @@ public class AgentRuntime {
             String accountLocale = users.language(user);
             LocaleContextHolder.setLocale(resolveLocale(List.of(), accountLocale));
             var op = operations.selectById(operation);
-            if (op == null || op.agentState == null) {
+            if (op == null || op.status == null || op.status != 0
+                || turn.stopRequested().get() || Thread.currentThread().isInterrupted()) {
+                return;
+            }
+            if (op.agentState == null) {
                 throw problem(502, "AI_RESPONSE_INVALID");
             }
+            requireActive(user, task, operation);
+            runHub.startRun(user, task, operation);
             var state = read(op);
             LocaleContextHolder.setLocale(resolveLocale(userMessages(state), accountLocale));
             initialActive = state.activeMillis();
             long deadline = System.nanoTime() + Math.max(0, activeLimit.toMillis() - state.activeMillis()) * 1_000_000L;
             while (true) {
-                if (Thread.currentThread().isInterrupted()) {
+                if (turn.stopRequested().get() || Thread.currentThread().isInterrupted()) {
                     return;
                 }
                 requireActive(user, task, operation);
                 var pending = operationCalls(operation);
                 for (var call : pending) {
-                    if (Thread.currentThread().isInterrupted()) {
+                    if (turn.stopRequested().get() || Thread.currentThread().isInterrupted()) {
                         return;
                     }
                     if (call.state == NEW) {
-                        processCall(user, task, operation, call);
+                        processCall(user, task, operation, call, turn);
                     }
                 }
                 appendResults(state.messages(), operation);
@@ -495,6 +506,10 @@ public class AgentRuntime {
                     sink,
                     task
                 );
+                if (turn.stopRequested().get() || Thread.currentThread().isInterrupted()) {
+                    runHub.interruptActiveEntry(task, operation);
+                    return;
+                }
                 if (reply == null) {
                     throw problem(502, "AI_TOOLS_UNSUPPORTED");
                 }
@@ -511,9 +526,11 @@ public class AgentRuntime {
                 }
                 state.messages().add(wire);
                 var savedState = new RunState(state.messages(), state.requests(), state.calls() + reply.toolCalls().size(), state.activeMillis());
-                var completedRow = tx.execute(s -> {
+                record StepCommit(AiPlanSession row, List<ToolView> startedTools) {}
+                var stepCommit = tx.execute(s -> {
                     users.lockExisting(user);
                     var row = requireActive(user, task, operation);
+                    var startedTools = new ArrayList<ToolView>(reply.toolCalls().size());
                     int sequence = savedState.calls() - reply.toolCalls().size();
                     for (var call : reply.toolCalls()) {
                         var entity = new AiToolCall();
@@ -531,7 +548,7 @@ public class AgentRuntime {
                         entity.createdAt = clock.instant();
                         entity.updatedAt = entity.createdAt;
                         calls.insert(entity);
-                        runHub.publishToolStart(task, operation, toToolView(entity));
+                        startedTools.add(toToolView(entity));
                     }
                     save(op, elapsed(savedState, started));
                     if (reply.content() != null && !reply.content().isBlank()) {
@@ -543,8 +560,14 @@ public class AgentRuntime {
                     }
                     planning.touch(row);
                     chat.changed(row, operation);
-                    return row;
+                    return new StepCommit(row, List.copyOf(startedTools));
                 });
+                if (stepCommit != null) {
+                    for (var toolView : stepCommit.startedTools()) {
+                        runHub.publishToolStart(task, operation, toolView, stepCommit.row().version, stepCommit.row().updatedAt);
+                    }
+                }
+                var completedRow = stepCommit == null ? null : stepCommit.row();
                 state = savedState;
                 if (reply.toolCalls().isEmpty()) {
                     var donePayload = new LinkedHashMap<String, Object>();
@@ -558,9 +581,9 @@ public class AgentRuntime {
                 }
             }
         } catch (RuntimeException ex) {
-            var currentOp = operations.selectById(operation);
-            boolean alreadyStopped = Thread.currentThread().isInterrupted()
-                || (currentOp != null && currentOp.status != null && currentOp.status != 0);
+            boolean interrupted = Thread.interrupted() || turn.stopRequested().get();
+            var currentOp = interrupted ? null : operations.selectById(operation);
+            boolean alreadyStopped = interrupted || (currentOp != null && currentOp.status != null && currentOp.status != 0);
             runHub.interruptActiveEntry(task, operation);
             if (alreadyStopped) {
                 return;
@@ -594,16 +617,17 @@ public class AgentRuntime {
             runHub.finishRun(task, operation, "turn_error", errPayload);
             runHub.requestResync(task);
         } finally {
+            runHub.ensureFinished(task, operation);
             if (previousLocale == null) {
                 LocaleContextHolder.resetLocaleContext();
             } else {
                 LocaleContextHolder.setLocaleContext(previousLocale);
             }
-            running.remove(operation, Thread.currentThread());
+            running.remove(operation, turn);
         }
     }
 
-    private void processCall(UUID user, UUID task, UUID operation, AiToolCall call) {
+    private void processCall(UUID user, UUID task, UUID operation, AiToolCall call, RunningTurn turn) {
         try {
             var ctx = context(user, task, operation);
             var arguments = tools.decode(call.name, call.arguments);
@@ -629,12 +653,13 @@ public class AgentRuntime {
                 return;
             }
             var result = tools.execute(ctx, call.name, arguments, call.id, clock.instant());
-            var updated = tx.execute(s -> {
+            record ToolCommit(AiToolCall call, long version, Instant updatedAt) {}
+            var commit = tx.execute(s -> {
                 users.lockExisting(user);
                 var row = requireActive(user, task, operation);
                 var latest = ownedCall(user, task, call.id);
                 if (latest.state != NEW) {
-                    return latest;
+                    return null;
                 }
                 finish(latest, SUCCEEDED, success(result));
                 history.entry(row, "APPLY", Map.of("toolCallId", latest.id, "tool", latest.name));
@@ -643,12 +668,15 @@ public class AgentRuntime {
                     row.savedPlanId = idNode.isString() ? UUID.fromString(idNode.asString()) : null;
                 }
                 planning.touch(row);
-                return latest;
+                return new ToolCommit(latest, row.version, row.updatedAt);
             });
-            if (updated != null) {
-                runHub.publishToolDone(task, operation, toToolView(updated));
+            if (commit != null) {
+                runHub.publishToolDone(task, operation, toToolView(commit.call()), commit.version(), commit.updatedAt());
             }
         } catch (RuntimeException ex) {
+            if (turn.stopRequested().get() || Thread.currentThread().isInterrupted()) {
+                return;
+            }
             var updated = tx.execute(s -> {
                 users.lockExisting(user);
                 requireActive(user, task, operation);
@@ -859,6 +887,13 @@ public class AgentRuntime {
         @Override
         public void reasoningComplete() {
             runHub.finishReasoning(taskId, operationId, entryId);
+        }
+    }
+
+    private record RunningTurn(Thread thread, AtomicBoolean stopRequested) {
+        void cancel() {
+            stopRequested.set(true);
+            thread.interrupt();
         }
     }
 }

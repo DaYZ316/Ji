@@ -355,4 +355,44 @@ class JioTaskTests extends InfrastructureTestSupport {
         assertEquals(6, applied.exercises().getFirst().sets().get(1).target().reps());
         assertEquals(3, training.plan(owner, w.planId()).exercises().getFirst().sets().size());
     }
+
+    @Test
+    void stopAcceptsStaleVersionAfterBackgroundUpdatesAndNextTurnSucceeds() throws Exception {
+        UUID owner = user();
+        var task = create(owner);
+        var entered = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            java.util.function.Consumer<String> sink = invocation.getArgument(6);
+            sink.accept("中断前的部分回答");
+            entered.countDown();
+            try {
+                release.await(5, TimeUnit.SECONDS);
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                throw new ApiProblem(502, "AI_UPSTREAM_FAILED", "problem.ai.AI_UPSTREAM_FAILED");
+            }
+            return answer();
+        }).doReturn(new AiUpstream.AgentCompletion("恢复后的完整回答", List.of(), 10L, 5L))
+            .when(upstream).agentStream(anyString(), anyString(), anyString(), anyList(), anyList(), anyLong(), any());
+
+        var input = new TurnInput(UUID.randomUUID(), task.version(), "帮我看看今天怎么练");
+        var accepted = tasks.submit(owner, task.id(), input);
+        long staleVersion = accepted.version();
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var job = executor.submit(() -> runner.run(owner, task.id(), input.operationId(), input.message()));
+            assertTrue(entered.await(5, TimeUnit.SECONDS));
+            awaitTitleSettled(owner, task.id());
+            agent.stop(owner, task.id(), new PlanningModels.Mutation(UUID.randomUUID(), staleVersion));
+            release.countDown();
+            job.get(5, TimeUnit.SECONDS);
+        }
+        var stopped = tasks.get(owner, task.id());
+        assertEquals("STOPPED", stopped.displayState());
+        assertFalse(stopped.processing());
+
+        var next = turn(owner, stopped, "继续给我安排训练");
+        assertEquals("ANSWERED", next.displayState());
+        assertFalse(next.processing());
+    }
 }

@@ -25,6 +25,9 @@ final class AgentStreamDecoder {
         boolean done = false, finished = false;
         String line;
         while ((line = reader.readLine()) != null) {
+            if (Thread.currentThread().isInterrupted()) {
+                throw problem(502, "AI_UPSTREAM_FAILED");
+            }
             if (!line.isEmpty()) {
                 if (line.startsWith("data:")) {
                     if (!data.isEmpty()) {

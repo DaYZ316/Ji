@@ -11,7 +11,9 @@ import {
   type JioTask,
   mutation,
   type Slice,
+  type TaskSnapshot,
   taskPath,
+  taskSnapshot,
   taskStream,
   taskWrite,
 } from './jioApi'
@@ -58,8 +60,8 @@ type Action =
       reasoning?: { text: string; kind: 'THINKING' | 'SUMMARY'; state: string }
       now?: number
     }
-  | { type: 'tool_upsert'; tool: AgentTool }
-  | { type: 'title_updated'; title: string; titlePending: boolean }
+  | { type: 'tool_upsert'; tool: AgentTool; version?: number; updatedAt?: string }
+  | { type: 'title_updated'; title: string; titlePending: boolean; version?: number }
   | {
       type: 'turn_finished'
       displayState: JioTask['displayState']
@@ -102,6 +104,13 @@ export function chatSessionReducer(state: ChatSessionState, action: Action): Cha
     case 'reset':
       return initialState
     case 'snapshot': {
+      if (
+        state.task &&
+        action.task.id === state.task.id &&
+        action.task.version < state.task.version
+      ) {
+        return state
+      }
       // Keep already-loaded older pages unless a resubmit shortened history (fewer totalPages or missing page-0 overlap).
       const oldestIncoming = action.entries.reduce<Entry | undefined>(
         (oldest, entry) =>
@@ -330,7 +339,15 @@ export function chatSessionReducer(state: ChatSessionState, action: Action): Cha
         index >= 0
           ? state.tools.map((tool, i) => (i === index ? action.tool : tool))
           : [action.tool, ...state.tools]
-      return { ...state, tools }
+      const task =
+        state.task && action.version !== undefined
+          ? {
+              ...state.task,
+              version: Math.max(state.task.version, action.version),
+              ...(action.updatedAt ? { updatedAt: action.updatedAt } : {}),
+            }
+          : state.task
+      return { ...state, tools, ...(task ? { task } : {}) }
     }
     case 'title_updated':
       if (!state.task) return state
@@ -340,6 +357,9 @@ export function chatSessionReducer(state: ChatSessionState, action: Action): Cha
           ...state.task,
           title: action.title || state.task.title,
           titlePending: action.titlePending,
+          ...(action.version !== undefined
+            ? { version: Math.max(state.task.version, action.version) }
+            : {}),
         },
       }
     case 'turn_finished':
@@ -351,7 +371,9 @@ export function chatSessionReducer(state: ChatSessionState, action: Action): Cha
           processing: false,
           operationId: null,
           displayState: action.displayState,
-          ...(action.version !== undefined ? { version: action.version } : {}),
+          ...(action.version !== undefined
+            ? { version: Math.max(state.task.version, action.version) }
+            : {}),
           ...(action.updatedAt ? { updatedAt: action.updatedAt } : {}),
         },
       }
@@ -383,6 +405,12 @@ export function useChatSession(id: string, active: boolean) {
     let disposed = false
     let running = false
     let failures = 0
+    let retryAfterMs = 0
+    let sseSnapshotArrived = false
+    let bootstrapInFlight = false
+    const bootstrapAbort = new AbortController()
+    const onOuterBootstrapAbort = () => bootstrapAbort.abort()
+    abort.signal.addEventListener('abort', onOuterBootstrapAbort, { once: true })
     const textBuffer = new Map<string, string>()
     const reasoningBuffer = new Map<string, { delta: string; kind: 'THINKING' | 'SUMMARY' }>()
 
@@ -411,6 +439,8 @@ export function useChatSession(id: string, active: boolean) {
       if (disposed) return
       switch (event.type) {
         case 'snapshot':
+          sseSnapshotArrived = true
+          bootstrapAbort.abort()
           textBuffer.clear()
           reasoningBuffer.clear()
           if (frame) {
@@ -456,11 +486,21 @@ export function useChatSession(id: string, active: boolean) {
           dispatch({ type: 'message_done', ...event.data, now: Date.now() })
           break
         case 'tool_start':
-          dispatch({ type: 'tool_upsert', tool: event.data.tool })
+          dispatch({
+            type: 'tool_upsert',
+            tool: event.data.tool,
+            version: event.data.version,
+            updatedAt: event.data.updatedAt,
+          })
           break
         case 'tool_done': {
           const tool = event.data.tool
-          dispatch({ type: 'tool_upsert', tool })
+          dispatch({
+            type: 'tool_upsert',
+            tool,
+            version: event.data.version,
+            updatedAt: event.data.updatedAt,
+          })
           if (tool.state === 'SUCCEEDED' && tool.name !== 'navigate') {
             window.dispatchEvent(new CustomEvent('ji:agent-data-updated'))
             if (tool.name.startsWith('workout_'))
@@ -475,6 +515,7 @@ export function useChatSession(id: string, active: boolean) {
               type: 'title_updated',
               title: event.data.title,
               titlePending: event.data.titlePending,
+              version: event.data.version,
             })
           }
           break
@@ -527,9 +568,40 @@ export function useChatSession(id: string, active: boolean) {
     }
 
     let streamAbort: AbortController | undefined
+    const loadBootstrapSnapshot = async () => {
+      if (disposed || sseSnapshotArrived || bootstrapInFlight || bootstrapAbort.signal.aborted) {
+        return
+      }
+      bootstrapInFlight = true
+      try {
+        const snap = await taskSnapshot(id, bootstrapAbort.signal)
+        if (disposed || sseSnapshotArrived || bootstrapAbort.signal.aborted) return
+        dispatch({
+          type: 'snapshot',
+          task: snap.task,
+          entries: snap.entries,
+          totalPages: snap.totalPages,
+          tools: snap.tools,
+        })
+      } catch (failure) {
+        if (disposed || bootstrapAbort.signal.aborted || abort.signal.aborted) return
+        if (failure instanceof ApiError && failure.status === 404) {
+          disposed = true
+          streamAbort?.abort()
+          toast.showError({ id: 'jio-task-' + id, error: describeError(failure) })
+        } else if (failure instanceof ApiError && failure.status === 401) {
+          disposed = true
+          streamAbort?.abort()
+        }
+      } finally {
+        bootstrapInFlight = false
+      }
+    }
+
     const connect = async () => {
       if (disposed || running || document.visibilityState === 'hidden') return
       running = true
+      retryAfterMs = 0
       streamAbort = new AbortController()
       const onOuterAbort = () => streamAbort?.abort()
       abort.signal.addEventListener('abort', onOuterAbort, { once: true })
@@ -549,14 +621,20 @@ export function useChatSession(id: string, active: boolean) {
             toast.showError({ id: 'jio-task-' + id, error: describeError(failure) })
           }
         } else if (!streamAbort.signal.aborted && !abort.signal.aborted) {
+          if (failure instanceof ApiError && (failure.status === 429 || failure.status === 503)) {
+            retryAfterMs = (failure.retryAfterSeconds ?? 5) * 1000
+          }
           failures++
         }
       } finally {
         running = false
         abort.signal.removeEventListener('abort', onOuterAbort)
         if (!disposed && !abort.signal.aborted) {
+          if (!stateRef.current.loaded && !sseSnapshotArrived) {
+            void loadBootstrapSnapshot()
+          }
           const delay = failures === 0 ? 500 : Math.min(5000, 500 * 2 ** Math.min(failures, 4))
-          scheduleReconnect(delay)
+          scheduleReconnect(Math.max(retryAfterMs, delay))
         }
       }
     }
@@ -578,6 +656,7 @@ export function useChatSession(id: string, active: boolean) {
       }
     }
 
+    void loadBootstrapSnapshot()
     void connect()
     document.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('online', onOnline)
@@ -586,12 +665,35 @@ export function useChatSession(id: string, active: boolean) {
       disposed = true
       clearTimeout(timer)
       if (frame) cancelAnimationFrame(frame)
+      abort.signal.removeEventListener('abort', onOuterBootstrapAbort)
+      bootstrapAbort.abort()
       abort.abort()
       streamAbort?.abort()
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('online', onOnline)
     }
   }, [id, active, refreshPlan, toast])
+
+  const refreshSnapshot = useCallback(
+    async (signal: AbortSignal): Promise<TaskSnapshot | undefined> => {
+      try {
+        const snap = await taskSnapshot(id, signal)
+        if (!signal.aborted) {
+          dispatch({
+            type: 'snapshot',
+            task: snap.task,
+            entries: snap.entries,
+            totalPages: snap.totalPages,
+            tools: snap.tools,
+          })
+        }
+        return snap
+      } catch {
+        return undefined
+      }
+    },
+    [id],
+  )
 
   const sendMessage = useCallback(
     async (text: string) => {
@@ -612,6 +714,35 @@ export function useChatSession(id: string, active: boolean) {
         if (!signal.aborted) dispatch({ type: 'task_accepted', task: next })
         return true
       } catch (failure) {
+        if (
+          !signal.aborted &&
+          failure instanceof ApiError &&
+          failure.status === 409 &&
+          failure.code === 'AI_PLANNING_CONFLICT'
+        ) {
+          const refreshed = await refreshSnapshot(signal)
+          if (
+            refreshed &&
+            refreshed.task.status === 'OPEN' &&
+            !refreshed.task.processing &&
+            refreshed.task.lastTurnOperationId === current.lastTurnOperationId
+          ) {
+            try {
+              const retried = await taskWrite<JioTask>(
+                taskPath(id, 'turns'),
+                'POST',
+                { ...mutation(refreshed.task.version), message },
+                signal,
+              )
+              if (!signal.aborted) dispatch({ type: 'task_accepted', task: retried })
+              return true
+            } catch (retryError) {
+              if (!signal.aborted)
+                toast.showError({ id: 'jio-send-' + id, error: describeError(retryError) })
+              return false
+            }
+          }
+        }
         if (!signal.aborted)
           toast.showError({ id: 'jio-send-' + id, error: describeError(failure) })
         return false
@@ -619,7 +750,7 @@ export function useChatSession(id: string, active: boolean) {
         if (!signal.aborted) dispatch({ type: 'busy', busy: false })
       }
     },
-    [id, toast],
+    [id, refreshSnapshot, toast],
   )
 
   const editAndResend = useCallback(
@@ -648,6 +779,14 @@ export function useChatSession(id: string, active: boolean) {
         if (!signal.aborted) dispatch({ type: 'task_accepted', task: next })
         return true
       } catch (failure) {
+        if (
+          !signal.aborted &&
+          failure instanceof ApiError &&
+          failure.status === 409 &&
+          failure.code === 'AI_PLANNING_CONFLICT'
+        ) {
+          void refreshSnapshot(signal)
+        }
         if (!signal.aborted)
           toast.showError({ id: 'jio-resubmit-' + id, error: describeError(failure) })
         return false
@@ -655,7 +794,7 @@ export function useChatSession(id: string, active: boolean) {
         if (!signal.aborted) dispatch({ type: 'busy', busy: false })
       }
     },
-    [id, toast],
+    [id, refreshSnapshot, toast],
   )
 
   const stop = useCallback(async () => {
@@ -672,11 +811,22 @@ export function useChatSession(id: string, active: boolean) {
       )
       if (!signal.aborted) dispatch({ type: 'task_accepted', task: next })
     } catch (failure) {
+      if (
+        !signal.aborted &&
+        failure instanceof ApiError &&
+        failure.status === 409 &&
+        failure.code === 'AI_PLANNING_CONFLICT'
+      ) {
+        const refreshed = await refreshSnapshot(signal)
+        if (refreshed && !refreshed.task.processing) {
+          return
+        }
+      }
       if (!signal.aborted) toast.showError({ id: 'jio-stop-' + id, error: describeError(failure) })
     } finally {
       if (!signal.aborted) dispatch({ type: 'busy', busy: false })
     }
-  }, [id, toast])
+  }, [id, refreshSnapshot, toast])
 
   const loadOlder = useCallback(async () => {
     const signal = controllerRef.current?.signal

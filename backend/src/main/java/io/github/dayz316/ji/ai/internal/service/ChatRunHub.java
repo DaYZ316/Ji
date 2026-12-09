@@ -23,6 +23,7 @@ public class ChatRunHub implements AutoCloseable {
     private static final int MAX_TEXT_CHARS = 2_097_152;
     private static final long FINISHED_RETENTION_NANOS = 120_000_000_000L;
     private static final int SUBSCRIBER_QUEUE_CAPACITY = 8192;
+    private static final HubEvent CLOSED = new HubEvent(-1L, "", Map.of());
 
     private final AiTaskEntryMapper entries;
     private final JsonMapper json;
@@ -61,6 +62,7 @@ public class ChatRunHub implements AutoCloseable {
             run.reasoningState = "STREAMING";
             run.entryState = "STREAMING";
             run.revision = 0;
+            run.lastPersistedRevision = 0;
             run.dirty = false;
             run.persisted = false;
             run.touchedNanos = System.nanoTime();
@@ -195,7 +197,12 @@ public class ChatRunHub implements AutoCloseable {
             seq = nextSeq(taskId);
         }
         if (userId != null) {
-            upsertEntryAuthoritative(userId, taskId, operationId, entryId, createdAt, textValue, "COMPLETE", rev, reasoningValue);
+            synchronized (run.persistLock) {
+                upsertEntryAuthoritative(userId, taskId, operationId, entryId, createdAt, textValue, "COMPLETE", rev, reasoningValue);
+                synchronized (run.lock) {
+                    run.lastPersistedRevision = Math.max(run.lastPersistedRevision, rev);
+                }
+            }
         }
         var payload = new LinkedHashMap<String, Object>();
         payload.put("entryId", entryId.toString());
@@ -245,7 +252,12 @@ public class ChatRunHub implements AutoCloseable {
             run.lastSeq = seq;
         }
         if (!textValue.isEmpty() || reasoningValue != null) {
-            upsertEntryAuthoritative(userId, taskId, operationId, entryId, createdAt, textValue, "INTERRUPTED", rev, reasoningValue);
+            synchronized (run.persistLock) {
+                upsertEntryAuthoritative(userId, taskId, operationId, entryId, createdAt, textValue, "INTERRUPTED", rev, reasoningValue);
+                synchronized (run.lock) {
+                    run.lastPersistedRevision = Math.max(run.lastPersistedRevision, rev);
+                }
+            }
             var payload = new LinkedHashMap<String, Object>();
             payload.put("entryId", entryId.toString());
             payload.put("text", textValue);
@@ -257,10 +269,17 @@ public class ChatRunHub implements AutoCloseable {
             return;
         }
         if (wasPersisted) {
-            try {
-                entries.deleteById(entryId);
-            } catch (RuntimeException ex) {
-                LOG.warn("Failed to remove empty streaming entry {}: {}", entryId, ex.getClass().getSimpleName());
+            synchronized (run.persistLock) {
+                boolean interrupted = Thread.interrupted();
+                try {
+                    entries.deleteById(entryId);
+                } catch (RuntimeException ex) {
+                    LOG.warn("Failed to remove empty streaming entry {}: {}", entryId, ex.getClass().getSimpleName());
+                } finally {
+                    if (interrupted) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
             }
         }
         emitWithSeq(taskId, seq, "message_done", Map.of(
@@ -270,6 +289,10 @@ public class ChatRunHub implements AutoCloseable {
     }
 
     public void publishToolStart(UUID taskId, UUID operationId, AgentModels.ToolView tool) {
+        publishToolStart(taskId, operationId, tool, null, null);
+    }
+
+    public void publishToolStart(UUID taskId, UUID operationId, AgentModels.ToolView tool, Long version, Instant updatedAt) {
         var run = runs.get(taskId);
         long seq;
         if (run != null) {
@@ -286,10 +309,22 @@ public class ChatRunHub implements AutoCloseable {
         } else {
             seq = nextSeq(taskId);
         }
-        emitWithSeq(taskId, seq, "tool_start", Map.of("tool", tool));
+        var payload = new LinkedHashMap<String, Object>();
+        payload.put("tool", tool);
+        if (version != null) {
+            payload.put("version", version);
+        }
+        if (updatedAt != null) {
+            payload.put("updatedAt", updatedAt.toString());
+        }
+        emitWithSeq(taskId, seq, "tool_start", payload);
     }
 
     public void publishToolDone(UUID taskId, UUID operationId, AgentModels.ToolView tool) {
+        publishToolDone(taskId, operationId, tool, null, null);
+    }
+
+    public void publishToolDone(UUID taskId, UUID operationId, AgentModels.ToolView tool, Long version, Instant updatedAt) {
         var run = runs.get(taskId);
         long seq;
         if (run != null) {
@@ -306,19 +341,47 @@ public class ChatRunHub implements AutoCloseable {
         } else {
             seq = nextSeq(taskId);
         }
-        emitWithSeq(taskId, seq, "tool_done", Map.of("tool", tool));
+        var payload = new LinkedHashMap<String, Object>();
+        payload.put("tool", tool);
+        if (version != null) {
+            payload.put("version", version);
+        }
+        if (updatedAt != null) {
+            payload.put("updatedAt", updatedAt.toString());
+        }
+        emitWithSeq(taskId, seq, "tool_done", payload);
     }
 
     public void publishTitle(UUID taskId, String title, boolean titlePending) {
+        publishTitle(taskId, title, titlePending, null);
+    }
+
+    public void publishTitle(UUID taskId, String title, boolean titlePending, Long version) {
         var payload = new LinkedHashMap<String, Object>();
         payload.put("taskId", taskId.toString());
         payload.put("title", title == null ? "" : title);
         payload.put("titlePending", titlePending);
+        if (version != null) {
+            payload.put("version", version);
+        }
         emit(taskId, "title_updated", payload);
     }
 
     public void requestResync(UUID taskId) {
         emit(taskId, "resync", Map.of());
+    }
+
+    public void ensureFinished(UUID taskId, UUID operationId) {
+        var run = runs.get(taskId);
+        if (run == null) {
+            return;
+        }
+        synchronized (run.lock) {
+            if (operationId.equals(run.operationId) && !run.finished) {
+                run.finished = true;
+                run.touchedNanos = System.nanoTime();
+            }
+        }
     }
 
     public void finishRun(UUID taskId, UUID operationId, String terminalEvent, Map<String, Object> payload) {
@@ -398,7 +461,19 @@ public class ChatRunHub implements AutoCloseable {
                 run.dirty = false;
                 run.persisted = true;
             }
-            upsertEntrySafe(userId, taskId, operationId, entryId, createdAt, textValue, state, rev, reasoningValue);
+            synchronized (run.persistLock) {
+                synchronized (run.lock) {
+                    if (!operationId.equals(run.operationId) || !entryId.equals(run.entryId)
+                        || !"STREAMING".equals(run.entryState) || rev < run.lastPersistedRevision) {
+                        continue;
+                    }
+                }
+                if (upsertEntrySafe(userId, taskId, operationId, entryId, createdAt, textValue, state, rev, reasoningValue)) {
+                    synchronized (run.lock) {
+                        run.lastPersistedRevision = Math.max(run.lastPersistedRevision, rev);
+                    }
+                }
+            }
         }
     }
 
@@ -441,25 +516,34 @@ public class ChatRunHub implements AutoCloseable {
 
     private void upsertEntryAuthoritative(UUID userId, UUID taskId, UUID operationId, UUID entryId, Instant createdAt,
                                           String text, String state, long revision, AiUpstream.Reasoning reasoning) {
+        boolean interrupted = Thread.interrupted();
         try {
-            upsertEntry(userId, taskId, operationId, entryId, createdAt, text, state, revision, reasoning);
-        } catch (RuntimeException ex) {
             try {
-                Thread.sleep(50);
-            } catch (InterruptedException interrupted) {
-                Thread.currentThread().interrupt();
-                return;
+                upsertEntry(userId, taskId, operationId, entryId, createdAt, text, state, revision, reasoning);
+            } catch (RuntimeException ex) {
+                try {
+                    Thread.sleep(50);
+                } catch (InterruptedException sleepEx) {
+                    interrupted = true;
+                    return;
+                }
+                upsertEntrySafe(userId, taskId, operationId, entryId, createdAt, text, state, revision, reasoning);
             }
-            upsertEntrySafe(userId, taskId, operationId, entryId, createdAt, text, state, revision, reasoning);
+        } finally {
+            if (interrupted) {
+                Thread.currentThread().interrupt();
+            }
         }
     }
 
-    private void upsertEntrySafe(UUID userId, UUID taskId, UUID operationId, UUID entryId, Instant createdAt,
-                                 String text, String state, long revision, AiUpstream.Reasoning reasoning) {
+    private boolean upsertEntrySafe(UUID userId, UUID taskId, UUID operationId, UUID entryId, Instant createdAt,
+                                    String text, String state, long revision, AiUpstream.Reasoning reasoning) {
         try {
             upsertEntry(userId, taskId, operationId, entryId, createdAt, text, state, revision, reasoning);
+            return true;
         } catch (RuntimeException ex) {
             LOG.warn("Skipped transient assistant entry checkpoint for {}: {}", entryId, ex.getClass().getSimpleName());
+            return false;
         }
     }
 
@@ -503,6 +587,7 @@ public class ChatRunHub implements AutoCloseable {
     private static final class ActiveRun {
         private final UUID userId, taskId, operationId;
         private final Object lock = new Object();
+        private final Object persistLock = new Object();
         private final StringBuilder text = new StringBuilder();
         private final StringBuilder reasoning = new StringBuilder();
         private final Map<UUID, AgentModels.ToolView> tools = new LinkedHashMap<>();
@@ -512,6 +597,7 @@ public class ChatRunHub implements AutoCloseable {
         private String reasoningState = "STREAMING";
         private String entryState = "IDLE";
         private long revision;
+        private long lastPersistedRevision;
         private boolean dirty;
         private boolean persisted;
         private boolean finished;
@@ -545,7 +631,11 @@ public class ChatRunHub implements AutoCloseable {
         }
 
         public HubEvent poll(long timeoutMillis) throws InterruptedException {
-            return closed ? null : queue.poll(timeoutMillis, TimeUnit.MILLISECONDS);
+            if (closed) {
+                return null;
+            }
+            HubEvent event = queue.poll(timeoutMillis, TimeUnit.MILLISECONDS);
+            return event == CLOSED || closed ? null : event;
         }
 
         public boolean closed() {
@@ -563,6 +653,7 @@ public class ChatRunHub implements AutoCloseable {
                 return set.isEmpty() ? null : set;
             });
             queue.clear();
+            queue.offer(CLOSED);
         }
     }
 }

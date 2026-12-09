@@ -293,7 +293,9 @@ public class AiService {
             ledger.finish(user, target.source(), date, true, reply.input(), reply.output(), usageTarget, workload);
             return result;
         } catch (RuntimeException e) {
-            ledger.finish(user, target.source(), date, false, reply == null ? null : reply.input(), reply == null ? null : reply.output(), usageTarget, workload);
+            final AiUpstream.Completion recorded = reply;
+            finishLedgerSafely(() -> ledger.finish(user, target.source(), date, false,
+                recorded == null ? null : recorded.input(), recorded == null ? null : recorded.output(), usageTarget, workload));
             throw e;
         }
     }
@@ -334,8 +336,21 @@ public class AiService {
             ledger.finish(user, target.source(), date, true, reply.input(), reply.output(), usageTarget);
             return reply;
         } catch (RuntimeException ex) {
-            ledger.finish(user, target.source(), date, false, reply == null ? null : reply.input(), reply == null ? null : reply.output(), usageTarget);
+            final AiUpstream.AgentCompletion recorded = reply;
+            finishLedgerSafely(() -> ledger.finish(user, target.source(), date, false,
+                recorded == null ? null : recorded.input(), recorded == null ? null : recorded.output(), usageTarget));
             throw ex;
+        }
+    }
+
+    private void finishLedgerSafely(Runnable action) {
+        boolean interrupted = Thread.interrupted();
+        try {
+            action.run();
+        } finally {
+            if (interrupted) {
+                Thread.currentThread().interrupt();
+            }
         }
     }
 

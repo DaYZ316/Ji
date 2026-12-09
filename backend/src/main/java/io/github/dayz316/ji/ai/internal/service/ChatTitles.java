@@ -196,17 +196,22 @@ public class ChatTitles {
 
     private void save(UUID user, UUID task, UUID operation, String title) {
         try {
-            tx.executeWithoutResult(s -> {
+            Long nextVersion = tx.execute(s -> {
+                users.lockExisting(user);
                 var row = tasks.selectOne(new QueryWrapper<AiPlanSession>().eq("id", task).eq("user_id", user));
                 if (row == null || row.taskType == null || row.taskType != 2) {
-                    return;
+                    return null;
                 }
+                long updatedVersion = (row.version == null ? 0 : row.version) + 1;
                 tasks.update(null, new UpdateWrapper<AiPlanSession>().eq("id", task).eq("user_id", user)
                     .set("title", title).set("title_generating", false)
-                    .set("version", (row.version == null ? 0 : row.version) + 1));
+                    .set("version", updatedVersion));
                 chat.event(user, task, operation, "STATE", Map.of());
+                return updatedVersion;
             });
-            runHub.publishTitle(task, title, false);
+            if (nextVersion != null) {
+                runHub.publishTitle(task, title, false, nextVersion);
+            }
         } catch (RuntimeException ignored) {
             // A deleted conversation or user is not written back.
         }

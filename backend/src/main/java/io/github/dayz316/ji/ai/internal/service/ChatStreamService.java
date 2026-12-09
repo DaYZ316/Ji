@@ -12,6 +12,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -24,6 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Service
 public class ChatStreamService implements AutoCloseable {
     private static final Logger LOG = LoggerFactory.getLogger(ChatStreamService.class);
+    private static final int MAX_STREAMS_PER_USER = 3;
 
     private final ChatRunHub hub;
     private final TaskService tasks;
@@ -31,7 +33,8 @@ public class ChatStreamService implements AutoCloseable {
     private final AiSseLimits limits;
     private final ExecutorService workers;
     private final long heartbeatMillis;
-    private final Set<SseEmitter> active = ConcurrentHashMap.newKeySet();
+    private final Set<ActiveStream> active = ConcurrentHashMap.newKeySet();
+    private final ConcurrentHashMap<UUID, ConcurrentLinkedDeque<ActiveStream>> userStreams = new ConcurrentHashMap<>();
 
     public ChatStreamService(ChatRunHub hub, TaskService tasks, AgentRuntime agent, AiSseLimits limits,
                              AiProperties properties, @Qualifier("aiSseExecutor") ExecutorService workers) {
@@ -43,20 +46,55 @@ public class ChatStreamService implements AutoCloseable {
         this.heartbeatMillis = properties.stream().heartbeatInterval().toMillis();
     }
 
+    public Map<String, Object> snapshotPayload(UUID user, UUID taskId) {
+        return buildSnapshot(user, taskId).payload();
+    }
+
     public SseEmitter open(UUID user, UUID taskId) {
         tasks.get(user, taskId);
+        var deque = userStreams.computeIfAbsent(user, ignored -> new ConcurrentLinkedDeque<>());
+        List<ActiveStream> evicted = null;
+        synchronized (deque) {
+            while (deque.size() >= MAX_STREAMS_PER_USER) {
+                var oldest = deque.pollFirst();
+                if (oldest == null) {
+                    break;
+                }
+                if (evicted == null) {
+                    evicted = new ArrayList<>();
+                }
+                evicted.add(oldest);
+            }
+        }
+        if (evicted != null) {
+            for (var stale : evicted) {
+                stale.evict();
+            }
+        }
         var lease = limits.acquire(user);
         var emitter = new SseEmitter(0L);
-        active.add(emitter);
         var closed = new AtomicBoolean();
         var subscription = hub.subscribe(taskId);
+        var streamRef = new ActiveStream[1];
         Runnable release = () -> {
             if (closed.compareAndSet(false, true)) {
-                active.remove(emitter);
+                var stream = streamRef[0];
+                if (stream != null) {
+                    active.remove(stream);
+                    synchronized (deque) {
+                        deque.remove(stream);
+                    }
+                }
                 subscription.close();
                 lease.close();
             }
         };
+        var stream = new ActiveStream(emitter, release);
+        streamRef[0] = stream;
+        active.add(stream);
+        synchronized (deque) {
+            deque.addLast(stream);
+        }
         emitter.onCompletion(release);
         emitter.onTimeout(() -> {
             release.run();
@@ -186,12 +224,20 @@ public class ChatStreamService implements AutoCloseable {
 
     @Override
     public void close() {
-        for (var emitter : active) {
-            try {
-                emitter.complete();
-            } catch (RuntimeException ignored) { /* already disconnected */ }
+        for (var stream : List.copyOf(active)) {
+            stream.evict();
         }
         active.clear();
+        userStreams.clear();
+    }
+
+    private record ActiveStream(SseEmitter emitter, Runnable release) {
+        void evict() {
+            release.run();
+            try {
+                emitter.complete();
+            } catch (RuntimeException ignored) { /* already completed */ }
+        }
     }
 
     record SnapshotResult(TaskModels.Task task, boolean liveActive, long seq, Map<String, Object> payload) {

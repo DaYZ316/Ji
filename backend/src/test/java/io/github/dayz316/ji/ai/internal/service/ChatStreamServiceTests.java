@@ -162,4 +162,40 @@ class ChatStreamServiceTests {
         }
         assertTrue(condition.getAsBoolean());
     }
+
+    @Test
+    void snapshotPayloadReturnsSnapshotAndRepeatedOpenEvictsStaleStreamsForSameUser() throws Exception {
+        UUID user = UUID.randomUUID();
+        UUID taskId = UUID.randomUUID();
+        UUID opId = UUID.randomUUID();
+        Instant now = Instant.now();
+
+        var mapper = mock(AiTaskEntryMapper.class);
+        var streamConfig = new io.github.dayz316.ji.ai.internal.config.AiProperties.Stream(
+            false, "", "", 16, 4, java.time.Duration.ofSeconds(10));
+        var props = TestConfig.properties(streamConfig);
+        try (var hub = new ChatRunHub(mapper, json);
+             var limits = new AiSseLimits(props);
+             var workers = Executors.newVirtualThreadPerTaskExecutor()) {
+            var taskService = mock(TaskService.class);
+            var agent = mock(AgentRuntime.class);
+            var current = task(taskId, 3L, "恢复对话", false, false, opId, now);
+            when(taskService.get(user, taskId)).thenReturn(current);
+            when(taskService.entries(user, taskId, 0)).thenReturn(new TaskModels.Slice<>(List.of(), 0, 1, 0));
+            when(agent.list(user, taskId)).thenReturn(List.of());
+
+            var service = new ChatStreamService(hub, taskService, agent, limits, props, workers);
+            var payload = service.snapshotPayload(user, taskId);
+            assertEquals(current, payload.get("task"));
+
+            var opened = new ArrayList<SseEmitter>();
+            for (int i = 0; i < 6; i++) {
+                opened.add(service.open(user, taskId));
+            }
+            assertEquals(6, opened.size());
+            assertTrue(limits.active() <= 3);
+            service.close();
+            await(() -> limits.active() == 0);
+        }
+    }
 }

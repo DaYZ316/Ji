@@ -8,8 +8,10 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Metrics;
 import io.micrometer.core.instrument.Timer;
 import org.apache.hc.client5.http.config.RequestConfig;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+import org.apache.hc.core5.io.CloseMode;
 import org.apache.hc.core5.util.Timeout;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
@@ -21,6 +23,7 @@ import java.io.InputStream;
 import java.net.URI;
 import java.time.Duration;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 
 import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
@@ -74,12 +77,22 @@ public class AiHttpTransport {
     }
 
     private static <T> T await(Future<T> future, long deadline) {
+        return await(future, deadline, null);
+    }
+
+    private static <T> T await(Future<T> future, long deadline, CancelHandle handle) {
         try {
             return future.get(Math.max(1, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
         } catch (TimeoutException ex) {
+            if (handle != null) {
+                handle.cancel();
+            }
             future.cancel(true);
             throw problem(504, "AI_UPSTREAM_TIMEOUT");
         } catch (InterruptedException ex) {
+            if (handle != null) {
+                handle.cancel();
+            }
             future.cancel(true);
             Thread.currentThread().interrupt();
             throw problem(502, "AI_UPSTREAM_FAILED");
@@ -120,8 +133,13 @@ public class AiHttpTransport {
      * Fixed supplier quota endpoints need their own authorization shape but the same capacity and resolver.
      */
     public RawResponse rawGet(URI uri, String authorization, String header, String value, long deadline) {
+        var handle = new CancelHandle();
         return await(submit(() -> {
+            if (handle.isCancelled()) {
+                throw problem(502, "AI_UPSTREAM_FAILED");
+            }
             try (var client = client(uri, seconds(deadline))) {
+                handle.attach(client);
                 var request = http(client).get().uri(uri).header("Authorization", authorization)
                     .accept(MediaType.APPLICATION_JSON);
                 if (header != null) {
@@ -134,7 +152,7 @@ public class AiHttpTransport {
             } catch (Exception ex) {
                 throw problem(502, "AI_UPSTREAM_FAILED");
             }
-        }), deadline);
+        }), deadline, handle);
     }
 
     public <T> T get(URI uri, String key, Protocol protocol, long deadline, int maxBytes,
@@ -144,8 +162,13 @@ public class AiHttpTransport {
 
     private <T> T getUnmeasured(URI uri, String key, Protocol protocol, long deadline, int maxBytes,
                                 Function<byte[], T> decoder) {
+        var handle = new CancelHandle();
         return await(submit(() -> {
+            if (handle.isCancelled()) {
+                throw problem(502, "AI_UPSTREAM_FAILED");
+            }
             try (var client = client(uri, seconds(deadline))) {
+                handle.attach(client);
                 var request = http(client).get().uri(uri);
                 request = authorize(request, protocol, key);
                 return request.accept(MediaType.APPLICATION_JSON)
@@ -156,7 +179,7 @@ public class AiHttpTransport {
             } catch (Exception ex) {
                 throw problem(502, "AI_UPSTREAM_FAILED");
             }
-        }), deadline);
+        }), deadline, handle);
     }
 
     public <T> T post(URI uri, String key, Protocol protocol, String sessionId, Object body, long deadline,
@@ -166,8 +189,13 @@ public class AiHttpTransport {
 
     private <T> T postUnmeasured(URI uri, String key, Protocol protocol, String sessionId, Object body, long deadline,
                                  int maxBytes, Function<byte[], T> decoder) {
+        var handle = new CancelHandle();
         return await(submit(() -> {
+            if (handle.isCancelled()) {
+                throw problem(502, "AI_UPSTREAM_FAILED");
+            }
             try (var client = client(uri, seconds(deadline))) {
+                handle.attach(client);
                 var request = http(client).post().uri(uri).contentType(MediaType.APPLICATION_JSON);
                 request = authorize(request, protocol, key, sessionId);
                 return request.body(body).accept(MediaType.APPLICATION_JSON)
@@ -178,7 +206,7 @@ public class AiHttpTransport {
             } catch (Exception ex) {
                 throw problem(502, "AI_UPSTREAM_FAILED");
             }
-        }), deadline);
+        }), deadline, handle);
     }
 
     public <T> T stream(URI uri, String key, Protocol protocol, String sessionId, Object body, long deadline,
@@ -188,8 +216,13 @@ public class AiHttpTransport {
 
     private <T> T streamUnmeasured(URI uri, String key, Protocol protocol, String sessionId, Object body, long deadline,
                                    StreamDecoder<T> decoder) {
+        var handle = new CancelHandle();
         return await(submit(() -> {
+            if (handle.isCancelled()) {
+                throw problem(502, "AI_UPSTREAM_FAILED");
+            }
             try (var client = streamClient(uri, deadline)) {
+                handle.attach(client);
                 var request = http(client).post().uri(uri).contentType(MediaType.APPLICATION_JSON);
                 request = authorize(request, protocol, key, sessionId);
                 return request.body(body).exchange((req, response) -> {
@@ -214,7 +247,7 @@ public class AiHttpTransport {
             } catch (Exception ex) {
                 throw problem(502, "AI_UPSTREAM_FAILED");
             }
-        }), deadline);
+        }), deadline, handle);
     }
 
     public void validate(URI uri, long deadline) {
@@ -312,5 +345,37 @@ public class AiHttpTransport {
     }
 
     public record RawResponse(int status, byte[] body) {
+    }
+
+    private static final class CancelHandle {
+        private final AtomicBoolean cancelled = new AtomicBoolean();
+        private volatile CloseableHttpClient client;
+
+        void attach(CloseableHttpClient client) {
+            this.client = client;
+            if (cancelled.get()) {
+                closeQuietly(client);
+            }
+        }
+
+        void cancel() {
+            cancelled.set(true);
+            closeQuietly(client);
+        }
+
+        boolean isCancelled() {
+            return cancelled.get();
+        }
+
+        private static void closeQuietly(CloseableHttpClient target) {
+            if (target == null) {
+                return;
+            }
+            try {
+                target.close(CloseMode.IMMEDIATE);
+            } catch (RuntimeException ignored) {
+                // Best-effort abort of in-flight upstream socket.
+            }
+        }
     }
 }

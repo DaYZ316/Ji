@@ -7,6 +7,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
 import java.util.*;
+import java.util.concurrent.Executors;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -138,6 +139,71 @@ class ChatRunHubTests {
                 assertNotNull(last);
                 assertEquals("resync", last.type());
             }
+        }
+    }
+
+    @Test
+    void publishesVersionedEventsPreservesFinalStatesFromStaleCheckpointsAndUnblocksPollOnClose() throws Exception {
+        var mapper = mock(AiTaskEntryMapper.class);
+        var stored = new HashMap<UUID, AiTaskEntry>();
+        when(mapper.selectById(any(UUID.class))).thenAnswer(inv -> stored.get(inv.<UUID>getArgument(0)));
+        when(mapper.insert(any(AiTaskEntry.class))).thenAnswer(inv -> {
+            var row = inv.<AiTaskEntry>getArgument(0);
+            stored.put(row.id, row);
+            return 1;
+        });
+        when(mapper.updateById(any(AiTaskEntry.class))).thenAnswer(inv -> {
+            var row = inv.<AiTaskEntry>getArgument(0);
+            stored.put(row.id, row);
+            return 1;
+        });
+
+        try (var hub = new ChatRunHub(mapper, json);
+             var workers = Executors.newVirtualThreadPerTaskExecutor()) {
+            UUID user = UUID.randomUUID();
+            UUID task = UUID.randomUUID();
+            UUID op = UUID.randomUUID();
+            UUID entry = UUID.randomUUID();
+            UUID toolId = UUID.randomUUID();
+            Instant now = Instant.now();
+
+            var sub = hub.subscribe(task);
+            hub.startRun(user, task, op);
+            hub.openEntry(user, task, op, entry, now);
+            hub.appendText(task, op, entry, "局部内容");
+            hub.checkpointAll();
+            hub.interruptActiveEntry(task, op);
+            hub.checkpointAll();
+            assertEquals("INTERRUPTED", json.readTree(stored.get(entry).content).path("streamState").asString());
+
+            hub.publishTitle(task, "深蹲建议", false, 7L);
+            hub.publishToolStart(task, op, new AgentModels.ToolView(
+                toolId, op, "profile_get", Map.of(), Map.of(), Map.of(), "NEW", 0L, now, entry), 8L, now);
+            hub.publishToolDone(task, op, new AgentModels.ToolView(
+                toolId, op, "profile_get", Map.of(), Map.of(), Map.of(), "SUCCEEDED", 1L, now, entry), 9L, now);
+
+            var events = new ArrayList<ChatRunHub.HubEvent>();
+            ChatRunHub.HubEvent ev;
+            while ((ev = sub.poll(10)) != null) {
+                events.add(ev);
+            }
+            var titleEvent = events.stream().filter(e -> "title_updated".equals(e.type())).findFirst().orElseThrow();
+            assertEquals(7L, ((Map<?, ?>) titleEvent.data()).get("version"));
+            var toolStartEvent = events.stream().filter(e -> "tool_start".equals(e.type())).findFirst().orElseThrow();
+            assertEquals(8L, ((Map<?, ?>) toolStartEvent.data()).get("version"));
+            assertEquals(now.toString(), ((Map<?, ?>) toolStartEvent.data()).get("updatedAt"));
+            var toolDoneEvent = events.stream().filter(e -> "tool_done".equals(e.type())).findFirst().orElseThrow();
+            assertEquals(9L, ((Map<?, ?>) toolDoneEvent.data()).get("version"));
+
+            var started = new java.util.concurrent.CountDownLatch(1);
+            var unblocked = workers.submit(() -> {
+                started.countDown();
+                return sub.poll(10_000);
+            });
+            assertTrue(started.await(1, java.util.concurrent.TimeUnit.SECONDS));
+            Thread.sleep(30);
+            sub.close();
+            assertNull(unblocked.get(1, java.util.concurrent.TimeUnit.SECONDS));
         }
     }
 }
