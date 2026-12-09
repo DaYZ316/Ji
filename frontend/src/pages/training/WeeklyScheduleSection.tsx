@@ -1344,6 +1344,14 @@ function DayCanvas({
   const maxMuscleDays = weeklyMuscleSummary[0]?.[1] ?? 1
 
   if (day.dayType === 'REST') {
+    const nextTrainingLabel =
+      nextTrainingDay && nextTrainingDay.planName
+        ? t(($) => $.weekly.nextTrainingPreview, {
+            day: t(($) => $.weekly.days[dayOfWeekKey(nextTrainingDay.dayOfWeek)]),
+            name: nextTrainingDay.planName,
+          })
+        : null
+
     return (
       <section className={styles.dayCanvas} aria-label={dayTitle}>
         <div className={styles.restCanvasGrid}>
@@ -1378,19 +1386,14 @@ function DayCanvas({
             )}
 
             <div className={styles.restActions}>
-              {nextTrainingDay && nextTrainingDay.planName && (
+              {nextTrainingDay && nextTrainingLabel && (
                 <Button
                   type="button"
                   width="auto"
+                  title={nextTrainingLabel}
                   onClick={() => onSelectDay(nextTrainingDay.dayOfWeek)}
                 >
-                  <ArrowButtonContent
-                    direction="right"
-                    label={t(($) => $.weekly.nextTrainingPreview, {
-                      day: t(($) => $.weekly.days[dayOfWeekKey(nextTrainingDay.dayOfWeek)]),
-                      name: nextTrainingDay.planName,
-                    })}
-                  />
+                  <ArrowButtonContent direction="right" label={nextTrainingLabel} />
                 </Button>
               )}
               <Button
@@ -1409,11 +1412,10 @@ function DayCanvas({
             {nextTrainingDay && nextTrainingDay.planName && (
               <div className={styles.nextUpBlock}>
                 <p className={styles.asideEyebrow}>{t(($) => $.weekly.nextUpEyebrow)}</p>
-                <div className={styles.nextUpRow}>
+                <div className={styles.nextUpMeta}>
                   <span className={styles.nextUpDay}>
                     {t(($) => $.weekly.days[dayOfWeekKey(nextTrainingDay.dayOfWeek)])}
                   </span>
-                  <strong className={styles.nextUpName}>{nextTrainingDay.planName}</strong>
                   {nextTrainingDay.planExerciseCount != null && (
                     <span className={styles.nextUpCount}>
                       {t(($) => $.planExerciseCount, {
@@ -1422,6 +1424,7 @@ function DayCanvas({
                     </span>
                   )}
                 </div>
+                <strong className={styles.nextUpName}>{nextTrainingDay.planName}</strong>
                 {nextTrainingDay.targetMuscles.length > 0 && (
                   <div className={styles.musclePills}>
                     {nextTrainingDay.targetMuscles.map((muscle) => (
