@@ -40,14 +40,6 @@ export function HomePage() {
   const [finishCtaBoosted, setFinishCtaBoosted] = useState(false)
   const metricAnchorRefs = useRef<(HTMLButtonElement | null)[]>([])
   const activeMetric = hoveredMetric ?? pinnedMetric ?? -1
-  const stageModeKey =
-    activeMetric === 0
-      ? 'kpiStageExercises'
-      : activeMetric === 1
-        ? 'kpiStageMesocycle'
-        : activeMetric === 2
-          ? 'kpiStageTdee'
-          : 'kpiStageIdle'
 
   const faqItems = [
     {
@@ -229,12 +221,6 @@ export function HomePage() {
               </button>
             ))}
           </div>
-          <p className={styles.kpiStageHint}>
-            <span className={styles.kpiStagePulse} aria-hidden="true" />
-            <span className={styles.kpiStageLabel}>{t(($) => $.hero.kpiStageLabel)}</span>
-            <span className={styles.kpiStageDivider} aria-hidden="true" />
-            <span className={styles.kpiStageMode}>{t(($) => $.hero[stageModeKey])}</span>
-          </p>
         </div>
       </section>
 

@@ -26,11 +26,6 @@ export default {
     unitExercises: 'items',
     unitMesocycle: 'wks',
     unitTdee: 'days',
-    kpiStageLabel: 'Kinetic wave',
-    kpiStageIdle: 'Fluid sculpted wave · Select a metric to morph the wave, click to send a ripple',
-    kpiStageExercises: '876 dual-frame rhythm · Alternating start and peak wave phases',
-    kpiStageMesocycle: '4–8 wk progressive ramp · Smooth right-edge deload taper',
-    kpiStageTdee: '28-day damped calibration · Waves settling onto the center baseline',
   },
   marquee: {
     ariaLabel: 'Core capabilities cadence ticker',

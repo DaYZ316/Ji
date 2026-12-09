@@ -232,62 +232,6 @@
   transform: rotate(135deg) scale(1.25);
 }
 
-/* Cadence straight caption: names the lane pattern the hero canvas is drawing */
-.kpiStageHint {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-1);
-  color: var(--muted);
-  font-size: var(--font-id);
-  font-weight: var(--weight-medium);
-  line-height: var(--leading-control);
-  text-align: center;
-}
-
-.kpiStagePulse {
-  position: relative;
-  display: inline-flex;
-  width: 8px;
-  height: 8px;
-  flex-shrink: 0;
-}
-
-.kpiStagePulse::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  margin: auto;
-  border-radius: 1px;
-  background: var(--primary);
-  transform: rotate(45deg);
-}
-
-.kpiStagePulse::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border: var(--stroke-width) solid var(--primary);
-  border-radius: 1px;
-  opacity: 0;
-  transform: rotate(45deg) scale(1);
-}
-
-.kpiStageLabel {
-  color: var(--ink);
-  font-weight: var(--weight-semibold);
-}
-
-.kpiStageDivider {
-  width: var(--stroke-width);
-  height: 10px;
-  background: var(--border-strong);
-  transform: skewX(var(--figure-slant));
-  flex-shrink: 0;
-}
-
 /* Chapter 7: FAQ */
 .faq {
   overflow-x: clip;
@@ -526,23 +470,6 @@
   }
 }
 
-@keyframes kpiBeatRing {
-  0% {
-    opacity: 0.35;
-    transform: rotate(45deg) scale(1);
-  }
-
-  70% {
-    opacity: 0;
-    transform: rotate(45deg) scale(2.1);
-  }
-
-  100% {
-    opacity: 0;
-    transform: rotate(45deg) scale(2.1);
-  }
-}
-
 @keyframes eyebrowSettle {
   from {
     opacity: 0;
@@ -562,7 +489,6 @@
   .heroInner:not([data-revealed='true']) .heroDescription,
   .heroInner:not([data-revealed='true']) .heroActions,
   .heroInner:not([data-revealed='true']) .kpiAnchor,
-  .heroInner:not([data-revealed='true']) .kpiStageHint,
   .heroInner:not([data-revealed='true']) .kpiUnit,
   .heroInner:not([data-revealed='true']) .kpiMarkerCore,
   .heroInner:not([data-revealed='true']) .kpiMarker::before,
@@ -580,14 +506,6 @@
 
   .heroInner[data-revealed='true'] :where(.kpiAnchor) {
     animation: homeRise 560ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  }
-
-  .heroInner[data-revealed='true'] .kpiStageHint {
-    animation: homeRise 520ms cubic-bezier(0.16, 1, 0.3, 1) 760ms backwards;
-  }
-
-  .heroInner[data-revealed='true'] .kpiStagePulse::after {
-    animation: kpiBeatRing 2.4s var(--ease-out) infinite;
   }
 
   .heroInner[data-revealed='true'] .kpiAnchor:nth-child(1) {
