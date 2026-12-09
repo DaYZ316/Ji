@@ -96,7 +96,8 @@ ESM 在加载测试文件时就会失败，业务断言不会运行。
   模拟验证不能替代真实回调与密钥轮换。
 - 本地完整后端 `verify` 报 `Production authentication cookies must be secure` 时，先检查 `backend/.env`：`application.yml`
   会可选导入该文件，其中的 `AUTH_COOKIE_SECURE=false` 会覆盖 prod 测试默认值。临时移开 `.env` 使测试与 CI
-  一致，检查结束后恢复；不要通过关闭生产校验或修改默认值绕过。
+  一致，检查结束后恢复；不要通过关闭生产校验或修改默认值绕过。也不要用 `AUTH_COOKIE_SECURE=true` 覆盖整个测试进程：
+  dev 测试经 HTTP 访问，Secure Cookie 不会发送，注册等写入会批量报 `CSRF_INVALID`。
 - 新增迁移表后同步更新 `DevelopmentInfrastructureTests`、`ProductionInfrastructureTests` 的表集合与
   `DatabaseIntegrityTests` 的最新迁移版本号；只写迁移不改验收断言会让后端 `verify` 在表数量或版本比较上失败。
 - 前端页面在 effect 中新增 `window` 下拉刷新等监听后，受控 React 测试会同步执行 effect，需在测试顶部补

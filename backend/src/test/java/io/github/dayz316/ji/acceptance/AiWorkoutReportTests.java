@@ -198,12 +198,12 @@ class AiWorkoutReportTests extends InfrastructureTestSupport {
         assertEquals(404, get(other, "/ai/workout-reports/" + openSession.id()).statusCode());
         assertEquals(400, post(user, "/ai/workout-reports/" + openSession.id(), Map.of("timeZone", "UTC")).statusCode());
 
-        var abandonedSession = startWorkout(user, exercise, todayTime.plusSeconds(5));
-        training.command(user, abandonedSession.id(), new Command(UUID.randomUUID(), todayTime.plusSeconds(6),
-            abandonedSession.version(), Action.ABANDON, null, null, null, null, null, null));
-        assertEquals(400, post(user, "/ai/workout-reports/" + abandonedSession.id(), Map.of("timeZone", "UTC")).statusCode());
+        training.command(user, openSession.id(), new Command(UUID.randomUUID(), todayTime.plusSeconds(6),
+            openSession.version(), Action.ABANDON, null, null, null, null, null, null));
+        assertEquals(400, post(user, "/ai/workout-reports/" + openSession.id(), Map.of("timeZone", "UTC")).statusCode());
 
-        var todaySession = finishWithOneCompletedSet(user, openSession, todayTime, false);
+        var todaySession = finishWithOneCompletedSet(user, startWorkout(user, exercise, todayTime.plusSeconds(5)),
+            todayTime.plusSeconds(5), false);
         verifyNoInteractions(upstream);
 
         // Pending-today only lists today's finished workout (not yesterday's, not abandoned)
@@ -272,7 +272,7 @@ class AiWorkoutReportTests extends InfrastructureTestSupport {
         assertEquals(1, pendingAfter.get("generatedCount").asInt());
 
         // Deleting workout cascades ai_workout_report cleanly
-        training.deleteWorkout(user, todaySession.id(), new Mutation(UUID.randomUUID(), Instant.now(), 0));
+        training.deleteWorkout(user, todaySession.id(), new Mutation(UUID.randomUUID(), Instant.now(), todaySession.version()));
         assertEquals(404, get(user, "/ai/workout-reports/" + todaySession.id()).statusCode());
         assertTrue(yesterdaySession.id() != null);
     }

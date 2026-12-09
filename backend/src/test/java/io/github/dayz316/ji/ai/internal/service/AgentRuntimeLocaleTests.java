@@ -99,7 +99,12 @@ class AgentRuntimeLocaleTests {
         var messages = mock(MessageSource.class);
 
         when(users.language(user)).thenReturn("zh-CN");
-        when(operations.selectById(operation)).thenReturn(null);
+        var op = new AiPlanOperation();
+        op.id = operation;
+        op.userId = user;
+        op.sessionId = task;
+        op.status = 0;
+        when(operations.selectById(operation)).thenReturn(op);
         var session = activeSession(user, task, operation);
         when(planning.owned(user, task)).thenReturn(session);
 
