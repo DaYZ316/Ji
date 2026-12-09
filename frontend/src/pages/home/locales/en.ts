@@ -45,7 +45,7 @@ export default {
       rpe: 'Half-step RPE tracking',
       swap: 'Instant exercise swaps',
       volume: '10–20 set sweet spot',
-      refuel: 'One-tap post-workout fuel',
+      refuel: 'Post-workout refuel guidance',
     },
   },
   training: {
@@ -330,7 +330,7 @@ export default {
         row2Value: 'Meal photos are used only for parsing and are never stored',
         row3Label: 'Confirmation flow',
         row3Value: 'Reviews in an editable card by default, with an optional instant-log toggle',
-        note: 'Pair with favorite templates for 1-tap repeats and post-workout fuel presets.',
+        note: 'Pair with favorite templates for 1-tap repeats and post-workout refuel references.',
       },
       workout: {
         tab: 'Mid-workout swaps & nudges',

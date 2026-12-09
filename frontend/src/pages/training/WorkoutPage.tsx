@@ -39,11 +39,7 @@ import {
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { MuscleDistributionChart } from '@/shared/training/MuscleDistributionChart'
 import {
-  announceNutritionUpdated,
-  createMeal,
   fetchPostWorkoutSuggestion,
-  localDateString,
-  type PostWorkoutPreset,
   type PostWorkoutSuggestion,
 } from '@/shared/nutrition/api'
 import { useTrainingResource } from './useTrainingResource'
@@ -3261,10 +3257,8 @@ function WorkoutBattleReport({
   aiEnabled: boolean
 }) {
   const { t } = useTranslation('training')
-  const toast = useToast()
   const number = new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 })
   const [suggestion, setSuggestion] = useState<PostWorkoutSuggestion>()
-  const [loggingCode, setLoggingCode] = useState<string | null>(null)
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
   const eligibleWorkoutId =
     report && report.status !== 'ABANDONED' && report.effectiveSets > 0
@@ -3283,62 +3277,6 @@ function WorkoutBattleReport({
       .catch(() => undefined)
     return () => controller.abort()
   }, [eligibleWorkoutId, timeZone])
-
-  async function logPostWorkout(preset?: PostWorkoutPreset) {
-    if (!report || !activeSuggestion || activeSuggestion.recorded || loggingCode !== null) return
-    const code = preset?.code ?? 'DEFAULT'
-    setLoggingCode(code)
-    try {
-      const now = new Date()
-      const mealDate = localDateString(new Date(report.startedAt))
-      const suggested = activeSuggestion.suggested
-      const items =
-        preset && preset.items.length > 0
-          ? preset.items
-          : [
-              {
-                name: t(($) => $.report.postWorkoutTitle),
-                estimatedGrams: 0,
-                portionLabel: null,
-                caloriesKcal: suggested.caloriesKcal,
-                proteinG: suggested.proteinG,
-                carbsG: suggested.carbsG,
-                fatG: suggested.fatG,
-                baseCaloriesKcal: suggested.caloriesKcal,
-                baseFatG: suggested.fatG,
-              },
-            ]
-      await createMeal({
-        operationId: crypto.randomUUID(),
-        occurredAt: now.toISOString(),
-        mealDate,
-        mealType: 'POST_WORKOUT',
-        title: preset?.title ?? t(($) => $.report.postWorkoutTitle),
-        oilLevel: 'NORMAL',
-        source: 'POST_WORKOUT_PRESET',
-        confidence: null,
-        rawInputSnapshot: null,
-        workoutId: report.workoutId,
-        items,
-        notes: '',
-        eatenAt: now.toISOString(),
-        saveAsTemplate: false,
-        templateName: '',
-        version: 0,
-      })
-      setSuggestion({ ...activeSuggestion, recorded: true })
-      announceNutritionUpdated()
-      toast.show({
-        id: 'workout-post-workout',
-        tone: 'success',
-        title: t(($) => $.report.postWorkoutLogged),
-      })
-    } catch (error: unknown) {
-      toast.showError({ id: 'workout-post-workout', error: describeError(error) })
-    } finally {
-      setLoggingCode(null)
-    }
-  }
 
   return (
     <section className={styles.reportSection} aria-labelledby="workout-report-title">
@@ -3389,9 +3327,14 @@ function WorkoutBattleReport({
             {activeSuggestion && (
               <div className={styles.postWorkoutCard}>
                 <div className={styles.postWorkoutCopy}>
-                  <strong className={styles.postWorkoutTitle}>
-                    {t(($) => $.report.postWorkoutTitle)}
-                  </strong>
+                  <div className={styles.postWorkoutTitleRow}>
+                    <strong className={styles.postWorkoutTitle}>
+                      {t(($) => $.report.postWorkoutTitle)}
+                    </strong>
+                    <span className={styles.postWorkoutReference}>
+                      {t(($) => $.report.postWorkoutReference)}
+                    </span>
+                  </div>
                   <div className={styles.postWorkoutEnergy}>
                     <strong className={styles.reportFigure}>
                       {number.format(activeSuggestion.suggested.caloriesKcal)}
@@ -3408,42 +3351,31 @@ function WorkoutBattleReport({
                     })}
                   </span>
                 </div>
-                {activeSuggestion.recorded ? (
-                  <div className={styles.postWorkoutActions}>
-                    <span className={styles.postWorkoutDone}>
-                      {t(($) => $.report.postWorkoutRecorded)}
-                    </span>
-                    <TextButtonLink to="/nutrition">
-                      {t(($) => $.report.postWorkoutViewNutrition)}
-                      <ArrowIcon direction="up-right" />
-                    </TextButtonLink>
-                  </div>
-                ) : (
-                  <div className={styles.postWorkoutActions}>
-                    {(activeSuggestion.presets.length > 0
-                      ? activeSuggestion.presets
-                      : [undefined]
-                    ).map((preset) => {
-                      const code = preset?.code ?? 'DEFAULT'
-                      return (
-                        <LoadingButton
-                          key={code}
-                          type="button"
-                          width="auto"
-                          motion="rise"
-                          className={styles.postWorkoutPreset}
-                          busy={loggingCode === code}
-                          busyLabel={t(($) => $.report.postWorkoutLogging)}
-                          disabled={loggingCode !== null}
-                          onClick={() => void logPostWorkout(preset)}
-                        >
-                          {preset
-                            ? `${preset.title} · ${preset.totals.caloriesKcal} kcal`
-                            : t(($) => $.report.postWorkoutLog)}
-                        </LoadingButton>
-                      )
-                    })}
-                  </div>
+                {activeSuggestion.presets.length > 0 && (
+                  <ul
+                    className={styles.postWorkoutPresets}
+                    aria-label={t(($) => $.report.postWorkoutTitle)}
+                  >
+                    {activeSuggestion.presets.map((preset) => (
+                      <li key={preset.code} className={styles.postWorkoutPreset}>
+                        <div className={styles.postWorkoutPresetHead}>
+                          <span className={styles.postWorkoutPresetTitle}>{preset.title}</span>
+                          <span className={styles.postWorkoutPresetKcal}>
+                            {t(($) => $.report.postWorkoutKcal, {
+                              value: preset.totals.caloriesKcal,
+                            })}
+                          </span>
+                        </div>
+                        <span className={styles.postWorkoutPresetMacros}>
+                          {t(($) => $.report.postWorkoutMacros, {
+                            protein: preset.totals.proteinG,
+                            carbs: preset.totals.carbsG,
+                            fat: preset.totals.fatG,
+                          })}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </div>
             )}

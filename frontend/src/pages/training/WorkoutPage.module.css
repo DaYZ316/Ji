@@ -2214,11 +2214,8 @@
 }
 
 .postWorkoutCard {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
+  display: grid;
+  gap: var(--space-3);
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-control);
   background: var(--ground);
@@ -2230,10 +2227,22 @@
   min-width: 0;
 }
 
+.postWorkoutTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
 .postWorkoutTitle {
   color: var(--muted);
   font-size: var(--font-small);
   font-weight: var(--weight-semibold);
+}
+
+.postWorkoutReference {
+  color: var(--muted);
+  font-size: var(--font-id);
 }
 
 .postWorkoutEnergy {
@@ -2248,29 +2257,51 @@
   font-variant-numeric: tabular-nums;
 }
 
-.postWorkoutDone {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-button);
-  background: var(--primary);
-  color: var(--on-primary);
+.postWorkoutPresets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.postWorkoutPreset {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2-5) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.postWorkoutPresetHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+
+.postWorkoutPresetTitle {
+  color: var(--ink);
   font-size: var(--font-small);
   font-weight: var(--weight-semibold);
 }
 
-.postWorkoutActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
+.postWorkoutPresetKcal {
+  color: var(--brand-ink);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.postWorkoutPreset {
-  --button-background: var(--surface);
-  --button-foreground: var(--ink);
-  --motion-button-background: var(--surface);
+.postWorkoutPresetMacros {
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-variant-numeric: tabular-nums;
 }
 
 .prBlock {

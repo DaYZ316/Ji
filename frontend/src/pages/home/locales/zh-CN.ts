@@ -45,7 +45,7 @@ export default {
       rpe: 'RPE 半档标记',
       swap: '器械被占原地平替',
       volume: '10–20 组高效容量区',
-      refuel: '练后补给一键记餐',
+      refuel: '练后补给参考建议',
     },
   },
   training: {
@@ -326,7 +326,7 @@ export default {
         row2Value: '餐盘照片仅用于当次识别，不会保存原图',
         row3Label: '核对入账',
         row3Value: '默认先在确认卡微调克重与油量，也可按需开启快速直记',
-        note: '支持常吃模板一键复刻，以及训练战报一键记录练后补给',
+        note: '支持常吃模板一键复刻，训练战报提供练后补给参考',
       },
       workout: {
         tab: '训练中平替与动态调重',
