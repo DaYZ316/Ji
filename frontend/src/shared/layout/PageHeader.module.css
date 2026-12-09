@@ -148,4 +148,39 @@
   :global([data-app-layout]) .actions > :is(a, button):not([data-button-shape='circle']) {
     flex: 1 1 auto;
   }
+
+  :global([data-app-layout]) .header[data-compact-mobile] {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'back title actions';
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+
+  :global([data-app-layout]) .header[data-compact-mobile] .title {
+    gap: 0;
+  }
+
+  :global([data-app-layout]) .header[data-compact-mobile] .title h1 {
+    font-size: var(--font-heading-small);
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :global([data-app-layout]) .header[data-compact-mobile] .title p {
+    display: none;
+  }
+
+  :global([data-app-layout]) .header[data-compact-mobile] .actions {
+    justify-content: flex-end;
+  }
+
+  :global([data-app-layout])
+    .header[data-compact-mobile]
+    .actions
+    > :is(a, button):not([data-button-shape='circle']) {
+    flex: 0 0 auto;
+  }
 }

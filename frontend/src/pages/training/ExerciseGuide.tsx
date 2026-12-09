@@ -91,6 +91,7 @@ export function ExerciseGuideOverlay({
   summary,
   headingId,
   className,
+  closeLabel,
   onClose,
   children,
 }: {
@@ -102,6 +103,7 @@ export function ExerciseGuideOverlay({
   summary?: string
   headingId: string
   className?: string
+  closeLabel?: string
   onClose?: () => void
   children: ReactNode
 }) {
@@ -201,6 +203,21 @@ export function ExerciseGuideOverlay({
           {summary && <span className={styles.overlaySummary}>{summary}</span>}
         </header>
         <div className={styles.overlayBody}>{children}</div>
+        {onClose && closeLabel && (
+          <footer className={styles.overlayFooter}>
+            <Button
+              variant="secondary"
+              size="sm"
+              width="compact"
+              onClick={() => {
+                onClose()
+                getTriggerRef.current()?.focus({ preventScroll: true })
+              }}
+            >
+              {closeLabel}
+            </Button>
+          </footer>
+        )}
       </div>
     </section>
   )

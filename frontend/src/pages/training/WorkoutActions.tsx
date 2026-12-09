@@ -8,8 +8,16 @@ type Action = {
   label: string
   disabled?: boolean
   danger?: boolean
-  command: Omit<Command, 'version' | 'operationId' | 'occurredAt'>
-}
+} & (
+  | {
+      command: Omit<Command, 'version' | 'operationId' | 'occurredAt'>
+      onAction?: never
+    }
+  | {
+      onAction: () => void
+      command?: never
+    }
+)
 
 /** 训练动作与逐组行的低频操作，不参与完成组的表单提交。 */
 export function WorkoutActions({
@@ -153,7 +161,8 @@ export function WorkoutActions({
             disabled={disabled || action.disabled}
             onClick={() => {
               close()
-              onSelect(action.command)
+              if (action.onAction) action.onAction()
+              else if (action.command) onSelect(action.command)
             }}
           >
             {action.label}

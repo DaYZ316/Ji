@@ -8,15 +8,22 @@ export function PageHeader({
   title,
   description,
   actions,
+  compactMobile = false,
 }: {
   back: ReactNode
   title: ReactNode
   description?: ReactNode
   actions?: ReactNode
+  compactMobile?: boolean
 }) {
   const header = useReveal<HTMLElement>()
   return (
-    <header ref={header} className={styles.header} data-actions={!!actions || undefined}>
+    <header
+      ref={header}
+      className={styles.header}
+      data-actions={!!actions || undefined}
+      data-compact-mobile={compactMobile || undefined}
+    >
       <div className={styles.back}>{back}</div>
       <div className={styles.title}>
         <h1>{title}</h1>

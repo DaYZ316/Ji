@@ -598,6 +598,16 @@
   font-variant-numeric: tabular-nums;
 }
 
+.mobileRailCheck {
+  display: inline-flex;
+  color: var(--positive);
+}
+
+.mobileRailCheck svg {
+  width: 15px;
+  height: 15px;
+}
+
 .mobileRailList .mobileRailPill:focus-visible {
   background: var(--raised);
   color: var(--ink);
@@ -611,13 +621,20 @@
   transform: none;
 }
 
+.mobileRailList .mobileRailPill[data-viewing='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
 .mobileRailList .mobileRailPill[data-current='true'] {
   background: var(--primary);
   color: var(--button-hover-foreground);
 }
 
 .mobileRailList .mobileRailPill[data-current='true'] .mobileRailIndex,
-.mobileRailList .mobileRailPill[data-current='true'] .mobileRailDone {
+.mobileRailList .mobileRailPill[data-current='true'] .mobileRailDone,
+.mobileRailList .mobileRailPill[data-current='true'] .mobileRailCheck {
   color: inherit;
 }
 
@@ -636,7 +653,13 @@
 .dockRulerValue {
   stroke: var(--primary);
   stroke-width: 2;
-  transition: stroke-dashoffset var(--motion-move) var(--ease-out);
+  transition:
+    stroke-dashoffset var(--motion-move) var(--ease-out),
+    stroke var(--motion-feedback) var(--ease-out);
+}
+
+.dockRulerValue[data-overtime='true'] {
+  stroke: var(--warning);
 }
 
 /* 状态提示横幅 */
@@ -989,6 +1012,10 @@
   padding: 0 var(--space-5) var(--space-5);
 }
 
+.mobileSubstituteBar {
+  display: none;
+}
+
 /* 平替内联弹层 */
 .substitutePopover {
   display: grid;
@@ -1220,6 +1247,100 @@
 .setTypeBadge[data-set-type='FAILURE'] {
   background: var(--warning-bg);
   color: var(--warning);
+}
+
+.setTypeShort {
+  display: none;
+}
+
+.setTypeFull {
+  display: inline;
+}
+
+.setTypeMenu {
+  position: fixed;
+  inset: var(--set-type-menu-top) auto auto var(--set-type-menu-left);
+  width: max-content;
+  min-width: 8.5rem;
+  max-width: calc(100vw - var(--space-4));
+  padding: var(--space-1);
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(calc(var(--space-2) * -1));
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out),
+    display var(--motion-move) allow-discrete,
+    overlay var(--motion-move) allow-discrete;
+}
+
+.setTypeMenu[data-side='top'] {
+  transform: translateY(var(--space-2));
+}
+
+.setTypeMenu:popover-open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+@starting-style {
+  .setTypeMenu:popover-open {
+    opacity: 0;
+    transform: translateY(calc(var(--space-2) * -1));
+  }
+
+  .setTypeMenu[data-side='top']:popover-open {
+    transform: translateY(var(--space-2));
+  }
+}
+
+.setTypeMenu .setTypeMenuItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2-5) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  text-align: start;
+  text-transform: none;
+  transform: none;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.setTypeMenu .setTypeMenuItem[aria-checked='true'] {
+  background: var(--primary);
+  color: var(--button-hover-foreground);
+}
+
+.setTypeMenu .setTypeMenuItem:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: -2px;
+}
+
+.setTypeMenu .setTypeMenuItem:active {
+  transform: scale(var(--press-scale));
+}
+
+.setTypeMenuCheck {
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 
 .setIndex {
@@ -2406,6 +2527,12 @@
     color: var(--ink);
   }
 
+  .setTypeMenu .setTypeMenuItem:not([aria-checked='true']):hover {
+    background: var(--hover);
+    color: var(--ink);
+    transform: none;
+  }
+
   .media .mediaButton:hover img {
     transform: scale(1.03);
   }
@@ -2461,8 +2588,18 @@
 
 /* 手机端布局：单手流 + 吸顶横轨 + 吸底操控坞 */
 @media (max-width: 767px) {
+  .headerAdjustButton {
+    min-height: 36px;
+    padding-inline: var(--space-3);
+    font-size: var(--font-small);
+  }
+
   .workspace[data-open] {
-    padding-bottom: calc(84px + var(--safe-bottom));
+    padding-bottom: calc(100px + var(--safe-bottom));
+  }
+
+  .workspace[data-open] .telemetryAside {
+    display: contents;
   }
 
   .workoutTitleSkeleton,
@@ -2476,15 +2613,27 @@
   }
 
   .workspace[data-open] .telemetryCard {
+    order: 1;
     gap: var(--space-2);
     padding: var(--space-3);
   }
 
+  .workspace[data-open] .mobileRail {
+    order: 2;
+  }
+
+  .workspace[data-open] .stageMain {
+    order: 3;
+  }
+
   .workspace[data-open] .workoutOptionsCard {
+    order: 4;
     padding: var(--space-3);
   }
 
-  .workspace[data-open] .telemetryFocus {
+  .workspace[data-open] .telemetryFocus,
+  .workspace[data-open] .timerValue[data-duplicate-elapsed],
+  .workspace[data-open] .telemetryCard .aiAdjustmentChip {
     display: none;
   }
 
@@ -2539,6 +2688,34 @@
     gap: var(--space-2);
   }
 
+  .exerciseHeader .substituteInline {
+    display: none;
+  }
+
+  .mobileSubstituteBar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-1);
+    margin-bottom: var(--space-2);
+    font-size: var(--font-small);
+  }
+
+  .mobileSubstituteBar .substitutePrompt {
+    color: var(--muted);
+  }
+
+  .mobileSubstituteBar .substituteAction[data-text-button] {
+    --text-btn-color: var(--primary);
+    --text-btn-hover-color: var(--primary-hover);
+    --text-btn-active-color: var(--primary-pressed);
+    --text-btn-focus-color: var(--primary);
+
+    min-height: 36px;
+    padding-inline: var(--space-1);
+    font-weight: var(--weight-semibold);
+  }
+
   .exerciseIdentity {
     gap: var(--space-2-5, var(--space-3));
   }
@@ -2558,8 +2735,12 @@
 
   .setHeader,
   .setRow {
-    grid-template-columns: 3.35rem minmax(0, 1fr) calc(var(--button-height) * 2 + var(--space-1));
+    grid-template-columns: 2.75rem minmax(0, 1fr) var(--button-height);
     gap: var(--space-2) var(--space-1);
+  }
+
+  .setRow[data-has-menu] {
+    grid-template-columns: 2.75rem minmax(0, 1fr) calc(var(--button-height) * 2 + var(--space-1-5, var(--space-2)));
   }
 
   .setRow {
@@ -2575,12 +2756,19 @@
     padding: var(--space-1) var(--space-0-5);
   }
 
+  .setTypeFull {
+    display: none;
+  }
+
+  .setTypeShort {
+    display: inline;
+  }
+
   .setTypeBadge {
-    padding-inline: var(--space-0-5);
+    padding-inline: var(--space-1);
     font-size: 11px;
     letter-spacing: -0.02em;
-    white-space: normal;
-    overflow-wrap: break-word;
+    white-space: nowrap;
   }
 
   .logFields {
@@ -2597,10 +2785,30 @@
 
   .valueTrigger > strong,
   .readValue > strong {
-    font-size: 1.25rem;
+    font-size: 1.1875rem;
+    white-space: nowrap;
+  }
+
+  .setRow[data-current] .valueTrigger > strong {
+    font-size: 1.35rem;
+    white-space: nowrap;
+  }
+
+  .previousBar .applyPrevButton[data-text-button] {
+    min-height: 36px;
+    padding-inline: var(--space-2);
+  }
+
+  .rowActions {
+    gap: var(--space-1-5, var(--space-2));
   }
 
   /* 手机端 RPE 横向流畅单行刻度带 */
+  .rpeMetaRow .rpeToggle {
+    min-height: 38px;
+    padding: 0 var(--space-3);
+  }
+
   .rpeCollapseInner {
     justify-content: flex-start;
   }
@@ -2621,11 +2829,13 @@
 
   .rpeTrack .rpeOption {
     flex: none;
+    min-width: 44px;
+    min-height: 40px;
     scroll-snap-align: center;
   }
 
   .quickAdjustRow .quickAdjustButton {
-    min-height: 38px;
+    min-height: 40px;
   }
 
   .workoutNotesCard {
@@ -2663,6 +2873,24 @@
     display: grid;
     background: var(--surface);
     border-top: 1px solid var(--border);
+  }
+
+  .mobileDockAdjustment {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) max(16px, var(--safe-right)) var(--space-2) max(16px, var(--safe-left));
+    background: var(--ground);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .mobileDockAdjustmentText {
+    min-width: 0;
+    color: var(--ink);
+    font-size: var(--font-id);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
   }
 
   .mobileDockMain {
@@ -2744,8 +2972,27 @@
     white-space: nowrap;
   }
 
+  .mobileDockActions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .mobileDockTimerButton {
+    gap: var(--space-1);
+    min-height: var(--button-height-sm);
+    padding-inline: var(--space-2-5);
+    font-size: var(--font-small);
+  }
+
+  .mobileDockTimerButton .icon {
+    width: 16px;
+    height: 16px;
+  }
+
   .mobileDockAction {
-    min-width: 6.5rem;
+    min-width: 5.75rem;
     padding-inline: var(--space-4);
   }
 
@@ -2795,7 +3042,7 @@
 }
 
 @media (max-width: 560px) {
-  .substitutePrompt {
+  .exerciseHeader .substitutePrompt {
     display: none;
   }
 }
@@ -2818,18 +3065,30 @@
     gap: var(--space-0-5);
   }
 
-  .substituteInline,
-  .substituteInline .substituteAction[data-text-button] {
-    font-size: var(--font-id);
+  .exerciseBody {
+    padding: 0 var(--space-2) var(--space-3);
   }
 
   .setHeader,
   .setRow {
-    grid-template-columns: 2.9rem minmax(0, 1fr) calc(var(--button-height) * 2 + var(--space-0-5));
+    grid-template-columns: 2.625rem minmax(0, 1fr) var(--button-height);
+  }
+
+  .setRow[data-has-menu] {
+    grid-template-columns: 2.625rem minmax(0, 1fr) calc(var(--button-height) * 2 + var(--space-1));
+  }
+
+  .valueTrigger > strong,
+  .readValue > strong {
+    font-size: 1.125rem;
+  }
+
+  .setRow[data-current] .valueTrigger > strong {
+    font-size: 1.25rem;
   }
 
   .mobileDockAction {
-    min-width: 5.5rem;
+    min-width: 5.25rem;
     padding-inline: var(--space-3);
   }
 }
@@ -2852,6 +3111,8 @@
   .substituteList .substituteOption,
   .setRow,
   .setRow .setTypeButton,
+  .setTypeMenu,
+  .setTypeMenu .setTypeMenuItem,
   .setRow .valueTrigger,
   .quickAdjustRow .quickAdjustButton,
   .rpeCollapse,

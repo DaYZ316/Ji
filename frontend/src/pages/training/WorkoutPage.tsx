@@ -1,5 +1,5 @@
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -64,6 +64,7 @@ import {
   type SetType,
   stamp,
   type SubstituteOption,
+  type Target,
   type Values,
   type WorkoutItem,
   workoutPath,
@@ -84,7 +85,8 @@ import { ExerciseGuideButton, ExerciseGuideOverlay } from './ExerciseGuide'
 import { historyReturnTo } from './historyCalendar'
 import { countTutorialParts } from './planReadingModel'
 import { WorkoutActions } from './WorkoutActions'
-import { valueFieldLimits, valueFields } from './values'
+import { valueFieldLimits, valueFields, type ValueField } from './values'
+import { WorkoutNumberSheet } from './WorkoutNumberSheet'
 import { NumberField } from '@/shared/ui/NumberField'
 import { BackLink } from '@/shared/ui/BackLink'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
@@ -111,9 +113,109 @@ const PHASE_CHANGING_ACTIONS = new Set<Command['action']>([
   'ABANDON',
 ])
 
-function nextSetType(current: SetType | undefined): SetType {
-  const index = SET_TYPE_CYCLE.indexOf(current ?? 'NORMAL')
-  return SET_TYPE_CYCLE[(index + 1) % SET_TYPE_CYCLE.length]
+function formatSetCompactSummary(
+  recordType: RecordType,
+  values: Values,
+  units: { reps: string; weight: string; durationSeconds: string; distanceMeters: string },
+): string {
+  switch (recordType) {
+    case 'WEIGHT_REPS':
+    case 'ASSISTED_REPS': {
+      if (values.weight !== null && values.reps !== null) {
+        return `${values.weight}${units.weight} × ${values.reps}`
+      }
+      if (values.weight !== null) return `${values.weight}${units.weight}`
+      if (values.reps !== null) return `${values.reps}${units.reps}`
+      return ''
+    }
+    case 'BODYWEIGHT_REPS':
+      return values.reps !== null ? `${values.reps}${units.reps}` : ''
+    case 'DURATION':
+      return values.durationSeconds !== null
+        ? `${values.durationSeconds}${units.durationSeconds}`
+        : ''
+    case 'WEIGHT_DURATION': {
+      if (values.weight !== null && values.durationSeconds !== null) {
+        return `${values.weight}${units.weight} × ${values.durationSeconds}${units.durationSeconds}`
+      }
+      if (values.weight !== null) return `${values.weight}${units.weight}`
+      if (values.durationSeconds !== null) {
+        return `${values.durationSeconds}${units.durationSeconds}`
+      }
+      return ''
+    }
+    case 'DISTANCE_DURATION': {
+      if (values.distanceMeters !== null && values.durationSeconds !== null) {
+        return `${values.distanceMeters}${units.distanceMeters} × ${values.durationSeconds}${units.durationSeconds}`
+      }
+      if (values.distanceMeters !== null) {
+        return `${values.distanceMeters}${units.distanceMeters}`
+      }
+      if (values.durationSeconds !== null) {
+        return `${values.durationSeconds}${units.durationSeconds}`
+      }
+      return ''
+    }
+  }
+}
+
+function nextAddedSetTarget(exercise: WorkoutItem, drafts: Record<string, Values>): Target {
+  const last = exercise.sets.at(-1)
+  if (!last) return defaultTarget()
+  const draft = drafts[last.id]
+  const hasActual = Object.values(last.actual).some((item) => item !== null)
+  const source = draft ?? (hasActual ? last.actual : last.target)
+  return {
+    values: { ...source },
+    restSeconds: last.restSeconds !== exercise.restSeconds ? last.restSeconds : null,
+    setType: last.setType && last.setType !== 'WARMUP' ? last.setType : 'NORMAL',
+  }
+}
+
+function useWakeLock(active: boolean) {
+  useEffect(() => {
+    if (!active || typeof navigator === 'undefined') return
+    const wakeLock = (
+      navigator as Navigator & {
+        wakeLock?: { request(type: 'screen'): Promise<{ release(): Promise<void> }> }
+      }
+    ).wakeLock
+    if (!wakeLock) return
+    let sentinel: { release(): Promise<void> } | null = null
+    let disposed = false
+
+    const acquire = async () => {
+      if (disposed || document.visibilityState !== 'visible') return
+      try {
+        sentinel = await wakeLock.request('screen')
+        if (disposed) {
+          void sentinel.release().catch(() => undefined)
+          sentinel = null
+        }
+      } catch {
+        // 权限受限或省电模式时静默降级，不干扰训练流程
+      }
+    }
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') void acquire()
+      else if (sentinel) {
+        void sentinel.release().catch(() => undefined)
+        sentinel = null
+      }
+    }
+
+    void acquire()
+    document.addEventListener('visibilitychange', handleVisibility)
+    return () => {
+      disposed = true
+      document.removeEventListener('visibilitychange', handleVisibility)
+      if (sentinel) {
+        void sentinel.release().catch(() => undefined)
+        sentinel = null
+      }
+    }
+  }, [active])
 }
 
 function formatPreviousHint(
@@ -436,7 +538,14 @@ function Workout({ initial }: { initial: Session }) {
   const [offline, setOffline] = useState(() => !navigator.onLine)
   const [conflict, setConflict] = useState(false)
   const [drafts, setDrafts] = useState<Record<string, Values>>({})
-  const [notesExpanded, setNotesExpanded] = useState(true)
+  const [notesExpanded, setNotesExpanded] = useState(() =>
+    typeof window === 'undefined' ? true : !window.matchMedia('(max-width: 767px)').matches,
+  )
+  const [numberSheet, setNumberSheet] = useState<{
+    exerciseId: string
+    setId: string
+    field: ValueField
+  } | null>(null)
   const notesBodyId = useId()
   const notesBodyRef = useRef<HTMLDivElement>(null)
   const notesAnimationRef = useRef<Animation | null>(null)
@@ -555,6 +664,7 @@ function Workout({ initial }: { initial: Session }) {
   const countdownAlerted = useRef(new Set<string>())
 
   useTrainingAudioUnlock(open && sound)
+  useWakeLock(open && !paused)
 
   useEffect(() => {
     syncClockRef.current = syncClock
@@ -574,6 +684,7 @@ function Workout({ initial }: { initial: Session }) {
     all.find(({ set }) => set.status === 'RUNNING') ??
     all.find(({ set }) => set.status === 'PENDING')
   const activeExerciseId = open ? current?.exercise.id : undefined
+  const previousActiveExerciseRef = useRef<string | undefined>(activeExerciseId)
   const [expansion, setExpansion] = useState<{
     activeId?: string
     overrides: Record<string, boolean>
@@ -583,6 +694,20 @@ function Workout({ initial }: { initial: Session }) {
     if (activeExerciseId) delete overrides[activeExerciseId]
     setExpansion({ activeId: activeExerciseId, overrides })
   }
+
+  useEffect(() => {
+    const prev = previousActiveExerciseRef.current
+    previousActiveExerciseRef.current = activeExerciseId
+    if (!prev || !activeExerciseId || prev === activeExerciseId) return
+    setJumpExerciseId(undefined)
+    const frame = window.requestAnimationFrame(() => {
+      const target = exerciseRefs.current.get(activeExerciseId)
+      if (!target) return
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [activeExerciseId])
 
   // 初始化本地持久化 WorkoutCommandQueue 并绑定联网/可见性唤醒
   useEffect(() => {
@@ -1405,7 +1530,17 @@ function Workout({ initial }: { initial: Session }) {
       setSubstituteTargetId(null)
       return
     }
+    setExpansion((old) => ({
+      ...old,
+      overrides: { ...old.overrides, [exercise.id]: true },
+    }))
     loadExerciseSubstitutes(exercise)
+    window.requestAnimationFrame(() => {
+      const target = exerciseRefs.current.get(exercise.id)
+      if (!target) return
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' })
+    })
   }
 
   function applySubstitute(exercise: WorkoutItem, option: SubstituteOption) {
@@ -1580,9 +1715,52 @@ function Workout({ initial }: { initial: Session }) {
     return parts.join(' × ')
   })()
 
+  const currentUnits = {
+    reps: t(($) => $.times),
+    weight: t(($) => $.kg),
+    durationSeconds: t(($) => $.seconds),
+    distanceMeters: t(($) => $.meters),
+  }
+  const currentFieldLabels: Record<ValueField, string> = {
+    reps: t(($) => $.reps),
+    weight:
+      currentDisplayExercise?.recordType === 'ASSISTED_REPS'
+        ? t(($) => $.assistance)
+        : t(($) => $.weight),
+    durationSeconds: t(($) => $.duration),
+    distanceMeters: t(($) => $.distance),
+  }
+  const currentDockSummary =
+    current && currentDisplayExercise
+      ? formatSetCompactSummary(
+          currentDisplayExercise.recordType,
+          drafts[current.set.id] ?? current.set.target,
+          currentUnits,
+        )
+      : ''
+  const isRestingDock = !!rest && restSeconds !== undefined && rest.targetSeconds > 0
+  const dockOvertime = !!rest && restSeconds !== undefined && restSeconds <= 0
+  const dockProgress = isRestingDock
+    ? Math.min(1, Math.max(0, restSeconds) / rest.targetSeconds)
+    : progressRatio
+
+  const numberSheetTarget =
+    open && !paused && numberSheet
+      ? (() => {
+          const sheetExercise = session.exercises.find(
+            (item) => item.id === numberSheet.exerciseId,
+          )
+          const sheetSet = sheetExercise?.sets.find((item) => item.id === numberSheet.setId)
+          if (!sheetExercise || !sheetSet) return null
+          if (sheetSet.status !== 'PENDING' && sheetSet.status !== 'RUNNING') return null
+          return { exercise: sheetExercise, set: sheetSet, field: numberSheet.field }
+        })()
+      : null
+
   return (
     <>
       <PageHeader
+        compactMobile={open}
         back={
           <BackLink
             to={open ? '/training' : historyReturnTo(params.get('returnTo'))}
@@ -1595,6 +1773,7 @@ function Workout({ initial }: { initial: Session }) {
           open &&
           jio.aiEnabled && (
             <Button
+              className={styles.headerAdjustButton}
               variant="secondary"
               motion="rise"
               onClick={() => jio.newTask({ workoutId: session.id, workoutName: session.name })}
@@ -1606,19 +1785,26 @@ function Workout({ initial }: { initial: Session }) {
       />
 
       <div className={styles.workspace} data-open={open || undefined}>
-        <aside
-          ref={setFocusPanel}
-          className={styles.telemetryAside}
-          aria-labelledby="workout-focus-title"
-        >
-          <section className={styles.telemetryCard} aria-label={t(($) => $.workoutProgress)}>
+        <aside className={styles.telemetryAside} aria-labelledby="workout-focus-title">
+          <section
+            ref={setFocusPanel}
+            className={styles.telemetryCard}
+            aria-label={t(($) => $.workoutProgress)}
+          >
             <div className={styles.telemetryTop}>
               <div className={styles.phaseStage}>
                 <span className={styles.phaseLabel} data-active={(open && !paused) || undefined}>
                   {phaseLabel}
                 </span>
                 {!(open && rest) && (
-                  <strong className={styles.timerValue} role="timer" aria-live="off">
+                  <strong
+                    className={styles.timerValue}
+                    data-duplicate-elapsed={
+                      (open && current?.set.status !== 'RUNNING') || undefined
+                    }
+                    role="timer"
+                    aria-live="off"
+                  >
                     {timerLabel(timer)}
                   </strong>
                 )}
@@ -1850,7 +2036,10 @@ function Workout({ initial }: { initial: Session }) {
                 const handled = exercise.sets.filter(
                   (set) => !['PENDING', 'RUNNING'].includes(set.status),
                 ).length
-                const isRailCurrent = highlightedExerciseId === exercise.id
+                const isCurrentPill = open ? activeExerciseId === exercise.id : isRailCurrent
+                const isViewingPill =
+                  open && jumpExerciseId === exercise.id && activeExerciseId !== exercise.id
+                const allDone = exercise.sets.length > 0 && handled === exercise.sets.length
                 const label = exerciseName(exercise, getLocale())
                 return (
                   <button
@@ -1861,18 +2050,25 @@ function Workout({ initial }: { initial: Session }) {
                     }}
                     type="button"
                     className={styles.mobileRailPill}
-                    data-current={isRailCurrent || undefined}
-                    aria-current={isRailCurrent ? 'location' : undefined}
+                    data-current={isCurrentPill || undefined}
+                    data-viewing={isViewingPill || undefined}
+                    aria-current={isCurrentPill ? 'location' : undefined}
                     onClick={() => jumpToExercise(exercise.id)}
                   >
                     <span className={styles.mobileRailIndex} aria-hidden="true">
                       {String(index + 1).padStart(2, '0')}
                     </span>
                     <span className={styles.mobileRailName}>{label}</span>
-                    {handled > 0 && (
-                      <span className={styles.mobileRailDone}>
-                        {handled}/{exercise.sets.length}
+                    {allDone ? (
+                      <span className={styles.mobileRailCheck} aria-hidden="true">
+                        <WorkoutIcon kind="check" />
                       </span>
+                    ) : (
+                      handled > 0 && (
+                        <span className={styles.mobileRailDone}>
+                          {handled}/{exercise.sets.length}
+                        </span>
+                      )
                     )}
                   </button>
                 )
@@ -2046,6 +2242,14 @@ function Workout({ initial }: { initial: Session }) {
                 }
                 const guideSummary = guideSummarySegments.join(' · ')
                 const exerciseActions = [
+                  ...(showSubstitute
+                    ? [
+                        {
+                          label: t(($) => $.inlineAi.substituteTrigger),
+                          onAction: () => toggleSubstitutePopover(exercise),
+                        },
+                      ]
+                    : []),
                   ...(isActive && !paused
                     ? [
                         {
@@ -2200,6 +2404,20 @@ function Workout({ initial }: { initial: Session }) {
                       >
                         <div className={styles.exerciseCollapseInner}>
                           <div className={styles.exerciseBody}>
+                            {showSubstitute && !substituteOpen && (
+                              <div className={styles.mobileSubstituteBar}>
+                                <span className={styles.substitutePrompt}>
+                                  {t(($) => $.inlineAi.substitutePrompt)}
+                                </span>
+                                <TextButton
+                                  className={styles.substituteAction}
+                                  aria-expanded={false}
+                                  onClick={() => toggleSubstitutePopover(exercise)}
+                                >
+                                  {t(($) => $.inlineAi.substituteTrigger)}
+                                </TextButton>
+                              </div>
+                            )}
                             {substituteOpen && (
                               <section
                                 className={styles.substitutePopover}
@@ -2347,6 +2565,8 @@ function Workout({ initial }: { initial: Session }) {
                                   editable &&
                                   (fields.includes('weight') || fields.includes('reps'))
                                 const rpeExpanded = canEditRpe && expandedRpeSetId === set.id
+                                const hasRowMenu =
+                                  editable && (set.status === 'PENDING' || (isCurrent && !paused))
                                 const hasExtras =
                                   canEditRpe || (!canEditRpe && set.rpe != null) || showQuickAdjust
                                 return (
@@ -2357,6 +2577,7 @@ function Workout({ initial }: { initial: Session }) {
                                       data-state={set.status}
                                       data-set-type={setType}
                                       data-current={isCurrent || undefined}
+                                      data-has-menu={hasRowMenu || undefined}
                                       aria-label={t(($) => $.set, { number: set.position + 1 })}
                                       onSubmit={(event) => {
                                         event.preventDefault()
@@ -2364,34 +2585,18 @@ function Workout({ initial }: { initial: Session }) {
                                       }}
                                     >
                                       {canSwitchType ? (
-                                        <button
-                                          type="button"
-                                          className={styles.setTypeButton}
-                                          data-set-type={setType}
-                                          aria-label={t(($) => $.setTypeButton, {
-                                            number: set.position + 1,
-                                            type: t(($) => $.setTypes[setType]),
-                                          })}
-                                          onClick={() =>
+                                        <SetTypePicker
+                                          setNumber={set.position + 1}
+                                          setType={setType}
+                                          disabled={frozen}
+                                          onSelect={(nextType) =>
                                             act({
                                               action: 'SET_TYPE',
                                               setId: set.id,
-                                              setType: nextSetType(setType),
+                                              setType: nextType,
                                             })
                                           }
-                                        >
-                                          <span className={styles.setIndex}>
-                                            {String(set.position + 1).padStart(2, '0')}
-                                          </span>
-                                          {setType !== 'NORMAL' && (
-                                            <span
-                                              className={styles.setTypeBadge}
-                                              data-set-type={setType}
-                                            >
-                                              {t(($) => $.setTypes[setType])}
-                                            </span>
-                                          )}
-                                        </button>
+                                        />
                                       ) : (
                                         <span
                                           className={styles.setTypeStatic}
@@ -2405,7 +2610,12 @@ function Workout({ initial }: { initial: Session }) {
                                               className={styles.setTypeBadge}
                                               data-set-type={setType}
                                             >
-                                              {t(($) => $.setTypes[setType])}
+                                              <span className={styles.setTypeFull}>
+                                                {t(($) => $.setTypes[setType])}
+                                              </span>
+                                              <span className={styles.setTypeShort}>
+                                                {t(($) => $.setTypesShort[setType])}
+                                              </span>
                                             </span>
                                           )}
                                         </span>
@@ -2432,6 +2642,13 @@ function Workout({ initial }: { initial: Session }) {
                                                     max={limits.max}
                                                     step={limits.step}
                                                     disabled={frozen}
+                                                    onMobileEdit={() =>
+                                                      setNumberSheet({
+                                                        exerciseId: exercise.id,
+                                                        setId: set.id,
+                                                        field,
+                                                      })
+                                                    }
                                                     onChange={(next) =>
                                                       setValue(set.id, { ...value, [field]: next })
                                                     }
@@ -2523,9 +2740,8 @@ function Workout({ initial }: { initial: Session }) {
                                             <WorkoutIcon kind="check" />
                                           </Button>
                                         )}
-                                        {editable &&
-                                          (set.status === 'PENDING' || (isCurrent && !paused)) && (
-                                            <div className={styles.rowMenu}>
+                                        {hasRowMenu && (
+                                          <div className={styles.rowMenu}>
                                               <WorkoutActions
                                                 label={t(($) => $.workoutSetActions, {
                                                   number: set.position + 1,
@@ -2717,7 +2933,7 @@ function Workout({ initial }: { initial: Session }) {
                                   act({
                                     action: 'ADD_SET',
                                     exerciseId: exercise.id,
-                                    target: defaultTarget(),
+                                    target: nextAddedSetTarget(exercise, drafts),
                                   })
                                 }
                               >
@@ -2737,6 +2953,7 @@ function Workout({ initial }: { initial: Session }) {
                         summary={guideSummary || undefined}
                         headingId={guideHeadingId}
                         className={styles.guideOverlayHost}
+                        closeLabel={t(($) => $.reading.collapseTutorial)}
                         onClose={() =>
                           setOpenGuides((current) => {
                             if (!current.has(exercise.id)) return current
@@ -2823,15 +3040,46 @@ function Workout({ initial }: { initial: Session }) {
             <line className={styles.dockRulerTrack} x1="0" y1="1" x2="100" y2="1" />
             <line
               className={styles.dockRulerValue}
+              data-rest={isRestingDock || undefined}
+              data-overtime={dockOvertime || undefined}
               x1="0"
               y1="1"
               x2="100"
               y2="1"
               pathLength={1}
               strokeDasharray={1}
-              strokeDashoffset={1 - progressRatio}
+              strokeDashoffset={dockOvertime ? 0 : 1 - dockProgress}
             />
           </svg>
+          {!paused && fastAiEnabled && adjustmentChip && (
+            <div className={styles.mobileDockAdjustment} role="status">
+              <JioIcon active={false} className={styles.aiAdjustmentIcon} />
+              <span className={styles.mobileDockAdjustmentText}>
+                {t(($) => $.inlineAi.adjustmentChip, {
+                  count: adjustmentChip.remainingCount,
+                  target: adjustmentTargetPreview,
+                  reason: adjustmentChip.suggestion.reason,
+                })}
+              </span>
+              <Button
+                className={styles.aiChipAction}
+                size="sm"
+                width="compact"
+                onClick={applyAdjustmentChip}
+              >
+                {t(($) => $.inlineAi.adjustmentApply)}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                shape="circle"
+                aria-label={t(($) => $.inlineAi.adjustmentDismiss)}
+                onClick={() => setAdjustmentChip(null)}
+              >
+                <CloseIcon />
+              </Button>
+            </div>
+          )}
           <div className={styles.mobileDockMain}>
             {current && currentDisplayExercise ? (
               <button
@@ -2855,7 +3103,7 @@ function Workout({ initial }: { initial: Session }) {
                   {`${exerciseName(currentDisplayExercise, getLocale())} · ${t(($) => $.setOf, {
                     number: current.set.position + 1,
                     total: current.exercise.sets.length,
-                  })}`}
+                  })}${currentDockSummary ? ` · ${currentDockSummary}` : ''}`}
                 </span>
               </button>
             ) : (
@@ -2874,15 +3122,41 @@ function Workout({ initial }: { initial: Session }) {
                 <span className={styles.mobileDockContext}>{t(($) => $.allSetsHandled)}</span>
               </div>
             )}
-            <Button
-              className={styles.mobileDockAction}
-              size="sm"
-              width="compact"
-              disabled={primaryActionKind !== 'resume' && frozen}
-              onClick={handlePrimaryAction}
-            >
-              {primaryActionLabel}
-            </Button>
+            {primaryActionKind === 'start' && !rest && current ? (
+              <div className={styles.mobileDockActions}>
+                <Button
+                  className={styles.mobileDockTimerButton}
+                  variant="secondary"
+                  size="sm"
+                  width="compact"
+                  disabled={frozen}
+                  aria-label={t(($) => $.startSet)}
+                  onClick={() => act({ action: 'START_SET', setId: current.set.id })}
+                >
+                  <WorkoutIcon kind="timer" />
+                  <span>{t(($) => $.startTimerShort)}</span>
+                </Button>
+                <Button
+                  className={styles.mobileDockAction}
+                  size="sm"
+                  width="compact"
+                  disabled={frozen}
+                  onClick={() => complete(current.set)}
+                >
+                  {t(($) => $.completeSet)}
+                </Button>
+              </div>
+            ) : (
+              <Button
+                className={styles.mobileDockAction}
+                size="sm"
+                width="compact"
+                disabled={primaryActionKind !== 'resume' && frozen}
+                onClick={handlePrimaryAction}
+              >
+                {primaryActionLabel}
+              </Button>
+            )}
           </div>
         </section>
       )}
@@ -2986,6 +3260,41 @@ function Workout({ initial }: { initial: Session }) {
           }
         />
       )}
+
+      <WorkoutNumberSheet
+        open={!!numberSheetTarget}
+        exerciseLabel={
+          numberSheetTarget ? exerciseName(numberSheetTarget.exercise, getLocale()) : ''
+        }
+        setNumber={numberSheetTarget ? numberSheetTarget.set.position + 1 : 1}
+        fields={numberSheetTarget ? valueFields(numberSheetTarget.exercise.recordType) : ['weight']}
+        activeField={numberSheetTarget?.field ?? 'weight'}
+        fieldLabels={{
+          reps: t(($) => $.reps),
+          weight:
+            numberSheetTarget?.exercise.recordType === 'ASSISTED_REPS'
+              ? t(($) => $.assistance)
+              : t(($) => $.weight),
+          durationSeconds: t(($) => $.duration),
+          distanceMeters: t(($) => $.distance),
+        }}
+        fieldUnits={currentUnits}
+        values={
+          numberSheetTarget
+            ? (drafts[numberSheetTarget.set.id] ?? numberSheetTarget.set.target)
+            : emptyValues()
+        }
+        previousValues={numberSheetTarget?.set.previous?.values}
+        onSelectField={(field) =>
+          setNumberSheet((old) => (old ? { ...old, field } : null))
+        }
+        onChangeField={(field, nextValue) => {
+          if (!numberSheetTarget) return
+          const base = drafts[numberSheetTarget.set.id] ?? numberSheetTarget.set.target
+          setValue(numberSheetTarget.set.id, { ...base, [field]: nextValue })
+        }}
+        onClose={() => setNumberSheet(null)}
+      />
     </>
   )
 }
@@ -3304,6 +3613,171 @@ function WorkoutBattleReport({
   )
 }
 
+function SetTypePicker({
+  setNumber,
+  setType,
+  disabled,
+  onSelect,
+}: {
+  setNumber: number
+  setType: SetType
+  disabled: boolean
+  onSelect: (nextType: SetType) => void
+}) {
+  const { t } = useTranslation('training')
+  const id = useId()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
+  const openAtPress = useRef(false)
+  const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    if (!open) return
+    const closeMenu = () => menu.current?.hidePopover()
+    window.addEventListener('scroll', closeMenu, { capture: true, passive: true })
+    window.addEventListener('resize', closeMenu)
+    return () => {
+      window.removeEventListener('scroll', closeMenu, { capture: true })
+      window.removeEventListener('resize', closeMenu)
+    }
+  }, [open])
+
+  function items() {
+    return Array.from(
+      menu.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]:not(:disabled)') ??
+        [],
+    )
+  }
+
+  function close() {
+    menu.current?.hidePopover()
+    trigger.current?.focus({ preventScroll: true })
+  }
+
+  function show() {
+    const panel = menu.current
+    const button = trigger.current
+    if (!panel || !button || disabled) return
+    const rect = button.getBoundingClientRect()
+    panel.style.setProperty('--set-type-menu-top', `${rect.bottom + 8}px`)
+    panel.style.setProperty('--set-type-menu-left', `${Math.max(8, rect.left)}px`)
+    panel.dataset.side = 'bottom'
+    panel.showPopover()
+    const width = panel.offsetWidth
+    const height = panel.offsetHeight
+    panel.style.setProperty(
+      '--set-type-menu-left',
+      `${Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))}px`,
+    )
+    if (rect.bottom + 8 + height > window.innerHeight - 8) {
+      panel.style.setProperty('--set-type-menu-top', `${Math.max(8, rect.top - height - 8)}px`)
+      panel.dataset.side = 'top'
+    }
+  }
+
+  function navigate(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      close()
+      return
+    }
+    if (event.key === 'Tab') {
+      close()
+      return
+    }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+    event.preventDefault()
+    const available = items()
+    if (!available.length) return
+    const index = available.indexOf(document.activeElement as HTMLButtonElement)
+    const next =
+      event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? available.length - 1
+          : (index + (event.key === 'ArrowDown' ? 1 : -1) + available.length) % available.length
+    available[next]?.focus()
+  }
+
+  return (
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        className={styles.setTypeButton}
+        data-set-type={setType}
+        disabled={disabled}
+        aria-haspopup="menu"
+        aria-controls={id}
+        aria-expanded={open}
+        aria-label={t(($) => $.setTypeButton, {
+          number: setNumber,
+          type: t(($) => $.setTypes[setType]),
+        })}
+        onPointerDown={() => {
+          openAtPress.current = menu.current?.matches(':popover-open') ?? false
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+          event.preventDefault()
+          show()
+        }}
+        onClick={(event) => {
+          const wasOpen = event.detail > 0 && openAtPress.current
+          openAtPress.current = false
+          if (wasOpen || menu.current?.matches(':popover-open')) close()
+          else show()
+        }}
+      >
+        <span className={styles.setIndex}>{String(setNumber).padStart(2, '0')}</span>
+        {setType !== 'NORMAL' && (
+          <span className={styles.setTypeBadge} data-set-type={setType}>
+            <span className={styles.setTypeFull}>{t(($) => $.setTypes[setType])}</span>
+            <span className={styles.setTypeShort}>{t(($) => $.setTypesShort[setType])}</span>
+          </span>
+        )}
+      </button>
+      <div
+        ref={menu}
+        id={id}
+        popover="auto"
+        role="menu"
+        aria-label={t(($) => $.setTypeSelect)}
+        className={styles.setTypeMenu}
+        onToggle={(event) => {
+          const next = event.currentTarget.matches(':popover-open')
+          setOpen(next)
+          if (next) items()[0]?.focus({ preventScroll: true })
+          else if (event.currentTarget.contains(document.activeElement)) {
+            trigger.current?.focus({ preventScroll: true })
+          }
+        }}
+        onKeyDown={navigate}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) menu.current?.hidePopover()
+        }}
+      >
+        {SET_TYPE_CYCLE.map((option) => (
+          <button
+            key={option}
+            type="button"
+            role="menuitemradio"
+            aria-checked={setType === option}
+            className={styles.setTypeMenuItem}
+            onClick={() => {
+              close()
+              if (option !== setType) onSelect(option)
+            }}
+          >
+            <span>{t(($) => $.setTypes[option])}</span>
+            {setType === option && <WorkoutIcon kind="check" className={styles.setTypeMenuCheck} />}
+          </button>
+        ))}
+      </div>
+    </>
+  )
+}
+
 function WorkoutValueField({
   label,
   contextLabel,
@@ -3313,6 +3787,7 @@ function WorkoutValueField({
   max,
   step,
   disabled,
+  onMobileEdit,
   onChange,
 }: {
   label: string
@@ -3323,6 +3798,7 @@ function WorkoutValueField({
   max: number
   step: number
   disabled: boolean
+  onMobileEdit?: () => void
   onChange: (value: number | null) => void
 }) {
   const [editing, setEditing] = useState(false)
@@ -3344,7 +3820,18 @@ function WorkoutValueField({
         disabled={disabled}
         aria-label={`${contextLabel} ${value ?? '—'} ${unit}`}
         aria-haspopup="dialog"
-        onClick={() => setEditing(true)}
+        onClick={(event) => {
+          if (
+            onMobileEdit &&
+            typeof window !== 'undefined' &&
+            window.matchMedia('(max-width: 767px), (pointer: coarse)').matches
+          ) {
+            event.currentTarget.focus({ preventScroll: true })
+            onMobileEdit()
+            return
+          }
+          setEditing(true)
+        }}
       >
         <strong>{value ?? '—'}</strong>
       </button>
@@ -3427,7 +3914,7 @@ function WorkoutIcon({
   kind,
   className,
 }: {
-  kind: 'check' | 'chevron' | 'sound' | 'muted'
+  kind: 'check' | 'chevron' | 'sound' | 'muted' | 'timer'
   className?: string
 }) {
   return (
@@ -3446,6 +3933,12 @@ function WorkoutIcon({
       {(kind === 'sound' || kind === 'muted') && <path d="m11 5-5 4H3v6h3l5 4V5Z" />}
       {kind === 'sound' && <path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />}
       {kind === 'muted' && <path d="m16 9 5 6m0-6-5 6" />}
+      {kind === 'timer' && (
+        <>
+          <circle cx="12" cy="13" r="8" />
+          <path d="M12 9v4l2.5 2.5M9.5 3h5" />
+        </>
+      )}
     </svg>
   )
 }

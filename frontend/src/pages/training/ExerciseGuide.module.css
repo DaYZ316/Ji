@@ -163,6 +163,14 @@
   font-size: var(--font-small);
 }
 
+.overlayFooter {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
 @media (max-width: 767px), (pointer: coarse) {
   .button[data-button-shape='circle'][data-button-size='sm'] {
     width: 40px;
