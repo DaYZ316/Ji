@@ -27,7 +27,7 @@ export default {
     unitMesocycle: 'wks',
     unitTdee: 'days',
     kpiStageLabel: 'Cadence straight',
-    kpiStageIdle: '1.2s steady beat · Select a metric to morph the track, click to fire a pulse',
+    kpiStageIdle: 'Steady cadence · Select a metric to morph the track, click to fire a pulse',
     kpiStageExercises: '876 dual-frame rhythm · Alternating half-beat lanes',
     kpiStageMesocycle: '4–8 wk progressive ramp · Auto deload gate on the right',
     kpiStageTdee: '28-day damped calibration · Oscillation settling onto center baseline',

@@ -35,14 +35,14 @@ const fragmentShader = `
     return 1.0 - smoothstep(halfWidth - aa, halfWidth + aa, abs(f - 0.5));
   }
 
-  // Shock ring travelling through screen space, used to ignite lane marks.
+  // Shock ring travelling through screen space, used to ignite lane marks and upper arcs.
   float ringField(vec2 frag, vec2 res, vec3 ripple) {
     if (ripple.z < 0.0 || ripple.z > 2.6) return 0.0;
     vec2 origin = ripple.xy * 0.5 + 0.5;
     vec2 delta = (frag / res - origin) * vec2(res.x / res.y, 1.0);
     float radius = pow(ripple.z / 2.6, 0.82) * 1.05;
-    float crest = exp(-pow((length(delta) - radius) * 8.5, 2.0));
-    return crest * smoothstep(0.0, 0.09, ripple.z) * (1.0 - smoothstep(0.6, 2.6, ripple.z));
+    float crest = exp(-pow((length(delta) - radius) * 5.2, 2.0));
+    return crest * smoothstep(0.0, 0.16, ripple.z) * (1.0 - smoothstep(0.6, 2.6, ripple.z));
   }
 
   void main() {
@@ -52,13 +52,26 @@ const fragmentShader = `
     float aspect = res.x / res.y;
     float px = 1.0 / res.y;
 
-    float horizon = 0.50 + u_scroll * 0.14 - u_pointer.y * 0.016 * u_pointerActive;
+    float horizon = 0.42 + u_scroll * 0.12 - u_pointer.y * 0.014 * u_pointerActive;
     float depth = horizon - uv.y;
     float intro = smoothstep(0.12, 1.45, u_time);
 
-    float beatPhase = fract(u_time / 1.2);
-    float gun = exp(-beatPhase * 5.0) * exp(-pow((uv.y - horizon) * 26.0, 2.0));
-    float horizonLine = exp(-pow((uv.y - horizon) * 150.0, 2.0));
+    float beatPhase = fract(u_time / 2.4);
+    float beatEnv = smoothstep(0.0, 0.22, beatPhase) * (1.0 - smoothstep(0.55, 1.0, beatPhase));
+    float sway = u_pointer.x * 0.05 * u_pointerActive + sin(u_time * 0.21) * 0.016;
+
+    vec2 pointerUv = u_pointer * 0.5 + 0.5;
+    vec2 pointerDelta = (uv - pointerUv) * vec2(aspect, 1.0);
+    float pointerDist = length(pointerDelta);
+    float pointer = u_pointerActive * exp(-pointerDist * pointerDist * 11.0);
+
+    float r0 = ringField(gl_FragCoord.xy, res, u_ripple0);
+    float r1 = ringField(gl_FragCoord.xy, res, u_ripple1);
+    float r2 = ringField(gl_FragCoord.xy, res, u_ripple2);
+    float rings = clamp(r0 + r1 + r2, 0.0, 1.0);
+
+    vec2 titleDelta = (uv - vec2(0.5, 0.68)) * vec2(aspect * 0.92, 1.65);
+    float titleCalm = exp(-dot(titleDelta, titleDelta) * 2.8);
 
     float anchorA = exp(-pow((ndc.x - u_anchorX.x) * 8.5, 2.0)) * u_anchorW.x;
     float anchorB = exp(-pow((ndc.x - u_anchorX.y) * 8.5, 2.0)) * u_anchorW.y;
@@ -67,22 +80,79 @@ const fragmentShader = `
     float anchorWeight = clamp(u_anchorW.x + u_anchorW.y + u_anchorW.z, 0.0, 1.0);
 
     vec3 neutralNear = mix(u_muted, u_ink, u_light > 0.5 ? 0.52 : 0.74);
+    vec3 neutralSky = mix(u_muted, u_ink, u_light > 0.5 ? 0.38 : 0.62);
     vec3 hotColor = u_light > 0.5
       ? mix(u_primary, u_primary * 0.86, 0.14 * (1.0 - u_boost))
       : mix(u_primary, vec3(1.0, 0.76, 0.52), 0.22 + u_boost * 0.25);
 
-    // Start-gun flash, anchor light columns, and outer cadence flank ticks sit above the horizon.
+    // Upper stadium canopy: concentric cadence arcs and radial guide rays above the horizon.
     float above = max(0.0, uv.y - horizon);
-    float anchorBeam = exp(-above * 5.5) * anchorGlow * 0.28;
-    float flankMask = smoothstep(0.48, 0.92, abs(ndc.x)) * exp(-above * 6.0);
-    float flankTick =
-      cellDash(fract(above * 36.0 - u_time * 0.8), 0.18, clamp(36.0 * px, 0.01, 0.35)) *
-      flankMask *
-      0.08;
-    float skyAlpha =
-      (gun * 0.42 + horizonLine * 0.16 + anchorGlow * horizonLine * 0.3 + anchorBeam + flankTick) *
-      intro;
-    vec3 skyColor = mix(neutralNear, hotColor, clamp(gun * 1.4 + anchorGlow * 0.85, 0.0, 1.0));
+    vec2 arcOrigin = vec2(0.5 + sway * 0.35, horizon - 0.62);
+    vec2 arcP = (uv - arcOrigin) * vec2(aspect * 0.62, 1.0);
+    float arcR = length(arcP);
+    float arcAng = atan(arcP.y, arcP.x);
+
+    float ringCoord = arcR * 8.5 - u_time * (0.14 + u_boost * 0.12);
+    float ringF = fract(ringCoord);
+    float ringIdx = floor(ringCoord);
+    float aaRing = clamp(8.5 * px * 1.4, 0.004, 0.15);
+    float arcLine = cellDash(ringF, 0.018, aaRing);
+
+    float dir = mod(abs(ringIdx), 2.0) < 0.5 ? 1.0 : -1.0;
+    float arcDashPhase = fract(
+      arcAng * 14.0 +
+        dir * u_time * (0.18 + u_boost * 0.2) +
+        ringIdx * 0.37 +
+        pointer * 0.25 +
+        rings * 0.45
+    );
+    float aaArcDash = clamp((14.0 * px / max(arcR, 0.3)) * 1.4, 0.008, 0.25);
+    float dashHalfW =
+      mix(0.24, 0.31, u_anchorW.y * clamp(ndc.x * 0.5 + 0.5, 0.0, 1.0)) *
+      (1.0 - 0.25 * u_anchorW.x * mod(abs(ringIdx), 2.0));
+    float arcDash = cellDash(ringF, 0.052, aaRing) * cellDash(arcDashPhase, dashHalfW, aaArcDash);
+
+    float skyWaveR = mix(0.60, 1.42, beatPhase);
+    float skyWave = exp(-pow((arcR - skyWaveR) * 5.2, 2.0)) * beatEnv;
+
+    vec2 rayP = vec2((ndc.x - sway) * aspect * 0.5, above + 0.001);
+    float rayAngle = atan(rayP.x, rayP.y);
+    float rayLines =
+      cellDash(
+        fract(rayAngle * 7.0 + 0.5),
+        0.016,
+        clamp((7.0 * px) / max(length(rayP), 0.12), 0.005, 0.2)
+      ) *
+      smoothstep(0.02, 0.16, above) *
+      smoothstep(0.18, 0.55, abs(rayAngle));
+
+    float gun = beatEnv * exp(-pow((uv.y - horizon) * 14.0, 2.0)) * 0.09;
+    float horizonLine = exp(-pow((uv.y - horizon) * 120.0, 2.0)) * 0.10;
+    float anchorBeam = exp(-above * 4.5) * anchorGlow * 0.22;
+
+    float calmSky = 1.0 - titleCalm * 0.86;
+    float skyMask =
+      smoothstep(0.0, 0.06, above) *
+      (1.0 - smoothstep(0.90, 1.0, uv.y)) *
+      (1.0 - smoothstep(0.86, 1.02, abs(ndc.x)));
+    float skyBase = (arcLine * 0.15 + arcDash * 0.22 + rayLines * 0.11) * skyMask * calmSky;
+    float skyPulse =
+      (arcDash * (skyWave * 0.36 + pointer * 0.45 + rings * 0.52 + u_boost * 0.22) +
+        arcLine * skyWave * 0.15) *
+      skyMask *
+      calmSky;
+    float skyAlpha = clamp(
+      (skyBase + skyPulse + (horizonLine + gun) * (1.0 - titleCalm * 0.72) + anchorBeam + anchorGlow * horizonLine * 0.35) *
+        intro,
+      0.0,
+      0.62
+    );
+    float skyHeat = clamp(
+      skyPulse * 1.8 + gun * 1.4 + anchorGlow * 0.8 + rings * 0.45 * skyMask,
+      0.0,
+      1.0
+    );
+    vec3 skyColor = mix(neutralSky, hotColor, skyHeat);
 
     float floorAlpha = 0.0;
     vec3 floorColor = neutralNear;
@@ -91,18 +161,7 @@ const fragmentShader = `
       // Perspective ground: zline grows toward the horizon, wx gives lane coordinates.
       float zline = 0.22 / max(depth, 0.004);
       float flow = u_time * 1.7;
-      float sway = u_pointer.x * 0.05 * u_pointerActive + sin(u_time * 0.21) * 0.016;
       float wx = (ndc.x - sway) * zline * 0.66;
-
-      vec2 pointerUv = u_pointer * 0.5 + 0.5;
-      vec2 pointerDelta = (uv - pointerUv) * vec2(aspect, 1.0);
-      float pointerDist = length(pointerDelta);
-      float pointer = u_pointerActive * exp(-pointerDist * pointerDist * 15.0);
-
-      float r0 = ringField(gl_FragCoord.xy, res, u_ripple0);
-      float r1 = ringField(gl_FragCoord.xy, res, u_ripple1);
-      float r2 = ringField(gl_FragCoord.xy, res, u_ripple2);
-      float rings = clamp(r0 + r1 + r2, 0.0, 1.3);
 
       float warp = pointer * (0.22 + 0.34 * u_pointerVel) + rings * 0.9;
       float phase = zline * 2.4 + flow + warp;
@@ -138,8 +197,7 @@ const fragmentShader = `
 
       float beatD = horizon * beatPhase;
       float beatBand =
-        exp(-pow((depth - beatD) / (0.018 + beatD * 0.16), 2.0)) *
-        (1.0 - smoothstep(0.9, 1.0, beatPhase));
+        exp(-pow((depth - beatD) / (0.042 + beatD * 0.24), 2.0)) * beatEnv;
       float chargeFront = u_boost * exp(-pow((depth - horizon * 0.52) / 0.09, 2.0));
 
       float marks = clamp(pattern * laneDash * (0.6 + anchorGlow * 0.6), 0.0, 1.4);
@@ -151,31 +209,31 @@ const fragmentShader = `
       float horizonFade = smoothstep(0.012, 0.075, depth);
       float edgeFade = 1.0 - smoothstep(0.82, 1.02, abs(ndc.x));
       float bottomFade = smoothstep(0.0, 0.05, uv.y);
-      float calm = exp(
-        -dot(
-          (uv - vec2(0.5, 0.66)) * vec2(aspect * 0.78, 1.3),
-          (uv - vec2(0.5, 0.66)) * vec2(aspect * 0.78, 1.3)
-        ) * 2.6
-      );
 
       float energy = clamp(
-        marks * (0.8 + beatBand * 1.5 + pointer * 1.2 + rings * 2.0 + chargeFront * 0.9) +
-          anchorGlow * (0.25 + 0.5 * u_anchorW.x + 0.5 * u_anchorW.y + 0.5 * u_anchorW.z) +
-          rings * 0.35,
+        marks * (0.72 + beatBand * 0.58 + pointer * 0.85 + rings * 0.95 + chargeFront * 0.72) +
+          anchorGlow * (0.22 + 0.42 * anchorWeight) +
+          rings * 0.14,
         0.0,
-        1.6
+        1.35
       );
       float heat = clamp(
-        marks * (beatBand * 0.7 + pointer * 1.1 + rings * 1.6 + chargeFront * 0.9) +
-          rings * 0.5 +
-          anchorGlow * (0.35 + 0.4 * pattern),
+        marks * (beatBand * 0.36 + pointer * 0.82 + rings * 0.9 + chargeFront * 0.75) +
+          rings * 0.24 +
+          anchorGlow * (0.32 + 0.38 * pattern),
         0.0,
-        1.4
+        1.0
       );
 
-      float atenna = (1.0 - calm * 0.55) * horizonFade * edgeFade * bottomFade * intro;
+      float themeBalance = u_light > 0.5 ? 0.84 : 1.0;
+      float atenna =
+        (1.0 - titleCalm * 0.52) * horizonFade * edgeFade * bottomFade * intro * themeBalance;
       float markAlpha = clamp(marks * (0.3 + energy * 0.62), 0.0, 1.0) * atenna;
-      floorAlpha = clamp(markAlpha + laneEdge * horizonFade * edgeFade * bottomFade * intro, 0.0, 1.0);
+      floorAlpha = clamp(
+        markAlpha + laneEdge * horizonFade * edgeFade * bottomFade * intro * themeBalance,
+        0.0,
+        1.0
+      );
       floorColor = mix(neutralNear, hotColor, clamp(heat, 0.0, 1.0));
     }
 
@@ -238,9 +296,9 @@ type Scene = {
 }
 
 /**
- * Hero backdrop for the public landing page: a perspective cadence straight where lane marks
- * flow toward the viewer on a 1.2s cadence beat. Pointer motion brushes and warps the marks,
- * clicks send shock rings through them, and the three hero readouts morph the lane pattern itself.
+ * Hero backdrop for the public landing page: sweeping upper stadium cadence arcs unified with a
+ * perspective cadence straight below on a smooth 2.4s beat. Pointer motion brushes and warps the
+ * tracks, clicks send soft shock rings through them, and the three hero readouts morph the patterns.
  */
 export function HeroCadenceCanvas({
   stageRef,
@@ -446,7 +504,7 @@ export function HeroCadenceCanvas({
       gl.clear(gl.COLOR_BUFFER_BIT)
 
       const { uniforms } = scene
-      const effectiveTime = motionQuery.matches ? 2.7 : simTime
+      const effectiveTime = motionQuery.matches ? 3.1 : simTime
       gl.uniform2f(uniforms.u_resolution, width, height)
       gl.uniform1f(uniforms.u_time, effectiveTime)
       gl.uniform1f(uniforms.u_boost, currentBoost)

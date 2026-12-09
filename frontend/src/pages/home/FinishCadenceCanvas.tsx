@@ -30,8 +30,8 @@ const fragmentShader = `
     vec2 origin = ripple.xy * 0.5 + 0.5;
     vec2 delta = (frag / res - origin) * vec2(res.x / res.y, 1.0);
     float radius = pow(ripple.z / 2.4, 0.8) * 0.9;
-    float crest = exp(-pow((length(delta) - radius) * 9.5, 2.0));
-    return crest * smoothstep(0.0, 0.08, ripple.z) * (1.0 - smoothstep(0.6, 2.4, ripple.z));
+    float crest = exp(-pow((length(delta) - radius) * 6.5, 2.0));
+    return crest * smoothstep(0.0, 0.14, ripple.z) * (1.0 - smoothstep(0.6, 2.4, ripple.z));
   }
 
   void main() {
@@ -77,8 +77,8 @@ const fragmentShader = `
       (1.0 - calm * 0.65);
     float heat = clamp(
       barMask * vfade *
-        (scan * 0.55 + scanCore * 0.35 + scanEcho * 0.35 + rings * 1.1 + halo * 0.5 + u_boost * 0.3) +
-        rings * 0.28,
+        (scan * 0.55 + scanCore * 0.2 + scanEcho * 0.35 + rings * 0.8 + halo * 0.5 + u_boost * 0.3) +
+        rings * 0.18,
       0.0,
       1.2
     );
