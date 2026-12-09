@@ -304,6 +304,12 @@ export default {
     ariaSummary: '共 {{count}} 次组间休息，平均实际休息 {{avg}} 秒',
   },
   noPause: '没有主动暂停',
+  pauseList: {
+    totalDuration: '累计暂停',
+    count: '暂停次数',
+    longest: '最长单次',
+    timesUnit: '次',
+  },
   ongoing: '进行中',
   unknown: '未记录',
   createdCopy: '计划已复制',

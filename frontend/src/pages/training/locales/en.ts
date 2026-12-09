@@ -319,6 +319,12 @@ export default {
     ariaSummary: '{{count}} rest intervals, average actual rest {{avg}} seconds',
   },
   noPause: 'No pauses recorded',
+  pauseList: {
+    totalDuration: 'Total paused',
+    count: 'Pauses',
+    longest: 'Longest',
+    timesUnit: 'times',
+  },
   ongoing: 'In progress',
   unknown: 'Not recorded',
   createdCopy: 'Plan copied',

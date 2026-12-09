@@ -81,6 +81,7 @@ import { ExerciseGuideButton, ExerciseGuideOverlay } from './ExerciseGuide'
 import { historyReturnTo } from './historyCalendar'
 import { countTutorialParts } from './planReadingModel'
 import { WorkoutActions } from './WorkoutActions'
+import { PauseHistoryList } from './PauseHistoryList'
 import { RestHistoryChart } from './RestHistoryChart'
 import { valueFieldLimits, valueFields, type ValueField } from './values'
 import { WorkoutNumberSheet } from './WorkoutNumberSheet'
@@ -2906,21 +2907,11 @@ function Workout({ initial }: { initial: Session }) {
                   {t(($) => $.pauseLog)}
                 </DisclosureLabel>
               </summary>
-              {!session.pauses.length && <p className={styles.muted}>{t(($) => $.noPause)}</p>}
-              <ol className={styles.setList}>
-                {session.pauses.map((item) => (
-                  <li className={styles.recordRow} key={item.id}>
-                    <time dateTime={item.startedAt}>
-                      {new Date(item.startedAt).toLocaleString(getLocale())}
-                    </time>
-                    <span>
-                      {item.endedAt
-                        ? new Date(item.endedAt).toLocaleString(getLocale())
-                        : t(($) => $.ongoing)}
-                    </span>
-                  </li>
-                ))}
-              </ol>
+              <PauseHistoryList
+                pauses={session.pauses}
+                sessionStartedAt={session.startedAt}
+                nowMs={effectiveNow}
+              />
             </details>
           </div>
         </div>
