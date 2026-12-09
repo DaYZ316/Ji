@@ -123,7 +123,7 @@ class RateLimitFilterTests {
 
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(userA, null, List.of()));
         assertEquals(200, invoke(filter, "POST", "/api/v1/users/me/avatar", "198.51.100.5", null, "zh-CN").getStatus());
-        assertEquals(200, invoke(filter, "POST", "/api/v1/users/me/avatar", "198.51.100.5", null, "zh-CN").getStatus());
+        assertEquals(200, invoke(filter, "DELETE", "/api/v1/users/me/avatar", "198.51.100.5", null, "zh-CN").getStatus());
         assertEquals(429, invoke(filter, "POST", "/api/v1/users/me/avatar", "198.51.100.5", null, "zh-CN").getStatus());
 
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(userB, null, List.of()));

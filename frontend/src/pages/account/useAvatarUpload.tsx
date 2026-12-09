@@ -5,7 +5,7 @@ import { useCurrentUser } from '@/shared/auth/currentUser'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
-import { uploadAvatar } from './api'
+import { deleteAvatar, uploadAvatar } from './api'
 import { AvatarCropDialog } from './AvatarCropDialog'
 import { type AvatarFileError, loadAvatarImage, validateAvatarFile } from './avatarImage'
 
@@ -17,6 +17,7 @@ export function useAvatarUpload(onAvatarChange?: (avatarUrl: string | null) => v
   const [cropOpen, setCropOpen] = useState(false)
   const [image, setImage] = useState<HTMLImageElement | null>(null)
   const [uploading, setUploading] = useState(false)
+  const [removing, setRemoving] = useState(false)
   const [apiError, setApiError] = useState<ErrorDescription>()
 
   useErrorNotification('avatar-api', apiError, 'save')
@@ -33,9 +34,9 @@ export function useAvatarUpload(onAvatarChange?: (avatarUrl: string | null) => v
   )
 
   const openPicker = useCallback(() => {
-    if (pending.current || uploading) return
+    if (pending.current || uploading || removing) return
     fileInput.current?.click()
-  }, [uploading])
+  }, [removing, uploading])
 
   const onFileChange = useCallback(
     async (event: ChangeEvent<HTMLInputElement>) => {
@@ -91,6 +92,33 @@ export function useAvatarUpload(onAvatarChange?: (avatarUrl: string | null) => v
     [onAvatarChange, toast, updateAvatar],
   )
 
+  const removeAvatar = useCallback(async () => {
+    if (pending.current) return
+    pending.current = true
+    setRemoving(true)
+    setApiError(undefined)
+    toast.dismiss('avatar-local')
+    try {
+      const saved = await deleteAvatar()
+      updateAvatar(saved.avatarUrl)
+      onAvatarChange?.(saved.avatarUrl)
+      toast.show({
+        id: 'avatar-updated',
+        tone: 'success',
+        title: (
+          <LocalizedText ns="accountFeedback">
+            {(text) => text(($) => $.avatarRemoved)}
+          </LocalizedText>
+        ),
+      })
+    } catch (failure: unknown) {
+      setApiError(describeError(failure))
+    } finally {
+      pending.current = false
+      setRemoving(false)
+    }
+  }, [onAvatarChange, toast, updateAvatar])
+
   const host = (
     <>
       <input
@@ -118,8 +146,10 @@ export function useAvatarUpload(onAvatarChange?: (avatarUrl: string | null) => v
 
   return {
     openPicker,
+    removeAvatar,
     uploading,
-    busy: uploading,
+    removing,
+    busy: uploading || removing,
     host,
   }
 }

@@ -107,6 +107,8 @@ export default {
     loading: '正在读取资料',
     upload: '上传头像',
     changeAvatar: '更换头像',
+    resetAvatar: '恢复默认',
+    resettingAvatar: '正在恢复…',
     nickname: '昵称（必填）',
     email: '邮箱（可选）',
     gender: '性别（可选）',

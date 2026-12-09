@@ -380,6 +380,17 @@ export function WelcomeProfilePage() {
                             ? t(($) => $.welcome.changeAvatar)
                             : t(($) => $.welcome.upload)}
                         </Button>
+                        {profile.avatarUrl && (
+                          <TextButton
+                            size="sm"
+                            disabled={busy || signingOut || avatarControl.busy}
+                            onClick={() => void avatarControl.removeAvatar()}
+                          >
+                            {avatarControl.removing
+                              ? t(($) => $.welcome.resettingAvatar)
+                              : t(($) => $.welcome.resetAvatar)}
+                          </TextButton>
+                        )}
                       </div>
                     </div>
                     <div data-field className={accountStyles.field}>

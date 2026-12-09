@@ -36,6 +36,7 @@ GitHub 接入已实现，OAuth App 已注册并保存线上 / 本地两条精确
 | GET /users/me/profile           | 当前用户昵称及可选身体档案，未填写返回 null                                                     |
 | PUT /users/me/profile           | 完整替换昵称、邮箱、身体及下文四项训练资料；null 清空                                           |
 | POST /users/me/avatar           | 上传并裁剪头像（multipart/form-data `file`），清洗后写入 R2 并返回 `{ avatarUrl }`                |
+| DELETE /users/me/avatar         | 恢复默认像素头像（置空 `avatar_url`，尽力清理托管旧 R2 对象）                                   |
 | GET /membership/me              | tier、status、subscriptionTier、startsAt、expiresAt                                             |
 
 错误为 Spring ProblemDetail，带稳定 code。字段校验错误带 fields。认证响应不在 JSON 中返回刷新凭据。
@@ -196,9 +197,9 @@ Redis TCP 连接超时为 2 秒并启用 TCP Keep-Alive（15 秒空闲探测、�
 - **入口与预填**：GitHub 授权页显示平台头像，新注册默认保存平台头像。
   - GitHub 用户名符合迹注册规则时预填；资料引导预填 GitHub 显示名或登录名。
   - 绑定已有账号保留原资料。
-- **默认头像与自定义上传**：无头像或图片加载失败时使用共享默认头像（按账号 ID 本地生成的 Minidenticons 单色对称像素头像，规则见[视觉设计](visual-design.md#字体形状与布局)）。2026-12-09 新增个人头像上传能力：个人主页 `/profile` 与注册引导页 `/welcome` 均支持选择图片、交互式圆形裁剪并经后端代传至 Cloudflare R2（详见[Cloudflare R2 头像存储配置](development.md#cloudflare-r2-头像存储配置)）。
-  - 后端先校验魔数（仅 JPEG/PNG/GIF）与解压前像素边界（最大 `4096×4096`、总像素 ≤ 16MP），再重编码为干净 JPEG（最大 `512×512`，剥离 EXIF）后通过 S3 SigV4 写入 R2（键格式 `{prefix}/{userId}/{uuid}.jpg`，响应头 `Cache-Control: public, max-age=31536000, immutable`）；`POST /users/me/avatar` 受请求体上限（默认 `2 MiB`）与固定窗口限流（默认每用户 `10` 次 / `5m`）保护。
-  - R2 网络写入与清理均在数据库短事务外执行；若写库失败则回滚清理刚上传的新对象，写库成功后仅尽力清理严格匹配当前用户 R2 前缀的旧托管对象，不误删 OAuth 外部头像链接。开关 `AVATAR_STORAGE_ENABLED` 默认关闭，未配置时上传返回 `503 AVATAR_STORAGE_UNAVAILABLE`。
+- **默认头像与自定义上传**：无头像或图片加载失败时使用共享默认头像（按账号 ID 本地生成的 Minidenticons 单色对称像素头像，规则见[视觉设计](visual-design.md#字体形状与布局)）。2026-12-09 新增个人头像上传与恢复默认能力：个人主页 `/profile` 与注册引导页 `/welcome` 均支持选择图片、交互式圆形裁剪并经后端代传至 Cloudflare R2（详见[Cloudflare R2 头像存储配置](development.md#cloudflare-r2-头像存储配置)）。
+  - 后端先校验魔数（仅 JPEG/PNG/GIF）与解压前像素边界（最大 `4096×4096`、总像素 ≤ 16MP），再重编码为干净 JPEG（最大 `512×512`，剥离 EXIF）后通过 S3 SigV4 写入 R2（键格式 `{prefix}/{userId}/{uuid}.jpg`，响应头 `Cache-Control: public, max-age=31536000, immutable`）；`POST` / `DELETE /users/me/avatar` 受请求体上限（默认 `2 MiB`）与固定窗口限流（默认每用户 `10` 次 / `5m`）保护。
+  - R2 网络写入与清理均在数据库短事务外执行；若写库失败则回滚清理刚上传的新对象，写库或恢复默认成功后仅尽力清理严格匹配当前用户 R2 前缀的旧托管对象，不误删 OAuth 外部头像链接。开关 `AVATAR_STORAGE_ENABLED` 默认关闭，未配置时上传返回 `503 AVATAR_STORAGE_UNAVAILABLE`，恢复默认仍可清空已有头像地址。
   - 历史账号不批量修改；`PUT / PATCH /users/me/profile` 仍不允许直接修改或清空 `avatarUrl`。
 - **兼容**：旧 `/oauth/complete` 重定向保留查询参数。
 `PATCH /users/me/profile` 仅更新提供的字段，null 清空。V8 为用户及短期授权流程增加可空资料字段。

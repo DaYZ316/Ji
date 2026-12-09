@@ -75,6 +75,8 @@ export default {
     loading: 'Loading your profile…',
     upload: 'Upload avatar',
     changeAvatar: 'Change avatar',
+    resetAvatar: 'Use default',
+    resettingAvatar: 'Resetting…',
     nickname: 'Display name (required)',
     email: 'Email (optional)',
     gender: 'Gender (optional)',

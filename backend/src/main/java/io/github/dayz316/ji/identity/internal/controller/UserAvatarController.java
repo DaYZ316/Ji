@@ -5,6 +5,7 @@ import io.github.dayz316.ji.shared.api.ApiProblem;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -32,6 +33,12 @@ public class UserAvatarController {
             throw new ApiProblem(400, "AVATAR_INVALID_IMAGE", "problem.avatarInvalidImage");
         }
         return new AvatarResponse(avatars.upload(user, bytes));
+    }
+
+    @DeleteMapping
+    public AvatarResponse remove(@AuthenticationPrincipal UUID user) {
+        avatars.remove(user);
+        return new AvatarResponse(null);
     }
 
     public record AvatarResponse(@Nullable String avatarUrl) {

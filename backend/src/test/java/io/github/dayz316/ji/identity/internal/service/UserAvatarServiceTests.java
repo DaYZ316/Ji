@@ -111,4 +111,36 @@ class UserAvatarServiceTests {
         verify(storage).deleteObject("avatars/" + userId + "/new.jpg");
         verify(cache, never()).evictAfterCommit(any());
     }
+
+    @Test
+    void removeClearsOAuthUrlEvenWhenStorageDisabledAndDeletesManagedObjectWhenEnabled() {
+        UUID userId = UUID.randomUUID();
+        UserMapper users = mock(UserMapper.class);
+        UserProfileCache cache = mock(UserProfileCache.class);
+        AvatarImageProcessor processor = mock(AvatarImageProcessor.class);
+        R2AvatarStorageClient storage = mock(R2AvatarStorageClient.class);
+
+        var oauthUser = new UserAccount();
+        oauthUser.id = userId;
+        oauthUser.status = UserStatus.ACTIVE;
+        oauthUser.avatarUrl = "https://avatars.githubusercontent.com/u/123";
+
+        when(storage.isEnabled()).thenReturn(false);
+        when(users.selectOne(any())).thenReturn(oauthUser);
+
+        var service = new UserAvatarService(users, cache, processor, storage, immediateTransactions());
+        service.remove(userId);
+
+        verify(users).update(any());
+        verify(cache).evictAfterCommit(userId);
+        verify(storage, never()).deleteObject(any());
+
+        when(storage.isEnabled()).thenReturn(true);
+        oauthUser.avatarUrl = "https://cdn.ji.example/avatars/" + userId + "/old.jpg";
+        when(storage.extractManagedKey(userId, oauthUser.avatarUrl))
+            .thenReturn(Optional.of("avatars/" + userId + "/old.jpg"));
+
+        service.remove(userId);
+        verify(storage).deleteObject("avatars/" + userId + "/old.jpg");
+    }
 }

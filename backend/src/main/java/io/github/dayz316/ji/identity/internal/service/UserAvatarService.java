@@ -69,4 +69,25 @@ public class UserAvatarService {
             .ifPresent(storage::deleteObject);
         return newUrl;
     }
+
+    public void remove(UUID userId) {
+        String previousUrl = transactions.execute(status -> {
+            var user = users.selectOne(Wrappers.lambdaQuery(UserAccount.class)
+                .eq(UserAccount::getId, userId).last("FOR UPDATE"));
+            if (user == null || user.status != UserStatus.ACTIVE) {
+                throw ApiProblem.unauthorized();
+            }
+            String oldUrl = user.avatarUrl;
+            if (oldUrl != null) {
+                users.update(Wrappers.lambdaUpdate(UserAccount.class)
+                    .eq(UserAccount::getId, userId)
+                    .set(UserAccount::getAvatarUrl, null));
+                profileCache.evictAfterCommit(userId);
+            }
+            return oldUrl;
+        });
+        if (storage.isEnabled() && previousUrl != null) {
+            storage.extractManagedKey(userId, previousUrl).ifPresent(storage::deleteObject);
+        }
+    }
 }
