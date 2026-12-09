@@ -10,8 +10,6 @@ import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SetAdjustmentRequ
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SetAdjustmentResponse;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SubstituteRequest;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SubstituteResponse;
-import io.github.dayz316.ji.ai.internal.service.AiInlineModels.WorkoutRecapRequest;
-import io.github.dayz316.ji.ai.internal.service.AiInlineModels.WorkoutRecapResponse;
 import io.github.dayz316.ji.ai.internal.service.AiInlineService;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -41,12 +39,6 @@ public class AiInlineController {
     public SetAdjustmentResponse setAdjustment(@AuthenticationPrincipal UUID user,
                                                @Valid @RequestBody SetAdjustmentRequest request) {
         return inline.setAdjustment(user, request);
-    }
-
-    @PostMapping("/workout-recap")
-    public WorkoutRecapResponse workoutRecap(@AuthenticationPrincipal UUID user,
-                                             @Valid @RequestBody WorkoutRecapRequest request) {
-        return inline.workoutRecap(user, request);
     }
 
     @PostMapping("/meal-parse")

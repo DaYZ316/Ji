@@ -617,8 +617,6 @@ export default {
     adjustmentApply: 'Apply',
     adjustmentDismiss: 'Dismiss',
     adjustmentApplied: 'Updated remaining set targets',
-    recapTitle: 'Jio workout recap',
-    recapLoading: 'Jio is writing your recap',
   },
   report: {
     title: 'Workout battle report',
@@ -637,13 +635,36 @@ export default {
     prFirst: 'First record {{next}}',
     musclesTitle: 'Effective sets by muscle',
     musclesEmpty: 'No effective working sets recorded',
-    postWorkoutTitle: 'Post-workout refuel',
     postWorkoutReference: 'For reference only',
     postWorkoutKcal: '{{value}} kcal',
     postWorkoutKcalUnit: 'kcal',
     postWorkoutMacros: 'Protein {{protein}}g · Carbs {{carbs}}g · Fat {{fat}}g',
     primaryLegend: 'Primary',
     secondaryLegend: 'Secondary',
+    aiReportTitle: 'Jio workout report',
+    aiReportPromptTitle: 'Generate Jio workout report?',
+    aiReportPromptDesc:
+      'Jio will analyze your sets, PRs, profile, and today’s nutrition balance to build a full recap, improvement tips, personalized refueling options, and recovery plan (saved permanently).',
+    aiReportPromptDescPoints:
+      'Jio will analyze your workout performance and today’s nutrition balance to build a full report (uses 1 credit, saved permanently).',
+    aiReportPromptConfirm: 'Generate now',
+    aiReportPromptLater: 'Maybe later',
+    aiReportEmptyTitle: 'No Jio workout report yet',
+    aiReportEmptyDesc:
+      'Let Jio combine your completed sets, RPE, PRs, and today’s nutrition intake into a tailored recap, refueling plan, and recovery advice.',
+    aiReportGenerate: 'Generate workout report',
+    aiReportGenerating:
+      'Jio is generating your report in the background—you can switch pages and we will notify you once it is ready.',
+    aiReportGeneratedAt: 'Generated {{time}}',
+    aiReportHighlightsTitle: 'Session highlights',
+    aiReportImprovementsTitle: 'Next steps & refinements',
+    aiReportNutritionTitle: 'Personalized refueling',
+    aiReportRecoveryTitle: 'Recovery & spacing',
+    aiReportFailedToast:
+      'Could not generate the Jio workout report; nothing was saved so you can retry anytime',
+    aiReportQuotaFailedToast: 'Insufficient credits or quota to generate the Jio workout report',
+    aiReportUnavailable: 'Configure a model connection to generate a Jio workout report.',
+    aiReportSettingsLink: 'Model settings',
   },
   muscleStats: {
     title: 'Muscle distribution',

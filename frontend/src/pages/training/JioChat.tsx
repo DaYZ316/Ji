@@ -21,6 +21,7 @@ import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { JioActionIcon } from '@/shared/jio/JioActionIcon'
 import { useJio } from '@/shared/jio/context'
 import { getNotices, readNotice } from '@/shared/jio/chatApi'
+import { registerActiveNoticeHandler } from '@/shared/jio/unread'
 import { describeError } from '@/shared/api/client'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { type Entry } from './jioApi'
@@ -181,6 +182,17 @@ export function JioChat({
   useEffect(() => {
     followReply()
   }, [latest, tools, task?.version, followReply])
+
+  useEffect(() => {
+    if (!active) return
+    return registerActiveNoticeHandler(
+      (event) =>
+        event.kind === 'NOTIFICATION' &&
+        !event.data.read &&
+        event.taskId === id &&
+        Boolean(pinned.current),
+    )
+  }, [active, id])
 
   useEffect(() => {
     if (

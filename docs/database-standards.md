@@ -281,3 +281,7 @@ V46 将 `membership_subscription_tier_code_check` 扩展为 `1..3` 以支持 `DI
 ## 训练提示音偏好（V47）
 
 V47 新增 `training_preference` 表，按 `user_id`（`ON DELETE RESTRICT`）存储训练提示音总开关（默认 `true`）、音效预设（`CHIME=0`、`BEEP=1`、`BELL=2`、`SOFT=3`）、音量（`10–100`，默认 `75`）、四类节点开关（休息结束、最后 3 秒倒数、完成一组、正常完成训练，均默认 `true`）、触觉震动开关（默认 `true`）及乐观版本号（`>= 1`）。存量账号无需回填，未保存前由接口返回默认配置与 `version=0`。
+
+## 训练课后 AI 报告（V48）
+
+V48 新增 `ai_workout_report` 表，以 `workout_id` 为主键（`REFERENCES workout (id) ON DELETE CASCADE`）持久化每场训练的小迹练后报告；`user_id` 引用 `app_user`（`ON DELETE RESTRICT`），`schema_version >= 1`、`payload` 非空且不超过 32000 字符、`source` 为 `0 | 1`、`model` 非空且不超过 160 字符，并建有 `(user_id, generated_at DESC)` 索引。生成失败不落库，已保存报告在训练删除时随 `workout` 级联清理。

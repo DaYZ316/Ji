@@ -461,6 +461,13 @@ export default {
     replyIncomplete: '业务修改已保存，本轮回复未完成',
     partial: '已完成的修改已保留，其余操作未完成',
   },
+  workoutReportNotice: {
+    completedTitle: '小迹练后报告已生成',
+    failedTitle: '小迹练后报告生成失败',
+    completedSummary: '《{{name}}》练后报告已就绪，点击查看完整复盘与补给建议',
+    quotaFailedSummary: '积分或额度不足，未能生成《{{name}}》练后报告',
+    failedSummary: '《{{name}}》练后报告未能生成，请前往训练详情重试',
+  },
   quota: {
     title: '渠道额度',
     open: '查看渠道额度',

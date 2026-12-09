@@ -819,4 +819,48 @@ class DatabaseIntegrityTests extends InfrastructureTestSupport {
             drop(schema);
         }
     }
+
+    @Test
+    void v48AddsAiWorkoutReportWithConstraintsAndWorkoutCascade() throws Exception {
+        String schema = "ai_report_" + UUID.randomUUID().toString().replace("-", "");
+        migration(schema, "47").migrate();
+        UUID user = UUID.randomUUID(), workout = UUID.randomUUID();
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            String original = connection.getSchema();
+            try {
+                connection.setSchema(schema);
+                sql.executeUpdate("INSERT INTO app_user(id,username,normalized_username,password_hash,created_at) VALUES ('" + user + "','report_user','report_user','test-only',now())");
+                sql.executeUpdate("INSERT INTO workout(id,user_id,name,status,started_at,ended_at,last_event_at,received_at) VALUES ('" + workout + "','" + user + "','背部训练',2,now(),now(),now(),now())");
+            } finally {
+                connection.setSchema(original);
+            }
+        }
+        migration(schema, "latest").migrate();
+        try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
+            String original = connection.getSchema();
+            try {
+                connection.setSchema(schema);
+                sql.executeUpdate("INSERT INTO ai_workout_report(workout_id,user_id,schema_version,payload,source,model,generated_at,updated_at) VALUES ('"
+                    + workout + "','" + user + "',1,'{\"headline\":\"ok\"}',0,'builtin-model',now(),now())");
+                for (String invalid : new String[]{
+                    "UPDATE ai_workout_report SET schema_version=0 WHERE workout_id='" + workout + "'",
+                    "UPDATE ai_workout_report SET payload='   ' WHERE workout_id='" + workout + "'",
+                    "UPDATE ai_workout_report SET source=2 WHERE workout_id='" + workout + "'",
+                    "UPDATE ai_workout_report SET model='' WHERE workout_id='" + workout + "'"
+                }) {
+                    var err = assertThrows(SQLException.class, () -> sql.executeUpdate(invalid), invalid);
+                    assertEquals("23514", err.getSQLState(), invalid);
+                }
+                sql.executeUpdate("DELETE FROM workout WHERE id='" + workout + "'");
+                try (var rows = sql.executeQuery("SELECT count(*) FROM ai_workout_report WHERE workout_id='" + workout + "'")) {
+                    assertTrue(rows.next());
+                    assertEquals(0, rows.getInt(1));
+                }
+            } finally {
+                connection.setSchema(original);
+            }
+        } finally {
+            drop(schema);
+        }
+    }
 }

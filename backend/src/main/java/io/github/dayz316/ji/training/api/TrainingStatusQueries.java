@@ -18,7 +18,20 @@ public interface TrainingStatusQueries {
 
     DailyTrainingLoad dailyTrainingLoad(UUID user, LocalDate date, String timeZone);
 
+    List<FinishedWorkoutSummary> finishedWorkoutsOnDate(UUID user, LocalDate date, String timeZone);
+
     List<RecentExercise> recentExercises(UUID user, int limit);
+
+    record FinishedWorkoutSummary(
+        UUID workoutId,
+        String name,
+        TrainingModels.WorkoutStatus status,
+        Instant startedAt,
+        Instant endedAt,
+        int completedSets,
+        int effectiveSets
+    ) {
+    }
 
     record RecentExercise(UUID id, String name, RecordType recordType) {
     }

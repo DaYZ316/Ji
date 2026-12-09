@@ -97,7 +97,6 @@ public class SecurityConfiguration {
                 a.requestMatchers("/api/v1/ai/**").authenticated();
                 a.requestMatchers(HttpMethod.GET, "/api/v1/nutrition/profile", "/api/v1/nutrition/daily",
                     "/api/v1/nutrition/calendar", "/api/v1/nutrition/templates",
-                    "/api/v1/nutrition/workouts/{workoutId}/post-workout-suggestion",
                     "/api/v1/nutrition/weights",
                     "/api/v1/nutrition/weekly-reports/latest",
                     "/api/v1/nutrition/weekly-reports").authenticated();

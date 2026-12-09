@@ -22,9 +22,6 @@ import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SubstituteAiOutpu
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SubstituteOption;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SubstituteRequest;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SubstituteResponse;
-import io.github.dayz316.ji.ai.internal.service.AiInlineModels.WorkoutRecapAiOutput;
-import io.github.dayz316.ji.ai.internal.service.AiInlineModels.WorkoutRecapRequest;
-import io.github.dayz316.ji.ai.internal.service.AiInlineModels.WorkoutRecapResponse;
 import io.github.dayz316.ji.identity.api.TrainingProfileQueries;
 import io.github.dayz316.ji.nutrition.api.NutritionQueries;
 import io.github.dayz316.ji.shared.api.ApiProblem;
@@ -62,7 +59,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
@@ -75,8 +71,6 @@ public class AiInlineService {
     private static final int MAX_SUBSTITUTE_CANDIDATES = 40;
     private static final int MAX_FALLBACK_SUBSTITUTES = 3;
     private static final int MAX_IMAGE_BYTES = 2 * 1024 * 1024;
-    private static final int MAX_RECAP_LENGTH = 30;
-    private static final Pattern TRAILING_RECAP_PUNCTUATION = Pattern.compile("[。.，,、；;：:\\s]+$");
     private static final Set<String> ALLOWED_IMAGE_TYPES = Set.of("image/jpeg", "image/png", "image/webp");
 
     private final AiService ai;
@@ -226,30 +220,6 @@ public class AiInlineService {
         long deadline = System.nanoTime() + SHORT_DEADLINE_NANOS;
         return ai.generateFast(user, target, prompt(AiInlinePrompts.SET_ADJUSTMENT, context), deadline,
             content -> decodeSetAdjustment(content, item.recordType()));
-    }
-
-    public WorkoutRecapResponse workoutRecap(UUID user, WorkoutRecapRequest request) {
-        var target = ai.selectedTarget(user, AiModels.Workload.FAST_STRUCTURED);
-        var session = training.session(user, request.workoutId());
-        if (session.status().open()) {
-            throw problem(400, "AI_INVALID");
-        }
-        var report = statusQueries.workoutReport(user, request.workoutId());
-        var exerciseSummaries = session.exercises().stream().map(e -> {
-            var entry = new LinkedHashMap<String, Object>();
-            entry.put("name", e.name());
-            entry.put("recordType", e.recordType());
-            entry.put("completedSets", e.sets().stream().filter(s -> s.status() == SetStatus.COMPLETED).count());
-            return entry;
-        }).toList();
-
-        var context = new LinkedHashMap<String, Object>();
-        context.put("workoutName", session.name());
-        context.put("report", report);
-        context.put("exercises", exerciseSummaries);
-
-        long deadline = System.nanoTime() + SHORT_DEADLINE_NANOS;
-        return ai.generateFast(user, target, prompt(AiInlinePrompts.WORKOUT_RECAP, context), deadline, this::decodeRecap);
     }
 
     public MealParseResponse mealParse(UUID user, MealParseRequest request) {
@@ -834,37 +804,6 @@ public class AiInlineService {
         if ((!supportsWeight && suggestedWeight != null) || (!supportsReps && suggestedReps != null)) {
             throw problem(502, "AI_RESPONSE_INVALID");
         }
-    }
-
-    private WorkoutRecapResponse decodeRecap(String content) {
-        var output = strictDecode(content, WorkoutRecapAiOutput.class);
-        String recap = trimRecap(output.recap());
-        if (recap.isBlank()) {
-            throw problem(502, "AI_RESPONSE_INVALID");
-        }
-        return new WorkoutRecapResponse(recap);
-    }
-
-    private static String trimRecap(String raw) {
-        String text = stripTrailingRecapPunctuation(raw.strip());
-        if (text.length() <= MAX_RECAP_LENGTH && text.codePointCount(0, text.length()) <= MAX_RECAP_LENGTH) {
-            return text;
-        }
-        int end = 0;
-        int codepoints = 0;
-        while (end < text.length()) {
-            int next = end + Character.charCount(text.codePointAt(end));
-            if (next > MAX_RECAP_LENGTH || codepoints + 1 > MAX_RECAP_LENGTH) {
-                break;
-            }
-            end = next;
-            codepoints++;
-        }
-        return stripTrailingRecapPunctuation(text.substring(0, end));
-    }
-
-    private static String stripTrailingRecapPunctuation(String value) {
-        return TRAILING_RECAP_PUNCTUATION.matcher(value).replaceAll("").strip();
     }
 
     private <T> T strictDecode(String content, Class<T> type) {

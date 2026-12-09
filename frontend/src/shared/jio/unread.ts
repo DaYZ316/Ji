@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from 'react'
+import type { ChatEvent } from './chatApi'
 
 let owner = ''
 let count = 0
 const listeners = new Set<() => void>()
+const activeNoticeHandlers = new Set<(event: ChatEvent) => boolean>()
 
 function publish() {
   listeners.forEach((listener) => listener())
@@ -41,4 +43,19 @@ export function decrementUnread() {
 
 export function useUnread() {
   return useSyncExternalStore(subscribe, snapshot)
+}
+
+export function registerActiveNoticeHandler(matcher: (event: ChatEvent) => boolean): () => void {
+  activeNoticeHandlers.add(matcher)
+  return () => {
+    activeNoticeHandlers.delete(matcher)
+  }
+}
+
+export function shouldSuppressNotificationUnread(event: ChatEvent): boolean {
+  if (document.visibilityState !== 'visible') return false
+  for (const matcher of activeNoticeHandlers) {
+    if (matcher(event)) return true
+  }
+  return false
 }

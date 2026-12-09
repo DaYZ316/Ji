@@ -211,13 +211,6 @@ public final class NutritionModels {
         boolean saveAsTemplate) {
     }
 
-    public record PostWorkoutPreset(String code, String title, Targets totals, List<MealItemInput> items) {
-    }
-
-    public record PostWorkoutSuggestion(UUID workoutId, boolean recorded, Targets suggested,
-                                        List<PostWorkoutPreset> presets) {
-    }
-
     public record WeightInput(
         @NotNull UUID operationId,
         @NotNull Instant occurredAt,

@@ -8,7 +8,9 @@ import {
   useState,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { workoutRoute } from '@/shared/training/currentWorkout'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { describeError } from '@/shared/api/client'
 import { Button } from '@/shared/ui/Button'
@@ -156,6 +158,7 @@ function isWithinOverlay(
 export function JioNotifications() {
   const { user } = useCurrentUser()
   const { t } = useTranslation('jio')
+  const navigate = useNavigate()
   const jio = useJio()
   const toast = useToast()
   const [open, setOpen] = useState(false)
@@ -384,12 +387,18 @@ export function JioNotifications() {
 
   const openNotice = useCallback(
     (notice: JioNotice) => {
+      if (notice.content.kind === 'WORKOUT_REPORT' && notice.content.workoutId) {
+        if (!notice.readAt) void markAsRead(notice)
+        closePanel()
+        void navigate(`${workoutRoute(notice.content.workoutId)}#ai-report`)
+        return
+      }
       if (!notice.taskId) return
       if (!notice.readAt) void markAsRead(notice)
       jio.openTask(notice.taskId)
       closePanel()
     },
-    [markAsRead, jio, closePanel],
+    [markAsRead, jio, closePanel, navigate],
   )
 
   const handleRootBlur = (event: FocusEvent<HTMLDivElement>) => {
@@ -512,22 +521,36 @@ export function JioNotifications() {
                 const visibleChips = completedList.slice(0, 2)
                 const extraCount = Math.max(0, completedList.length - 2)
                 const completedTooltip = completedList.join(separator)
+                const isWorkoutReport =
+                  notice.content.kind === 'WORKOUT_REPORT' && Boolean(notice.content.workoutId)
+                const canOpen = Boolean(notice.taskId || isWorkoutReport)
                 const knownOutcome =
                   notice.outcome === 'COMPLETED' ||
                   notice.outcome === 'PARTIAL' ||
                   notice.outcome === 'FAILED'
-                const title = knownOutcome
-                  ? t(($) => $.noticeTitles[notice.outcome])
-                  : notice.content.title
-                const summary = !knownOutcome
-                  ? notice.content.summary
-                  : notice.outcome === 'COMPLETED'
-                    ? t(($) => $.noticeSummaries.completed)
-                    : notice.content.completed.length === 0
-                      ? t(($) => $.noticeSummaries.noneCompleted)
-                      : notice.content.remaining.length === 0
-                        ? t(($) => $.noticeSummaries.replyIncomplete)
-                        : t(($) => $.noticeSummaries.partial)
+                const reportName = notice.content.workoutName ?? ''
+                const title = isWorkoutReport
+                  ? notice.outcome === 'COMPLETED'
+                    ? t(($) => $.workoutReportNotice.completedTitle)
+                    : t(($) => $.workoutReportNotice.failedTitle)
+                  : knownOutcome
+                    ? t(($) => $.noticeTitles[notice.outcome])
+                    : notice.content.title
+                const summary = isWorkoutReport
+                  ? notice.outcome === 'COMPLETED'
+                    ? t(($) => $.workoutReportNotice.completedSummary, { name: reportName })
+                    : notice.content.failureCode === 'AI_QUOTA_EXCEEDED'
+                      ? t(($) => $.workoutReportNotice.quotaFailedSummary, { name: reportName })
+                      : t(($) => $.workoutReportNotice.failedSummary, { name: reportName })
+                  : !knownOutcome
+                    ? notice.content.summary
+                    : notice.outcome === 'COMPLETED'
+                      ? t(($) => $.noticeSummaries.completed)
+                      : notice.content.completed.length === 0
+                        ? t(($) => $.noticeSummaries.noneCompleted)
+                        : notice.content.remaining.length === 0
+                          ? t(($) => $.noticeSummaries.replyIncomplete)
+                          : t(($) => $.noticeSummaries.partial)
                 const isReading = readingIds.includes(notice.id)
                 const titleId = 'jio-notice-title-' + notice.id
                 const summaryId = 'jio-notice-summary-' + notice.id
@@ -538,8 +561,8 @@ export function JioNotifications() {
                   <p
                     className={styles.title}
                     id={titleId}
-                    tabIndex={notice.taskId ? undefined : 0}
-                    data-notice-focus={notice.taskId ? undefined : ''}
+                    tabIndex={canOpen ? undefined : 0}
+                    data-notice-focus={canOpen ? undefined : ''}
                   >
                     {title}
                   </p>
@@ -562,9 +585,9 @@ export function JioNotifications() {
                     key={notice.id}
                     data-unread={!notice.readAt || undefined}
                     data-outcome={knownOutcome ? notice.outcome : 'INFO'}
-                    data-clickable={Boolean(notice.taskId) || undefined}
+                    data-clickable={canOpen || undefined}
                   >
-                    {notice.taskId && (
+                    {canOpen && (
                       <button
                         type="button"
                         className={styles.itemOpen}
@@ -592,7 +615,7 @@ export function JioNotifications() {
                             minute: 'numeric',
                           })}
                         </time>
-                        {notice.taskId && (
+                        {canOpen && (
                           <span className={styles.arrow} aria-hidden="true">
                             <NoticeArrowIcon />
                           </span>
@@ -602,9 +625,11 @@ export function JioNotifications() {
                     <p className={styles.summary} id={summaryId}>
                       {summary}
                     </p>
-                    {(completedList.length > 0 || !notice.taskId || !notice.readAt) && (
+                    {(completedList.length > 0 ||
+                      (!notice.taskId && !isWorkoutReport) ||
+                      !notice.readAt) && (
                       <div className={styles.itemFooter}>
-                        {(completedList.length > 0 || !notice.taskId) && (
+                        {(completedList.length > 0 || (!notice.taskId && !isWorkoutReport)) && (
                           <div className={styles.itemFooterMain}>
                             {completedList.length > 0 &&
                               (showChipsTooltip ? (
@@ -612,7 +637,7 @@ export function JioNotifications() {
                               ) : (
                                 chipsElement
                               ))}
-                            {!notice.taskId && (
+                            {!notice.taskId && !isWorkoutReport && (
                               <span className={styles.deleted}>
                                 {t(($) => $.deletedConversation)}
                               </span>

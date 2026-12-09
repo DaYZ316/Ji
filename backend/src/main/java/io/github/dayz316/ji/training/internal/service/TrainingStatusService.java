@@ -243,6 +243,52 @@ public class TrainingStatusService implements TrainingStatusQueries {
     }
 
     @Override
+    public List<FinishedWorkoutSummary> finishedWorkoutsOnDate(UUID user, LocalDate date, String timeZone) {
+        if (date == null) {
+            throw invalid();
+        }
+        ZoneId zone = timeZone(timeZone);
+        Instant start = date.atStartOfDay(zone).toInstant();
+        Instant end = date.plusDays(1).atStartOfDay(zone).toInstant();
+        var workoutRows = workouts.selectList(Wrappers.lambdaQuery(Workout.class)
+            .eq(Workout::getUserId, user)
+            .in(Workout::getStatus, WorkoutStatus.COMPLETED, WorkoutStatus.ENDED_EARLY)
+            .ge(Workout::getStartedAt, start)
+            .lt(Workout::getStartedAt, end)
+            .orderByDesc(Workout::getEndedAt)
+            .orderByDesc(Workout::getStartedAt)
+            .orderByAsc(Workout::getId));
+        if (workoutRows.isEmpty()) {
+            return List.of();
+        }
+        var workoutIds = workoutRows.stream().map(w -> w.id).toList();
+        var itemRows = workoutExercises.selectList(Wrappers.lambdaQuery(WorkoutExercise.class)
+            .in(WorkoutExercise::getWorkoutId, workoutIds)
+            .orderByAsc(WorkoutExercise::getPosition));
+        var setsByExercise = actualSets(itemRows);
+        var itemsByWorkout = itemRows.stream().collect(Collectors.groupingBy(e -> e.workoutId));
+        var result = new ArrayList<FinishedWorkoutSummary>(workoutRows.size());
+        for (var w : workoutRows) {
+            int completed = 0;
+            int effective = 0;
+            for (var item : itemsByWorkout.getOrDefault(w.id, List.of())) {
+                for (var s : setsByExercise.getOrDefault(item.id, List.of())) {
+                    if (s.status == SetStatus.COMPLETED) {
+                        completed++;
+                        if (isEffectiveSet(s.status, s.setType)) {
+                            effective++;
+                        }
+                    }
+                }
+            }
+            if (completed > 0) {
+                result.add(new FinishedWorkoutSummary(w.id, w.name, w.status, w.startedAt, w.endedAt, completed, effective));
+            }
+        }
+        return result;
+    }
+
+    @Override
     public List<RecentExercise> recentExercises(UUID user, int limit) {
         if (limit < 1 || limit > 20) {
             throw invalid();

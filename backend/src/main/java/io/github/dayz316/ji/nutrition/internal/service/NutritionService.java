@@ -7,7 +7,6 @@ import io.github.dayz316.ji.nutrition.api.NutritionModels.*;
 import io.github.dayz316.ji.nutrition.api.NutritionQueries;
 import io.github.dayz316.ji.nutrition.internal.entity.*;
 import io.github.dayz316.ji.nutrition.internal.mapper.*;
-import io.github.dayz316.ji.training.api.TrainingModels.WorkoutStatus;
 import io.github.dayz316.ji.training.api.TrainingStatusQueries;
 import io.github.dayz316.ji.training.api.TrainingStatusQueries.LoadLevel;
 import org.springframework.stereotype.Service;
@@ -390,24 +389,6 @@ public class NutritionService implements NutritionQueries {
         templates.updateById(row);
         operations.remember(user, input.operationId(), "LOG_TEMPLATE:" + id, input, entry.id, input.occurredAt());
         return mealView(entry, normalizedItems(entry.id));
-    }
-
-    @Transactional(readOnly = true)
-    public PostWorkoutSuggestion postWorkoutSuggestion(UUID user, UUID workoutId, String timeZone) {
-        ZoneId zone = timeZone(timeZone);
-        var report = trainingStatus.workoutReport(user, workoutId);
-        if (report.status().open() || report.status() == WorkoutStatus.ABANDONED) {
-            throw invalid();
-        }
-        LocalDate date = report.startedAt().atZone(zone).toLocalDate();
-        var load = trainingStatus.dailyTrainingLoad(user, date, timeZone);
-        var profile = profiles.selectById(user);
-        Targets base = profile == null ? recommendation(trainingProfiles.trainingProfile(user))
-            : new Targets(profile.targetCaloriesKcal, profile.targetProteinG, profile.targetCarbsG, profile.targetFatG);
-        boolean recorded = meals.selectCount(Wrappers.lambdaQuery(MealEntry.class)
-            .eq(MealEntry::getUserId, user).eq(MealEntry::getWorkoutId, workoutId)) > 0;
-        return new PostWorkoutSuggestion(workoutId, recorded, NutritionRules.postWorkoutSuggestion(load.level(), base),
-            NutritionRules.postWorkoutPresets(load.level()));
     }
 
     @Transactional(readOnly = true)

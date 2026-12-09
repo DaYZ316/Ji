@@ -139,7 +139,7 @@ class NutritionModuleTests extends InfrastructureTestSupport {
     }
 
     @Test
-    void trainingBonusAndPostWorkoutSuggestionsTrackWorkoutCompletion() throws Exception {
+    void trainingBonusTracksWorkoutCompletion() throws Exception {
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
         var owner = new Browser();
         owner.register();
@@ -192,10 +192,6 @@ class NutritionModuleTests extends InfrastructureTestSupport {
         String setId = session.get("exercises").get(0).get("sets").get(0).get("id").asString();
         long version = session.get("version").asLong();
 
-        // Open workout -> 400
-        assertEquals(400, owner.send("GET",
-            "/nutrition/workouts/" + workoutId + "/post-workout-suggestion?timeZone=UTC", null, false).statusCode());
-
         // Complete a working set and finish the workout
         var cmd1 = workoutCommand(version, t0.plusSeconds(5), "START_SET", setId, null);
         version = json(assertStatus(200, owner.send("POST", "/workouts/" + workoutId + "/commands", cmd1, true))).get("version").asLong();
@@ -207,38 +203,6 @@ class NutritionModuleTests extends InfrastructureTestSupport {
         var daily = json(owner.send("GET", "/nutrition/daily?date=" + today + "&timeZone=UTC", null, false));
         assertNotEquals("NONE", daily.get("bonus").get("level").asString());
         assertTrue(daily.get("bonus").get("caloriesKcal").asInt() > 0);
-
-        var suggestionResp = assertStatus(200, owner.send("GET",
-            "/nutrition/workouts/" + workoutId + "/post-workout-suggestion?timeZone=UTC", null, false));
-        var suggestion = json(suggestionResp);
-        assertFalse(suggestion.get("recorded").asBoolean());
-        assertTrue(suggestion.get("suggested").get("caloriesKcal").asInt() > 0);
-        assertTrue(suggestion.get("presets").size() >= 2);
-
-        // Log post-workout meal referencing workoutId -> recorded flips to true
-        var refuelMeal = mealInput(today, Instant.now(), 0, false);
-        refuelMeal.put("mealType", "POST_WORKOUT");
-        refuelMeal.put("source", "POST_WORKOUT_PRESET");
-        refuelMeal.put("workoutId", workoutId);
-        assertStatus(201, owner.send("POST", "/nutrition/meals", refuelMeal, true));
-
-        var afterSuggestion = json(assertStatus(200, owner.send("GET",
-            "/nutrition/workouts/" + workoutId + "/post-workout-suggestion?timeZone=UTC", null, false)));
-        assertTrue(afterSuggestion.get("recorded").asBoolean());
-
-        // Abandoned workout -> 400
-        Instant t1 = Instant.now().minusSeconds(10);
-        var secondStart = json(assertStatus(201, owner.send("POST", "/workouts", Map.of(
-            "operationId", UUID.randomUUID().toString(),
-            "occurredAt", t1.toString(),
-            "planId", planId,
-            "planVersion", planVersion
-        ), true)));
-        String abandonedId = secondStart.get("id").asString();
-        assertStatus(200, owner.send("POST", "/workouts/" + abandonedId + "/commands",
-            workoutCommand(secondStart.get("version").asLong(), t1.plusSeconds(2), "ABANDON", null, null), true));
-        assertEquals(400, owner.send("GET",
-            "/nutrition/workouts/" + abandonedId + "/post-workout-suggestion?timeZone=UTC", null, false).statusCode());
     }
 
     @Test

@@ -17,6 +17,11 @@ import {
   SCHEDULE_UPDATED_EVENT,
   type WeeklyProgressionView,
 } from '@/shared/training/weeklySchedule'
+import {
+  pendingTodayReportsPath,
+  WORKOUT_REPORT_UPDATED_EVENT,
+  type PendingTodayReports,
+} from '@/shared/training/workoutAiReport'
 import type {
   RecommendationDailyBrief,
   RecommendationPlanSummary,
@@ -31,6 +36,7 @@ const USER_PROFILE_TAGS = ['account:me', 'account:profile'] as const
 const NUTRITION_DAILY_TAGS = ['nutrition', 'nutrition:daily', 'home:nutrition'] as const
 const PLANS_TAGS = ['training:plans'] as const
 const BRIEF_TAGS = ['training:brief'] as const
+const WORKOUT_REPORTS_TAGS = ['ai:workout-reports', 'training:history'] as const
 
 const REFRESH_EVENTS = [
   'ji:agent-data-updated',
@@ -38,6 +44,7 @@ const REFRESH_EVENTS = [
   'ji:weight-updated',
   'ji:plans-updated',
   'ji:workout-updated',
+  WORKOUT_REPORT_UPDATED_EVENT,
   SCHEDULE_UPDATED_EVENT,
 ] as const
 
@@ -181,6 +188,17 @@ export function usePlanRecommendationsData(enabled: boolean, open: boolean) {
     },
   )
 
+  const pendingTodayReports = useSharedOptionalQuery<PendingTodayReports>(
+    enabled,
+    open,
+    pendingTodayReportsPath(timeZone),
+    {
+      staleMs: 20_000,
+      tags: WORKOUT_REPORTS_TAGS,
+      revision,
+    },
+  )
+
   const loading =
     enabled && !nutritionProfile.loaded && !dailyNutrition.loaded && !plans.loaded && !brief.loaded
 
@@ -197,6 +215,7 @@ export function usePlanRecommendationsData(enabled: boolean, open: boolean) {
     briefLoaded: brief.loaded,
     weeklyReport,
     weeklyProgression,
+    pendingTodayReports: pendingTodayReports.data,
     loading,
     setWeeklyReport,
     setWeeklyProgression,

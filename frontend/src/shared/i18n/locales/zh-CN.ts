@@ -266,6 +266,12 @@ export default {
         note: '每天称一次，帮助趋势线平滑波动并反推真实 TDEE',
         primary: '去记体重',
       },
+      workoutReport: {
+        title: '生成《{{name}}》练后报告',
+        note: '今日已完成 {{completedSets}} 组训练，由小迹生成复盘、练后补给与恢复建议',
+        primary: '生成报告',
+        secondary: '查看详情',
+      },
     },
   },
   pullToRefresh: {

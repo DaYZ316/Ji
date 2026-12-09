@@ -155,16 +155,13 @@ class AiInlineTests extends InfrastructureTestSupport {
 
         var subBody = Map.of("workoutId", workoutId, "workoutExerciseId", exerciseId);
         var adjBody = Map.of("workoutId", workoutId, "workoutExerciseId", exerciseId, "completedSetId", setId);
-        var recapBody = Map.of("workoutId", workoutId);
 
         assertEquals(401, post(null, "/ai/inline/exercise-substitutes", subBody).statusCode());
         assertEquals(401, post(null, "/ai/inline/set-adjustment", adjBody).statusCode());
-        assertEquals(401, post(null, "/ai/inline/workout-recap", recapBody).statusCode());
 
         // Free user is allowed on inline fast endpoints; missing workout returns 404.
         assertEquals(404, post(free, "/ai/inline/exercise-substitutes", subBody).statusCode());
         assertEquals(404, post(free, "/ai/inline/set-adjustment", adjBody).statusCode());
-        assertEquals(404, post(free, "/ai/inline/workout-recap", recapBody).statusCode());
 
         verifyNoInteractions(upstream);
         assertEquals(0L, aiTaskCountForUser(free));
@@ -588,65 +585,6 @@ class AiInlineTests extends InfrastructureTestSupport {
         ));
         assertEquals(200, restOnly.statusCode(), restOnly.body());
         assertEquals(90, json(restOnly).get("suggestedRestSeconds").asInt());
-        assertEquals(0L, aiTaskCountForUser(user));
-    }
-
-    @Test
-    void workoutRecapRejectsOpenWorkoutTrimsOver30CharsAndCreatesZeroTasks() throws Exception {
-        UUID user = createUser(MembershipTier.MEMBER);
-        var exercise = createExercise(user, "硬拉", Muscle.BACK, Equipment.BARBELL, RecordType.WEIGHT_REPS);
-        Instant t = Instant.now().minusSeconds(120);
-        var session = startWorkout(user, exercise, new Values(5, new BigDecimal("100"), null, null), 1, t);
-
-        // Open workout -> 400
-        var openResp = post(user, "/ai/inline/workout-recap", Map.of("workoutId", session.id()));
-        assertEquals(400, openResp.statusCode());
-        assertEquals("AI_INVALID", json(openResp).get("code").asString());
-        verifyNoInteractions(upstream);
-
-        // Finish workout
-        UUID set1 = session.exercises().getFirst().sets().getFirst().id();
-        session = training.command(user, session.id(), new Command(UUID.randomUUID(), t.plusSeconds(1), session.version(),
-            Action.START_SET, set1, null, null, null, null, null));
-        session = training.command(user, session.id(), new Command(UUID.randomUUID(), t.plusSeconds(15),
-            session.version(), Action.COMPLETE_SET, set1, null, new Values(5, new BigDecimal("100"), null, null),
-            null, null, null));
-        session = training.command(user, session.id(), new Command(UUID.randomUUID(), t.plusSeconds(20),
-            session.version(), Action.FINISH, null, null, null, null, null, null));
-
-        // Short recap with trailing period -> period stripped
-        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
-            .thenReturn(new AiUpstream.Completion("""
-                {"recap":"完成硬拉突破，状态极佳。"}
-                """, 15L, 12L));
-        var shortPunctResp = post(user, "/ai/inline/workout-recap", Map.of("workoutId", session.id()));
-        assertEquals(200, shortPunctResp.statusCode(), shortPunctResp.body());
-        assertEquals("完成硬拉突破，状态极佳", json(shortPunctResp).get("recap").asString());
-
-        // Model returns > 30 chars ending with punctuation at cut boundary -> trimmed cleanly without trailing punctuation
-        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
-            .thenReturn(new AiUpstream.Completion("""
-                {"recap":"今天完成了全部硬拉有效训练并且成功刷新了个人最大重量和容量，继续保持"}
-                """, 15L, 12L));
-        var recapResp = post(user, "/ai/inline/workout-recap", Map.of("workoutId", session.id()));
-        assertEquals(200, recapResp.statusCode(), recapResp.body());
-        String recap = json(recapResp).get("recap").asString();
-        assertFalse(recap.isBlank());
-        assertTrue(recap.length() <= 30, "recap length was " + recap.length() + ": " + recap);
-        assertFalse(recap.matches(".*[。.，,、；;：:\\s]$"), "trailing punctuation remained: " + recap);
-
-        // Blank or punctuation-only recap -> 502
-        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
-            .thenReturn(new AiUpstream.Completion("{\"recap\":\"   \"}", 5L, 2L));
-        var invalidResp = post(user, "/ai/inline/workout-recap", Map.of("workoutId", session.id()));
-        assertEquals(502, invalidResp.statusCode());
-        assertEquals("AI_RESPONSE_INVALID", json(invalidResp).get("code").asString());
-
-        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
-            .thenReturn(new AiUpstream.Completion("{\"recap\":\"。。。\"}", 5L, 2L));
-        var punctOnlyResp = post(user, "/ai/inline/workout-recap", Map.of("workoutId", session.id()));
-        assertEquals(502, punctOnlyResp.statusCode());
-        assertEquals("AI_RESPONSE_INVALID", json(punctOnlyResp).get("code").asString());
         assertEquals(0L, aiTaskCountForUser(user));
     }
 

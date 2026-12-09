@@ -216,20 +216,6 @@ export type MealInput = {
 
 export type Mutation = { operationId: string; occurredAt: string; version: number }
 
-export type PostWorkoutPreset = {
-  code: string
-  title: string
-  totals: Targets
-  items: MealItemInput[]
-}
-
-export type PostWorkoutSuggestion = {
-  workoutId: string
-  recorded: boolean
-  suggested: Targets
-  presets: PostWorkoutPreset[]
-}
-
 export type AdaptiveTdeeStatus = 'INSUFFICIENT_DATA' | 'READY'
 
 export type WeightEntry = {
@@ -611,22 +597,6 @@ export function refineMeal(input: MealRefineInput, signal?: AbortSignal) {
     signal,
     timeoutMs: 28000,
   })
-}
-
-export function fetchPostWorkoutSuggestion(
-  workoutId: string,
-  timeZone = currentTimeZone(),
-  signal?: AbortSignal,
-) {
-  const params = new URLSearchParams({ timeZone })
-  return requestJson<PostWorkoutSuggestion>(
-    base +
-      '/workouts/' +
-      encodeURIComponent(workoutId) +
-      '/post-workout-suggestion?' +
-      params.toString(),
-    { signal },
-  )
 }
 
 export function announceNutritionUpdated() {

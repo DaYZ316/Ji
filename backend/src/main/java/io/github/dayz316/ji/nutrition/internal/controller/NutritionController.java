@@ -97,13 +97,6 @@ public class NutritionController {
         return nutrition.logTemplate(user, id, input);
     }
 
-    @GetMapping("/workouts/{workoutId}/post-workout-suggestion")
-    public PostWorkoutSuggestion postWorkoutSuggestion(@AuthenticationPrincipal UUID user,
-                                                       @PathVariable UUID workoutId,
-                                                       @RequestParam(required = false) String timeZone) {
-        return nutrition.postWorkoutSuggestion(user, workoutId, timeZone == null ? "UTC" : timeZone);
-    }
-
     @GetMapping("/weights")
     public WeightTrendView weights(@AuthenticationPrincipal UUID user,
                                    @RequestParam(defaultValue = "90") int days,

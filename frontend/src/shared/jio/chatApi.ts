@@ -8,6 +8,7 @@ export type ChatEvent = {
   taskId: string | null
   operationId: string | null
   data: {
+    id?: string
     entryId?: string
     text?: string
     streamState?: string
@@ -17,6 +18,9 @@ export type ChatEvent = {
     revision?: number
     unread?: number
     read?: boolean
+    kind?: string
+    workoutId?: string
+    outcome?: 'COMPLETED' | 'FAILED' | 'PARTIAL'
   }
 }
 export type JioNotice = {
@@ -24,7 +28,16 @@ export type JioNotice = {
   taskId: string | null
   operationId: string
   outcome: 'COMPLETED' | 'FAILED' | 'PARTIAL'
-  content: { title: string; summary: string; completed: string[]; remaining: string[] }
+  content: {
+    kind?: 'WORKOUT_REPORT'
+    workoutId?: string
+    workoutName?: string
+    failureCode?: string
+    title: string
+    summary: string
+    completed: string[]
+    remaining: string[]
+  }
   readAt: string | null
   createdAt: string
   updatedAt: string

@@ -28,6 +28,7 @@ import {
   saveProfile,
 } from '@/shared/nutrition/api'
 import { applyProgression, dismissProgression } from '@/shared/training/weeklySchedule'
+import { workoutRoute } from '@/shared/training/currentWorkout'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { Button, ButtonLink } from '@/shared/ui/Button'
@@ -168,8 +169,9 @@ export function PlanRecommendations() {
             briefLoaded: data.briefLoaded,
             weeklyReport: data.weeklyReport,
             weeklyProgression: data.weeklyProgression,
+            pendingTodayReports: data.pendingTodayReports,
             aiPlan: jio.plan,
-            aiEnabled: jio.aiEnabled,
+            aiEnabled: jio.fastAiEnabled ?? jio.aiEnabled,
             skippedIds: skippedSet,
             sessionCompletedIds,
           })
@@ -186,7 +188,9 @@ export function PlanRecommendations() {
       data.briefLoaded,
       data.weeklyReport,
       data.weeklyProgression,
+      data.pendingTodayReports,
       jio.plan,
+      jio.fastAiEnabled,
       jio.aiEnabled,
       skippedSet,
       sessionCompletedIds,
@@ -541,6 +545,16 @@ export function PlanRecommendations() {
   }
 
   function copyForItem(item: PlanRecommendationItem): { title: string; note: string } {
+    if ('workoutId' in item) {
+      return {
+        title: t(($) => $.recommendations.items.workoutReport.title, {
+          name: item.workoutName,
+        }),
+        note: t(($) => $.recommendations.items.workoutReport.note, {
+          completedSets: item.completedSets,
+        }),
+      }
+    }
     switch (item.id) {
       case 'nutrition-goal':
         return {
@@ -672,6 +686,36 @@ export function PlanRecommendations() {
     const reportLocked = reportApplying || reportDismissing
     const progressionLocked = progressionApplying || progressionDismissing
     const focusProp = isFirst ? { 'data-rec-focus': '' } : {}
+
+    if ('workoutId' in item) {
+      const baseRoute = workoutRoute(item.workoutId)
+      return (
+        <>
+          <ButtonLink
+            {...focusProp}
+            variant="primary"
+            size="sm"
+            width="auto"
+            motion="rise"
+            className={styles.primaryAction}
+            to={`${baseRoute}?generateReport=1#ai-report`}
+            onClick={closePanel}
+          >
+            {t(($) => $.recommendations.items.workoutReport.primary)}
+            <ArrowIcon direction="right" />
+          </ButtonLink>
+          <TextButtonLink
+            to={`${baseRoute}#ai-report`}
+            size="sm"
+            className={styles.secondaryAction}
+            onClick={closePanel}
+          >
+            {t(($) => $.recommendations.items.workoutReport.secondary)}
+            <ArrowIcon direction="up-right" />
+          </TextButtonLink>
+        </>
+      )
+    }
 
     switch (item.id) {
       case 'nutrition-goal':

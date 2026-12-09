@@ -109,28 +109,6 @@ class NutritionRulesTests {
     }
 
     @Test
-    void postWorkoutSuggestionStaysWithinThirtyPercentAndMatchesMacrosAndPresets() {
-        var base = NutritionRules.recommendation(null);
-        var high = NutritionRules.postWorkoutSuggestion(LoadLevel.HIGH, base);
-        assertMacroCaloriesMatch(high);
-        assertTrue(high.caloriesKcal() <= 600);
-        var small = NutritionRules.postWorkoutSuggestion(LoadLevel.HIGH,
-            new Targets(1000, new BigDecimal("60"), new BigDecimal("100"), new BigDecimal("30")));
-        assertMacroCaloriesMatch(small);
-        assertTrue(small.caloriesKcal() <= 305);
-
-        var highPresets = NutritionRules.postWorkoutPresets(LoadLevel.HIGH);
-        assertEquals(3, highPresets.size());
-        assertEquals(3, NutritionRules.postWorkoutPresets(LoadLevel.MODERATE).size());
-        assertEquals(2, NutritionRules.postWorkoutPresets(LoadLevel.LIGHT).size());
-        assertEquals(2, NutritionRules.postWorkoutPresets(LoadLevel.NONE).size());
-        for (var preset : highPresets) {
-            var expected = NutritionRules.sum(NutritionRules.normalize(preset.items(), OilLevel.NORMAL));
-            assertEquals(expected, preset.totals());
-        }
-    }
-
-    @Test
     void emaTrendSmoothsDailyFluctuationsAndCarriesPriorSeed() {
         var entries = List.of(
             new NutritionRules.RawWeight(LocalDate.of(2026, 11, 1), new BigDecimal("70.0")),

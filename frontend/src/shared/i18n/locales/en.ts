@@ -264,6 +264,12 @@ export default {
         note: 'Daily weigh-ins smooth trend noise and power adaptive TDEE estimation',
         primary: 'Log weight',
       },
+      workoutReport: {
+        title: 'Generate report for "{{name}}"',
+        note: 'Completed {{completedSets}} sets today—get Jio’s full recap, refueling options, and recovery tips',
+        primary: 'Generate report',
+        secondary: 'View workout',
+      },
     },
   },
   pullToRefresh: {

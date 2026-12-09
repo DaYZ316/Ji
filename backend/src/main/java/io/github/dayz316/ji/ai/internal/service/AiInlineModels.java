@@ -66,12 +66,6 @@ public final class AiInlineModels {
     ) {
     }
 
-    public record WorkoutRecapRequest(@NotNull UUID workoutId) {
-    }
-
-    public record WorkoutRecapResponse(@NotBlank @Size(max = 30) String recap) {
-    }
-
     record SubstituteAiCandidate(
         @NotNull UUID exerciseId,
         @DecimalMin("0") @DecimalMax("100000") BigDecimal suggestedWeight,
@@ -92,9 +86,6 @@ public final class AiInlineModels {
         @Min(0) @Max(3600) Integer suggestedRestSeconds,
         @Size(max = 40) String reason
     ) {
-    }
-
-    record WorkoutRecapAiOutput(@NotBlank String recap) {
     }
 
     public record MealParseRequest(

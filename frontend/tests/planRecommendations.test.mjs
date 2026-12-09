@@ -426,6 +426,56 @@ test('skip helpers persist per user and date in localStorage and restore cleanly
   assert.deepEqual(readSkippedRecommendations('u1', '2026-12-07'), [])
 })
 
+test('derivePlanRecommendations includes today pending workout reports when AI is enabled and respects skip', () => {
+  const pendingTodayReports = {
+    date: '2026-12-07',
+    generatedCount: 1,
+    pending: [
+      {
+        workoutId: 'w-111',
+        name: '背部强化训练',
+        status: 'COMPLETED',
+        startedAt: '2026-12-07T08:00:00Z',
+        endedAt: '2026-12-07T09:00:00Z',
+        completedSets: 13,
+        effectiveSets: 10,
+      },
+      {
+        workoutId: 'w-222',
+        name: '肩臂补充',
+        status: 'ENDED_EARLY',
+        startedAt: '2026-12-07T10:00:00Z',
+        endedAt: '2026-12-07T10:20:00Z',
+        completedSets: 4,
+        effectiveSets: 4,
+      },
+    ],
+  }
+
+  const withAi = derivePlanRecommendations({
+    nutritionLoaded: false,
+    plansLoaded: false,
+    briefLoaded: false,
+    pendingTodayReports,
+    aiEnabled: true,
+    skippedIds: new Set(['workout-report:w-222']),
+  })
+  assert.deepEqual(
+    withAi.pending.map((item) => item.id),
+    ['workout-report:w-111'],
+  )
+  assert.equal(withAi.skippedCount, 1)
+
+  const withoutAi = derivePlanRecommendations({
+    nutritionLoaded: false,
+    plansLoaded: false,
+    briefLoaded: false,
+    pendingTodayReports,
+    aiEnabled: false,
+  })
+  assert.deepEqual(withoutAi.pending, [])
+})
+
 test('PlanRecommendations renders header trigger to the right of notifications with pending badge', () => {
   currentUserState = {
     user: {

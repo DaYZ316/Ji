@@ -2167,15 +2167,24 @@
   text-transform: uppercase;
 }
 
-.recapCard {
+.aiReportCard {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
   padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-control);
   background: var(--ground);
 }
 
-.recapLabel {
+.aiReportHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.aiReportLabel {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -2184,86 +2193,183 @@
   font-weight: var(--weight-semibold);
 }
 
-.recapJio {
+.aiReportJio {
   --jio-icon-size: 18px;
 
   flex: none;
 }
 
-.recapText {
+.aiReportTime {
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-variant-numeric: tabular-nums;
+}
+
+.aiReportSkeleton {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.aiReportSkeleton > span {
+  height: 1.2rem;
+}
+
+.aiReportGenerating {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.aiReportEmpty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+}
+
+.aiReportEmptyCopy {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.aiReportEmptyTitle {
+  color: var(--ink);
+  font-size: var(--font-body);
+  font-weight: var(--weight-semibold);
+}
+
+.aiReportHint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: var(--leading-comfortable);
+}
+
+.aiReportBody {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.aiReportSummary {
+  display: grid;
+  gap: var(--space-1-5, var(--space-1));
+}
+
+.aiReportHeadline {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-heading-small);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-heading);
+}
+
+.aiReportReview {
   margin: 0;
   color: var(--ink);
   font-size: var(--font-body);
   line-height: var(--leading-comfortable);
 }
 
-.recapText[data-loading] {
-  color: var(--muted);
-}
-
-.postWorkoutCard {
+.aiReportColumns {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius-control);
-  background: var(--ground);
 }
 
-.postWorkoutCopy {
+.aiReportPanel {
   display: grid;
-  gap: var(--space-1);
-  min-width: 0;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
 }
 
-.postWorkoutTitleRow {
+.aiReportSubheading {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+}
+
+.aiReportBulletList {
+  display: grid;
+  gap: var(--space-1-5, var(--space-1));
+  margin: 0;
+  padding-left: var(--space-4);
+  color: var(--ink);
+  font-size: var(--font-small);
+  line-height: var(--leading-comfortable);
+}
+
+.aiReportNutritionHead {
+  display: grid;
+  gap: var(--space-1-5, var(--space-1));
+}
+
+.aiReportTitleRow {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-2);
 }
 
-.postWorkoutTitle {
-  color: var(--muted);
-  font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
-}
-
-.postWorkoutReference {
+.aiReportReference {
   color: var(--muted);
   font-size: var(--font-id);
 }
 
-.postWorkoutEnergy {
+.aiReportEnergyRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+}
+
+.aiReportEnergy {
   display: flex;
   align-items: baseline;
   gap: var(--space-1);
 }
 
-.postWorkoutMacros {
+.aiReportMacros {
   color: var(--muted);
   font-size: var(--font-small);
   font-variant-numeric: tabular-nums;
 }
 
-.postWorkoutPresets {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: var(--space-2);
+.aiReportTimingTip,
+.aiReportRestWindow {
   margin: 0;
+  color: var(--ink);
+  font-size: var(--font-small);
+  line-height: var(--leading-comfortable);
+}
+
+.aiReportOptions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
   padding: 0;
   list-style: none;
 }
 
-.postWorkoutPreset {
+.aiReportOption {
   display: grid;
+  align-content: start;
   gap: var(--space-1);
   min-width: 0;
   padding: var(--space-2-5) var(--space-3);
+  border: 1px solid var(--border);
   border-radius: var(--radius-control);
-  background: var(--surface);
+  background: var(--ground);
 }
 
-.postWorkoutPresetHead {
+.aiReportOptionHead {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -2272,13 +2378,13 @@
   min-width: 0;
 }
 
-.postWorkoutPresetTitle {
+.aiReportOptionTitle {
   color: var(--ink);
   font-size: var(--font-small);
   font-weight: var(--weight-semibold);
 }
 
-.postWorkoutPresetKcal {
+.aiReportOptionKcal {
   color: var(--brand-ink);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
@@ -2286,10 +2392,17 @@
   white-space: nowrap;
 }
 
-.postWorkoutPresetMacros {
+.aiReportOptionMacros {
   color: var(--muted);
   font-size: var(--font-id);
   font-variant-numeric: tabular-nums;
+}
+
+.aiReportOptionNote {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-id);
+  line-height: var(--leading-control);
 }
 
 .prBlock {
@@ -2825,7 +2938,9 @@
   }
 
   .setRow[data-has-menu] {
-    grid-template-columns: 2.75rem minmax(0, 1fr) calc(var(--button-height) * 2 + var(--space-1-5, var(--space-2)));
+    grid-template-columns: 2.75rem minmax(0, 1fr) calc(
+        var(--button-height) * 2 + var(--space-1-5, var(--space-2))
+      );
   }
 
   .setRow {

@@ -487,6 +487,13 @@ export default {
     replyIncomplete: 'Updates were saved, but the reply did not finish',
     partial: 'Completed updates are kept; remaining actions did not finish',
   },
+  workoutReportNotice: {
+    completedTitle: 'Jio workout report ready',
+    failedTitle: 'Jio workout report failed',
+    completedSummary: 'Your report for "{{name}}" is ready—open to view recap & refueling tips',
+    quotaFailedSummary: 'Insufficient credits or quota to generate the report for "{{name}}"',
+    failedSummary: 'Failed to generate the report for "{{name}}". Open the workout to try again',
+  },
   quota: {
     title: 'Channel quota',
     open: 'View channel quota',

@@ -1,6 +1,9 @@
 import type { AiPlan } from '@/shared/account/aiPlan'
 import type { Daily, NutritionProfile, WeeklyMetabolismReport } from '@/shared/nutrition/api'
 import type { TodaySchedule, WeeklyProgressionView } from '@/shared/training/weeklySchedule'
+import type { PendingTodayReports } from '@/shared/training/workoutAiReport'
+
+export type WorkoutReportRecommendationId = `workout-report:${string}`
 
 export type PlanRecommendationId =
   | 'nutrition-goal'
@@ -13,6 +16,7 @@ export type PlanRecommendationId =
   | 'daily-checkin'
   | 'daily-meal'
   | 'daily-weight'
+  | WorkoutReportRecommendationId
 
 export type PlanRecommendationCategory =
   'goal' | 'calibration' | 'training' | 'profile' | 'points' | 'daily'
@@ -115,6 +119,17 @@ export type PlanRecommendationItem =
       skippable: boolean
       weightKg: number | null
     }
+  | {
+      id: WorkoutReportRecommendationId
+      category: 'training'
+      done: false
+      skippable: true
+      workoutId: string
+      workoutName: string
+      completedSets: number
+      effectiveSets: number
+      endedAt: string | null
+    }
 
 export type PlanRecommendationInput = {
   nutritionProfile?: NutritionProfile
@@ -127,6 +142,7 @@ export type PlanRecommendationInput = {
   briefLoaded: boolean
   weeklyReport?: WeeklyMetabolismReport | null
   weeklyProgression?: WeeklyProgressionView | null
+  pendingTodayReports?: PendingTodayReports
   aiPlan?: AiPlan
   aiEnabled: boolean
   skippedIds?: ReadonlySet<PlanRecommendationId>
@@ -152,8 +168,13 @@ const VALID_IDS = new Set<PlanRecommendationId>([
   'daily-weight',
 ])
 
+const WORKOUT_REPORT_ID_RE = /^workout-report:[0-9a-zA-Z-]+$/
+
 function isRecommendationId(value: unknown): value is PlanRecommendationId {
-  return typeof value === 'string' && VALID_IDS.has(value as PlanRecommendationId)
+  return (
+    typeof value === 'string' &&
+    (VALID_IDS.has(value as PlanRecommendationId) || WORKOUT_REPORT_ID_RE.test(value))
+  )
 }
 
 function getMissingProfileFields(profile: RecommendationUserProfile): MissingProfileField[] {
@@ -183,6 +204,7 @@ export function derivePlanRecommendations(
     briefLoaded,
     weeklyReport,
     weeklyProgression,
+    pendingTodayReports,
     aiPlan,
     aiEnabled,
     skippedIds,
@@ -364,6 +386,22 @@ export function derivePlanRecommendations(
         category: 'training',
         done: true,
         skippable: true,
+      })
+    }
+  }
+
+  if (aiEnabled && pendingTodayReports && pendingTodayReports.pending.length > 0) {
+    for (const workout of pendingTodayReports.pending) {
+      candidates.push({
+        id: `workout-report:${workout.workoutId}`,
+        category: 'training',
+        done: false,
+        skippable: true,
+        workoutId: workout.workoutId,
+        workoutName: workout.name,
+        completedSets: workout.completedSets,
+        effectiveSets: workout.effectiveSets,
+        endedAt: workout.endedAt,
       })
     }
   }

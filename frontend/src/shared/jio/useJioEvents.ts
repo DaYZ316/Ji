@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { ApiError } from '@/shared/api/client'
-import { chatEvents } from './chatApi'
-import { setUnread, setUnreadOwner } from './unread'
+import { chatEvents, readNotice } from './chatApi'
+import { setUnread, setUnreadOwner, shouldSuppressNotificationUnread } from './unread'
 
 export function useJioEvents(userId: string) {
   useEffect(() => {
@@ -52,7 +52,27 @@ export function useJioEvents(userId: string) {
             failures = 0
             nextAllowedAt = 0
             window.dispatchEvent(new CustomEvent('ji:jio-stream', { detail: event }))
-            if (event.kind === 'NOTIFICATION' || event.kind === 'RESET') {
+            if (event.kind === 'NOTIFICATION') {
+              const suppressUnread =
+                !event.data.read &&
+                typeof event.data.id === 'string' &&
+                event.data.id.length > 0 &&
+                shouldSuppressNotificationUnread(event)
+              if (suppressUnread && typeof event.data.id === 'string') {
+                const noticeId = event.data.id
+                if (typeof event.data.unread === 'number') {
+                  setUnread(Math.max(0, event.data.unread - 1))
+                }
+                void readNotice(noticeId).catch(() => {
+                  if (!disposed && typeof event.data.unread === 'number') {
+                    setUnread(event.data.unread)
+                  }
+                })
+              } else if (typeof event.data.unread === 'number') {
+                setUnread(event.data.unread)
+              }
+              window.dispatchEvent(new CustomEvent('ji:jio-notifications'))
+            } else if (event.kind === 'RESET') {
               if (typeof event.data.unread === 'number') setUnread(event.data.unread)
               window.dispatchEvent(new CustomEvent('ji:jio-notifications'))
             }

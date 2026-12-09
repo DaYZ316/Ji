@@ -156,9 +156,6 @@ export type SetAdjustmentSuggestion = {
   suggestedRestSeconds: number | null
   reason: string
 }
-export type WorkoutRecapResponse = {
-  recap: string
-}
 export type Stamp = { operationId: string; occurredAt: string; version: number }
 export type Command = Stamp & {
   action:
@@ -285,15 +282,6 @@ export function fetchSetAdjustment(
   return requestJson<SetAdjustmentSuggestion>('/api/v1/ai/inline/set-adjustment', {
     method: 'POST',
     body: JSON.stringify(input),
-    signal,
-    timeoutMs: 12000,
-  })
-}
-
-export function fetchWorkoutRecap(workoutId: string, signal?: AbortSignal) {
-  return requestJson<WorkoutRecapResponse>('/api/v1/ai/inline/workout-recap', {
-    method: 'POST',
-    body: JSON.stringify({ workoutId }),
     signal,
     timeoutMs: 12000,
   })

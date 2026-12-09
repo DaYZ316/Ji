@@ -68,7 +68,7 @@ workoutVersion，进度变化不自动套用旧方案；应用与去重同事务
 
 ## 成长反馈与今日行动中枢
 
-- **课后战报与 PR 破纪录**：训练结束后且命令队列排空时，页面拉取 `GET /api/v1/workouts/{id}/summary`，展示有效正式组数、有效总容量（kg，仅 `WEIGHT_REPS` 非热身完成组）、有效用时、本场突破的 PR 清单（`MAX_WEIGHT` 最高重量、`MAX_E1RM` 最高估算 1RM、`MAX_SET_VOLUME` 单组最高容量，对比本人更早 `COMPLETED / ENDED_EARLY` 场次的有效组；`ABANDONED` 场次不计入 PR）及各肌群主 / 协同有效组数分布；当 `aiEnabled` 且非 `ABANDONED` 时额外获取 30 字内小迹课后复盘。
+- **课后战报与 PR 破纪录**：训练结束后且命令队列排空时，页面拉取 `GET /api/v1/workouts/{id}/summary`，展示有效正式组数、有效总容量（kg，仅 `WEIGHT_REPS` 非热身完成组）、有效用时、本场突破的 PR 清单（`MAX_WEIGHT` 最高重量、`MAX_E1RM` 最高估算 1RM、`MAX_SET_VOLUME` 单组最高容量，对比本人更早 `COMPLETED / ENDED_EARLY` 场次的有效组；`ABANDONED` 场次不计入 PR）及各肌群主 / 协同有效组数分布。同时取消进入战报页即自动请求规则补给或 30 字复盘的做法，统一改为按需触发持久化「小迹练后报告」：在当前页确认完成（`FINISH`）或提前结束（`END_EARLY`）且有完成组时弹出询问框，用户可选择「立即生成」或「暂不生成」；再次进入详情页仍保留生成入口，且**当天**未生成报告的已完成训练会加入顶栏全局「计划推荐 / 待办」列表（跨天自动不再提示），详情见[AI 接入](ai.md#嵌入式小迹m1)。
 - **力量进步与肌群分布图表**：`/exercises/:id` 非管理详情页通过 `GET /api/v1/exercises/{id}/stats?days=...`（后端支持 `7–365` 天，页面提供 `30 / 90 / 180 / 365` 天切换）展示历史最佳重量（排除 `ASSISTED_REPS`）、最高 Epley 估算 1RM（`e1RM = w × (1 + r / 30)`，保留 1 位小数）、单组最高容量、累计有效组数、按场次聚合的 e1RM 进步曲线与最近 20 条完成组记录；`/training` 历史区通过 `GET /api/v1/workouts/stats/muscles?days=7|30&timeZone=...` 展示近 7 / 30 天肌群有效组数分布。
 - **训练日负荷供饮食模块**：`training::api` 的 `dailyTrainingLoad(user, date, timeZone)` 按本地日聚合本人 `COMPLETED / ENDED_EARLY` 场次的有效组数、有效容量、扣除暂停后的有效时长与主肌群，并按 16 / 12 / 6 组、8000 kg 容量、30 分钟时长和 1 组门槛划分 `HIGH / MODERATE / LIGHT / NONE`。饮食模块据此叠加训练日营养加成，规则见[饮食模块](nutrition.md#目标与每日汇总)。
 - **`/home` 今日行动中枢**：首页通过 `GET /api/v1/workouts/daily-brief?timeZone=...` 获取今日简报。存在进行中或暂停训练时优先提供继续入口；否则优先读取激活周课表在用户时区今日（`dayOfWeek 1..7`）的 `TodaySchedule`（今日为训练日且关联有效模板时优先推荐该模板，若引用模板已删显示待重新指派，今日为休息日时展示休息提示并仍支持临时开练），无周课表或未关联有效模板时回退结合距上次完成训练天数、近 7 / 14 天各肌群恢复状态（`FRESH ≥ 72h`、`RECOVERING 24–72h`、`FATIGUED < 24h`，排除热身组）与计划轮换评分生成今日简报卡，并提供「直接开始《XXX》训练」主按钮；点击后弹出站内确认框（`ConfirmDialog`），确认后才发起创建并开始计时（携带 `operationId` 与 `occurredAt`）。
@@ -122,7 +122,7 @@ setId、训练动作项 exerciseId、values、exercise、target、notes、setTyp
 
 V21 新增
 training_plan、training_plan_exercise、training_plan_set、workout、workout_exercise、workout_set、workout_rest、workout_pause、training_operation
-九张表；V37 为 `training_plan_set` 与 `workout_set` 新增 `set_type`（smallint NOT NULL DEFAULT 0，CHECK `0..3`）与可空 `rpe`（numeric(3,1)，CHECK NULL 或 `5.0..10.0`）；V40 新增 `training_weekly_schedule` 与 `training_weekly_schedule_day` 存周一至周日循环课表；V43 新增 `training_mesocycle`、`training_mesocycle_week` 与 `training_weekly_progression` 存 4–8 周小周期与周度负荷建议；V47 新增 `training_preference` 存账号级训练提示音、音色、音量及提醒时机偏好。训练拥有独立目标、实际数据及教学快照；计划删除仅将历史 plan_id 及关联周课表 `plan_id` 置空。动作引用指向 V20
+九张表；V37 为 `training_plan_set` 与 `workout_set` 新增 `set_type`（smallint NOT NULL DEFAULT 0，CHECK `0..3`）与可空 `rpe`（numeric(3,1)，CHECK NULL 或 `5.0..10.0`）；V40 新增 `training_weekly_schedule` 与 `training_weekly_schedule_day` 存周一至周日循环课表；V43 新增 `training_mesocycle`、`training_mesocycle_week` 与 `training_weekly_progression` 存 4–8 周小周期与周度负荷建议；V47 新增 `training_preference` 存账号级训练提示音、音色、音量及提醒时机偏好；V48 在 `ai` 模块新增 `ai_workout_report` 存持久化小迹练后报告（随 `workout` 删除级联清理）。训练拥有独立目标、实际数据及教学快照；计划删除仅将历史 plan_id 及关联周课表 `plan_id` 置空。动作引用指向 V20
 的稳定身份表，内容分库规则见[动作库](exercises.md#官方与个人分库存储v20)。
 
 所有写操作先锁当前用户，批量动作按 UUID 顺序锁身份行；配额、版本校验、状态变更与去重记录在同一事务完成。分页批量读取组数，禁止逐个历史场次查询。实际重量、时长与距离使用

@@ -157,6 +157,46 @@ public class ChatUpdates implements AutoCloseable {
         event(task.userId, task.id, operation, "NOTIFICATION", Map.of("id", row.id, "unread", unread(task.userId)));
     }
 
+    public UUID workoutReportNotice(UUID user, UUID workoutId, String workoutName, boolean succeeded, String failureCode) {
+        return tx.execute(status -> {
+            users.lockExisting(user);
+            String safeName = workoutName == null ? "" : workoutName;
+            var content = new LinkedHashMap<String, Object>();
+            content.put("kind", "WORKOUT_REPORT");
+            content.put("workoutId", workoutId.toString());
+            content.put("workoutName", safeName);
+            content.put("title", succeeded ? "小迹练后报告已生成" : "小迹练后报告生成失败");
+            content.put("summary", succeeded
+                ? "《" + safeName + "》练后报告已就绪，点击查看完整复盘与补给建议"
+                : "AI_QUOTA_EXCEEDED".equals(failureCode)
+                    ? "积分或额度不足，未能生成《" + safeName + "》练后报告"
+                    : "《" + safeName + "》练后报告未能生成，请前往训练详情重试");
+            content.put("completed", List.of());
+            content.put("remaining", List.of());
+            if (!succeeded && failureCode != null && !failureCode.isBlank()) {
+                content.put("failureCode", failureCode);
+            }
+            var row = new AiNotification();
+            row.id = UUID.randomUUID();
+            row.userId = user;
+            row.taskId = null;
+            row.operationId = UUID.randomUUID();
+            row.outcome = succeeded ? 0 : 1;
+            row.content = json.writeValueAsString(content);
+            row.createdAt = clock.instant();
+            row.updatedAt = row.createdAt;
+            notifications.insert(row);
+            var eventData = new LinkedHashMap<String, Object>();
+            eventData.put("id", row.id);
+            eventData.put("unread", unread(user));
+            eventData.put("kind", "WORKOUT_REPORT");
+            eventData.put("workoutId", workoutId);
+            eventData.put("outcome", succeeded ? "COMPLETED" : "FAILED");
+            event(user, null, row.operationId, "NOTIFICATION", eventData);
+            return row.id;
+        });
+    }
+
     public Notices notices(UUID user, int page) {
         var found = notifications.selectPage(new Page<>(page + 1, 20), new QueryWrapper<AiNotification>().eq("user_id", user).orderByDesc("created_at", "id"));
         return new Notices(found.getRecords().stream().map(n -> new Notice(n.id, n.taskId, n.operationId, List.of("COMPLETED", "FAILED", "PARTIAL").get(n.outcome), json.readTree(n.content), n.readAt, n.createdAt, n.updatedAt)).toList(),
