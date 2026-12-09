@@ -1046,6 +1046,7 @@ function TodayStage({
     if (current) {
       action = (
         <ButtonLink
+          variant="brand-outline"
           className={styles.primaryAction}
           size={ctaSize}
           width="auto"
@@ -1059,6 +1060,7 @@ function TodayStage({
         <>
           <Button
             type="button"
+            variant="brand-outline"
             className={styles.primaryAction}
             size={ctaSize}
             width="auto"
@@ -1082,6 +1084,7 @@ function TodayStage({
     } else if (todaySchedule) {
       action = (
         <ButtonLink
+          variant="brand-outline"
           className={styles.primaryAction}
           size={ctaSize}
           width="auto"
@@ -1094,6 +1097,7 @@ function TodayStage({
       action = (
         <>
           <ButtonLink
+            variant="brand-outline"
             className={styles.primaryAction}
             size={ctaSize}
             width="auto"
@@ -1111,7 +1115,13 @@ function TodayStage({
       )
     } else {
       action = (
-        <ButtonLink className={styles.primaryAction} size={ctaSize} width="auto" to="/training">
+        <ButtonLink
+          variant="brand-outline"
+          className={styles.primaryAction}
+          size={ctaSize}
+          width="auto"
+          to="/training"
+        >
           <ArrowButtonContent direction="right" label={t(($) => $.home.ready.start)} />
         </ButtonLink>
       )
