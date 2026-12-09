@@ -3728,8 +3728,12 @@ function WorkoutBattleReport({
                 ) : aiReportStatus === 'READY' && aiReport ? (
                   <div className={styles.aiReportBody}>
                     <div className={styles.aiReportSummary}>
-                      <h3 className={styles.aiReportHeadline}>{aiReport.headline}</h3>
-                      <p className={styles.aiReportReview}>{aiReport.overallReview}</p>
+                      <h3 className={styles.aiReportHeadline}>
+                        <GlossaryText text={aiReport.headline} />
+                      </h3>
+                      <p className={styles.aiReportReview}>
+                        <GlossaryText text={aiReport.overallReview} />
+                      </p>
                     </div>
 
                     <div className={styles.aiReportColumns}>
@@ -3739,7 +3743,9 @@ function WorkoutBattleReport({
                         </h4>
                         <ul className={styles.aiReportBulletList}>
                           {aiReport.highlights.map((item, idx) => (
-                            <li key={idx}>{item}</li>
+                            <li key={idx}>
+                              <GlossaryText text={item} />
+                            </li>
                           ))}
                         </ul>
                       </div>
@@ -3749,7 +3755,9 @@ function WorkoutBattleReport({
                         </h4>
                         <ul className={styles.aiReportBulletList}>
                           {aiReport.improvements.map((item, idx) => (
-                            <li key={idx}>{item}</li>
+                            <li key={idx}>
+                              <GlossaryText text={item} />
+                            </li>
                           ))}
                         </ul>
                       </div>
@@ -3782,7 +3790,9 @@ function WorkoutBattleReport({
                             })}
                           </span>
                         </div>
-                        <p className={styles.aiReportTimingTip}>{aiReport.nutrition.timingTip}</p>
+                        <p className={styles.aiReportTimingTip}>
+                          <GlossaryText text={aiReport.nutrition.timingTip} />
+                        </p>
                       </div>
 
                       {aiReport.nutrition.options.length > 0 && (
@@ -3793,7 +3803,9 @@ function WorkoutBattleReport({
                           {aiReport.nutrition.options.map((opt, idx) => (
                             <li key={idx} className={styles.aiReportOption}>
                               <div className={styles.aiReportOptionHead}>
-                                <span className={styles.aiReportOptionTitle}>{opt.title}</span>
+                                <span className={styles.aiReportOptionTitle}>
+                                  <GlossaryText text={opt.title} />
+                                </span>
                                 <span className={styles.aiReportOptionKcal}>
                                   {t(($) => $.report.postWorkoutKcal, {
                                     value: opt.caloriesKcal,
@@ -3807,7 +3819,9 @@ function WorkoutBattleReport({
                                   fat: opt.fatG,
                                 })}
                               </span>
-                              <p className={styles.aiReportOptionNote}>{opt.note}</p>
+                              <p className={styles.aiReportOptionNote}>
+                                <GlossaryText text={opt.note} />
+                              </p>
                             </li>
                           ))}
                         </ul>
@@ -3818,10 +3832,14 @@ function WorkoutBattleReport({
                       <h4 className={styles.aiReportSubheading}>
                         {t(($) => $.report.aiReportRecoveryTitle)}
                       </h4>
-                      <p className={styles.aiReportRestWindow}>{aiReport.recovery.restWindow}</p>
+                      <p className={styles.aiReportRestWindow}>
+                        <GlossaryText text={aiReport.recovery.restWindow} />
+                      </p>
                       <ul className={styles.aiReportBulletList}>
                         {aiReport.recovery.tips.map((tip, idx) => (
-                          <li key={idx}>{tip}</li>
+                          <li key={idx}>
+                            <GlossaryText text={tip} />
+                          </li>
                         ))}
                       </ul>
                     </div>
@@ -3832,7 +3850,9 @@ function WorkoutBattleReport({
                       <strong className={styles.aiReportEmptyTitle}>
                         {t(($) => $.report.aiReportEmptyTitle)}
                       </strong>
-                      <p className={styles.aiReportHint}>{t(($) => $.report.aiReportEmptyDesc)}</p>
+                      <p className={styles.aiReportHint}>
+                        <GlossaryText text={t(($) => $.report.aiReportEmptyDesc)} />
+                      </p>
                     </div>
                     <LoadingButton
                       type="button"

@@ -2272,8 +2272,7 @@
 .aiReportCard {
   display: grid;
   gap: var(--space-2-5);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border-strong);
+  padding: var(--space-4);
   border-radius: var(--radius-control);
   background: var(--ground);
 }
@@ -2340,6 +2339,7 @@
   color: var(--ink);
   font-size: var(--font-body);
   font-weight: var(--weight-semibold);
+  line-height: var(--leading-heading);
 }
 
 .aiReportHint {
@@ -2347,6 +2347,11 @@
   color: var(--muted);
   font-size: var(--font-small);
   line-height: var(--leading-body);
+}
+
+.aiReportEmpty > .aiReportHint {
+  flex: 1 1 16rem;
+  min-width: 0;
 }
 
 .aiReportBody {
@@ -2384,8 +2389,7 @@
   display: grid;
   align-content: start;
   gap: var(--space-2);
-  padding: var(--space-2-5) var(--space-3);
-  border: 1px solid var(--border);
+  padding: var(--space-3);
   border-radius: var(--radius-control);
   background: var(--surface);
 }
@@ -2401,7 +2405,7 @@
   display: grid;
   gap: var(--space-1);
   margin: 0;
-  padding-left: var(--space-4);
+  padding-inline-start: var(--space-4);
   color: var(--ink);
   font-size: var(--font-small);
   line-height: var(--leading-body);
@@ -2465,8 +2469,7 @@
   align-content: start;
   gap: var(--space-1);
   min-width: 0;
-  padding: var(--space-2) var(--space-2-5);
-  border: 1px solid var(--border);
+  padding: var(--space-2-5) var(--space-3);
   border-radius: var(--radius-control);
   background: var(--ground);
 }
@@ -3516,6 +3519,10 @@
   .reportSection {
     padding: var(--space-3);
     gap: var(--space-2-5);
+  }
+
+  .aiReportCard {
+    padding: var(--space-3);
   }
 
   .reportMetrics {
