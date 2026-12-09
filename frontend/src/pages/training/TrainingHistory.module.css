@@ -978,17 +978,26 @@
 }
 
 .notes p {
+  margin: 0;
   line-height: var(--leading-comfortable);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+  interpolate-size: allow-keywords;
+}
+
+.notes p:is([data-clamped], [data-expanded]) {
+  overflow: hidden;
+  transition: max-height var(--motion-resize) var(--ease-out);
 }
 
 .notes p[data-clamped] {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
+  max-height: calc(3em * var(--leading-comfortable));
+  -webkit-mask-image: linear-gradient(to bottom, var(--ink) 58%, transparent);
+  mask-image: linear-gradient(to bottom, var(--ink) 58%, transparent);
+}
+
+.notes p[data-expanded] {
+  max-height: var(--notes-expanded-height, auto);
 }
 
 .detail .exercises > li {
@@ -1564,7 +1573,8 @@
   .binLid,
   .distributionBar > span,
   .dayOverview::after,
-  .dayPanel :is(.records, .empty, .dayStats) {
+  .dayPanel :is(.records, .empty, .dayStats),
+  .notes p {
     transition: none;
   }
 

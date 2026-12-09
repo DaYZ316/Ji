@@ -1,7 +1,15 @@
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { MuscleDistributionChart } from '@/shared/training/MuscleDistributionChart'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
-import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { flushSync } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -1030,9 +1038,22 @@ function RecordDetail({ session, open }: { session: Session; open: boolean }) {
   const { t } = useTranslation('training')
   const formatDuration = useFormatDuration()
   const [notesOpen, setNotesOpen] = useState(false)
+  const notesRef = useRef<HTMLParagraphElement>(null)
   const summary = sessionSummary(session)
   const notes = session.notes.trim()
   const longNotes = notes.length > 120 || notes.split('\n').length > 3
+  useLayoutEffect(() => {
+    const node = notesRef.current
+    if (!node || !longNotes) return
+    const syncHeight = () => {
+      node.style.setProperty('--notes-expanded-height', `${node.scrollHeight}px`)
+    }
+    syncHeight()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(syncHeight)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [longNotes, notes, notesOpen, open])
   const number = new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 })
   const reportEligible =
     (session.status === 'COMPLETED' || session.status === 'ENDED_EARLY') &&
@@ -1079,7 +1100,13 @@ function RecordDetail({ session, open }: { session: Session; open: boolean }) {
       {notes && (
         <section className={styles.notes}>
           <h4>{t(($) => $.calendar.notes)}</h4>
-          <p data-clamped={(longNotes && !notesOpen) || undefined}>{notes}</p>
+          <p
+            ref={notesRef}
+            data-clamped={(longNotes && !notesOpen) || undefined}
+            data-expanded={(longNotes && notesOpen) || undefined}
+          >
+            {notes}
+          </p>
           {longNotes && (
             <TextButton aria-expanded={notesOpen} onClick={() => setNotesOpen((value) => !value)}>
               {notesOpen ? t(($) => $.calendar.showLess) : t(($) => $.calendar.showMore)}
