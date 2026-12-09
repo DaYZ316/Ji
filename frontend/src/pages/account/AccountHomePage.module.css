@@ -412,6 +412,7 @@
 }
 
 .nutritionBody {
+  container-type: inline-size;
   display: grid;
   align-items: center;
   min-width: 0;
@@ -1899,10 +1900,47 @@
   max-height: 268px;
 }
 
-@media (max-width: 479px) {
+@container (max-width: 420px) {
+  .page[data-layout='desktop'] .nutritionSkeleton {
+    grid-template-columns: minmax(132px, 144px) minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+}
+
+@container (max-width: 368px) {
+  .page[data-layout='desktop'] .nutritionSkeleton {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: var(--space-5);
+  }
+
+  .page[data-layout='desktop'] .nutritionRingSkeleton {
+    max-width: 184px;
+  }
+
+  .page[data-layout='desktop'] .nutritionBarsSkeleton {
+    width: 100%;
+  }
+
   .page[data-layout='mobile'] .nutritionSkeleton {
-    grid-template-columns: minmax(104px, 118px) minmax(0, 1fr);
+    grid-template-columns: minmax(104px, 114px) minmax(0, 1fr);
     gap: var(--space-3);
+  }
+}
+
+@container (max-width: 315px) {
+  .page[data-layout='mobile'] .nutritionSkeleton {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: var(--space-4);
+  }
+
+  .page[data-layout='mobile'] .nutritionRingSkeleton {
+    max-width: 168px;
+  }
+
+  .page[data-layout='mobile'] .nutritionBarsSkeleton {
+    width: 100%;
   }
 }
 
@@ -1918,21 +1956,6 @@
 
   .page[data-layout='mobile'] .monthStat {
     padding-inline: var(--space-2);
-  }
-}
-
-@media (max-width: 339px) {
-  .page[data-layout='mobile'] .nutritionSkeleton {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-  }
-
-  .page[data-layout='mobile'] .nutritionRingSkeleton {
-    max-width: 168px;
-  }
-
-  .page[data-layout='mobile'] .nutritionBarsSkeleton {
-    width: 100%;
   }
 }
 

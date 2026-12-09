@@ -199,134 +199,138 @@ export function CalorieRing({
       data-revealed={revealed || undefined}
       aria-label={summary}
     >
-      <div className={styles.canvas}>
-        <svg viewBox="0 0 200 200" role="img" aria-label={summary}>
-          <circle className={styles.track} cx={CENTER} cy={CENTER} r={RADIUS} />
-          {hasPreview && previewSpan > 0.004 && (
+      <div className={styles.layout}>
+        <div className={styles.canvas}>
+          <svg viewBox="0 0 200 200" role="img" aria-label={summary}>
+            <circle className={styles.track} cx={CENTER} cy={CENTER} r={RADIUS} />
+            {hasPreview && previewSpan > 0.004 && (
+              <circle
+                className={styles.previewArc}
+                data-mode={previewKcal < 0 ? 'reduce' : projectedOver ? 'over' : 'add'}
+                cx={CENTER}
+                cy={CENTER}
+                r={RADIUS}
+                strokeDasharray={`${previewSpan * CIRCUMFERENCE} ${CIRCUMFERENCE}`}
+                strokeDashoffset={-(previewStart * CIRCUMFERENCE)}
+              />
+            )}
             <circle
-              className={styles.previewArc}
-              data-mode={previewKcal < 0 ? 'reduce' : projectedOver ? 'over' : 'add'}
+              className={styles.progress}
+              data-empty={visibleFill <= 0 ? 'true' : undefined}
+              data-over={over ? 'true' : undefined}
               cx={CENTER}
               cy={CENTER}
               r={RADIUS}
-              strokeDasharray={`${previewSpan * CIRCUMFERENCE} ${CIRCUMFERENCE}`}
-              strokeDashoffset={-(previewStart * CIRCUMFERENCE)}
+              strokeDasharray={`${visibleFill * CIRCUMFERENCE} ${CIRCUMFERENCE}`}
             />
-          )}
-          <circle
-            className={styles.progress}
-            data-empty={visibleFill <= 0 ? 'true' : undefined}
-            data-over={over ? 'true' : undefined}
-            cx={CENTER}
-            cy={CENTER}
-            r={RADIUS}
-            strokeDasharray={`${visibleFill * CIRCUMFERENCE} ${CIRCUMFERENCE}`}
-          />
-        </svg>
-        <div className={styles.center}>
-          {goalLabel && <span className={styles.goalTag}>{goalLabel}</span>}
-          <span className={styles.value}>{animatedConsumed}</span>
-          <span className={styles.unit}>{labels.kcal}</span>
-          {hasPreview && previewRoundedKcal !== 0 ? (
-            <span
-              className={styles.previewDelta}
-              data-tone={projectedOver ? 'over' : previewRoundedKcal > 0 ? 'add' : 'sub'}
-            >
-              {previewLabel ? `${previewLabel} ` : ''}
-              {previewRoundedKcal > 0 ? `+${previewRoundedKcal}` : previewRoundedKcal} {labels.kcal}
-            </span>
-          ) : (
-            <span className={styles.delta} data-over={over ? 'true' : undefined}>
-              {deltaLabel} {animatedDelta}
-            </span>
-          )}
-        </div>
-      </div>
-
-      <div className={styles.nutrients}>
-        <NutrientTrack
-          label={labels.protein}
-          consumed={consumed.proteinG}
-          target={target.proteinG}
-          previewDelta={preview?.proteinG ?? 0}
-          revealed={revealed}
-          beat={1}
-        />
-        <NutrientTrack
-          label={labels.carbs}
-          consumed={consumed.carbsG}
-          target={target.carbsG}
-          previewDelta={preview?.carbsG ?? 0}
-          revealed={revealed}
-          beat={2}
-        />
-        <NutrientTrack
-          label={labels.fat}
-          consumed={consumed.fatG}
-          target={target.fatG}
-          previewDelta={preview?.fatG ?? 0}
-          revealed={revealed}
-          beat={3}
-        />
-
-        {variant === 'hero' && macroSplitLabels && totalMacroKcal > 0 && (
-          <div className={styles.macroSplit}>
-            <div className={styles.macroSplitHeader}>
-              <span>{macroSplitLabels.title}</span>
-              <span className={styles.macroSplitLegend}>
-                <span className={styles.splitLegendItem}>
-                  <span className={styles.splitDot} data-macro="protein" aria-hidden="true" />
-                  {macroSplitLabels.protein}{' '}
-                  <AnimatedNumber value={proteinPct} active={revealed} delay={280} duration={500} />
-                  %
-                </span>
-                <span className={styles.splitLegendItem}>
-                  <span className={styles.splitDot} data-macro="carbs" aria-hidden="true" />
-                  {macroSplitLabels.carbs}{' '}
-                  <AnimatedNumber value={carbsPct} active={revealed} delay={320} duration={500} />%
-                </span>
-                <span className={styles.splitLegendItem}>
-                  <span className={styles.splitDot} data-macro="fat" aria-hidden="true" />
-                  {macroSplitLabels.fat}{' '}
-                  <AnimatedNumber value={fatPct} active={revealed} delay={360} duration={500} />%
-                </span>
+          </svg>
+          <div className={styles.center}>
+            {goalLabel && <span className={styles.goalTag}>{goalLabel}</span>}
+            <span className={styles.value}>{animatedConsumed}</span>
+            <span className={styles.unit}>{labels.kcal}</span>
+            {hasPreview && previewRoundedKcal !== 0 ? (
+              <span
+                className={styles.previewDelta}
+                data-tone={projectedOver ? 'over' : previewRoundedKcal > 0 ? 'add' : 'sub'}
+              >
+                {previewLabel ? `${previewLabel} ` : ''}
+                {previewRoundedKcal > 0 ? `+${previewRoundedKcal}` : previewRoundedKcal}{' '}
+                {labels.kcal}
               </span>
-            </div>
-            <MacroSplitBar
-              className={styles.macroSplitBar}
-              proteinPct={proteinPct}
-              carbsPct={carbsPct}
-              fatPct={fatPct}
-            />
-          </div>
-        )}
-
-        {bonus.level !== 'NONE' && bonus.caloriesKcal > 0 && (
-          <p className={styles.bonus}>
-            <svg
-              className={styles.bonusIcon}
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.75"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M9.2 1.8 3.8 9h4.4l-1.4 5.2L12.2 7H7.8l1.4-5.2Z" />
-            </svg>
-            <span>{labels.bonus}</span>
-            <span className={styles.bonusValue}>
-              +<AnimatedNumber value={bonus.caloriesKcal} active={revealed} delay={280} />
-            </span>
-            <span className={styles.macroUnit}>{labels.kcal}</span>
-            {variant === 'hero' && (bonus.proteinG > 0 || bonus.carbsG > 0) && (
-              <span className={styles.bonusSplit}>
-                · +{bonus.proteinG}g / +{bonus.carbsG}g
+            ) : (
+              <span className={styles.delta} data-over={over ? 'true' : undefined}>
+                {deltaLabel} {animatedDelta}
               </span>
             )}
-          </p>
-        )}
+          </div>
+        </div>
+
+        <div className={styles.nutrients}>
+          <NutrientTrack
+            label={labels.protein}
+            consumed={consumed.proteinG}
+            target={target.proteinG}
+            previewDelta={preview?.proteinG ?? 0}
+            revealed={revealed}
+            beat={1}
+          />
+          <NutrientTrack
+            label={labels.carbs}
+            consumed={consumed.carbsG}
+            target={target.carbsG}
+            previewDelta={preview?.carbsG ?? 0}
+            revealed={revealed}
+            beat={2}
+          />
+          <NutrientTrack
+            label={labels.fat}
+            consumed={consumed.fatG}
+            target={target.fatG}
+            previewDelta={preview?.fatG ?? 0}
+            revealed={revealed}
+            beat={3}
+          />
+
+          {variant === 'hero' && macroSplitLabels && totalMacroKcal > 0 && (
+            <div className={styles.macroSplit}>
+              <div className={styles.macroSplitHeader}>
+                <span>{macroSplitLabels.title}</span>
+                <span className={styles.macroSplitLegend}>
+                  <span className={styles.splitLegendItem}>
+                    <span className={styles.splitDot} data-macro="protein" aria-hidden="true" />
+                    {macroSplitLabels.protein}{' '}
+                    <AnimatedNumber value={proteinPct} active={revealed} delay={280} duration={500} />
+                    %
+                  </span>
+                  <span className={styles.splitLegendItem}>
+                    <span className={styles.splitDot} data-macro="carbs" aria-hidden="true" />
+                    {macroSplitLabels.carbs}{' '}
+                    <AnimatedNumber value={carbsPct} active={revealed} delay={320} duration={500} />
+                    %
+                  </span>
+                  <span className={styles.splitLegendItem}>
+                    <span className={styles.splitDot} data-macro="fat" aria-hidden="true" />
+                    {macroSplitLabels.fat}{' '}
+                    <AnimatedNumber value={fatPct} active={revealed} delay={360} duration={500} />%
+                  </span>
+                </span>
+              </div>
+              <MacroSplitBar
+                className={styles.macroSplitBar}
+                proteinPct={proteinPct}
+                carbsPct={carbsPct}
+                fatPct={fatPct}
+              />
+            </div>
+          )}
+
+          {bonus.level !== 'NONE' && bonus.caloriesKcal > 0 && (
+            <p className={styles.bonus}>
+              <svg
+                className={styles.bonusIcon}
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M9.2 1.8 3.8 9h4.4l-1.4 5.2L12.2 7H7.8l1.4-5.2Z" />
+              </svg>
+              <span>{labels.bonus}</span>
+              <span className={styles.bonusValue}>
+                +<AnimatedNumber value={bonus.caloriesKcal} active={revealed} delay={280} />
+              </span>
+              <span className={styles.macroUnit}>{labels.kcal}</span>
+              {variant === 'hero' && (bonus.proteinG > 0 || bonus.carbsG > 0) && (
+                <span className={styles.bonusSplit}>
+                  · +{bonus.proteinG}g / +{bonus.carbsG}g
+                </span>
+              )}
+            </p>
+          )}
+        </div>
       </div>
     </section>
   )
