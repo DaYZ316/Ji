@@ -2305,9 +2305,28 @@
   padding: 2px var(--space-2);
   border-radius: var(--radius-label);
   background: var(--primary);
-  color: var(--on-primary);
+  color: var(--button-hover-foreground);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
+}
+
+.prKind [data-glossary-term] {
+  color: var(--on-primary);
+}
+
+.prKind [data-glossary-term]:focus-visible,
+.prKind [data-glossary-term][aria-expanded='true'] {
+  background: color-mix(in srgb, var(--on-primary) 14%, transparent);
+  color: var(--on-primary);
+}
+
+.prKind [data-glossary-term]:focus-visible {
+  outline-color: var(--on-primary);
+}
+
+.prKind [data-glossary-term]:active {
+  background: color-mix(in srgb, var(--on-primary) 24%, transparent);
+  color: var(--on-primary);
 }
 
 .prExercise {
@@ -2555,6 +2574,11 @@
 
   .rpeMetaRow .rpeToggle[data-has-value='true']:hover {
     background: var(--primary-hover);
+  }
+
+  .prKind [data-glossary-term]:hover {
+    background: color-mix(in srgb, var(--on-primary) 14%, transparent);
+    color: var(--on-primary);
   }
 
   .quickAdjustRow .quickAdjustButton:not(:disabled):hover {
