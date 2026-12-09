@@ -120,6 +120,32 @@ const PHASE_CHANGING_ACTIONS = new Set<Command['action']>([
   'ABANDON',
 ])
 
+function latestSessionTimestamp(session: Session): number {
+  const rawTimes: (string | null | undefined)[] = [
+    session.serverNow,
+    session.startedAt,
+    session.endedAt,
+  ]
+  for (const exercise of session.exercises) {
+    for (const set of exercise.sets) {
+      rawTimes.push(set.startedAt, set.completedAt)
+    }
+  }
+  for (const rest of session.rests) {
+    rawTimes.push(rest.startedAt, rest.endedAt)
+  }
+  for (const pause of session.pauses) {
+    rawTimes.push(pause.startedAt, pause.endedAt)
+  }
+  let max = 0
+  for (const value of rawTimes) {
+    if (!value) continue
+    const parsed = Date.parse(value)
+    if (Number.isFinite(parsed) && parsed > max) max = parsed
+  }
+  return max
+}
+
 function formatSetCompactSummary(
   recordType: RecordType,
   values: Values,
@@ -614,10 +640,11 @@ function Workout({ initial }: { initial: Session }) {
   const mobileRailListRef = useRef<HTMLDivElement>(null)
   const mobileRailRefs = useRef(new Map<string, HTMLButtonElement>())
   const queueRef = useRef<WorkoutCommandQueue | null>(null)
+  const deferSnapshotSyncRef = useRef(false)
   const lastOccurredRef = useRef<number>(
     (() => {
       const timestamps = [
-        Date.parse(initial.serverNow),
+        latestSessionTimestamp(initial),
         ...snapshot.queue.map((item) => Date.parse(item.command.occurredAt)),
       ].filter(Number.isFinite)
       return timestamps.length > 0 ? Math.max(...timestamps) : nowMs()
@@ -673,6 +700,18 @@ function Workout({ initial }: { initial: Session }) {
     syncClockRef.current = syncClock
   }, [syncClock])
 
+  const syncServerClock = useCallback((nextSession: Session) => {
+    const receivedAt = nowMs()
+    const nextClock = { serverNow: nextSession.serverNow, receivedAt }
+    syncClockRef.current = nextClock
+    setSyncClock(nextClock)
+    setNow(receivedAt)
+    const latestTs = latestSessionTimestamp(nextSession)
+    if (latestTs > lastOccurredRef.current) {
+      lastOccurredRef.current = latestTs
+    }
+  }, [])
+
   const toastRef = useRef(toast)
   const updateCurrentWorkoutRef = useRef(updateCurrentWorkout)
   useEffect(() => {
@@ -718,8 +757,7 @@ function Workout({ initial }: { initial: Session }) {
       workoutId: initial.id,
       initialSession: initial,
       onSessionConfirm(confirmed, command, remappedIds) {
-        setSyncClock({ serverNow: confirmed.serverNow, receivedAt: nowMs() })
-        setNow(nowMs())
+        syncServerClock(confirmed)
         if (confirmed.status !== serverStatusRef.current) {
           serverStatusRef.current = confirmed.status
           updateCurrentWorkoutRef.current(confirmed)
@@ -781,8 +819,7 @@ function Workout({ initial }: { initial: Session }) {
         }
       },
       onServerSync(latest) {
-        setSyncClock({ serverNow: latest.serverNow, receivedAt: nowMs() })
-        setNow(nowMs())
+        syncServerClock(latest)
         if (latest.status !== serverStatusRef.current) {
           serverStatusRef.current = latest.status
           updateCurrentWorkoutRef.current(latest)
@@ -849,7 +886,9 @@ function Workout({ initial }: { initial: Session }) {
     })
     queueRef.current = queue
     const unsubscribe = queue.subscribe(() => {
-      setSnapshot(queue.getSnapshot())
+      if (!deferSnapshotSyncRef.current) {
+        setSnapshot(queue.getSnapshot())
+      }
     })
     if (queue.getSnapshot().queue.length > 0) {
       queueMicrotask(() => queue.wake())
@@ -867,7 +906,7 @@ function Workout({ initial }: { initial: Session }) {
       queue.dispose()
       if (queueRef.current === queue) queueRef.current = null
     }
-  }, [initial])
+  }, [initial, syncServerClock])
 
   const effectiveNow = Date.parse(syncClock.serverNow) + now - syncClock.receivedAt
   const clock = () => {
@@ -950,8 +989,7 @@ function Workout({ initial }: { initial: Session }) {
       requestJson<Session>(workoutPath(initial.id), { signal: controller.signal })
         .then((next) => {
           if (controller.signal.aborted) return
-          setSyncClock({ serverNow: next.serverNow, receivedAt: nowMs() })
-          setNow(nowMs())
+          syncServerClock(next)
           queueRef.current?.updateServerSession(next)
         })
         .catch((error: unknown) => {
@@ -968,7 +1006,7 @@ function Workout({ initial }: { initial: Session }) {
       window.removeEventListener('ji:workout-updated', synchronize)
       document.removeEventListener('visibilitychange', synchronize)
     }
-  }, [initial.id, open, toast])
+  }, [initial.id, open, syncServerClock, toast])
 
   // 组件卸载清理
   useEffect(
@@ -1260,7 +1298,9 @@ function Workout({ initial }: { initial: Session }) {
 
   function runWithStepTransition(action: Command['action'], apply: () => void) {
     const phaseChanged = PHASE_CHANGING_ACTIONS.has(action)
+    let applied = false
     const runApply = () => {
+      applied = true
       flushSync(apply)
       if (phaseChanged && !finishOpen) {
         const heading = focusPanel.current?.querySelector<HTMLElement>('#workout-focus-title')
@@ -1308,6 +1348,9 @@ function Workout({ initial }: { initial: Session }) {
       if (stepTransition.current !== transition) return
       stepTransition.current = null
       root.removeAttribute('data-workout-step')
+      if (!applied && queueRef.current) {
+        setSnapshot(queueRef.current.getSnapshot())
+      }
     }
     void transition.ready.catch(() => transition.skipTransition())
     void transition.finished.then(cleanup, cleanup)
@@ -1316,20 +1359,34 @@ function Workout({ initial }: { initial: Session }) {
   function enqueueCommands(
     commands: Omit<Command, 'version' | 'operationId' | 'occurredAt'>[],
     displayMeta?: ExerciseDisplayMeta,
-  ) {
+  ): boolean {
     const queue = queueRef.current
-    if (!queue || commands.length === 0) return
+    if (!queue || commands.length === 0) return false
+    let nextVersion = queue.getSnapshot().projectedSession.version
+    const entries = commands.map((fields, idx) => {
+      const cmd: Command = {
+        ...stamp(nextVersion, clock()),
+        ...fields,
+      }
+      nextVersion += 1
+      return idx === commands.length - 1 && displayMeta
+        ? { command: cmd, displayMeta }
+        : { command: cmd }
+    })
+    let accepted: boolean
+    deferSnapshotSyncRef.current = true
+    try {
+      accepted = queue.enqueueBatch(entries)
+    } finally {
+      deferSnapshotSyncRef.current = false
+    }
+    if (!accepted) {
+      setSnapshot(queue.getSnapshot())
+      return false
+    }
     const lastAction = commands[commands.length - 1].action
     runWithStepTransition(lastAction, () => {
-      let nextVersion = queue.getSnapshot().projectedSession.version
-      commands.forEach((fields, idx) => {
-        const cmd: Command = {
-          ...stamp(nextVersion, clock()),
-          ...fields,
-        }
-        queue.enqueue(cmd, idx === commands.length - 1 ? displayMeta : undefined)
-        nextVersion += 1
-      })
+      setSnapshot(queue.getSnapshot())
       const projected = queue.getSnapshot().projectedSession
       setAdjustmentChip((old) => {
         if (!old) return null
@@ -1347,6 +1404,7 @@ function Workout({ initial }: { initial: Session }) {
         cancelRestNotification()
       }
     })
+    return true
   }
 
   function act(
@@ -1360,26 +1418,32 @@ function Workout({ initial }: { initial: Session }) {
   }
 
   function complete(set: WorkoutSet) {
-    if (paused || current?.set.id !== set.id) return
+    const live = queueRef.current?.getSnapshot().projectedSession ?? session
+    if (!isOpenWorkoutStatus(live.status) || live.status === 'PAUSED') return
+    const liveSets = live.exercises.flatMap((exercise) => exercise.sets)
+    const liveCurrent =
+      liveSets.find((item) => item.status === 'RUNNING') ??
+      liveSets.find((item) => item.status === 'PENDING')
+    if (!liveCurrent || liveCurrent.id !== set.id) return
     void requestRestNotificationPermission()
-    const values = drafts[set.id] ?? set.target
-    setDrafts((old) => ({ ...old, [set.id]: values }))
+    const values = drafts[liveCurrent.id] ?? liveCurrent.target
     const commands: Omit<Command, 'version' | 'operationId' | 'occurredAt'>[] = []
-    if (set.status === 'PENDING') {
-      commands.push({ action: 'START_SET', setId: set.id })
+    if (liveCurrent.status === 'PENDING') {
+      commands.push({ action: 'START_SET', setId: liveCurrent.id })
     }
     commands.push({
       action: 'COMPLETE_SET',
-      setId: set.id,
+      setId: liveCurrent.id,
       values,
-      setType: set.setType,
-      rpe: set.rpe ?? undefined,
+      setType: liveCurrent.setType,
+      rpe: liveCurrent.rpe ?? undefined,
     })
+    if (!enqueueCommands(commands)) return
+    setDrafts((old) => ({ ...old, [liveCurrent.id]: values }))
     setAdjustmentChip(null)
     if (soundPrefs.enabled && soundPrefs.setCompleteEnabled) {
       playTrainingCue('setComplete', soundPrefs)
     }
-    enqueueCommands(commands)
   }
 
   function finish(action: 'FINISH' | 'END_EARLY' | 'ABANDON') {
@@ -1687,14 +1751,22 @@ function Workout({ initial }: { initial: Session }) {
             ? t(($) => $.finish)
             : ''
   function handlePrimaryAction() {
-    if (primaryActionKind === 'resume') {
+    const live = queueRef.current?.getSnapshot().projectedSession ?? session
+    if (!isOpenWorkoutStatus(live.status)) return
+    if (live.status === 'PAUSED') {
       act({ action: 'RESUME' })
-    } else if (primaryActionKind === 'start' && current) {
-      act({ action: 'START_SET', setId: current.set.id })
-    } else if (primaryActionKind === 'complete' && current) {
-      complete(current.set)
-    } else if (primaryActionKind === 'finish') {
+      return
+    }
+    const liveSets = live.exercises.flatMap((exercise) => exercise.sets)
+    const liveCurrent =
+      liveSets.find((item) => item.status === 'RUNNING') ??
+      liveSets.find((item) => item.status === 'PENDING')
+    if (!liveCurrent) {
       finish('FINISH')
+    } else if (liveCurrent.status === 'PENDING') {
+      act({ action: 'START_SET', setId: liveCurrent.id })
+    } else if (liveCurrent.status === 'RUNNING') {
+      complete(liveCurrent)
     }
   }
 

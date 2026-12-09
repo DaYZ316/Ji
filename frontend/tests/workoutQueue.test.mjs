@@ -4,8 +4,13 @@ import { ApiError, RequestFailure } from '../src/shared/api/errors.ts'
 
 globalThis.BroadcastChannel = undefined
 
-const { projectSession, WORKOUT_QUEUE_BACKOFF_MS, WorkoutCommandQueue, workoutQueueStorageKey } =
-  await import('../src/pages/training/workoutCommandQueue.ts')
+const {
+  canApplyCommand,
+  projectSession,
+  WORKOUT_QUEUE_BACKOFF_MS,
+  WorkoutCommandQueue,
+  workoutQueueStorageKey,
+} = await import('../src/pages/training/workoutCommandQueue.ts')
 
 function createMemoryStorage() {
   const store = new Map()
@@ -1108,5 +1113,356 @@ test('drain remaps synthetic set IDs for allPending REPLACE_EXERCISE -> START_SE
   assert.equal(errors.length, 0)
   assert.equal(queue.getSnapshot().queue.length, 0)
   assert.equal(queue.getSnapshot().serverSession.exercises[0].sets[0].status, 'RUNNING')
+  queue.dispose()
+})
+
+test('canApplyCommand enforces START_SET ordering and rejects concurrent or out-of-order starts', () => {
+  const base = makeSession({ version: 3 })
+  assert.equal(
+    canApplyCommand(base, {
+      operationId: 'op-s1',
+      occurredAt: '2026-11-21T10:05:01.000Z',
+      version: 3,
+      action: 'START_SET',
+      setId: 's-1',
+    }),
+    true,
+  )
+  assert.equal(
+    canApplyCommand(base, {
+      operationId: 'op-s2',
+      occurredAt: '2026-11-21T10:05:01.000Z',
+      version: 3,
+      action: 'START_SET',
+      setId: 's-2',
+    }),
+    false,
+  )
+  const runningSession = makeSession({ version: 4 })
+  runningSession.exercises[0].sets[0].status = 'RUNNING'
+  assert.equal(
+    canApplyCommand(runningSession, {
+      operationId: 'op-s2-while-running',
+      occurredAt: '2026-11-21T10:05:02.000Z',
+      version: 4,
+      action: 'START_SET',
+      setId: 's-2',
+    }),
+    false,
+  )
+})
+
+test('enqueueBatch processes rapid set/rest completion serially while rejecting duplicate or stale transitions', async () => {
+  const storage = createMemoryStorage()
+  let serverState = makeSession({ version: 3 })
+  const sent = []
+  const errors = []
+  const resolvers = []
+
+  const queue = new WorkoutCommandQueue({
+    workoutId: 'w-1',
+    initialSession: structuredClone(serverState),
+    storage,
+    onError(error, dropped) {
+      errors.push({ error, dropped })
+    },
+    sendCommand(_id, command) {
+      sent.push(command)
+      return new Promise((resolve, reject) => {
+        resolvers.push({ command, resolve, reject })
+      })
+    },
+    fetchSession: async () => structuredClone(serverState),
+  })
+
+  // Rapidly complete set 1 (PENDING -> START_SET + COMPLETE_SET), end rest (START_SET s-2), complete set 2
+  assert.equal(
+    queue.enqueueBatch([
+      {
+        command: {
+          operationId: 'op-1',
+          occurredAt: '2026-11-21T10:05:01.000Z',
+          version: 3,
+          action: 'START_SET',
+          setId: 's-1',
+        },
+      },
+      {
+        command: {
+          operationId: 'op-2',
+          occurredAt: '2026-11-21T10:05:02.000Z',
+          version: 4,
+          action: 'COMPLETE_SET',
+          setId: 's-1',
+          values: makeValues({ weight: 80, reps: 8 }),
+        },
+      },
+    ]),
+    true,
+  )
+
+  // Duplicate START_SET / COMPLETE_SET for s-1 must be rejected synchronously
+  assert.equal(
+    queue.enqueueBatch([
+      {
+        command: {
+          operationId: 'op-dup-start',
+          occurredAt: '2026-11-21T10:05:02.100Z',
+          version: 5,
+          action: 'START_SET',
+          setId: 's-1',
+        },
+      },
+    ]),
+    false,
+  )
+  assert.equal(
+    queue.enqueueBatch([
+      {
+        command: {
+          operationId: 'op-dup-complete',
+          occurredAt: '2026-11-21T10:05:02.200Z',
+          version: 5,
+          action: 'COMPLETE_SET',
+          setId: 's-1',
+          values: makeValues({ weight: 80, reps: 8 }),
+        },
+      },
+    ]),
+    false,
+  )
+
+  // While op-1 is still in flight, end rest for s-2 then complete s-2
+  assert.equal(
+    queue.enqueueBatch([
+      {
+        command: {
+          operationId: 'op-3',
+          occurredAt: '2026-11-21T10:05:03.000Z',
+          version: 5,
+          action: 'START_SET',
+          setId: 's-2',
+        },
+      },
+    ]),
+    true,
+  )
+  // Duplicate START_SET for s-2 while already RUNNING in projection is rejected
+  assert.equal(
+    queue.enqueueBatch([
+      {
+        command: {
+          operationId: 'op-dup-s2',
+          occurredAt: '2026-11-21T10:05:03.100Z',
+          version: 6,
+          action: 'START_SET',
+          setId: 's-2',
+        },
+      },
+    ]),
+    false,
+  )
+  assert.equal(
+    queue.enqueueBatch([
+      {
+        command: {
+          operationId: 'op-4',
+          occurredAt: '2026-11-21T10:05:04.000Z',
+          version: 6,
+          action: 'COMPLETE_SET',
+          setId: 's-2',
+          values: makeValues({ weight: 80, reps: 8 }),
+        },
+      },
+    ]),
+    true,
+  )
+
+  assert.equal(queue.getSnapshot().queue.length, 4)
+
+  // Resolve all 4 commands serially as backend would
+  for (let i = 0; i < 4; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    const current = resolvers[i]
+    assert.ok(current)
+    serverState = structuredClone(serverState)
+    serverState.version += 1
+    if (current.command.action === 'START_SET') {
+      const targetSet = serverState.exercises[0].sets.find((s) => s.id === current.command.setId)
+      targetSet.status = 'RUNNING'
+    } else if (current.command.action === 'COMPLETE_SET') {
+      const targetSet = serverState.exercises[0].sets.find((s) => s.id === current.command.setId)
+      targetSet.status = 'COMPLETED'
+      targetSet.actual = current.command.values
+    }
+    current.resolve(structuredClone(serverState))
+  }
+  await new Promise((resolve) => setTimeout(resolve, 10))
+
+  assert.equal(errors.length, 0)
+  assert.deepEqual(
+    sent.map((c) => `${c.action}:${c.setId}`),
+    ['START_SET:s-1', 'COMPLETE_SET:s-1', 'START_SET:s-2', 'COMPLETE_SET:s-2'],
+  )
+  assert.equal(queue.getSnapshot().queue.length, 0)
+  assert.equal(queue.getSnapshot().serverSession.version, 7)
+  queue.dispose()
+})
+
+test('permanent 4xx on START_SET(s-1) prunes dependent set commands without cascading 400s while keeping NOTES', async () => {
+  const storage = createMemoryStorage()
+  const base = makeSession({ version: 3 })
+  const sentOps = []
+  const errors = []
+
+  const queue = new WorkoutCommandQueue({
+    workoutId: 'w-1',
+    initialSession: structuredClone(base),
+    storage,
+    onError(error, dropped) {
+      errors.push({ code: error.code, op: dropped?.operationId })
+    },
+    async sendCommand(_id, command) {
+      sentOps.push(command.operationId)
+      if (command.operationId === 'op-start-1') {
+        throw new ApiError(409, { code: 'TRAINING_TIME_INVALID', detail: 'bad time' })
+      }
+      if (command.action === 'COMPLETE_SET' || command.action === 'START_SET') {
+        throw new ApiError(400, { code: 'TRAINING_INVALID', detail: 'cascaded failure' })
+      }
+      const next = makeSession({ version: command.version + 1, notes: command.notes ?? '' })
+      return next
+    },
+    async fetchSession() {
+      return structuredClone(base)
+    },
+  })
+
+  queue.enqueueBatch([
+    {
+      command: {
+        operationId: 'op-start-1',
+        occurredAt: '2026-11-21T10:05:01.000Z',
+        version: 3,
+        action: 'START_SET',
+        setId: 's-1',
+      },
+    },
+    {
+      command: {
+        operationId: 'op-complete-1',
+        occurredAt: '2026-11-21T10:05:02.000Z',
+        version: 4,
+        action: 'COMPLETE_SET',
+        setId: 's-1',
+        values: makeValues({ weight: 80, reps: 8 }),
+      },
+    },
+    {
+      command: {
+        operationId: 'op-start-2',
+        occurredAt: '2026-11-21T10:05:03.000Z',
+        version: 5,
+        action: 'START_SET',
+        setId: 's-2',
+      },
+    },
+    {
+      command: {
+        operationId: 'op-complete-2',
+        occurredAt: '2026-11-21T10:05:04.000Z',
+        version: 6,
+        action: 'COMPLETE_SET',
+        setId: 's-2',
+        values: makeValues({ weight: 80, reps: 8 }),
+      },
+    },
+    {
+      command: {
+        operationId: 'op-notes',
+        occurredAt: '2026-11-21T10:05:05.000Z',
+        version: 7,
+        action: 'NOTES',
+        notes: 'still valid',
+      },
+    },
+  ])
+
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  assert.deepEqual(sentOps, ['op-start-1', 'op-notes'])
+  assert.deepEqual(errors, [{ code: 'TRAINING_TIME_INVALID', op: 'op-start-1' }])
+  assert.equal(queue.getSnapshot().queue.length, 0)
+  assert.equal(queue.getSnapshot().serverSession.notes, 'still valid')
+  queue.dispose()
+})
+
+test('409 TRAINING_VERSION_CONFLICT drops obsolete head command instead of resending to trigger 400 TRAINING_INVALID', async () => {
+  const storage = createMemoryStorage()
+  const latest = makeSession({ version: 5 })
+  latest.exercises[0].sets[0].status = 'RUNNING'
+  const sentOps = []
+  const notices = []
+  const errors = []
+
+  const queue = new WorkoutCommandQueue({
+    workoutId: 'w-1',
+    initialSession: makeSession({ version: 3 }),
+    storage,
+    onConflictNotice(reason, session) {
+      notices.push({ reason, version: session.version })
+    },
+    onError(error, dropped) {
+      errors.push({ code: error.code, op: dropped?.operationId })
+    },
+    async sendCommand(_id, command) {
+      sentOps.push({ op: command.operationId, version: command.version })
+      if (command.version < latest.version) {
+        throw new ApiError(409, { code: 'TRAINING_VERSION_CONFLICT', detail: 'stale version' })
+      }
+      if (command.action === 'START_SET') {
+        throw new ApiError(400, { code: 'TRAINING_INVALID', detail: 'already running' })
+      }
+      const next = structuredClone(latest)
+      next.version += 1
+      next.exercises[0].sets[0].status = 'COMPLETED'
+      next.exercises[0].sets[0].actual = command.values
+      return next
+    },
+    async fetchSession() {
+      return structuredClone(latest)
+    },
+  })
+
+  queue.enqueueBatch([
+    {
+      command: {
+        operationId: 'op-start-stale',
+        occurredAt: '2026-11-21T10:05:01.000Z',
+        version: 3,
+        action: 'START_SET',
+        setId: 's-1',
+      },
+    },
+    {
+      command: {
+        operationId: 'op-complete-still-valid',
+        occurredAt: '2026-11-21T10:05:02.000Z',
+        version: 4,
+        action: 'COMPLETE_SET',
+        setId: 's-1',
+        values: makeValues({ weight: 80, reps: 8 }),
+      },
+    },
+  ])
+
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  assert.deepEqual(sentOps, [
+    { op: 'op-start-stale', version: 3 },
+    { op: 'op-complete-still-valid', version: 5 },
+  ])
+  assert.equal(errors.length, 0)
+  assert.deepEqual(notices, [{ reason: 'rebased', version: 5 }])
+  assert.equal(queue.getSnapshot().queue.length, 0)
+  assert.equal(queue.getSnapshot().serverSession.exercises[0].sets[0].status, 'COMPLETED')
   queue.dispose()
 })

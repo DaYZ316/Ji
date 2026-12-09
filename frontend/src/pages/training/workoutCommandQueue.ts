@@ -146,100 +146,328 @@ function hasOpenSets(session: Session): boolean {
   )
 }
 
-export function projectSession(serverSession: Session, queue: readonly QueuedCommand[]): Session {
-  const projected = structuredClone(serverSession)
-  for (const item of queue) {
-    if (!isOpenWorkoutStatus(projected.status)) break
-    const cmd = item.command
-    if (
-      projected.status === 'PAUSED' &&
-      !['RESUME', 'END_EARLY', 'ABANDON', 'NOTES'].includes(cmd.action)
-    ) {
-      continue
+export function canApplyCommand(session: Session, command: Command): boolean {
+  if (!isOpenWorkoutStatus(session.status)) return false
+  if (
+    session.status === 'PAUSED' &&
+    !['RESUME', 'END_EARLY', 'ABANDON', 'NOTES'].includes(command.action)
+  ) {
+    return false
+  }
+  const allSets = session.exercises.flatMap((exercise) => exercise.sets)
+  switch (command.action) {
+    case 'START_SET': {
+      const hit = findProjectedSet(session, command.setId)
+      if (!hit || hit.set.status !== 'PENDING') return false
+      if (allSets.some((set) => set.status === 'RUNNING')) return false
+      const firstPending = allSets.find((set) => set.status === 'PENDING')
+      return firstPending?.id === hit.set.id
     }
-    switch (cmd.action) {
-      case 'START_SET': {
-        const hit = findProjectedSet(projected, cmd.setId)
-        if (!hit || hit.set.status !== 'PENDING') break
-        closeOpenRests(projected, cmd.occurredAt, hit.set.id)
-        hit.set.status = 'RUNNING'
-        hit.set.startedAt = cmd.occurredAt
-        break
+    case 'COMPLETE_SET': {
+      const hit = findProjectedSet(session, command.setId)
+      return !!hit && hit.set.status === 'RUNNING'
+    }
+    case 'SKIP_SET': {
+      const hit = findProjectedSet(session, command.setId)
+      return !!hit && (hit.set.status === 'PENDING' || hit.set.status === 'RUNNING')
+    }
+    case 'SKIP_EXERCISE':
+      return session.exercises.some((entry) => entry.id === command.exerciseId)
+    case 'ADD_EXERCISE':
+      return (
+        session.exercises.length < 50 &&
+        !!command.exercise &&
+        command.exercise.sets.length >= 1 &&
+        command.exercise.sets.length <= 30
+      )
+    case 'ADD_SET': {
+      const exercise = session.exercises.find((entry) => entry.id === command.exerciseId)
+      return !!exercise && exercise.sets.length < 30 && !!command.target
+    }
+    case 'REMOVE_SET': {
+      const hit = findProjectedSet(session, command.setId)
+      return !!hit && hit.set.status === 'PENDING' && hit.exercise.sets.length > 1
+    }
+    case 'REMOVE_EXERCISE': {
+      const exercise = session.exercises.find((entry) => entry.id === command.exerciseId)
+      return !!exercise && exercise.sets.every((set) => set.status === 'PENDING')
+    }
+    case 'PAUSE':
+      return session.status === 'IN_PROGRESS'
+    case 'RESUME':
+      return session.status === 'PAUSED'
+    case 'FINISH':
+      return !hasOpenSets(session)
+    case 'END_EARLY':
+    case 'ABANDON':
+    case 'NOTES':
+      return true
+    case 'SET_TYPE': {
+      if (!command.setType) return false
+      const hit = findProjectedSet(session, command.setId)
+      return !!hit && ['PENDING', 'RUNNING', 'COMPLETED'].includes(hit.set.status)
+    }
+    case 'SET_RPE': {
+      const hit = findProjectedSet(session, command.setId)
+      return !!hit && (hit.set.status === 'RUNNING' || hit.set.status === 'COMPLETED')
+    }
+    case 'ADJUST_REMAINING_SETS': {
+      const exercise = session.exercises.find((entry) => entry.id === command.exerciseId)
+      return !!exercise && !!command.target && exercise.sets.some((set) => set.status === 'PENDING')
+    }
+    case 'REPLACE_EXERCISE': {
+      const exercise = session.exercises.find((entry) => entry.id === command.exerciseId)
+      if (!exercise || !command.exercise) return false
+      if (command.exercise.sets.length < 1 || command.exercise.sets.length > 30) return false
+      const allPending = exercise.sets.every((set) => set.status === 'PENDING')
+      if (allPending) return true
+      return (
+        exercise.sets.some((set) => set.status === 'PENDING' || set.status === 'RUNNING') &&
+        session.exercises.length < 50
+      )
+    }
+  }
+}
+
+function applyProjectedCommand(projected: Session, item: QueuedCommand): void {
+  if (!isOpenWorkoutStatus(projected.status)) return
+  const cmd = item.command
+  if (
+    projected.status === 'PAUSED' &&
+    !['RESUME', 'END_EARLY', 'ABANDON', 'NOTES'].includes(cmd.action)
+  ) {
+    return
+  }
+  switch (cmd.action) {
+    case 'START_SET': {
+      if (!canApplyCommand(projected, cmd)) break
+      const hit = findProjectedSet(projected, cmd.setId)
+      if (!hit) break
+      closeOpenRests(projected, cmd.occurredAt, hit.set.id)
+      hit.set.status = 'RUNNING'
+      hit.set.startedAt = cmd.occurredAt
+      break
+    }
+    case 'COMPLETE_SET': {
+      const hit = findProjectedSet(projected, cmd.setId)
+      if (!hit || hit.set.status !== 'RUNNING') break
+      hit.set.status = 'COMPLETED'
+      hit.set.completedAt = cmd.occurredAt
+      if (cmd.values) hit.set.actual = { ...cmd.values }
+      if (cmd.setType != null) hit.set.setType = cmd.setType
+      if (cmd.rpe !== undefined && cmd.rpe !== null) hit.set.rpe = cmd.rpe
+      if (hasPendingSets(projected)) {
+        projected.rests.push({
+          id: `local-${cmd.operationId}`,
+          afterSetId: hit.set.id,
+          beforeSetId: null,
+          targetSeconds: hit.set.restSeconds,
+          startedAt: cmd.occurredAt,
+          endedAt: null,
+          actualSeconds: null,
+        })
       }
-      case 'COMPLETE_SET': {
-        const hit = findProjectedSet(projected, cmd.setId)
-        if (!hit || hit.set.status !== 'RUNNING') break
-        hit.set.status = 'COMPLETED'
-        hit.set.completedAt = cmd.occurredAt
-        if (cmd.values) hit.set.actual = { ...cmd.values }
-        if (cmd.setType != null) hit.set.setType = cmd.setType
-        if (cmd.rpe !== undefined && cmd.rpe !== null) hit.set.rpe = cmd.rpe
-        if (hasPendingSets(projected)) {
-          projected.rests.push({
-            id: `local-${cmd.operationId}`,
-            afterSetId: hit.set.id,
-            beforeSetId: null,
-            targetSeconds: hit.set.restSeconds,
-            startedAt: cmd.occurredAt,
-            endedAt: null,
-            actualSeconds: null,
-          })
+      break
+    }
+    case 'SKIP_SET': {
+      const hit = findProjectedSet(projected, cmd.setId)
+      if (!hit || (hit.set.status !== 'PENDING' && hit.set.status !== 'RUNNING')) break
+      hit.set.status = 'SKIPPED'
+      hit.set.completedAt = cmd.occurredAt
+      if (!hasOpenSets(projected)) closeOpenRests(projected, cmd.occurredAt, null)
+      break
+    }
+    case 'SKIP_EXERCISE': {
+      const exercise = projected.exercises.find((entry) => entry.id === cmd.exerciseId)
+      if (!exercise) break
+      for (const set of exercise.sets) {
+        if (set.status === 'PENDING' || set.status === 'RUNNING') {
+          set.status = 'SKIPPED'
+          set.completedAt = cmd.occurredAt
         }
-        break
       }
-      case 'SKIP_SET': {
-        const hit = findProjectedSet(projected, cmd.setId)
-        if (!hit || (hit.set.status !== 'PENDING' && hit.set.status !== 'RUNNING')) break
-        hit.set.status = 'SKIPPED'
-        hit.set.completedAt = cmd.occurredAt
-        if (!hasOpenSets(projected)) closeOpenRests(projected, cmd.occurredAt, null)
-        break
-      }
-      case 'SKIP_EXERCISE': {
-        const exercise = projected.exercises.find((entry) => entry.id === cmd.exerciseId)
-        if (!exercise) break
+      if (!hasOpenSets(projected)) closeOpenRests(projected, cmd.occurredAt, null)
+      break
+    }
+    case 'ADD_SET': {
+      const exercise = projected.exercises.find((entry) => entry.id === cmd.exerciseId)
+      if (!exercise || !cmd.target) break
+      exercise.sets.push({
+        id: `local-${cmd.operationId}-set`,
+        position: exercise.sets.length,
+        status: 'PENDING',
+        target: { ...cmd.target.values },
+        actual: emptyValues(),
+        restSeconds: cmd.target.restSeconds ?? exercise.restSeconds,
+        startedAt: null,
+        completedAt: null,
+        setType: cmd.target.setType ?? 'NORMAL',
+        rpe: null,
+        previous: null,
+      })
+      break
+    }
+    case 'REMOVE_SET': {
+      const hit = findProjectedSet(projected, cmd.setId)
+      if (!hit || hit.set.status !== 'PENDING' || hit.exercise.sets.length <= 1) break
+      hit.exercise.sets.splice(hit.index, 1)
+      hit.exercise.sets.forEach((set, idx) => {
+        set.position = idx
+      })
+      if (!hasOpenSets(projected)) closeOpenRests(projected, cmd.occurredAt, null)
+      break
+    }
+    case 'ADD_EXERCISE': {
+      const input = cmd.exercise
+      if (!input) break
+      const meta = item.displayMeta
+      projected.exercises.push({
+        id: `local-${cmd.operationId}-exercise`,
+        exerciseId: input.exerciseId,
+        name: meta?.name ?? '',
+        recordType: input.recordType,
+        restSeconds: input.restSeconds,
+        notes: input.notes,
+        snapshot: meta?.snapshot ?? {
+          id: input.exerciseId,
+          name: meta?.name ?? '',
+          origin: 'SYSTEM',
+          status: 'ACTIVE',
+          recordType: input.recordType,
+        },
+        sets: input.sets.map((target, idx) => ({
+          id: `local-${cmd.operationId}-set-${idx}`,
+          position: idx,
+          status: 'PENDING',
+          target: { ...target.values },
+          actual: emptyValues(),
+          restSeconds: target.restSeconds ?? input.restSeconds,
+          startedAt: null,
+          completedAt: null,
+          setType: target.setType ?? 'NORMAL',
+          rpe: null,
+          previous: null,
+        })),
+      })
+      break
+    }
+    case 'REMOVE_EXERCISE': {
+      const idx = projected.exercises.findIndex((entry) => entry.id === cmd.exerciseId)
+      if (idx < 0) break
+      if (projected.exercises[idx].sets.some((set) => set.status !== 'PENDING')) break
+      projected.exercises.splice(idx, 1)
+      if (!hasOpenSets(projected)) closeOpenRests(projected, cmd.occurredAt, null)
+      break
+    }
+    case 'PAUSE': {
+      if (projected.status !== 'IN_PROGRESS') break
+      projected.status = 'PAUSED'
+      projected.pauses.push({
+        id: `local-${cmd.operationId}`,
+        startedAt: cmd.occurredAt,
+        endedAt: null,
+      })
+      break
+    }
+    case 'RESUME': {
+      if (projected.status !== 'PAUSED') break
+      projected.status = 'IN_PROGRESS'
+      closeOpenPauses(projected, cmd.occurredAt)
+      break
+    }
+    case 'FINISH':
+    case 'END_EARLY':
+    case 'ABANDON': {
+      if (cmd.action === 'FINISH' && hasOpenSets(projected)) break
+      closeOpenPauses(projected, cmd.occurredAt)
+      closeOpenRests(projected, cmd.occurredAt, null)
+      for (const exercise of projected.exercises) {
         for (const set of exercise.sets) {
+          if (set.status === 'RUNNING') set.status = 'UNFINISHED'
+        }
+      }
+      projected.endedAt = cmd.occurredAt
+      projected.status =
+        cmd.action === 'FINISH'
+          ? 'COMPLETED'
+          : cmd.action === 'ABANDON'
+            ? 'ABANDONED'
+            : 'ENDED_EARLY'
+      break
+    }
+    case 'NOTES': {
+      projected.notes = cmd.notes ?? ''
+      break
+    }
+    case 'SET_TYPE': {
+      const hit = findProjectedSet(projected, cmd.setId)
+      if (!hit || !cmd.setType) break
+      if (!['PENDING', 'RUNNING', 'COMPLETED'].includes(hit.set.status)) break
+      hit.set.setType = cmd.setType
+      break
+    }
+    case 'SET_RPE': {
+      const hit = findProjectedSet(projected, cmd.setId)
+      if (!hit || (hit.set.status !== 'RUNNING' && hit.set.status !== 'COMPLETED')) break
+      hit.set.rpe = cmd.rpe ?? null
+      break
+    }
+    case 'ADJUST_REMAINING_SETS': {
+      const exercise = projected.exercises.find((entry) => entry.id === cmd.exerciseId)
+      if (!exercise || !cmd.target) break
+      for (const set of exercise.sets) {
+        if (set.status !== 'PENDING') continue
+        set.target = { ...cmd.target.values }
+        if (cmd.target.restSeconds != null) set.restSeconds = cmd.target.restSeconds
+      }
+      break
+    }
+    case 'REPLACE_EXERCISE': {
+      const idx = projected.exercises.findIndex((entry) => entry.id === cmd.exerciseId)
+      const input = cmd.exercise
+      if (idx < 0 || !input) break
+      const currentExercise = projected.exercises[idx]
+      if (!currentExercise.sets.some((s) => s.status === 'PENDING' || s.status === 'RUNNING')) {
+        break
+      }
+      const allPending = currentExercise.sets.every((set) => set.status === 'PENDING')
+      if (!allPending && projected.exercises.length >= 50) break
+      const meta = item.displayMeta
+      const replacementSets: WorkoutSet[] = input.sets.map((target, setIdx) => ({
+        id: `local-${cmd.operationId}-set-${setIdx}`,
+        position: setIdx,
+        status: 'PENDING',
+        target: { ...target.values },
+        actual: emptyValues(),
+        restSeconds: target.restSeconds ?? input.restSeconds,
+        startedAt: null,
+        completedAt: null,
+        setType: target.setType ?? 'NORMAL',
+        rpe: null,
+        previous: null,
+      }))
+      if (allPending) {
+        currentExercise.exerciseId = input.exerciseId
+        currentExercise.recordType = input.recordType
+        currentExercise.restSeconds = input.restSeconds
+        currentExercise.notes = input.notes
+        currentExercise.name = meta?.name ?? ''
+        currentExercise.snapshot = meta?.snapshot ?? {
+          id: input.exerciseId,
+          name: meta?.name ?? '',
+          origin: 'SYSTEM',
+          status: 'ACTIVE',
+          recordType: input.recordType,
+        }
+        currentExercise.sets = replacementSets
+      } else {
+        for (const set of currentExercise.sets) {
           if (set.status === 'PENDING' || set.status === 'RUNNING') {
             set.status = 'SKIPPED'
             set.completedAt = cmd.occurredAt
           }
         }
-        if (!hasOpenSets(projected)) closeOpenRests(projected, cmd.occurredAt, null)
-        break
-      }
-      case 'ADD_SET': {
-        const exercise = projected.exercises.find((entry) => entry.id === cmd.exerciseId)
-        if (!exercise || !cmd.target) break
-        exercise.sets.push({
-          id: `local-${cmd.operationId}-set`,
-          position: exercise.sets.length,
-          status: 'PENDING',
-          target: { ...cmd.target.values },
-          actual: emptyValues(),
-          restSeconds: cmd.target.restSeconds ?? exercise.restSeconds,
-          startedAt: null,
-          completedAt: null,
-          setType: cmd.target.setType ?? 'NORMAL',
-          rpe: null,
-          previous: null,
-        })
-        break
-      }
-      case 'REMOVE_SET': {
-        const hit = findProjectedSet(projected, cmd.setId)
-        if (!hit || hit.set.status !== 'PENDING' || hit.exercise.sets.length <= 1) break
-        hit.exercise.sets.splice(hit.index, 1)
-        hit.exercise.sets.forEach((set, idx) => {
-          set.position = idx
-        })
-        if (!hasOpenSets(projected)) closeOpenRests(projected, cmd.occurredAt, null)
-        break
-      }
-      case 'ADD_EXERCISE': {
-        const input = cmd.exercise
-        if (!input) break
-        const meta = item.displayMeta
-        projected.exercises.push({
+        projected.exercises.splice(idx + 1, 0, {
           id: `local-${cmd.operationId}-exercise`,
           exerciseId: input.exerciseId,
           name: meta?.name ?? '',
@@ -253,158 +481,19 @@ export function projectSession(serverSession: Session, queue: readonly QueuedCom
             status: 'ACTIVE',
             recordType: input.recordType,
           },
-          sets: input.sets.map((target, idx) => ({
-            id: `local-${cmd.operationId}-set-${idx}`,
-            position: idx,
-            status: 'PENDING',
-            target: { ...target.values },
-            actual: emptyValues(),
-            restSeconds: target.restSeconds ?? input.restSeconds,
-            startedAt: null,
-            completedAt: null,
-            setType: target.setType ?? 'NORMAL',
-            rpe: null,
-            previous: null,
-          })),
+          sets: replacementSets,
         })
-        break
       }
-      case 'REMOVE_EXERCISE': {
-        const idx = projected.exercises.findIndex((entry) => entry.id === cmd.exerciseId)
-        if (idx < 0) break
-        if (projected.exercises[idx].sets.some((set) => set.status !== 'PENDING')) break
-        projected.exercises.splice(idx, 1)
-        if (!hasOpenSets(projected)) closeOpenRests(projected, cmd.occurredAt, null)
-        break
-      }
-      case 'PAUSE': {
-        if (projected.status !== 'IN_PROGRESS') break
-        projected.status = 'PAUSED'
-        projected.pauses.push({
-          id: `local-${cmd.operationId}`,
-          startedAt: cmd.occurredAt,
-          endedAt: null,
-        })
-        break
-      }
-      case 'RESUME': {
-        if (projected.status !== 'PAUSED') break
-        projected.status = 'IN_PROGRESS'
-        closeOpenPauses(projected, cmd.occurredAt)
-        break
-      }
-      case 'FINISH':
-      case 'END_EARLY':
-      case 'ABANDON': {
-        if (cmd.action === 'FINISH' && hasOpenSets(projected)) break
-        closeOpenPauses(projected, cmd.occurredAt)
-        closeOpenRests(projected, cmd.occurredAt, null)
-        for (const exercise of projected.exercises) {
-          for (const set of exercise.sets) {
-            if (set.status === 'RUNNING') set.status = 'UNFINISHED'
-          }
-        }
-        projected.endedAt = cmd.occurredAt
-        projected.status =
-          cmd.action === 'FINISH'
-            ? 'COMPLETED'
-            : cmd.action === 'ABANDON'
-              ? 'ABANDONED'
-              : 'ENDED_EARLY'
-        break
-      }
-      case 'NOTES': {
-        projected.notes = cmd.notes ?? ''
-        break
-      }
-      case 'SET_TYPE': {
-        const hit = findProjectedSet(projected, cmd.setId)
-        if (!hit || !cmd.setType) break
-        if (!['PENDING', 'RUNNING', 'COMPLETED'].includes(hit.set.status)) break
-        hit.set.setType = cmd.setType
-        break
-      }
-      case 'SET_RPE': {
-        const hit = findProjectedSet(projected, cmd.setId)
-        if (!hit || (hit.set.status !== 'RUNNING' && hit.set.status !== 'COMPLETED')) break
-        hit.set.rpe = cmd.rpe ?? null
-        break
-      }
-      case 'ADJUST_REMAINING_SETS': {
-        const exercise = projected.exercises.find((entry) => entry.id === cmd.exerciseId)
-        if (!exercise || !cmd.target) break
-        for (const set of exercise.sets) {
-          if (set.status !== 'PENDING') continue
-          set.target = { ...cmd.target.values }
-          if (cmd.target.restSeconds != null) set.restSeconds = cmd.target.restSeconds
-        }
-        break
-      }
-      case 'REPLACE_EXERCISE': {
-        const idx = projected.exercises.findIndex((entry) => entry.id === cmd.exerciseId)
-        const input = cmd.exercise
-        if (idx < 0 || !input) break
-        const currentExercise = projected.exercises[idx]
-        if (!currentExercise.sets.some((s) => s.status === 'PENDING' || s.status === 'RUNNING')) {
-          break
-        }
-        const allPending = currentExercise.sets.every((set) => set.status === 'PENDING')
-        if (!allPending && projected.exercises.length >= 50) break
-        const meta = item.displayMeta
-        const replacementSets: WorkoutSet[] = input.sets.map((target, setIdx) => ({
-          id: `local-${cmd.operationId}-set-${setIdx}`,
-          position: setIdx,
-          status: 'PENDING',
-          target: { ...target.values },
-          actual: emptyValues(),
-          restSeconds: target.restSeconds ?? input.restSeconds,
-          startedAt: null,
-          completedAt: null,
-          setType: target.setType ?? 'NORMAL',
-          rpe: null,
-          previous: null,
-        }))
-        if (allPending) {
-          currentExercise.exerciseId = input.exerciseId
-          currentExercise.recordType = input.recordType
-          currentExercise.restSeconds = input.restSeconds
-          currentExercise.notes = input.notes
-          currentExercise.name = meta?.name ?? ''
-          currentExercise.snapshot = meta?.snapshot ?? {
-            id: input.exerciseId,
-            name: meta?.name ?? '',
-            origin: 'SYSTEM',
-            status: 'ACTIVE',
-            recordType: input.recordType,
-          }
-          currentExercise.sets = replacementSets
-        } else {
-          for (const set of currentExercise.sets) {
-            if (set.status === 'PENDING' || set.status === 'RUNNING') {
-              set.status = 'SKIPPED'
-              set.completedAt = cmd.occurredAt
-            }
-          }
-          projected.exercises.splice(idx + 1, 0, {
-            id: `local-${cmd.operationId}-exercise`,
-            exerciseId: input.exerciseId,
-            name: meta?.name ?? '',
-            recordType: input.recordType,
-            restSeconds: input.restSeconds,
-            notes: input.notes,
-            snapshot: meta?.snapshot ?? {
-              id: input.exerciseId,
-              name: meta?.name ?? '',
-              origin: 'SYSTEM',
-              status: 'ACTIVE',
-              recordType: input.recordType,
-            },
-            sets: replacementSets,
-          })
-        }
-        break
-      }
+      break
     }
+  }
+}
+
+export function projectSession(serverSession: Session, queue: readonly QueuedCommand[]): Session {
+  const projected = structuredClone(serverSession)
+  for (const item of queue) {
+    if (!isOpenWorkoutStatus(projected.status)) break
+    applyProjectedCommand(projected, item)
   }
 
   let completedCount = 0
@@ -418,6 +507,42 @@ export function projectSession(serverSession: Session, queue: readonly QueuedCom
   projected.completedSets = completedCount
   projected.totalSets = totalCount
   return projected
+}
+
+function pruneUnapplicableQueue(
+  baseSession: Session,
+  queue: readonly QueuedCommand[],
+): QueuedCommand[] {
+  const sim = structuredClone(baseSession)
+  const kept: QueuedCommand[] = []
+  for (const entry of queue) {
+    if (!canApplyCommand(sim, entry.command)) continue
+    kept.push(entry)
+    applyProjectedCommand(sim, entry)
+  }
+  return kept
+}
+
+function dropImmediateDependents(
+  dropped: Command,
+  queue: readonly QueuedCommand[],
+): QueuedCommand[] {
+  const localPrefix = `local-${dropped.operationId}-`
+  return queue.filter((entry) => {
+    const cmd = entry.command
+    if (cmd.setId?.startsWith(localPrefix) || cmd.exerciseId?.startsWith(localPrefix)) {
+      return false
+    }
+    if (
+      dropped.action === 'START_SET' &&
+      dropped.setId &&
+      cmd.setId === dropped.setId &&
+      (cmd.action === 'COMPLETE_SET' || cmd.action === 'SET_RPE')
+    ) {
+      return false
+    }
+    return true
+  })
 }
 
 export type WorkoutCommandQueueOptions = {
@@ -630,6 +755,28 @@ export class WorkoutCommandQueue {
     this.wake()
   }
 
+  enqueueBatch(
+    entries: ReadonlyArray<{ command: Command; displayMeta?: ExerciseDisplayMeta }>,
+  ): boolean {
+    if (this.disposed || entries.length === 0) return false
+    if (!isOpenWorkoutStatus(this.projectedSession.status)) return false
+    const sim = structuredClone(this.projectedSession)
+    const prepared: QueuedCommand[] = []
+    for (const { command, displayMeta } of entries) {
+      if (!canApplyCommand(sim, command)) return false
+      const queued: QueuedCommand = displayMeta
+        ? { command, enqueuedAt: this.now(), attempts: 0, displayMeta }
+        : { command, enqueuedAt: this.now(), attempts: 0 }
+      applyProjectedCommand(sim, queued)
+      prepared.push(queued)
+    }
+    this.queue.push(...prepared)
+    this.persist()
+    this.refreshSnapshot()
+    this.wake()
+    return true
+  }
+
   updateServerSession(next: Session): void {
     if (this.disposed) return
     if (next.version < this.serverSession.version) return
@@ -705,6 +852,15 @@ export class WorkoutCommandQueue {
                 this.onConflictNotice?.('finished', latest)
                 break
               }
+              if (!canApplyCommand(latest, head.command)) {
+                this.queue.shift()
+                this.rebaseCounts.delete(head.command.operationId)
+                this.queue = pruneUnapplicableQueue(latest, this.queue)
+                this.persist()
+                this.refreshSnapshot()
+                this.onConflictNotice?.('rebased', latest)
+                continue
+              }
               const rebaseCount = this.rebaseCounts.get(head.command.operationId) ?? 0
               if (rebaseCount < MAX_REBASE_ATTEMPTS) {
                 this.rebaseCounts.set(head.command.operationId, rebaseCount + 1)
@@ -743,15 +899,17 @@ export class WorkoutCommandQueue {
           if (isPermanentClientError(error)) {
             this.queue.shift()
             this.rebaseCounts.delete(head.command.operationId)
-            this.persist()
             try {
               const latest = await this.fetchSession(this.workoutId, controller.signal)
               if (this.disposed || controller.signal.aborted) return
               this.serverSession = latest
+              this.queue = pruneUnapplicableQueue(latest, this.queue)
               this.onServerSync?.(latest)
             } catch {
-              // 刷新失败时保留现有 serverSession，仍向调用方报告被拒绝的命令错误。
+              // 刷新失败时保留现有 serverSession，裁剪直接依赖后仍向调用方报告被拒绝的命令错误。
+              this.queue = dropImmediateDependents(head.command, this.queue)
             }
+            this.persist()
             this.refreshSnapshot()
             this.onError?.(error, head.command)
             continue
