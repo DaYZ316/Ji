@@ -2008,24 +2008,6 @@ function Workout({ initial }: { initial: Session }) {
                 )
               })}
             </div>
-            <svg
-              className={styles.dockRuler}
-              viewBox="0 0 100 2"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <line className={styles.dockRulerTrack} x1="0" y1="1" x2="100" y2="1" />
-              <line
-                className={styles.dockRulerValue}
-                x1="0"
-                y1="1"
-                x2="100"
-                y2="1"
-                pathLength={1}
-                strokeDasharray={1}
-                strokeDashoffset={1 - progressRatio}
-              />
-            </svg>
           </nav>
         )}
 
