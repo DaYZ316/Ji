@@ -25,6 +25,7 @@ import { Pagination } from '@/shared/ui/Pagination'
 import { TextButton } from '@/shared/ui/TextButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { TrashIcon } from '@/shared/ui/TrashIcon'
+import { GlossaryTerm } from '@/shared/ui/glossary/GlossaryTerm'
 import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
@@ -36,6 +37,7 @@ import {
   type HistoryCalendar,
   type MuscleDistribution,
   type Session,
+  type SetType,
   stamp,
   type Stamp,
   workoutPath,
@@ -65,7 +67,7 @@ import {
   statusTotals,
 } from './historySummary'
 import { exerciseName } from './exerciseName'
-import { ValuesText } from './ValuesFields'
+import { valueFields } from './values'
 import { useWorkoutAiReport } from './useWorkoutAiReport'
 import { WorkoutAiReportCard } from './WorkoutAiReportCard'
 import styles from './TrainingHistory.module.css'
@@ -1105,7 +1107,7 @@ function RecordDetail({ session, open }: { session: Session; open: boolean }) {
             data-clamped={(longNotes && !notesOpen) || undefined}
             data-expanded={(longNotes && notesOpen) || undefined}
           >
-            {notes}
+            <GlossaryText text={notes} />
           </p>
           {longNotes && (
             <TextButton aria-expanded={notesOpen} onClick={() => setNotesOpen((value) => !value)}>
@@ -1118,6 +1120,25 @@ function RecordDetail({ session, open }: { session: Session; open: boolean }) {
         {session.exercises.map((exercise, index) => {
           const progress = exerciseProgress(exercise)
           const volume = exerciseVolume(exercise)
+          const locale = getLocale()
+          const fields = valueFields(exercise.recordType)
+          const valueLabels = {
+            reps: t(($) => $.reps),
+            weight:
+              exercise.recordType === 'ASSISTED_REPS'
+                ? t(($) => $.assistance)
+                : t(($) => $.weight),
+            durationSeconds: t(($) => $.duration),
+            distanceMeters: t(($) => $.distance),
+          }
+          const valueUnits = {
+            reps: t(($) => $.times),
+            weight: t(($) => $.kg),
+            durationSeconds: t(($) => $.seconds),
+            distanceMeters: t(($) => $.meters),
+          }
+          const exerciseHasRpe = exercise.sets.some((set) => set.rpe != null)
+          const exerciseHasTextStatus = exercise.sets.some((set) => set.status !== 'COMPLETED')
           return (
             <li key={exercise.id}>
               <div className={styles.exerciseHeading}>
@@ -1125,7 +1146,7 @@ function RecordDetail({ session, open }: { session: Session; open: boolean }) {
                   <span className={styles.exerciseIndex} aria-hidden="true">
                     {String(index + 1).padStart(2, '0')}
                   </span>
-                  <h4>{exerciseName(exercise, getLocale())}</h4>
+                  <h4>{exerciseName(exercise, locale)}</h4>
                 </div>
                 <span className={styles.exerciseMeta}>
                   <span>{t(($) => $.calendar.exerciseSets, progress)}</span>
@@ -1134,40 +1155,105 @@ function RecordDetail({ session, open }: { session: Session; open: boolean }) {
                   )}
                 </span>
               </div>
-              <div className={styles.setsHeader} aria-hidden="true">
+              <div
+                className={styles.setsHeader}
+                data-has-rpe={exerciseHasRpe || undefined}
+                data-text-status={exerciseHasTextStatus || undefined}
+                aria-hidden={exerciseHasRpe ? undefined : true}
+              >
                 <span>{t(($) => $.reading.setColumn)}</span>
+                <div
+                  className={styles.logFields}
+                  data-single={fields.length === 1 || undefined}
+                >
+                  {fields.map((field) => (
+                    <span key={field}>
+                      {valueLabels[field]}{' '}
+                      <span className={styles.columnUnit}>{valueUnits[field]}</span>
+                    </span>
+                  ))}
+                </div>
+                {exerciseHasRpe && (
+                  <span className={styles.rpeHeader}>
+                    <GlossaryTerm term="rpe">{t(($) => $.rpeLabel)}</GlossaryTerm>
+                  </span>
+                )}
                 <span>{t(($) => $.calendar.statusColumn)}</span>
-                <span>{t(($) => $.target)}</span>
-                <span>{t(($) => $.actual)}</span>
               </div>
               <ol className={styles.sets}>
-                {exercise.sets.map((set) => (
-                  <li key={set.id} className={styles.setRow} data-status={set.status}>
-                    <span className={styles.setNumber}>
-                      {t(($) => $.set, { number: set.position + 1 })}
-                    </span>
-                    <span className={styles.setMeta}>
-                      {t(($) => $.setStatuses[set.status])}
-                      {set.setType && set.setType !== 'NORMAL'
-                        ? ` · ${t(($) => $.setTypes[set.setType!])}`
-                        : ''}
-                      {set.rpe != null && (
-                        <>
-                          {' · '}
-                          <GlossaryText text={t(($) => $.rpeValue, { value: set.rpe })} />
-                        </>
+                {exercise.sets.map((set) => {
+                  const setType: SetType = set.setType ?? 'NORMAL'
+                  return (
+                    <li
+                      key={set.id}
+                      className={styles.setRow}
+                      data-status={set.status}
+                      data-set-type={setType}
+                      data-has-rpe={exerciseHasRpe || undefined}
+                      data-text-status={exerciseHasTextStatus || undefined}
+                    >
+                      <span className={styles.setTypeStatic} data-set-type={setType}>
+                        <span className={styles.setIndex} aria-hidden="true">
+                          #{set.position + 1}
+                        </span>
+                        <span className={styles.srOnly}>
+                          {t(($) => $.set, { number: set.position + 1 })}
+                        </span>
+                        {setType !== 'NORMAL' && (
+                          <span className={styles.setTypeBadge} data-set-type={setType}>
+                            <span className={styles.setTypeFull}>{t(($) => $.setTypes[setType])}</span>
+                            <span className={styles.setTypeShort}>
+                              {t(($) => $.setTypesShort[setType])}
+                            </span>
+                          </span>
+                        )}
+                      </span>
+                      <div
+                        className={styles.logFields}
+                        data-single={fields.length === 1 || undefined}
+                      >
+                        {fields.map((field) => (
+                          <div
+                            key={field}
+                            className={styles.readValue}
+                            role="group"
+                            aria-label={`${valueLabels[field]} ${valueUnits[field]}`}
+                          >
+                            <strong>{set.actual[field] ?? '—'}</strong>
+                            <span>
+                              {t(($) => $.target)} {set.target[field] ?? '—'}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                      {exerciseHasRpe && (
+                        <span className={styles.rpeCell} data-empty={set.rpe == null || undefined}>
+                          {set.rpe != null
+                            ? Number.isInteger(set.rpe)
+                              ? String(set.rpe)
+                              : set.rpe.toFixed(1)
+                            : '—'}
+                        </span>
                       )}
-                    </span>
-                    <div className={styles.setValue}>
-                      <span className={styles.setFieldLabel}>{t(($) => $.target)}</span>
-                      <ValuesText type={exercise.recordType} value={set.target} />
-                    </div>
-                    <div className={styles.setValue}>
-                      <span className={styles.setFieldLabel}>{t(($) => $.actual)}</span>
-                      <ValuesText type={exercise.recordType} value={set.actual} />
-                    </div>
-                  </li>
-                ))}
+                      <div className={styles.rowStatus}>
+                        {set.status === 'COMPLETED' ? (
+                          <>
+                            <span className={styles.doneMark} aria-hidden="true">
+                              <HistoryIcon kind="check" />
+                            </span>
+                            <span className={styles.srOnly}>
+                              {t(($) => $.setStatuses[set.status])}
+                            </span>
+                          </>
+                        ) : (
+                          <span className={styles.rowState} data-state={set.status}>
+                            {t(($) => $.setStatuses[set.status])}
+                          </span>
+                        )}
+                      </div>
+                    </li>
+                  )
+                })}
               </ol>
             </li>
           )
@@ -1318,7 +1404,7 @@ function HistoryDeleteDialog({
   )
 }
 
-function HistoryIcon({ kind }: { kind: 'previous' | 'next' | 'expand' | 'delete' }) {
+function HistoryIcon({ kind }: { kind: 'previous' | 'next' | 'expand' | 'delete' | 'check' }) {
   if (kind === 'previous' || kind === 'next') {
     return (
       <ArrowIcon
@@ -1339,7 +1425,7 @@ function HistoryIcon({ kind }: { kind: 'previous' | 'next' | 'expand' | 'delete'
   }
   return (
     <svg
-      className={styles.chevron}
+      className={kind === 'check' ? styles.doneIcon : styles.chevron}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -1348,7 +1434,7 @@ function HistoryIcon({ kind }: { kind: 'previous' | 'next' | 'expand' | 'delete'
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d="m7 9.5 5 5 5-5" />
+      <path d={kind === 'check' ? 'm5 12.5 4.5 4.5L19 7.5' : 'm7 9.5 5 5 5-5'} />
     </svg>
   )
 }
@@ -1518,13 +1604,11 @@ function HistoryDetailSkeleton() {
           {[0, 1].map((row) => (
             <li key={row} className={styles.setRow}>
               <Skeleton />
+              <div className={styles.logFields}>
+                <Skeleton />
+                <Skeleton />
+              </div>
               <Skeleton />
-              <div className={styles.setValue}>
-                <Skeleton />
-              </div>
-              <div className={styles.setValue}>
-                <Skeleton />
-              </div>
             </li>
           ))}
         </ol>

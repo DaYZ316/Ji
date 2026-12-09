@@ -1061,24 +1061,61 @@
   font-variant-numeric: tabular-nums;
 }
 
-.setsHeader {
+.setsHeader,
+.setRow {
   display: grid;
-  grid-template-columns: minmax(3.5rem, 0.55fr) minmax(6rem, 1fr) repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
+  grid-template-columns: 4.75rem minmax(0, 1fr) 2.75rem;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.setsHeader[data-text-status],
+.setRow[data-text-status] {
+  grid-template-columns: 4.75rem minmax(0, 1fr) 3.75rem;
+}
+
+.setsHeader[data-has-rpe],
+.setRow[data-has-rpe] {
+  grid-template-columns: 4.75rem minmax(0, 1fr) 3.5rem 2.75rem;
+}
+
+.setsHeader[data-has-rpe][data-text-status],
+.setRow[data-has-rpe][data-text-status] {
+  grid-template-columns: 4.75rem minmax(0, 1fr) 3.5rem 3.75rem;
+}
+
+.setsHeader {
+  min-height: 30px;
   margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-2);
   border-bottom: var(--stroke-width) solid var(--border);
-  color: var(--tertiary);
+  color: var(--muted);
   font-size: var(--font-id);
-  font-weight: var(--weight-medium);
+  text-align: center;
+}
+
+.setsHeader > :first-child {
+  text-align: start;
+}
+
+.setsHeader > :last-child {
+  text-align: end;
+}
+
+.columnUnit {
+  color: var(--brand-ink);
+}
+
+.rpeHeader {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
 }
 
 .setRow {
-  display: grid;
-  grid-template-columns: minmax(3.5rem, 0.55fr) minmax(6rem, 1fr) repeat(2, minmax(0, 1fr));
-  align-items: baseline;
-  gap: var(--space-3);
-  padding-block: var(--space-2-5);
+  min-height: 36px;
+  padding: 6px var(--space-2);
   font-size: var(--font-small);
   font-variant-numeric: tabular-nums;
 }
@@ -1087,24 +1124,150 @@
   border-top: var(--stroke-width) solid var(--border);
 }
 
-.setNumber {
-  font-weight: var(--weight-semibold);
-}
-
-.setMeta {
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-
-.setValue {
+.setTypeStatic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  justify-self: start;
+  gap: var(--space-1);
   min-width: 0;
-  overflow-wrap: anywhere;
+  min-height: 0;
+  padding: 2px 0;
+  color: var(--muted);
+  white-space: nowrap;
 }
 
-.setFieldLabel {
-  display: none;
+.setIndex {
+  display: inline-block;
   color: var(--muted);
   font-size: var(--font-id);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+
+.setTypeBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  padding: 1px var(--space-1);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.setTypeBadge[data-set-type='DROP'] {
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+.setTypeBadge[data-set-type='FAILURE'] {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.setTypeShort {
+  display: none;
+}
+
+.setTypeFull {
+  display: inline;
+}
+
+.logFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.logFields[data-single] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.readValue {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 6px;
+  min-width: 0;
+  text-align: center;
+}
+
+.readValue > strong {
+  display: inline-block;
+  min-width: 0;
+  font-size: var(--font-body);
+  font-weight: var(--weight-bold);
+  line-height: 1.1;
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  transform: skewX(var(--figure-slant));
+}
+
+.setRow[data-set-type='WARMUP'] .readValue > strong {
+  color: var(--muted);
+}
+
+.readValue > span {
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.rpeCell {
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.rpeCell[data-empty] {
+  color: var(--tertiary);
+  font-weight: var(--weight-regular);
+}
+
+.rowStatus {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  justify-self: end;
+}
+
+.doneMark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--positive);
+}
+
+.doneIcon {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+.rowState {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding-inline: var(--space-1);
+  color: var(--muted);
+  font-size: var(--font-id);
+  white-space: nowrap;
 }
 
 .setRow:is([data-status='SKIPPED'], [data-status='UNFINISHED']) {
@@ -1326,18 +1489,21 @@
 }
 
 .detailSkeleton .setRow > span:first-child {
-  width: 2.5rem;
+  width: 2.25rem;
   height: var(--font-small);
 }
 
-.detailSkeleton .setRow > span:nth-child(2) {
-  width: 4rem;
-  height: var(--font-small);
+.detailSkeleton .logFields > span {
+  width: min(85%, 4rem);
+  height: var(--font-body);
+  justify-self: center;
 }
 
-.detailSkeleton .setValue > span {
-  width: min(90%, 4.5rem);
-  height: var(--font-small);
+.detailSkeleton .setRow > span:last-child {
+  justify-self: end;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-circle);
 }
 
 /* 月历翻页成对让出与接入；请求结果仍按月份隔离。 */
@@ -1487,33 +1653,41 @@
     padding: var(--space-4);
   }
 
+  .setsHeader,
+  .setRow {
+    grid-template-columns: 3.75rem minmax(0, 1fr) 2.25rem;
+    gap: 6px;
+  }
+
+  .setsHeader[data-text-status],
+  .setRow[data-text-status] {
+    grid-template-columns: 3.75rem minmax(0, 1fr) 3.25rem;
+  }
+
+  .setsHeader[data-has-rpe],
+  .setRow[data-has-rpe] {
+    grid-template-columns: 3.75rem minmax(0, 1fr) 2.75rem 2.25rem;
+  }
+
+  .setsHeader[data-has-rpe][data-text-status],
+  .setRow[data-has-rpe][data-text-status] {
+    grid-template-columns: 3.75rem minmax(0, 1fr) 2.75rem 3.25rem;
+  }
+
   .setsHeader {
-    display: none;
+    padding-inline: var(--space-1);
   }
 
   .setRow {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2) var(--space-3);
-    padding-block: var(--space-3);
+    padding: 6px var(--space-1);
   }
 
-  .setNumber {
-    grid-column: 1;
+  .setTypeFull {
+    display: none;
   }
 
-  .setMeta {
-    grid-column: 2;
-    justify-self: end;
-    text-align: end;
-  }
-
-  .setValue {
-    display: grid;
-    gap: var(--space-1);
-  }
-
-  .setFieldLabel {
-    display: block;
+  .setTypeShort {
+    display: inline;
   }
 
   .deleteDialog {
@@ -1560,6 +1734,39 @@
     padding-top: var(--space-3);
     border-inline-start: 0;
     border-top: var(--stroke-width) solid var(--border);
+  }
+
+  .setsHeader,
+  .setRow {
+    grid-template-columns: 3.25rem minmax(0, 1fr) 2rem;
+  }
+
+  .setsHeader[data-text-status],
+  .setRow[data-text-status] {
+    grid-template-columns: 3.25rem minmax(0, 1fr) 3rem;
+  }
+
+  .setsHeader[data-has-rpe],
+  .setRow[data-has-rpe] {
+    grid-template-columns: 3.25rem minmax(0, 1fr) 2.5rem 2rem;
+  }
+
+  .setsHeader[data-has-rpe][data-text-status],
+  .setRow[data-has-rpe][data-text-status] {
+    grid-template-columns: 3.25rem minmax(0, 1fr) 2.5rem 3rem;
+  }
+
+  .readValue {
+    display: grid;
+    gap: 1px;
+  }
+
+  .readValue > strong {
+    font-size: 0.9375rem;
+  }
+
+  .readValue > span {
+    font-size: 11px;
   }
 }
 
