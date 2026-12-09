@@ -576,7 +576,7 @@ Render 仅合并上述两项非敏感变量，保留所有既有密钥和配置�
 
 ## Cloudflare R2 头像存储配置
 
-用户自定义头像使用兼容 S3 协议的 Cloudflare R2（默认开关 `AVATAR_STORAGE_ENABLED=false`，未启用时不影响服务启动，仅头像上传接口返回 503，恢复默认头像仍可用）。
+用户自定义头像使用兼容 S3 协议的 Cloudflare R2（默认开关 `AVATAR_STORAGE_ENABLED=false`，未启用时不影响服务启动，仅头像上传接口返回 503）。
 
 1. **创建 Bucket 与绑定自定义域名**：
    - 在 Cloudflare 控制台进入 R2，新建 Bucket（如 `ji-avatars`）。

@@ -107,8 +107,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             && !path.endsWith("/stop") && !path.endsWith("/read") && !path.endsWith("/feedback")) {
             return new Match("ai_write", resolveSubject(request), settings.aiWrite());
         }
-        if (("POST".equalsIgnoreCase(method) || "DELETE".equalsIgnoreCase(method))
-            && "/api/v1/users/me/avatar".equals(path)) {
+        if ("POST".equalsIgnoreCase(method) && "/api/v1/users/me/avatar".equals(path)) {
             return new Match("avatar_write", resolveSubject(request), settings.avatarWrite());
         }
         return null;

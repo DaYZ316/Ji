@@ -23,8 +23,6 @@ export default {
   avatar: {
     upload: 'Upload avatar',
     change: 'Change avatar',
-    reset: 'Use default avatar',
-    resetting: 'Resetting…',
     dialogTitle: 'Adjust avatar',
     dialogHint: 'Drag to position and zoom to fit',
     zoomIn: 'Zoom in',

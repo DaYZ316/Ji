@@ -20,8 +20,6 @@ export default {
   avatar: {
     upload: '上传头像',
     change: '更换头像',
-    reset: '恢复默认头像',
-    resetting: '正在恢复…',
     dialogTitle: '调整头像',
     dialogHint: '拖动调整位置，缩放至合适大小',
     zoomIn: '放大',
@@ -109,8 +107,6 @@ export default {
     loading: '正在读取资料',
     upload: '上传头像',
     changeAvatar: '更换头像',
-    resetAvatar: '恢复默认',
-    resettingAvatar: '正在恢复…',
     nickname: '昵称（必填）',
     email: '邮箱（可选）',
     gender: '性别（可选）',

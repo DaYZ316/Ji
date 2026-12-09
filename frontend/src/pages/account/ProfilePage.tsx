@@ -6,7 +6,6 @@ import { tierName } from '@/shared/account/labels'
 import { Shell } from '@/shared/layout/Shell'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Skeleton } from '@/shared/ui/Skeleton'
-import { TextButton } from '@/shared/ui/TextButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { useAccountData } from './useAccountData'
 import { useAvatarUpload } from './useAvatarUpload'
@@ -160,19 +159,6 @@ export function ProfilePage() {
                 >
                   <h2>{displayName}</h2>
                   <p className={styles.username}>{data?.user.username}</p>
-                  {identity?.avatarUrl && (
-                    <div className={styles.avatarResetRow}>
-                      <TextButton
-                        size="sm"
-                        disabled={busy}
-                        onClick={() => void avatar.removeAvatar()}
-                      >
-                        {avatar.removing
-                          ? accountText(($) => $.avatar.resetting)
-                          : accountText(($) => $.avatar.reset)}
-                      </TextButton>
-                    </div>
-                  )}
                 </ProfileReveal>
               </div>
             </div>

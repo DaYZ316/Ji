@@ -1,7 +1,6 @@
 export default {
   profileSaved: 'Profile saved',
   avatarUpdated: 'Avatar updated',
-  avatarRemoved: 'Default avatar restored',
   passwordSet: 'Password set. You can now log in with it',
   connected: '{{provider}} account connected',
   disconnected: '{{provider}} account disconnected',

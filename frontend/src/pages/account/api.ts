@@ -94,12 +94,3 @@ export const uploadAvatar = async (blob: Blob, signal?: AbortSignal) => {
   invalidateTags(['account:me'])
   return saved
 }
-
-export const deleteAvatar = async (signal?: AbortSignal) => {
-  const saved = await requestJson<AvatarResult>('/api/v1/users/me/avatar', {
-    method: 'DELETE',
-    signal,
-  })
-  invalidateTags(['account:me'])
-  return saved
-}
