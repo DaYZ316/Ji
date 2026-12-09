@@ -85,6 +85,7 @@ import { ExerciseGuideButton, ExerciseGuideOverlay } from './ExerciseGuide'
 import { historyReturnTo } from './historyCalendar'
 import { countTutorialParts } from './planReadingModel'
 import { WorkoutActions } from './WorkoutActions'
+import { RestHistoryChart } from './RestHistoryChart'
 import { valueFieldLimits, valueFields, type ValueField } from './values'
 import { WorkoutNumberSheet } from './WorkoutNumberSheet'
 import { NumberField } from '@/shared/ui/NumberField'
@@ -2900,25 +2901,7 @@ function Workout({ initial }: { initial: Session }) {
                   {t(($) => $.restLog)}
                 </DisclosureLabel>
               </summary>
-              {!session.rests.length && <p className={styles.muted}>{t(($) => $.noRest)}</p>}
-              <ol className={styles.setList}>
-                {session.rests.map((item) => (
-                  <li className={styles.recordRow} key={item.id}>
-                    <time dateTime={item.startedAt}>
-                      {new Date(item.startedAt).toLocaleTimeString(getLocale())}
-                    </time>
-                    <span>
-                      {t(($) => $.plannedRest)} {item.targetSeconds} {t(($) => $.seconds)}
-                    </span>
-                    <span>
-                      {t(($) => $.actualRest)}{' '}
-                      {item.actualSeconds === null
-                        ? t(($) => $.ongoing)
-                        : item.actualSeconds + ' ' + t(($) => $.seconds)}
-                    </span>
-                  </li>
-                ))}
-              </ol>
+              <RestHistoryChart rests={session.rests} />
             </details>
             <details className={styles.disclosure}>
               <summary className={disclosureStyles.trigger}>

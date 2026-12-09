@@ -1,0 +1,330 @@
+.chart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: var(--leading-comfortable);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  min-width: 0;
+}
+
+.metaBlock {
+  display: grid;
+  flex: 1 1 220px;
+  justify-items: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.inspectLine {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5, var(--space-2));
+  max-width: 100%;
+  margin: 0;
+  min-height: 1.75em;
+  padding: 2px var(--space-2);
+  margin-inline-start: calc(-1 * var(--space-2));
+  border-radius: var(--radius-label);
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-control);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.inspectLine[data-inspecting='true'] {
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.inspectDot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-label);
+  background: var(--control);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
+}
+
+.inspectLine[data-inspecting='true'] .inspectDot {
+  background: var(--primary);
+  transform: scale(1.2);
+}
+
+.inspectIndex {
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+}
+
+.inspectTime {
+  color: var(--muted);
+}
+
+.inspectValues {
+  color: var(--ink);
+  font-weight: var(--weight-medium);
+}
+
+.deltaPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.deltaPill[data-tone='under'] {
+  background: var(--positive-bg);
+  color: var(--positive);
+}
+
+.deltaPill[data-tone='over'] {
+  background: var(--primary);
+  color: var(--button-hover-foreground);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: var(--font-id);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5, var(--space-1));
+}
+
+.legendBar {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--primary);
+}
+
+.legendTarget {
+  width: 14px;
+  height: 2px;
+  border-radius: var(--radius-label);
+  background: var(--ink);
+}
+
+.summary {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-3) 0;
+  margin: 0;
+}
+
+.stat {
+  display: grid;
+  gap: var(--space-0-5);
+  min-width: 0;
+  padding-inline: var(--space-3);
+  border-inline-start: 1px solid var(--border);
+}
+
+.stat:first-child {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+
+.stat:last-child {
+  padding-inline-end: 0;
+}
+
+.statLabel {
+  color: var(--muted);
+  font-size: var(--font-id);
+  line-height: var(--leading-control);
+}
+
+.statValue {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.figure {
+  display: inline-block;
+  color: var(--ink);
+  font-size: var(--font-heading-small);
+  font-weight: var(--weight-bold);
+  line-height: 1.1;
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+  transform: skewX(var(--figure-slant));
+}
+
+.unit {
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+}
+
+.canvasWrap {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.gridLine {
+  stroke: var(--border);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.baseline {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.axisLabel,
+.xLabel {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.xLabel[data-active='true'] {
+  fill: var(--ink);
+  font-weight: var(--weight-semibold);
+}
+
+.barGroup {
+  cursor: pointer;
+  outline: none;
+}
+
+.slotHit {
+  fill: transparent;
+}
+
+.slotHighlight {
+  fill: var(--raised);
+  pointer-events: none;
+}
+
+.bar {
+  fill: var(--primary);
+  opacity: 0.88;
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    fill var(--motion-feedback) var(--ease-out);
+}
+
+.barGroup[data-active='true'] .bar,
+.barGroup:hover .bar,
+.barGroup:focus-visible .bar {
+  opacity: 1;
+}
+
+.barGroup[data-dimmed='true'] .bar {
+  opacity: 0.42;
+}
+
+.barGroup[data-ongoing='true'] .bar {
+  fill: var(--raised);
+  stroke: var(--primary);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.targetTick {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.72;
+  pointer-events: none;
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+
+.barGroup[data-active='true'] .targetTick {
+  opacity: 1;
+}
+
+.barGroup[data-dimmed='true'] .targetTick {
+  opacity: 0.35;
+}
+
+.barValueLabel {
+  fill: var(--ink);
+  font-size: 11px;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.barGroup:focus-visible .slotHighlight {
+  stroke: var(--primary);
+  stroke-width: 1.5;
+}
+
+@media (max-width: 639px) {
+  .chart {
+    padding: var(--space-3);
+  }
+
+  .header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .metaBlock {
+    flex: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inspectLine,
+  .inspectDot,
+  .bar,
+  .targetTick {
+    transition: none;
+  }
+}
