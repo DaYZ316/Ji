@@ -184,7 +184,7 @@ export function App() {
             path="/ai"
             element={
               <Protected>
-                <Suspense fallback={<RouteLoading variant="list" />}>
+                <Suspense fallback={<RouteLoading />}>
                   <JioPage />
                 </Suspense>
               </Protected>
@@ -194,7 +194,7 @@ export function App() {
             path="/ai/tasks/:id"
             element={
               <Protected>
-                <Suspense fallback={<RouteLoading variant="details" />}>
+                <Suspense fallback={<RouteLoading />}>
                   <JioPage />
                 </Suspense>
               </Protected>
@@ -204,7 +204,7 @@ export function App() {
             path="/ai/memories"
             element={
               <Protected>
-                <Suspense fallback={<RouteLoading variant="list" />}>
+                <Suspense fallback={<RouteLoading />}>
                   <JioMemoriesPage />
                 </Suspense>
               </Protected>
@@ -267,7 +267,7 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="list" />}>
+                  <Suspense fallback={<RouteLoading />}>
                     <TrainingPage />
                   </Suspense>
                 </RouteErrorBoundary>
@@ -279,7 +279,7 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="editor" />}>
+                  <Suspense fallback={<RouteLoading hideMobileNavigation />}>
                     <PlanEditorPage />
                   </Suspense>
                 </RouteErrorBoundary>
@@ -291,7 +291,7 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="editor" hideMobileNavigation />}>
+                  <Suspense fallback={<RouteLoading hideMobileNavigation />}>
                     <AiPlanGuidePage />
                   </Suspense>
                 </RouteErrorBoundary>
@@ -303,7 +303,7 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="details" hideMobileNavigation />}>
+                  <Suspense fallback={<RouteLoading hideMobileNavigation />}>
                     <PlanReadingPage />
                   </Suspense>
                 </RouteErrorBoundary>
@@ -315,7 +315,7 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="editor" />}>
+                  <Suspense fallback={<RouteLoading hideMobileNavigation />}>
                     <PlanEditorPage />
                   </Suspense>
                 </RouteErrorBoundary>
@@ -327,7 +327,7 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="details" hideMobileNavigation />}>
+                  <Suspense fallback={<RouteLoading hideMobileNavigation />}>
                     <WorkoutPage />
                   </Suspense>
                 </RouteErrorBoundary>
@@ -347,7 +347,7 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="details" />}>
+                  <Suspense fallback={<RouteLoading />}>
                     <ExerciseSourcePage />
                   </Suspense>
                 </RouteErrorBoundary>
@@ -359,7 +359,7 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="list" />}>
+                  <Suspense fallback={<RouteLoading />}>
                     <NutritionPage />
                   </Suspense>
                 </RouteErrorBoundary>
@@ -371,7 +371,7 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="list" />}>
+                  <Suspense fallback={<RouteLoading />}>
                     <ProgressPage />
                   </Suspense>
                 </RouteErrorBoundary>
@@ -383,7 +383,7 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="list" />}>
+                  <Suspense fallback={<RouteLoading />}>
                     <ExercisesPage />
                   </Suspense>
                 </RouteErrorBoundary>
@@ -395,7 +395,7 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="editor" />}>
+                  <Suspense fallback={<RouteLoading hideMobileNavigation />}>
                     <ExerciseEditorPage />
                   </Suspense>
                 </RouteErrorBoundary>
@@ -407,7 +407,7 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="details" />}>
+                  <Suspense fallback={<RouteLoading />}>
                     <ExerciseDetailPage />
                   </Suspense>
                 </RouteErrorBoundary>
@@ -419,7 +419,7 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="editor" />}>
+                  <Suspense fallback={<RouteLoading hideMobileNavigation />}>
                     <ExerciseEditorPage />
                   </Suspense>
                 </RouteErrorBoundary>
@@ -431,7 +431,7 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="list" />}>
+                  <Suspense fallback={<RouteLoading />}>
                     <AdminExercisesPage />
                   </Suspense>
                 </RouteErrorBoundary>
@@ -443,7 +443,7 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="editor" />}>
+                  <Suspense fallback={<RouteLoading hideMobileNavigation />}>
                     <ExerciseEditorPage admin />
                   </Suspense>
                 </RouteErrorBoundary>
@@ -455,7 +455,7 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="details" />}>
+                  <Suspense fallback={<RouteLoading />}>
                     <ExerciseDetailPage admin />
                   </Suspense>
                 </RouteErrorBoundary>
@@ -467,7 +467,7 @@ export function App() {
             element={
               <Protected>
                 <RouteErrorBoundary>
-                  <Suspense fallback={<RouteLoading variant="editor" />}>
+                  <Suspense fallback={<RouteLoading hideMobileNavigation />}>
                     <ExerciseEditorPage admin />
                   </Suspense>
                 </RouteErrorBoundary>
