@@ -3,12 +3,17 @@ package io.github.dayz316.ji.ai.internal.service;
 import io.github.dayz316.ji.ai.internal.config.AiProperties;
 import io.lettuce.core.*;
 import io.lettuce.core.api.StatefulRedisConnection;
+import io.lettuce.core.resource.ClientResources;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -26,6 +31,8 @@ public class ChatSignals implements AutoCloseable {
     private static final Logger LOG = LoggerFactory.getLogger(ChatSignals.class);
     private static final int MAX_PENDING = 1024;
     private static final long DEFAULT_IDLE_GRACE_MILLIS = 15_000L;
+    private static final Duration HANDSHAKE_TIMEOUT = Duration.ofSeconds(5);
+    private static final Duration COMMAND_TIMEOUT = Duration.ofSeconds(2);
     private final ChatSubscriptions listeners = new ChatSubscriptions();
     private final LinkedHashMap<UUID, String> pending = new LinkedHashMap<>();
     private final ExecutorService workers;
@@ -38,11 +45,21 @@ public class ChatSignals implements AutoCloseable {
     private volatile StatefulRedisConnection<String, String> readerConnection, publisherConnection;
 
     @Autowired
-    public ChatSignals(AiProperties properties, @Qualifier("aiRedisExecutor") ExecutorService workers) {
-        this(properties, workers, DEFAULT_IDLE_GRACE_MILLIS);
+    public ChatSignals(AiProperties properties, @Qualifier("aiRedisExecutor") ExecutorService workers,
+                       ObjectProvider<ClientResources> clientResources) {
+        this(properties, workers, DEFAULT_IDLE_GRACE_MILLIS, clientResources.getIfAvailable());
+    }
+
+    public ChatSignals(AiProperties properties, ExecutorService workers) {
+        this(properties, workers, DEFAULT_IDLE_GRACE_MILLIS, null);
     }
 
     ChatSignals(AiProperties properties, ExecutorService workers, long idleGraceMillis) {
+        this(properties, workers, idleGraceMillis, null);
+    }
+
+    ChatSignals(AiProperties properties, ExecutorService workers, long idleGraceMillis,
+                @Nullable ClientResources clientResources) {
         var stream = properties.stream();
         stream.validate();
         this.workers = workers;
@@ -52,12 +69,16 @@ public class ChatSignals implements AutoCloseable {
         if (stream.enabled()) {
             try {
                 uri = RedisURI.create(stream.redisUrl());
-                uri.setTimeout(Duration.ofSeconds(2));
+                uri.setTimeout(HANDSHAKE_TIMEOUT);
             } catch (IllegalArgumentException ex) {
                 throw new IllegalArgumentException("AI 流式中转 Redis URL 无效");
             }
         }
-        client = stream.enabled() ? RedisClient.create(uri) : null;
+        if (stream.enabled()) {
+            client = clientResources != null ? RedisClient.create(clientResources, uri) : RedisClient.create(uri);
+        } else {
+            client = null;
+        }
         if (client != null) {
             var keepAlive = SocketOptions.KeepAliveOptions.builder()
                 .enable()
@@ -68,13 +89,14 @@ public class ChatSignals implements AutoCloseable {
             client.setOptions(ClientOptions.builder()
                 .autoReconnect(false)
                 .socketOptions(SocketOptions.builder()
-                    .connectTimeout(Duration.ofSeconds(2))
+                    .connectTimeout(COMMAND_TIMEOUT)
                     .keepAlive(keepAlive)
                     .build())
                 .build());
         }
     }
 
+    @Order(Ordered.LOWEST_PRECEDENCE)
     @EventListener(ApplicationReadyEvent.class)
     public void start() {
         if (client != null) {
@@ -84,12 +106,16 @@ public class ChatSignals implements AutoCloseable {
     }
 
     public Subscription subscribe(UUID user) {
+        Subscription subscription;
         synchronized (listeners) {
-            var subscription = new Subscription(listeners.register(user));
+            subscription = new Subscription(listeners.register(user));
             subscriptions++;
             listeners.notifyAll();
-            return subscription;
         }
+        synchronized (pending) {
+            pending.notifyAll();
+        }
+        return subscription;
     }
 
     public long pollMillis() {
@@ -117,60 +143,110 @@ public class ChatSignals implements AutoCloseable {
 
     private void publishLoop() {
         boolean reported = false;
+        boolean initialProbeDone = false;
+        boolean connectedLogged = false;
         int attempt = 0;
         while (!closed) {
             UUID user = null;
             String cursor = null;
-            try (var connection = client.connect()) {
-                publisherConnection = connection;
-                long start = System.nanoTime();
-                connection.sync().ping();
-                publisherHealthy = true;
-                attempt = 0;
-                LOG.info("AI chat stream connected; command round trip {}ms", (System.nanoTime() - start) / 1_000_000);
-                reported = false;
-                long cleanup = 0;
-                while (!closed && connection.isOpen()) {
+            try {
+                if (initialProbeDone) {
                     synchronized (pending) {
-                        if (pending.isEmpty()) {
-                            pending.wait(20_000);
-                        }
-                        if (closed) {
-                            return;
-                        }
-                        if (!pending.isEmpty()) {
-                            var next = pending.entrySet().iterator().next();
-                            user = next.getKey();
-                            cursor = next.getValue();
-                            pending.remove(user);
+                        while (!closed && pending.isEmpty() && subscriptions == 0) {
+                            pending.wait();
                         }
                     }
-                    if (!connection.isOpen()) {
-                        break;
+                    if (closed) {
+                        return;
                     }
-                    if (user == null) {
-                        connection.sync().ping();
-                        continue;
-                    }
-                    connection.sync().xadd(key, new XAddArgs().maxlen(10000).exactTrimming(),
-                        Map.of("user", user.toString(), "cursor", cursor, "origin", origin));
-                    if (System.currentTimeMillis() - cleanup > 3_600_000) {
-                        connection.sync().xtrim(key, new XTrimArgs().minId((System.currentTimeMillis() - 86_400_000) + "-0"));
-                        connection.sync().expire(key, 86400);
-                        cleanup = System.currentTimeMillis();
-                    }
+                }
+                try (var connection = client.connect()) {
+                    publisherConnection = connection;
+                    connection.setTimeout(COMMAND_TIMEOUT);
+                    long start = System.nanoTime();
+                    connection.sync().ping();
                     publisherHealthy = true;
-                    user = null;
-                    cursor = null;
+                    initialProbeDone = true;
+                    attempt = 0;
+                    if (!connectedLogged || reported) {
+                        LOG.info("AI chat stream connected; command round trip {}ms", (System.nanoTime() - start) / 1_000_000);
+                        connectedLogged = true;
+                    }
+                    reported = false;
+                    long cleanup = 0;
+                    long idleSince = 0L;
+                    while (!closed && connection.isOpen()) {
+                        boolean idleTimedOut = false;
+                        synchronized (pending) {
+                            while (!closed && pending.isEmpty()) {
+                                if (subscriptions > 0) {
+                                    idleSince = 0L;
+                                    pending.wait(20_000);
+                                    break;
+                                }
+                                if (idleGraceMillis == 0L) {
+                                    idleTimedOut = true;
+                                    break;
+                                }
+                                if (idleSince == 0L) {
+                                    idleSince = System.nanoTime();
+                                }
+                                long remaining = idleGraceMillis - (System.nanoTime() - idleSince) / 1_000_000L;
+                                if (remaining <= 0L) {
+                                    idleTimedOut = true;
+                                    break;
+                                }
+                                pending.wait(Math.min(20_000L, remaining));
+                            }
+                            if (closed) {
+                                return;
+                            }
+                            if (!pending.isEmpty()) {
+                                idleSince = 0L;
+                                var next = pending.entrySet().iterator().next();
+                                user = next.getKey();
+                                cursor = next.getValue();
+                                pending.remove(user);
+                            }
+                        }
+                        if (idleTimedOut) {
+                            publisherHealthy = false;
+                            break;
+                        }
+                        if (!connection.isOpen()) {
+                            break;
+                        }
+                        if (user == null) {
+                            connection.sync().ping();
+                            continue;
+                        }
+                        connection.sync().xadd(key, new XAddArgs().maxlen(10000).exactTrimming(),
+                            Map.of("user", user.toString(), "cursor", cursor, "origin", origin));
+                        if (System.currentTimeMillis() - cleanup > 3_600_000) {
+                            connection.sync().xtrim(key, new XTrimArgs().minId((System.currentTimeMillis() - 86_400_000) + "-0"));
+                            connection.sync().expire(key, 86400);
+                            cleanup = System.currentTimeMillis();
+                        }
+                        publisherHealthy = true;
+                        user = null;
+                        cursor = null;
+                    }
                 }
             } catch (InterruptedException ex) {
                 Thread.currentThread().interrupt();
                 return;
             } catch (RuntimeException ex) {
                 publisherHealthy = false;
-                if (!reported && !closed) {
-                    LOG.warn("AI chat stream publisher degraded: {}", ex.getClass().getSimpleName());
-                    reported = true;
+                attempt++;
+                if (!closed) {
+                    if (attempt == 1) {
+                        LOG.debug("AI chat stream publisher transient failure: {} (cause: {})",
+                            ex.getClass().getSimpleName(), rootCauseName(ex));
+                    } else if (!reported) {
+                        LOG.warn("AI chat stream publisher degraded: {} (cause: {})",
+                            ex.getClass().getSimpleName(), rootCauseName(ex));
+                        reported = true;
+                    }
                 }
                 if (user != null) {
                     synchronized (pending) {
@@ -179,7 +255,7 @@ public class ChatSignals implements AutoCloseable {
                         }
                     }
                 }
-                if (!pause(++attempt)) {
+                if (!pause(attempt)) {
                     return;
                 }
             } finally {
@@ -261,11 +337,16 @@ public class ChatSignals implements AutoCloseable {
             } catch (RuntimeException ex) {
                 readerHealthy = false;
                 if (subscriptions > 0 && !closed) {
-                    if (!reported) {
-                        LOG.warn("AI chat stream reader degraded: {}", ex.getClass().getSimpleName());
+                    attempt++;
+                    if (attempt == 1) {
+                        LOG.debug("AI chat stream reader transient failure: {} (cause: {})",
+                            ex.getClass().getSimpleName(), rootCauseName(ex));
+                    } else if (!reported) {
+                        LOG.warn("AI chat stream reader degraded: {} (cause: {})",
+                            ex.getClass().getSimpleName(), rootCauseName(ex));
                         reported = true;
                     }
-                    if (!pause(++attempt)) {
+                    if (!pause(attempt)) {
                         return;
                     }
                 }
@@ -273,6 +354,14 @@ public class ChatSignals implements AutoCloseable {
                 readerConnection = null;
             }
         }
+    }
+
+    static String rootCauseName(Throwable ex) {
+        Throwable cause = ex;
+        while (cause.getCause() != null && cause.getCause() != cause) {
+            cause = cause.getCause();
+        }
+        return cause.getClass().getSimpleName();
     }
 
     static long backoffMillis(int attempt, double randomZeroToOne) {

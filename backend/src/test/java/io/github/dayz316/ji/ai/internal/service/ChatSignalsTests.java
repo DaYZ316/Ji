@@ -89,6 +89,10 @@ class ChatSignalsTests {
         assertTrue(ChatSignals.backoffMillis(6, 1.0) <= 30_000L);
         assertEquals(25_500L, ChatSignals.backoffMillis(10, 0.0));
 
+        assertEquals("IllegalStateException", ChatSignals.rootCauseName(new IllegalStateException("top")));
+        assertEquals("IllegalArgumentException", ChatSignals.rootCauseName(
+            new RuntimeException("outer", new IllegalStateException("middle", new IllegalArgumentException("root")))));
+
         var signals = new ChatSignals(TestConfig.properties(TestConfig.stream(false, "", "")), Executors.newVirtualThreadPerTaskExecutor());
         signals.close();
         signals.close();

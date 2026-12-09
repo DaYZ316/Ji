@@ -8,6 +8,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,8 @@ import java.util.function.Supplier;
 @Service
 public class UserProfileCache {
     private static final Logger LOG = LoggerFactory.getLogger(UserProfileCache.class);
+    private static final int STARTUP_PROBE_ATTEMPTS = 3;
+    private static final long DEFAULT_STARTUP_RETRY_DELAY_MILLIS = 1_000L;
     private final StringRedisTemplate redis;
     private final JsonMapper json;
     private final Clock clock;
@@ -31,10 +35,24 @@ public class UserProfileCache {
     private final Duration ttl;
     private final String prefix;
     private final MeterRegistry meters;
+    private final long startupRetryDelayMillis;
+    private final Object startupRetryLock = new Object();
 
     @org.springframework.beans.factory.annotation.Autowired
     public UserProfileCache(StringRedisTemplate redis, JsonMapper json, Clock clock, ProfileCacheProperties properties,
                             MeterRegistry meters) {
+        this(redis, json, clock, properties, meters, DEFAULT_STARTUP_RETRY_DELAY_MILLIS);
+    }
+
+    /**
+     * Test/support constructor without a Spring meter registry.
+     */
+    public UserProfileCache(StringRedisTemplate redis, JsonMapper json, Clock clock, ProfileCacheProperties properties) {
+        this(redis, json, clock, properties, Metrics.globalRegistry, 0L);
+    }
+
+    UserProfileCache(StringRedisTemplate redis, JsonMapper json, Clock clock, ProfileCacheProperties properties,
+                     MeterRegistry meters, long startupRetryDelayMillis) {
         properties.validate();
         this.redis = redis;
         this.json = json;
@@ -43,19 +61,14 @@ public class UserProfileCache {
         this.ttl = properties.ttl();
         this.prefix = properties.prefix();
         this.meters = meters;
-    }
-
-    /**
-     * Test/support constructor without a Spring meter registry.
-     */
-    public UserProfileCache(StringRedisTemplate redis, JsonMapper json, Clock clock, ProfileCacheProperties properties) {
-        this(redis, json, clock, properties, Metrics.globalRegistry);
+        this.startupRetryDelayMillis = Math.max(0L, startupRetryDelayMillis);
     }
 
     private void event(String event) {
         Counter.builder("ji.identity.profile_cache").tag("event", event).register(meters).increment();
     }
 
+    @Order(Ordered.HIGHEST_PRECEDENCE)
     @EventListener(ApplicationReadyEvent.class)
     public void checkConnection() {
         if (!enabled) {
@@ -63,7 +76,7 @@ public class UserProfileCache {
         }
         // A cold TLS initialization can exhaust the first deadline on the free instance.
         // Only this startup probe retries; profile requests always fall back immediately.
-        for (int attempt = 0; attempt < 2; attempt++) {
+        for (int attempt = 0; attempt < STARTUP_PROBE_ATTEMPTS; attempt++) {
             try {
                 String reply = redis.execute(RedisConnection::ping);
                 if ("PONG".equals(reply)) {
@@ -73,9 +86,28 @@ public class UserProfileCache {
                 }
                 return;
             } catch (RuntimeException ex) {
-                if (attempt == 1) {
+                if (attempt + 1 < STARTUP_PROBE_ATTEMPTS) {
+                    if (!waitStartupRetry()) {
+                        return;
+                    }
+                } else {
                     failure("connection check", ex);
                 }
+            }
+        }
+    }
+
+    private boolean waitStartupRetry() {
+        if (startupRetryDelayMillis == 0L) {
+            return true;
+        }
+        synchronized (startupRetryLock) {
+            try {
+                startupRetryLock.wait(startupRetryDelayMillis);
+                return true;
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                return false;
             }
         }
     }
