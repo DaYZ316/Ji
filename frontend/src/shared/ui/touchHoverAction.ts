@@ -269,6 +269,13 @@ export function installTouchHoverAction(): () => void {
     }
     if (window.matchMedia(REDUCED_MOTION).matches) return
     if (isInactive(target)) return
+    if (
+      target.hasAttribute('data-touch-hover-immediate') ||
+      Boolean(target.closest('[data-touch-hover-immediate]'))
+    ) {
+      if (pending) pending.cancel()
+      return
+    }
 
     const now = performance.now()
     const isTouchClick =

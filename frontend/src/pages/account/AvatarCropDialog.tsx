@@ -325,7 +325,14 @@ export function AvatarCropDialog({
         </div>
       </div>
       <div className={styles.actions}>
-        <Button type="button" variant="outline" size="sm" disabled={pending} onClick={onReselect}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={pending}
+          data-touch-hover-immediate=""
+          onClick={onReselect}
+        >
           {t(($) => $.avatar.reselect)}
         </Button>
         <div className={styles.primaryActions}>

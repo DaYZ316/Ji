@@ -7,6 +7,7 @@ import android.app.AlarmManager;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -23,6 +24,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
@@ -32,6 +34,7 @@ import android.view.WindowManager;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -48,7 +51,9 @@ import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.activity.result.PickVisualMediaRequest;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.graphics.Insets;
 import androidx.core.splashscreen.SplashScreen;
@@ -57,6 +62,8 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.Locale;
 
 /**
@@ -148,6 +155,18 @@ public class MainActivity extends ComponentActivity {
     private int safeLeftPx;
     private int effectiveBottomPx;
     private boolean notificationPermissionRequested;
+    private ValueCallback<Uri[]> pendingFilePathCallback;
+    private Uri pendingCameraUri;
+    private File pendingCameraFile;
+    private final ActivityResultLauncher<Intent> cameraCaptureLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
+                    result -> handleCameraCaptureResult(result.getResultCode(), result.getData()));
+    private final ActivityResultLauncher<PickVisualMediaRequest> pickVisualMediaLauncher =
+            registerForActivityResult(new ActivityResultContracts.PickVisualMedia(),
+                    uri -> finishFileChooser(uri != null ? new Uri[] {uri} : null, false));
+    private final ActivityResultLauncher<Intent> fileChooserLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
+                    result -> handleFileChooserResult(result.getResultCode(), result.getData()));
     private final ActivityResultLauncher<String> notificationPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {});
 
@@ -343,7 +362,13 @@ public class MainActivity extends ComponentActivity {
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
         webView.addJavascriptInterface(new ThemeBridge(), THEME_BRIDGE);
         webView.addJavascriptInterface(new NativeBridge(), NATIVE_BRIDGE);
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                    FileChooserParams params) {
+                return handleShowFileChooser(callback, params);
+            }
+        });
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -423,6 +448,152 @@ public class MainActivity extends ComponentActivity {
                 }
                 cancelRestAlarm();
             });
+        }
+    }
+
+    private boolean handleShowFileChooser(ValueCallback<Uri[]> callback,
+            WebChromeClient.FileChooserParams params) {
+        finishFileChooser(null, true);
+        pendingFilePathCallback = callback;
+        boolean imageOnly = isImageOnly(params);
+        boolean multiple = params != null
+                && params.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE;
+
+        if (params != null && params.isCaptureEnabled() && imageOnly && launchCamera()) {
+            return true;
+        }
+        try {
+            if (imageOnly && !multiple) {
+                pickVisualMediaLauncher.launch(new PickVisualMediaRequest.Builder()
+                        .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                        .build());
+                return true;
+            }
+        } catch (ActivityNotFoundException | SecurityException ignored) {
+            // 回退到系统文件选择器。
+        }
+        try {
+            Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType(imageOnly ? "image/*" : "*/*");
+            if (multiple) {
+                intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            }
+            fileChooserLauncher.launch(intent);
+        } catch (ActivityNotFoundException | SecurityException e) {
+            finishFileChooser(null, true);
+        }
+        return true;
+    }
+
+    private static boolean isImageOnly(WebChromeClient.FileChooserParams params) {
+        if (params == null) {
+            return false;
+        }
+        String[] types = params.getAcceptTypes();
+        boolean any = false;
+        if (types != null) {
+            for (String raw : types) {
+                if (raw == null) {
+                    continue;
+                }
+                String type = raw.trim().toLowerCase(Locale.ROOT);
+                if (type.isEmpty()) {
+                    continue;
+                }
+                any = true;
+                boolean image = type.startsWith("image/") || type.equals(".jpg")
+                        || type.equals(".jpeg") || type.equals(".png") || type.equals(".webp")
+                        || type.equals(".heic") || type.equals(".gif");
+                if (!image) {
+                    return false;
+                }
+            }
+        }
+        return any;
+    }
+
+    private boolean launchCamera() {
+        try {
+            File dir = new File(getCacheDir(), "camera");
+            if (!dir.exists() && !dir.mkdirs()) {
+                return false;
+            }
+            long cutoff = System.currentTimeMillis() - 60L * 60L * 1000L;
+            File[] old = dir.listFiles();
+            if (old != null) {
+                for (File f : old) {
+                    if (f.lastModified() < cutoff) {
+                        //noinspection ResultOfMethodCallIgnored
+                        f.delete();
+                    }
+                }
+            }
+            File photo = File.createTempFile("capture_", ".jpg", dir);
+            Uri uri = FileProvider.getUriForFile(
+                    this, BuildConfig.APPLICATION_ID + ".fileprovider", photo);
+            Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            intent.putExtra(MediaStore.EXTRA_OUTPUT, uri);
+            intent.setClipData(ClipData.newRawUri("", uri));
+            intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            pendingCameraFile = photo;
+            pendingCameraUri = uri;
+            cameraCaptureLauncher.launch(intent);
+            return true;
+        } catch (IOException | ActivityNotFoundException | SecurityException e) {
+            discardPendingCamera();
+            return false;
+        }
+    }
+
+    private void discardPendingCamera() {
+        if (pendingCameraFile != null) {
+            //noinspection ResultOfMethodCallIgnored
+            pendingCameraFile.delete();
+        }
+        pendingCameraFile = null;
+        pendingCameraUri = null;
+    }
+
+    private void handleCameraCaptureResult(int resultCode, Intent data) {
+        Uri[] results = null;
+        if (resultCode == RESULT_OK && pendingCameraFile != null
+                && pendingCameraFile.length() > 0 && pendingCameraUri != null) {
+            results = new Uri[] {pendingCameraUri};
+            // 保留临时文件供 WebView 异步读取，下次拍照时清理过期文件。
+            pendingCameraFile = null;
+            pendingCameraUri = null;
+        } else {
+            discardPendingCamera();
+        }
+        finishFileChooser(results, false);
+    }
+
+    private void handleFileChooserResult(int resultCode, Intent data) {
+        Uri[] results = null;
+        if (resultCode == RESULT_OK && data != null) {
+            ClipData clip = data.getClipData();
+            if (clip != null && clip.getItemCount() > 0) {
+                results = new Uri[clip.getItemCount()];
+                for (int i = 0; i < results.length; i++) {
+                    results[i] = clip.getItemAt(i).getUri();
+                }
+            } else if (data.getData() != null) {
+                results = new Uri[] {data.getData()};
+            }
+        }
+        finishFileChooser(results, false);
+    }
+
+    private void finishFileChooser(Uri[] results, boolean discardCamera) {
+        if (discardCamera) {
+            discardPendingCamera();
+        }
+        ValueCallback<Uri[]> callback = pendingFilePathCallback;
+        pendingFilePathCallback = null;
+        if (callback != null) {
+            callback.onReceiveValue(results);
         }
     }
 
@@ -775,6 +946,7 @@ public class MainActivity extends ComponentActivity {
     @Override
     protected void onDestroy() {
         mainHandler.removeCallbacks(splashTimeoutRunnable);
+        finishFileChooser(null, true);
         if (webView != null) {
             webView.stopLoading();
             webView.setWebChromeClient(null);

@@ -332,6 +332,7 @@ export function MealComposer({
                     type="button"
                     className={styles.photoStageBadgeButton}
                     disabled={actionDisabled}
+                    data-touch-hover-immediate=""
                     aria-label={t(($) => $.composer.photo)}
                     onClick={() => {
                       if (window.matchMedia('(pointer: coarse)').matches) {
@@ -357,6 +358,7 @@ export function MealComposer({
                       width="auto"
                       className={`${styles.desktopOnlyAction} ${styles.photoActionButton}`}
                       disabled={actionDisabled}
+                      data-touch-hover-immediate=""
                       onClick={() => fileInput.current?.click()}
                     >
                       <CameraIcon className={styles.photoIcon} />
@@ -368,6 +370,7 @@ export function MealComposer({
                       width="auto"
                       className={`${styles.touchOnlyAction} ${styles.photoActionButton}`}
                       disabled={actionDisabled}
+                      data-touch-hover-immediate=""
                       onClick={() => captureInput.current?.click()}
                     >
                       <CameraIcon className={styles.photoIcon} />
@@ -380,6 +383,7 @@ export function MealComposer({
                       motion="rise"
                       className={`${styles.raisedAction} ${styles.touchOnlyAction}`}
                       disabled={actionDisabled}
+                      data-touch-hover-immediate=""
                       onClick={() => fileInput.current?.click()}
                     >
                       {t(($) => $.composer.chooseFromAlbum)}
@@ -456,6 +460,7 @@ export function MealComposer({
                           motion="rise"
                           className={styles.photoFramePill}
                           disabled={actionDisabled}
+                          data-touch-hover-immediate=""
                           onClick={() => fileInput.current?.click()}
                         >
                           {t(($) => $.composer.replacePhoto)}
@@ -522,6 +527,7 @@ export function MealComposer({
               accept="image/*"
               capture="environment"
               tabIndex={-1}
+              aria-hidden="true"
               onChange={(event) => {
                 void readImage(event.target.files?.[0])
                 event.target.value = ''
@@ -533,6 +539,7 @@ export function MealComposer({
               type="file"
               accept="image/*"
               tabIndex={-1}
+              aria-hidden="true"
               onChange={(event) => {
                 void readImage(event.target.files?.[0])
                 event.target.value = ''
