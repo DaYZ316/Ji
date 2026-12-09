@@ -314,6 +314,8 @@ export default {
     avgTarget: 'Avg target',
     longest: 'Longest',
     onTarget: 'On target',
+    withinTarget: 'On pace',
+    overtime: 'Overtime',
     ariaSummary: '{{count}} rest intervals, average actual rest {{avg}} seconds',
   },
   noPause: 'No pauses recorded',

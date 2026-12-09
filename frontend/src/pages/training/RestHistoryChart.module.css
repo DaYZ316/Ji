@@ -1,9 +1,9 @@
 .chart {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
+  gap: var(--space-3);
   min-width: 0;
-  padding: var(--space-4);
+  padding: var(--space-5);
   border-radius: var(--radius-panel);
   background: var(--surface);
   color: var(--ink);
@@ -19,128 +19,10 @@
 .header {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-3) var(--space-4);
   min-width: 0;
-}
-
-.metaBlock {
-  display: grid;
-  flex: 1 1 220px;
-  justify-items: start;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.inspectLine {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1-5, var(--space-2));
-  max-width: 100%;
-  margin: 0;
-  min-height: 1.75em;
-  padding: 2px var(--space-2);
-  margin-inline-start: calc(-1 * var(--space-2));
-  border-radius: var(--radius-label);
-  color: var(--muted);
-  font-size: var(--font-small);
-  font-variant-numeric: tabular-nums;
-  line-height: var(--leading-control);
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
-}
-
-.inspectLine[data-inspecting='true'] {
-  background: var(--raised);
-  color: var(--ink);
-}
-
-.inspectDot {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: var(--radius-label);
-  background: var(--control);
-  transition:
-    background-color var(--motion-feedback) var(--ease-out),
-    transform var(--motion-press) var(--ease-out);
-}
-
-.inspectLine[data-inspecting='true'] .inspectDot {
-  background: var(--primary);
-  transform: scale(1.2);
-}
-
-.inspectIndex {
-  color: var(--ink);
-  font-weight: var(--weight-semibold);
-}
-
-.inspectTime {
-  color: var(--muted);
-}
-
-.inspectValues {
-  color: var(--ink);
-  font-weight: var(--weight-medium);
-}
-
-.deltaPill {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px var(--space-2);
-  border-radius: var(--radius-label);
-  background: var(--raised);
-  color: var(--muted);
-  font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.deltaPill[data-tone='under'] {
-  background: var(--positive-bg);
-  color: var(--positive);
-}
-
-.deltaPill[data-tone='over'] {
-  background: var(--primary);
-  color: var(--button-hover-foreground);
-}
-
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--muted);
-  font-size: var(--font-id);
-}
-
-.legendItem {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1-5, var(--space-1));
-}
-
-.legendBar {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  background: var(--primary);
-}
-
-.legendTarget {
-  width: 14px;
-  height: 2px;
-  border-radius: var(--radius-label);
-  background: var(--ink);
 }
 
 .summary {
@@ -148,7 +30,7 @@
   flex: 0 1 auto;
   flex-wrap: wrap;
   align-items: stretch;
-  gap: var(--space-3) 0;
+  gap: var(--space-2) 0;
   margin: 0;
 }
 
@@ -156,7 +38,7 @@
   display: grid;
   gap: var(--space-0-5);
   min-width: 0;
-  padding-inline: var(--space-3);
+  padding-inline: var(--space-4);
   border-inline-start: 1px solid var(--border);
 }
 
@@ -185,7 +67,7 @@
 .figure {
   display: inline-block;
   color: var(--ink);
-  font-size: var(--font-heading-small);
+  font-size: var(--font-lead);
   font-weight: var(--weight-bold);
   line-height: 1.1;
   letter-spacing: var(--tracking-display);
@@ -197,6 +79,167 @@
   color: var(--muted);
   font-size: var(--font-id);
   font-weight: var(--weight-semibold);
+}
+
+.stat[data-primary='true'] .unit {
+  color: var(--primary);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: var(--font-id);
+  line-height: var(--leading-control);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legendBar,
+.legendBarOver {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.legendBar {
+  background: color-mix(in srgb, var(--primary) 44%, var(--raised));
+}
+
+.legendBarOver {
+  background: var(--primary);
+}
+
+.legendTarget {
+  flex: none;
+  width: 16px;
+  height: 0;
+  border-top: 2px dashed color-mix(in srgb, var(--ink) 72%, transparent);
+}
+
+.inspectBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--subtle);
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-control);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.inspectBar[data-inspecting='true'] {
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.inspectMeta,
+.inspectMetrics {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+
+.inspectIndex {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--ink);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.inspectBar[data-inspecting='true'] .inspectIndex {
+  background: var(--primary);
+  color: var(--button-hover-foreground);
+}
+
+.inspectTime {
+  color: var(--muted);
+}
+
+.inspectMetric {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+.inspectMetricLabel {
+  color: var(--muted);
+  font-size: var(--font-id);
+}
+
+.inspectMetricValue {
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+}
+
+.inspectMetricTarget {
+  color: var(--muted);
+  font-weight: var(--weight-medium);
+}
+
+.inspectOngoing {
+  color: var(--brand-ink);
+  font-weight: var(--weight-semibold);
+}
+
+.deltaPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  white-space: nowrap;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.inspectBar[data-inspecting='true'] .deltaPill[data-tone='ok'] {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.deltaPill[data-tone='under'] {
+  background: var(--positive-bg);
+  color: var(--positive);
+}
+
+.deltaPill[data-tone='over'] {
+  background: var(--primary);
+  color: var(--button-hover-foreground);
 }
 
 .canvasWrap {
@@ -214,9 +257,9 @@
 }
 
 .gridLine {
-  stroke: var(--border);
+  stroke: color-mix(in srgb, var(--border) 72%, transparent);
   stroke-width: 1;
-  stroke-dasharray: 3 3;
+  stroke-dasharray: 2 4;
 }
 
 .baseline {
@@ -229,11 +272,12 @@
   fill: var(--muted);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
+  transition: fill var(--motion-feedback) var(--ease-out);
 }
 
 .xLabel[data-active='true'] {
-  fill: var(--ink);
-  font-weight: var(--weight-semibold);
+  fill: var(--primary);
+  font-weight: var(--weight-bold);
 }
 
 .barGroup {
@@ -246,26 +290,22 @@
 }
 
 .slotHighlight {
-  fill: var(--raised);
+  fill: color-mix(in srgb, var(--raised) 82%, transparent);
   pointer-events: none;
 }
 
 .bar {
-  fill: var(--primary);
-  opacity: 0.88;
+  fill: color-mix(in srgb, var(--primary) 44%, var(--raised));
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: restBarRise var(--motion-resize) var(--ease-out) backwards;
   transition:
     opacity var(--motion-feedback) var(--ease-out),
     fill var(--motion-feedback) var(--ease-out);
 }
 
-.barGroup[data-active='true'] .bar,
-.barGroup:hover .bar,
-.barGroup:focus-visible .bar {
-  opacity: 1;
-}
-
-.barGroup[data-dimmed='true'] .bar {
-  opacity: 0.42;
+.barGroup[data-overtime='true'] .bar {
+  fill: var(--primary);
 }
 
 .barGroup[data-ongoing='true'] .bar {
@@ -275,29 +315,13 @@
   stroke-dasharray: 4 3;
 }
 
-.targetTick {
-  stroke: var(--ink);
-  stroke-width: 2;
-  stroke-linecap: round;
-  opacity: 0.72;
-  pointer-events: none;
-  transition: opacity var(--motion-feedback) var(--ease-out);
-}
-
-.barGroup[data-active='true'] .targetTick {
+.barGroup[data-active='true'] .bar,
+.barGroup:focus-visible .bar {
   opacity: 1;
 }
 
-.barGroup[data-dimmed='true'] .targetTick {
-  opacity: 0.35;
-}
-
-.barValueLabel {
-  fill: var(--ink);
-  font-size: 11px;
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
+.barGroup[data-dimmed='true'] .bar {
+  opacity: 0.34;
 }
 
 .barGroup:focus-visible .slotHighlight {
@@ -305,9 +329,81 @@
   stroke-width: 1.5;
 }
 
+.barValueLabel {
+  fill: var(--ink);
+  font-size: 11px;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.targetLayer {
+  pointer-events: none;
+  animation: restTargetFade var(--motion-feedback) var(--ease-out) backwards;
+}
+
+.targetLineHalo {
+  fill: none;
+  stroke: var(--surface);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.88;
+}
+
+.targetLine {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.75;
+  stroke-dasharray: 4 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.68;
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+
+.targetLayer[data-inspecting='true'] .targetLine {
+  opacity: 0.32;
+}
+
+.targetActiveSegment {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.targetAnchor {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+@keyframes restBarRise {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+}
+
+@keyframes restTargetFade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (hover: hover) {
+  .barGroup:hover .bar {
+    opacity: 1;
+  }
+}
+
 @media (max-width: 639px) {
   .chart {
-    padding: var(--space-3);
+    padding: var(--space-4);
   }
 
   .header {
@@ -315,16 +411,40 @@
     align-items: stretch;
   }
 
-  .metaBlock {
-    flex: none;
+  .summary {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .stat {
+    flex: 1 1 0;
+    padding-inline: var(--space-3);
+  }
+
+  .figure {
+    font-size: var(--font-section);
+  }
+}
+
+@media (max-width: 399px) {
+  .chart {
+    padding: var(--space-3);
+  }
+
+  .inspectBar {
+    padding: var(--space-2);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .inspectLine,
-  .inspectDot,
+  .inspectBar,
+  .inspectIndex,
+  .deltaPill,
+  .xLabel,
   .bar,
-  .targetTick {
+  .targetLayer,
+  .targetLine {
+    animation: none;
     transition: none;
   }
 }

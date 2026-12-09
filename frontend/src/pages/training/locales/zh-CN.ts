@@ -299,6 +299,8 @@ export default {
     avgTarget: '平均目标',
     longest: '最长',
     onTarget: '准点',
+    withinTarget: '达标',
+    overtime: '超时',
     ariaSummary: '共 {{count}} 次组间休息，平均实际休息 {{avg}} 秒',
   },
   noPause: '没有主动暂停',

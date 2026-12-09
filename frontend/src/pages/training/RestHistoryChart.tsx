@@ -12,8 +12,8 @@ import type { Rest } from './api'
 import styles from './RestHistoryChart.module.css'
 
 const VIEWBOX_WIDTH = 640
-const VIEWBOX_HEIGHT = 216
-const PAD = { top: 24, right: 16, bottom: 30, left: 42 } as const
+const VIEWBOX_HEIGHT = 236
+const PAD = { top: 28, right: 16, bottom: 30, left: 48 } as const
 const PLOT_WIDTH = VIEWBOX_WIDTH - PAD.left - PAD.right
 const PLOT_HEIGHT = VIEWBOX_HEIGHT - PAD.top - PAD.bottom
 
@@ -52,6 +52,23 @@ function roundedTopBarPath(x: number, y: number, width: number, height: number, 
   ].join(' ')
 }
 
+function buildSteppedTargetPath(
+  bars: readonly { slotLeft: number; slotWidth: number; targetY: number }[],
+): string {
+  if (bars.length === 0) return ''
+  const first = bars[0]
+  const segments: string[] = [`M ${first.slotLeft} ${first.targetY} H ${first.slotLeft + first.slotWidth}`]
+  for (let i = 1; i < bars.length; i += 1) {
+    const prev = bars[i - 1]
+    const curr = bars[i]
+    if (curr.targetY !== prev.targetY) {
+      segments.push(`V ${curr.targetY}`)
+    }
+    segments.push(`H ${curr.slotLeft + curr.slotWidth}`)
+  }
+  return segments.join(' ')
+}
+
 function formatSeconds(value: number): number {
   return Math.round(value)
 }
@@ -72,11 +89,10 @@ export function RestHistoryChart({ rests }: { rests: readonly Rest[] }) {
       (acc, r) => Math.max(acc, r.targetSeconds, r.actualSeconds ?? 0),
       0,
     )
-    const scale = computeNiceScale(maxVal * 1.08)
+    const scale = computeNiceScale(maxVal * 1.12)
     const count = rests.length
     const slotWidth = count > 0 ? PLOT_WIDTH / count : PLOT_WIDTH
-    const barWidth = Math.max(8, Math.min(34, slotWidth * 0.56))
-    const targetTickHalf = Math.min(slotWidth * 0.42, barWidth * 0.72)
+    const barWidth = Math.max(6, Math.min(26, slotWidth * 0.44))
 
     const avgActual =
       completed.length > 0
@@ -104,7 +120,7 @@ export function RestHistoryChart({ rests }: { rests: readonly Rest[] }) {
       const ongoing = rest.actualSeconds === null
       const actual = ongoing ? rest.targetSeconds : rest.actualSeconds!
       const barY = yFor(actual)
-      const barHeight = Math.max(2, PAD.top + PLOT_HEIGHT - barY)
+      const barHeight = Math.max(4, PAD.top + PLOT_HEIGHT - barY)
       const targetY = yFor(rest.targetSeconds)
       const diff = ongoing ? null : Math.round(actual - rest.targetSeconds)
       const timeLabel = new Date(rest.startedAt).toLocaleTimeString(locale, {
@@ -121,7 +137,6 @@ export function RestHistoryChart({ rests }: { rests: readonly Rest[] }) {
         barY,
         barHeight,
         targetY,
-        targetTickHalf,
         slotLeft: PAD.left + slotWidth * index,
         slotWidth,
         ongoing,
@@ -132,11 +147,13 @@ export function RestHistoryChart({ rests }: { rests: readonly Rest[] }) {
       }
     })
 
+    const targetPath = buildSteppedTargetPath(bars)
     const labelStep = count <= 12 ? 1 : Math.ceil(count / 8)
 
     return {
       scale,
       bars,
+      targetPath,
       avgActual,
       avgTarget,
       maxActual,
@@ -217,47 +234,9 @@ export function RestHistoryChart({ rests }: { rests: readonly Rest[] }) {
   return (
     <div className={styles.chart}>
       <div className={styles.header}>
-        <div className={styles.metaBlock}>
-          {activeBar && (
-            <p
-              className={styles.inspectLine}
-              data-inspecting={isInspecting || undefined}
-              aria-live="polite"
-            >
-              <span className={styles.inspectDot} aria-hidden="true" />
-              <span className={styles.inspectIndex}>#{activeBar.index + 1}</span>
-              <time className={styles.inspectTime} dateTime={activeBar.rest.startedAt}>
-                {activeBar.timeLabel}
-              </time>
-              <span className={styles.inspectValues}>
-                {activeBar.ongoing
-                  ? t(($) => $.ongoing)
-                  : `${t(($) => $.restChart.actualShort)} ${activeBar.actualRounded}${unit}`}
-                {' / '}
-                {`${t(($) => $.restChart.targetShort)} ${activeBar.rest.targetSeconds}${unit}`}
-              </span>
-              {deltaLabel && (
-                <span className={styles.deltaPill} data-tone={deltaTone}>
-                  {deltaLabel}
-                </span>
-              )}
-            </p>
-          )}
-          <ul className={styles.legend} aria-hidden="true">
-            <li className={styles.legendItem}>
-              <span className={styles.legendBar} />
-              <span>{t(($) => $.actualRest)}</span>
-            </li>
-            <li className={styles.legendItem}>
-              <span className={styles.legendTarget} />
-              <span>{t(($) => $.plannedRest)}</span>
-            </li>
-          </ul>
-        </div>
-
         <dl className={styles.summary}>
           {layout.avgActual !== null && (
-            <div className={styles.stat}>
+            <div className={styles.stat} data-primary="true">
               <dt className={styles.statLabel}>{t(($) => $.restChart.avgActual)}</dt>
               <dd className={styles.statValue}>
                 <span className={styles.figure}>{layout.avgActual}</span>
@@ -284,7 +263,66 @@ export function RestHistoryChart({ rests }: { rests: readonly Rest[] }) {
             </div>
           )}
         </dl>
+
+        <ul className={styles.legend} aria-hidden="true">
+          <li className={styles.legendItem}>
+            <span className={styles.legendBar} />
+            <span>{t(($) => $.restChart.withinTarget)}</span>
+          </li>
+          <li className={styles.legendItem}>
+            <span className={styles.legendBarOver} />
+            <span>{t(($) => $.restChart.overtime)}</span>
+          </li>
+          <li className={styles.legendItem}>
+            <span className={styles.legendTarget} />
+            <span>{t(($) => $.plannedRest)}</span>
+          </li>
+        </ul>
       </div>
+
+      {activeBar && (
+        <div
+          className={styles.inspectBar}
+          data-inspecting={isInspecting || undefined}
+          aria-live="polite"
+        >
+          <div className={styles.inspectMeta}>
+            <span className={styles.inspectIndex}>#{activeBar.index + 1}</span>
+            <time className={styles.inspectTime} dateTime={activeBar.rest.startedAt}>
+              {activeBar.timeLabel}
+            </time>
+          </div>
+          <div className={styles.inspectMetrics}>
+            {activeBar.ongoing ? (
+              <span className={styles.inspectOngoing}>{t(($) => $.ongoing)}</span>
+            ) : (
+              <span className={styles.inspectMetric}>
+                <span className={styles.inspectMetricLabel}>
+                  {t(($) => $.restChart.actualShort)}
+                </span>
+                <strong className={styles.inspectMetricValue}>
+                  {activeBar.actualRounded}
+                  {unit}
+                </strong>
+              </span>
+            )}
+            <span className={styles.inspectMetric}>
+              <span className={styles.inspectMetricLabel}>
+                {t(($) => $.restChart.targetShort)}
+              </span>
+              <span className={styles.inspectMetricTarget}>
+                {activeBar.rest.targetSeconds}
+                {unit}
+              </span>
+            </span>
+            {deltaLabel && (
+              <span className={styles.deltaPill} data-tone={deltaTone}>
+                {deltaLabel}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className={styles.canvasWrap}>
         <svg
@@ -308,6 +346,7 @@ export function RestHistoryChart({ rests }: { rests: readonly Rest[] }) {
           {layout.scale.ticks.map((tick) => {
             const y = layout.yFor(tick)
             const isBase = tick === 0
+            const tickText = tick === layout.scale.max ? `${tick}${unit}` : tick
             return (
               <g key={tick}>
                 <line
@@ -323,13 +362,13 @@ export function RestHistoryChart({ rests }: { rests: readonly Rest[] }) {
                   y={y + 4}
                   textAnchor="end"
                 >
-                  {tick}
+                  {tickText}
                 </text>
               </g>
             )
           })}
 
-          {/* Bars + target reference ticks */}
+          {/* Bars */}
           {layout.bars.map((bar) => {
             const isActive = isInspecting && inspectedIndex === bar.index
             const isDimmed = isInspecting && inspectedIndex !== bar.index
@@ -338,7 +377,13 @@ export function RestHistoryChart({ rests }: { rests: readonly Rest[] }) {
               bar.index === 0 ||
               bar.index === layout.bars.length - 1 ||
               bar.index % layout.labelStep === 0
-            const barPath = roundedTopBarPath(bar.x, bar.barY, bar.barWidth, bar.barHeight, 4)
+            const barPath = roundedTopBarPath(
+              bar.x,
+              bar.barY,
+              bar.barWidth,
+              bar.barHeight,
+              Math.min(6, bar.barWidth / 2),
+            )
 
             return (
               <g
@@ -378,22 +423,15 @@ export function RestHistoryChart({ rests }: { rests: readonly Rest[] }) {
                     y={PAD.top}
                     width={Math.max(0, bar.slotWidth - 4)}
                     height={PLOT_HEIGHT}
-                    rx={6}
+                    rx={8}
                   />
                 )}
                 <path className={styles.bar} d={barPath} />
-                <line
-                  className={styles.targetTick}
-                  x1={bar.cx - bar.targetTickHalf}
-                  y1={bar.targetY}
-                  x2={bar.cx + bar.targetTickHalf}
-                  y2={bar.targetY}
-                />
                 {isActive && bar.actualRounded !== null && (
                   <text
                     className={styles.barValueLabel}
                     x={bar.cx}
-                    y={Math.max(12, Math.min(bar.barY, bar.targetY) - 7)}
+                    y={Math.max(14, Math.min(bar.barY, bar.targetY) - 8)}
                     textAnchor="middle"
                   >
                     {bar.actualRounded}
@@ -414,6 +452,35 @@ export function RestHistoryChart({ rests }: { rests: readonly Rest[] }) {
               </g>
             )
           })}
+
+          {/* Continuous stepped target reference line */}
+          {layout.targetPath && (
+            <g
+              className={styles.targetLayer}
+              data-inspecting={isInspecting || undefined}
+              aria-hidden="true"
+            >
+              <path className={styles.targetLineHalo} d={layout.targetPath} />
+              <path className={styles.targetLine} d={layout.targetPath} />
+              {isInspecting && activeBar && (
+                <>
+                  <line
+                    className={styles.targetActiveSegment}
+                    x1={activeBar.slotLeft}
+                    y1={activeBar.targetY}
+                    x2={activeBar.slotLeft + activeBar.slotWidth}
+                    y2={activeBar.targetY}
+                  />
+                  <circle
+                    className={styles.targetAnchor}
+                    cx={activeBar.cx}
+                    cy={activeBar.targetY}
+                    r={3.5}
+                  />
+                </>
+              )}
+            </g>
+          )}
         </svg>
       </div>
     </div>
