@@ -2,58 +2,137 @@ import { type RefObject, useEffect, useRef } from 'react'
 import styles from './HeroCadenceCanvas.module.css'
 import { compileProgram, computeCanvasDpr, readCssTokenRgb, type Rgb } from './webglUtils'
 
-const SEG_X = 200
-const SEG_Y = 72
-
-type RibbonMesh = {
-  uvs: Float32Array
-  indices: Uint16Array
+type ParticleField = {
+  data: Float32Array
+  count: number
 }
 
-function createRibbonMesh(segX = SEG_X, segY = SEG_Y): RibbonMesh {
-  const cols = segX + 1
-  const rows = segY + 1
-  const uvs = new Float32Array(cols * rows * 2)
-  let ptr = 0
-  for (let iy = 0; iy < rows; iy++) {
-    const v = iy / segY
-    for (let ix = 0; ix < cols; ix++) {
-      uvs[ptr++] = ix / segX
-      uvs[ptr++] = v
+function createRng(seed: number) {
+  let state = seed >>> 0
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0
+    let t = Math.imul(state ^ (state >>> 15), 1 | state)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/**
+ * Generates an organic blue-noise field of particle positions in isotropic world space
+ * (height = 1.0, width = aspect) using Bridson's Poisson-disk sampling.
+ */
+function samplePoissonField(aspect: number, reducedMotion: boolean): ParticleField {
+  const safeAspect = Math.max(0.45, Math.min(3.2, aspect))
+  const halfW = safeAspect * 0.56
+  const halfH = 0.56
+  const width = halfW * 2
+  const height = halfH * 2
+  const minDist = reducedMotion ? 0.038 : 0.0255
+  const minDistSq = minDist * minDist
+  const cellSize = minDist / Math.SQRT2
+  const cols = Math.max(1, Math.ceil(width / cellSize))
+  const rows = Math.max(1, Math.ceil(height / cellSize))
+  const grid = new Int32Array(cols * rows).fill(-1)
+
+  const maxCount = reducedMotion ? 1400 : 3200
+  const maxAttempts = 20
+  const rand = createRng(0x4a19e3c7)
+
+  const pointsX: number[] = []
+  const pointsY: number[] = []
+  const active: number[] = []
+
+  const addPoint = (x: number, y: number) => {
+    const gx = Math.floor((x + halfW) / cellSize)
+    const gy = Math.floor((y + halfH) / cellSize)
+    if (gx < 0 || gx >= cols || gy < 0 || gy >= rows) return false
+    const idx = pointsX.length
+    pointsX.push(x)
+    pointsY.push(y)
+    active.push(idx)
+    grid[gy * cols + gx] = idx
+    return true
+  }
+
+  addPoint((rand() - 0.5) * width * 0.4, (rand() - 0.5) * height * 0.4)
+
+  while (active.length > 0 && pointsX.length < maxCount) {
+    const activeIdx = Math.floor(rand() * active.length)
+    const pIdx = active[activeIdx]
+    const px = pointsX[pIdx]
+    const py = pointsY[pIdx]
+    let found = false
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      const angle = rand() * Math.PI * 2
+      const radius = minDist * (1 + rand())
+      const nx = px + Math.cos(angle) * radius
+      const ny = py + Math.sin(angle) * radius
+      if (nx < -halfW || nx > halfW || ny < -halfH || ny > halfH) continue
+
+      const gx = Math.floor((nx + halfW) / cellSize)
+      const gy = Math.floor((ny + halfH) / cellSize)
+      let ok = true
+
+      const x0 = Math.max(0, gx - 2)
+      const x1 = Math.min(cols - 1, gx + 2)
+      const y0 = Math.max(0, gy - 2)
+      const y1 = Math.min(rows - 1, gy + 2)
+
+      for (let cy = y0; cy <= y1 && ok; cy++) {
+        const rowOffset = cy * cols
+        for (let cx = x0; cx <= x1; cx++) {
+          const neighbor = grid[rowOffset + cx]
+          if (neighbor !== -1) {
+            const dx = nx - pointsX[neighbor]
+            const dy = ny - pointsY[neighbor]
+            if (dx * dx + dy * dy < minDistSq) {
+              ok = false
+              break
+            }
+          }
+        }
+      }
+
+      if (ok && addPoint(nx, ny)) {
+        found = true
+        break
+      }
+    }
+
+    if (!found) {
+      active[activeIdx] = active[active.length - 1]
+      active.pop()
     }
   }
 
-  const indices = new Uint16Array(segX * segY * 6)
-  let idx = 0
-  for (let iy = 0; iy < segY; iy++) {
-    for (let ix = 0; ix < segX; ix++) {
-      const a = iy * cols + ix
-      const b = a + 1
-      const c = a + cols
-      const d = c + 1
-      indices[idx++] = a
-      indices[idx++] = b
-      indices[idx++] = c
-      indices[idx++] = b
-      indices[idx++] = d
-      indices[idx++] = c
-    }
+  const count = pointsX.length
+  const data = new Float32Array(count * 4)
+  for (let i = 0; i < count; i++) {
+    const base = i * 4
+    data[base] = pointsX[i]
+    data[base + 1] = pointsY[i]
+    data[base + 2] = rand()
+    data[base + 3] = 0.72 + rand() * 0.56
   }
 
-  return { uvs, indices }
+  return { data, count }
 }
 
 const vertexShader = `
   precision highp float;
 
-  attribute vec2 a_uv;
+  attribute vec2 a_pos;
+  attribute vec2 a_meta;
 
   uniform float u_aspect;
+  uniform float u_dpr;
+  uniform float u_pointUnit;
   uniform float u_time;
   uniform float u_boost;
   uniform float u_scroll;
-  uniform float u_layer;
-  uniform vec2 u_pointer;
+  uniform vec2 u_ringPos;
+  uniform vec2 u_ringLagPos;
   uniform float u_pointerActive;
   uniform float u_pointerVel;
   uniform vec3 u_ripple0;
@@ -62,17 +141,13 @@ const vertexShader = `
   uniform vec3 u_anchorX;
   uniform vec3 u_anchorW;
 
-  varying vec2 v_uv;
-  varying vec3 v_worldPos;
-  varying vec3 v_normal;
-  varying vec2 v_screenUv;
-  varying float v_crest;
-  varying float v_elevation;
-  varying float v_ripple;
-  varying float v_pointer;
-  varying float v_anchor;
+  varying float v_angle;
+  varying float v_scale;
+  varying float v_energy;
+  varying float v_colorWave;
+  varying float v_alpha;
 
-  // Compact 2D Simplex noise for smooth large-scale fluid undulation.
+  // Compact 2D Simplex noise for weightless drift and organic halo breathing.
   vec3 mod289(vec3 x) {
     return x - floor(x * (1.0 / 289.0)) * 289.0;
   }
@@ -118,343 +193,199 @@ const vertexShader = `
     return 130.0 * dot(m, g);
   }
 
-  float evalRipple(vec2 worldXy, vec3 ripple, float worldHalfX, float layer) {
-    if (ripple.z < 0.0 || ripple.z > 2.6) return 0.0;
-    vec2 originWorld = vec2(ripple.x * worldHalfX * 0.68, ripple.y * 1.24);
-    float dist = length((worldXy - originWorld) * vec2(0.72, 1.0));
-    float radius = pow(ripple.z / 2.6, 0.82) * (1.8 + worldHalfX * 0.34);
-    float ring = exp(-pow((dist - radius) * 2.6, 2.0));
-    float env = smoothstep(0.0, 0.14, ripple.z) * (1.0 - smoothstep(0.65, 2.6, ripple.z));
-    float layerAtten = mix(1.0, 0.48, layer);
-    return ring * env * layerAtten;
-  }
-
-  vec3 evalSurface(
-    vec2 uv,
-    float layer,
-    out float crestOut,
-    out float elevOut,
-    out float rippleOut,
-    out float pointerOut,
-    out float anchorOut
-  ) {
-    // Derive full-bleed horizontal extent directly from viewport aspect so edges never clip inside.
-    float worldHalfX = (3.65 / 1.65) * max(u_aspect, 0.85) * 1.48;
-    float u = uv.x;
-    float v = uv.y;
-    float s = (u - 0.5) * 2.0;
-    float w = (v - 0.5) * 2.0;
-
-    // Smooth 2.4s breathing beat (2 * PI / 2.4 = 2.6179938).
-    float beat = u_time * 2.6179938;
-    float breath = 0.5 + 0.5 * sin(beat);
-    float travel = u_time * (0.44 + u_boost * 0.46);
-
-    float x = s * worldHalfX;
-
-    // Foreground sweeps gracefully across the full width; distant echo arcs higher on the opposite diagonal.
-    float spineMain =
-      -0.50 +
-      0.52 * smoothstep(-0.35, 0.95, s) +
-      0.30 * pow(max(0.0, -s - 0.15), 1.6) -
-      0.12 * cos(s * 2.2);
-    float spineEcho =
-      0.58 -
-      0.76 * smoothstep(-0.85, 0.88, s) +
-      0.14 * sin(s * 2.4 + 0.8);
-    float yCenter = mix(spineMain, spineEcho, layer);
-
-    float halfW = mix(1.42, 0.96, layer);
-    float zBase = mix(0.0, -1.15, layer);
-
-    // KPI metric anchor weights & spatial focus along the full-width ribbon.
-    float anchorWeight = clamp(u_anchorW.x + u_anchorW.y + u_anchorW.z, 0.0, 1.0);
-    float normX = x / max(worldHalfX * 0.68, 0.5);
-    float a0 = exp(-pow((normX - u_anchorX.x) * 3.4, 2.0)) * u_anchorW.x;
-    float a1 = exp(-pow((normX - u_anchorX.y) * 3.4, 2.0)) * u_anchorW.y;
-    float a2 = exp(-pow((normX - u_anchorX.z) * 3.4, 2.0)) * u_anchorW.z;
-    float anchorSpot = clamp(a0 + a1 + a2, 0.0, 1.0);
-
-    // Idle fluid sculptural wave: generous 3D elevation (0.34 - 0.52 world units).
-    float n1 = snoise(vec2(s * 1.45 - travel * 0.24 + layer * 2.7, v * 1.15 + u_time * 0.12));
-    float n2 = snoise(vec2(s * 2.55 + travel * 0.16, v * 1.9 - u_time * 0.09 + layer * 1.9));
-    float waveIdle =
-      0.34 * sin(s * 2.4 - travel * 0.95 + w * 0.85) +
-      0.24 * n1 +
-      0.09 * n2 +
-      0.08 * breath * cos(w * 1.45 + s * 1.6 - beat * 0.5);
-
-    // Mode 0 (876 dual-frame): alternating start / peak wave phases across the ribbon width.
-    float dualPhase = sin(s * 3.8 - travel * 1.2 + w * 2.6);
-    float waveExercises =
-      0.36 * dualPhase * (0.76 + 0.24 * sin(beat)) + 0.14 * n1;
-
-    // Mode 1 (4-8 wk mesocycle): progressive amplitude ramp left-to-right, tapering into deload.
-    float ramp = smoothstep(0.08, 0.74, u);
-    float deload = smoothstep(0.78, 0.98, u);
-    float ampRamp = mix(0.35, 1.28, ramp) * (1.0 - 0.58 * deload);
-    float waveMesocycle =
-      (0.35 * sin(s * 3.0 - travel * 1.0 + w * 0.7) + 0.18 * n1) * ampRamp +
-      0.16 * ramp * (1.0 - deload);
-
-    // Mode 2 (28-day adaptive TDEE): outer oscillations smoothly damped onto full-width center baseline.
-    float centerDamp = exp(-pow(s * 1.45, 2.0));
-    float outerEnv = 1.0 - 0.74 * centerDamp;
-    float waveTdee =
-      (0.34 * sin(s * 4.2 - travel * 0.85 + w * 0.75) + 0.15 * n2) * outerEnv +
-      0.14 * centerDamp * (0.65 + 0.35 * breath);
-
-    float dispZ =
-      waveIdle * (1.0 - anchorWeight) +
-      waveExercises * u_anchorW.x +
-      waveMesocycle * u_anchorW.y +
-      waveTdee * u_anchorW.z;
-
-    float layerAmp = mix(1.0, 0.68, layer);
-    dispZ *= layerAmp;
-
-    // Graceful cross-ribbon twist strictly clamped to [-0.38, 0.38] rad to prevent self-intersection.
-    float twistAngle =
-      0.28 * sin(u * 3.14159 - travel * 0.32 + layer * 0.85) +
-      0.08 * n1 +
-      0.05 * u_pointer.x * u_pointerActive;
-    twistAngle = clamp(twistAngle, -0.38, 0.38);
-
-    // Pointer damping lift & velocity wake mapped consistently into world space.
-    vec2 approxWorld = vec2(x, yCenter + w * halfW * 0.62);
-    vec2 pointerWorld = vec2(u_pointer.x * worldHalfX * 0.68, u_pointer.y * 1.24);
-    float pDist = length((approxWorld - pointerWorld) * vec2(0.56, 1.0));
-    float pointerField = u_pointerActive * exp(-pDist * pDist * 1.25) * mix(1.0, 0.4, layer);
-    float pointerLift = pointerField * (0.22 + 0.18 * u_pointerVel) * cos(pDist * 2.6 - u_time * 2.1);
-
-    // 3-slot click physical ripples lifting the 3D surface.
-    float r0 = evalRipple(approxWorld, u_ripple0, worldHalfX, layer);
-    float r1 = evalRipple(approxWorld, u_ripple1, worldHalfX, layer);
-    float r2 = evalRipple(approxWorld, u_ripple2, worldHalfX, layer);
-    float rippleTotal = clamp(r0 + r1 + r2, 0.0, 1.25);
-
-    float totalDispZ = dispZ + pointerLift + rippleTotal * 0.32 + anchorSpot * 0.18;
-    float localY = w * halfW * cos(twistAngle);
-    float localZ = w * halfW * sin(twistAngle) * 0.56;
-    float swellY = totalDispZ * 0.34;
-
-    vec3 worldPos = vec3(x, yCenter + localY + swellY, zBase + localZ + totalDispZ);
-
-    // Traveling crest energy concentrated along sculptural wave peaks.
-    float ridgeWave = exp(-pow(w - 0.22 * sin(s * 2.2 - travel * 0.72), 2.0) * 3.2);
-    float travellingPulse = 0.5 + 0.5 * sin(s * 2.8 - beat * 0.82 + layer * 1.1);
-    float ridgeHeight = smoothstep(0.05, 0.44, dispZ + 0.14);
-
-    crestOut = clamp(
-      ridgeWave * (0.24 + 0.56 * ridgeHeight + 0.36 * pow(travellingPulse, 2.0)) +
-        u_boost * 0.28 * ridgeWave +
-        anchorSpot * 0.56,
-      0.0,
-      1.0
-    );
-    elevOut = clamp((totalDispZ + 0.42) / 0.88, 0.0, 1.0);
-    rippleOut = clamp(rippleTotal, 0.0, 1.0);
-    pointerOut = clamp(pointerField, 0.0, 1.0);
-    anchorOut = anchorSpot;
-
-    return worldPos;
+  vec3 evalRipple(vec2 p, vec3 ripple) {
+    if (ripple.z < 0.0 || ripple.z > 2.2) return vec3(0.0);
+    vec2 d = p - ripple.xy;
+    float dist = length(d);
+    float radius = pow(ripple.z / 2.2, 0.78) * 0.85;
+    float ring = exp(-pow((dist - radius) / 0.075, 2.0));
+    float env = smoothstep(0.0, 0.14, ripple.z) * (1.0 - smoothstep(0.55, 2.2, ripple.z));
+    float strength = ring * env;
+    vec2 dir = dist > 0.0005 ? d / dist : vec2(1.0, 0.0);
+    return vec3(dir * strength * 0.048, strength);
   }
 
   void main() {
-    v_uv = a_uv;
+    float seed = a_meta.x;
+    float sizeBias = a_meta.y;
 
-    float crest = 0.0;
-    float elev = 0.0;
-    float rippleEnergy = 0.0;
-    float pointerGlow = 0.0;
-    float anchorEnergy = 0.0;
-    vec3 pos = evalSurface(a_uv, u_layer, crest, elev, rippleEnergy, pointerGlow, anchorEnergy);
+    // Gentle weightless drift in two octaves of Simplex noise.
+    vec2 p = a_pos;
+    float driftX = snoise(p * 1.9 + vec2(u_time * 0.12, seed * 4.3));
+    float driftY = snoise(p * 1.9 + vec2(-u_time * 0.11 + 5.7, seed * 3.1));
+    p += vec2(driftX, driftY) * 0.014;
+    p.y += u_scroll * 0.06;
 
-    float cU = 0.0;
-    float eU = 0.0;
-    float rU = 0.0;
-    float pU = 0.0;
-    float aU = 0.0;
-    vec3 posU = evalSurface(
-      a_uv + vec2(0.004, 0.0),
-      u_layer,
-      cU,
-      eU,
-      rU,
-      pU,
-      aU
+    // Organic noise fields for halo modulation, capsule orientation, and sparse ambient field.
+    float nRing = snoise(p * 2.1 + vec2(u_time * 0.16, -u_time * 0.12));
+    float nAngle = snoise(p * 1.35 + vec2(u_time * 0.09, u_time * 0.07));
+    float nAmbient = snoise(p * 1.65 + vec2(u_time * 0.14, -u_time * 0.11));
+
+    vec2 delta = p - u_ringPos;
+    float dist = length(delta);
+    vec2 dir = dist > 0.0005 ? delta / dist : vec2(cos(seed * 6.28318), sin(seed * 6.28318));
+
+    float lagDist = length(p - u_ringLagPos);
+
+    // Breathing hollow halo radius (2.4s base pulse coupled with pointer boost).
+    float baseR =
+      0.215 +
+      0.024 * sin(u_time * 1.45) +
+      0.014 * cos(u_time * 2.9 + nAngle * 1.6) -
+      u_boost * 0.025 +
+      nRing * 0.045;
+
+    float innerVoid = smoothstep(0.055, 0.145, dist);
+    float ringCore = exp(-pow((dist - baseR) / 0.088, 2.0)) * innerVoid;
+    float ringBand =
+      (exp(-pow((dist - baseR * 0.96) / 0.145, 2.0)) +
+        0.38 * exp(-pow((lagDist - baseR * 1.05) / 0.16, 2.0))) *
+      innerVoid;
+
+    // Radial magnetic repulsion along the active band + 3 click shock rings.
+    float push =
+      pow(clamp(ringBand, 0.0, 1.3), 0.8) *
+      (0.042 + 0.045 * u_pointerActive + 0.055 * u_pointerVel + 0.025 * u_boost);
+
+    vec3 rip0 = evalRipple(p, u_ripple0);
+    vec3 rip1 = evalRipple(p, u_ripple1);
+    vec3 rip2 = evalRipple(p, u_ripple2);
+    vec2 ripplePush = rip0.xy + rip1.xy + rip2.xy;
+    float rippleEnergy = clamp(rip0.z + rip1.z + rip2.z, 0.0, 1.2);
+
+    p += dir * push + ripplePush;
+
+    // Sparse ambient outer particles twinkling gently.
+    float ambientField = smoothstep(0.14, 0.72, nAmbient) * (0.45 + 0.55 * sin(u_time * 0.9 + seed * 6.28318));
+    ambientField = clamp(ambientField, 0.0, 1.0);
+
+    // KPI 3-mode modulation (cursor tracking always remains primary).
+    float anchorWeight = clamp(u_anchorW.x + u_anchorW.y + u_anchorW.z, 0.0, 1.0);
+    float normX = p.x / max(0.5 * u_aspect, 0.45);
+    float u01 = clamp(normX * 0.5 + 0.5, 0.0, 1.0);
+
+    // Mode 0 (876 dual-frame): alternating parity phase pulses.
+    float parity = step(0.5, seed);
+    float dualPulse = 0.5 + 0.5 * sin(u_time * 2.61799 + parity * 3.14159);
+    float anchorSpot0 = exp(-pow((normX - u_anchorX.x) * 3.2, 2.0)) * u_anchorW.x;
+    float mode0Boost = u_anchorW.x * (dualPulse * 0.46 + anchorSpot0 * 0.45);
+
+    // Mode 1 (4-8 wk mesocycle): progressive energy ramp left-to-right with right-edge deload.
+    float ramp = smoothstep(0.1, 0.76, u01);
+    float deload = smoothstep(0.78, 0.96, u01);
+    float mode1Factor = mix(0.32, 1.24, ramp) * (1.0 - 0.55 * deload);
+    float anchorSpot1 = exp(-pow((normX - u_anchorX.y) * 3.2, 2.0)) * u_anchorW.y;
+    float mode1Boost = u_anchorW.y * (mode1Factor * 0.42 + anchorSpot1 * 0.4);
+
+    // Mode 2 (28-day TDEE): particles settle calmly along the horizontal equilibrium axis.
+    float eqBand = exp(-pow((p.y + 0.06) / 0.14, 2.0));
+    float anchorSpot2 = exp(-pow((normX - u_anchorX.z) * 3.2, 2.0)) * u_anchorW.z;
+    float mode2Boost = u_anchorW.z * (eqBand * 0.55 + anchorSpot2 * 0.35);
+
+    float kpiBoost = mode0Boost + mode1Boost + mode2Boost;
+    p.y = mix(p.y, mix(p.y, -0.06 + (p.y + 0.06) * 0.45, u_anchorW.z), u_anchorW.z * 0.38);
+
+    // Magnetic orientation toward ring center blended with smooth organic flow.
+    float radialAngle = atan(delta.y, delta.x);
+    v_angle = radialAngle + nAngle * 0.55;
+
+    // Gentle readability breathing room around centered hero headline when idle.
+    vec2 ndc = vec2(p.x / (0.5 * max(u_aspect, 0.45)), p.y * 2.0);
+    vec2 screenUv = ndc * 0.5 + 0.5;
+    vec2 titleDelta = (screenUv - vec2(0.5, 0.67)) * vec2(1.0, 1.7);
+    float titleCalm = exp(-dot(titleDelta, titleDelta) * 2.8) * (1.0 - u_pointerActive * 0.58);
+
+    float haloScale = mix(0.24, 1.24, clamp(ringCore * 0.92 + ringBand * 0.36, 0.0, 1.0));
+    float ambientScale = ambientField * 0.62 * smoothstep(0.08, 0.35, dist);
+    float scale =
+      max(haloScale * (0.45 + 0.55 * ringBand + 0.25 * u_pointerActive), ambientScale) +
+      rippleEnergy * 0.65 +
+      kpiBoost * 0.45;
+    scale *= mix(1.0, 0.62, titleCalm) * (1.0 - anchorWeight * 0.08 + kpiBoost * 0.18);
+
+    if (u_anchorW.y > 0.05) {
+      scale *= mix(1.0, mode1Factor, u_anchorW.y * 0.45);
+    }
+
+    v_scale = scale;
+    v_energy = clamp(
+      ringCore * (0.58 + 0.32 * u_pointerActive + 0.24 * u_pointerVel + 0.26 * u_boost) +
+        rippleEnergy * 0.92 +
+        kpiBoost * 0.62,
+      0.0,
+      1.0
     );
+    v_colorWave = 0.5 + 0.5 * sin(u_time * 1.3 + seed * 6.28318 + dist * 4.5);
+    v_alpha = clamp(
+      ringCore * 0.72 +
+        ringBand * 0.36 +
+        ambientField * 0.42 +
+        rippleEnergy * 0.75 +
+        kpiBoost * 0.48,
+      0.0,
+      0.95
+    ) * (1.0 - titleCalm * 0.48);
 
-    float cV = 0.0;
-    float eV = 0.0;
-    float rV = 0.0;
-    float pV = 0.0;
-    float aV = 0.0;
-    vec3 posV = evalSurface(
-      a_uv + vec2(0.0, 0.008),
-      u_layer,
-      cV,
-      eV,
-      rV,
-      pV,
-      aV
-    );
-
-    v_normal = normalize(cross(posU - pos, posV - pos));
-    v_worldPos = pos;
-    v_crest = crest;
-    v_elevation = elev;
-    v_ripple = rippleEnergy;
-    v_pointer = pointerGlow;
-    v_anchor = anchorEnergy;
-
-    // Gentle low-angle camera (~18 deg tilt) with scroll pitch and subtle pointer parallax.
-    float pitch = 0.30 + u_scroll * 0.12 - u_pointer.y * 0.025 * u_pointerActive;
-    float yaw = u_pointer.x * 0.038 * u_pointerActive;
-
-    float cp = cos(pitch);
-    float sp = sin(pitch);
-    float cy = cos(yaw);
-    float sy = sin(yaw);
-
-    vec3 p = pos - vec3(0.0, 0.04 - u_scroll * 0.1, 0.0);
-    vec3 pYaw = vec3(p.x * cy - p.z * sy, p.y, p.x * sy + p.z * cy);
-    vec3 pView = vec3(pYaw.x, pYaw.y * cp - pYaw.z * sp, pYaw.y * sp + pYaw.z * cp);
-
-    float camDist = 3.25;
-    float zCam = pView.z - camDist;
-    float focal = 1.65;
-    vec2 ndc = vec2(
-      (pView.x * focal) / (-zCam * max(u_aspect, 0.45)),
-      (pView.y * focal) / (-zCam)
-    );
-
-    v_screenUv = ndc * 0.5 + 0.5;
-    float depthNdc = clamp((-zCam - 1.0) / 6.0, 0.0, 1.0) * 2.0 - 1.0;
-    gl_Position = vec4(ndc, depthNdc, 1.0);
+    gl_PointSize = clamp(scale * 13.5 * sizeBias * u_pointUnit, 0.0, 34.0 * u_dpr);
+    gl_Position = vec4(ndc, 0.0, 1.0);
   }
 `
 
-const fragmentShaderBody = `
+const fragmentShader = `
   precision highp float;
 
-  uniform float u_time;
-  uniform float u_boost;
-  uniform float u_layer;
   uniform float u_light;
-  uniform vec3 u_raised;
-  uniform vec3 u_muted;
   uniform vec3 u_ink;
+  uniform vec3 u_muted;
   uniform vec3 u_primary;
+  uniform vec3 u_primaryHover;
 
-  varying vec2 v_uv;
-  varying vec3 v_worldPos;
-  varying vec3 v_normal;
-  varying vec2 v_screenUv;
-  varying float v_crest;
-  varying float v_elevation;
-  varying float v_ripple;
-  varying float v_pointer;
-  varying float v_anchor;
-
-  float strandPattern(float coord, float halfWidthPx, out float bandLimit) {
-    float dist = abs(fract(coord + 0.5) - 0.5);
-    #ifdef HAS_DERIVATIVES
-      float fw = max(fwidth(coord), 0.0008);
-      float distPx = dist / fw;
-      bandLimit = 1.0 - smoothstep(0.42, 0.92, fw);
-      return (1.0 - smoothstep(halfWidthPx - 0.55, halfWidthPx + 0.65, distPx)) * bandLimit;
-    #else
-      bandLimit = 1.0;
-      return 1.0 - smoothstep(halfWidthPx * 0.028, halfWidthPx * 0.056, dist);
-    #endif
-  }
+  varying float v_angle;
+  varying float v_scale;
+  varying float v_energy;
+  varying float v_colorWave;
+  varying float v_alpha;
 
   void main() {
-    float intro = smoothstep(0.08, 1.25, u_time);
+    if (v_scale < 0.12) discard;
 
-    // Double-sided safe normal and view vector for 3D fold perception.
-    vec3 N = normalize(v_normal);
-    vec3 camPos = vec3(0.0, 1.0, 3.25);
-    vec3 V = normalize(camPos - v_worldPos);
-    if (dot(N, V) < 0.0) {
-      N = -N;
-    }
+    // Rotate gl_PointCoord into capsule local frame (+y is down in gl_PointCoord).
+    vec2 p = gl_PointCoord - 0.5;
+    float c = cos(v_angle);
+    float s = sin(v_angle);
+    vec2 q = vec2(p.x * c - p.y * s, p.x * s + p.y * c);
 
-    vec3 L1 = normalize(vec3(-0.32, 0.84, 0.52));
-    float diff = max(dot(N, L1), 0.0);
-    float lightShade = clamp(0.32 + diff * 0.68, 0.0, 1.0);
-    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.3);
+    // Rounded capsule SDF (~2.7:1 aspect ratio) with generous margin inside the point sprite.
+    vec2 halfBox = vec2(0.28, 0.095);
+    float radius = 0.095;
+    vec2 dVec = abs(q) - (halfBox - vec2(radius));
+    float sdf = length(max(dVec, 0.0)) + min(max(dVec.x, dVec.y), 0.0) - radius;
 
-    // 36 contour strands on foreground, 24 on distant echo, with 1:3 major/minor cadence hierarchy.
-    float strandCount = mix(36.0, 24.0, u_layer);
-    float strandCoord = v_uv.y * strandCount;
-    float strandIndex = floor(strandCoord + 0.5);
-    float isMajor = step(mod(abs(strandIndex), 4.0), 0.5);
-    float halfWidthPx = mix(0.48, 0.90, isMajor);
+    float edgeAA = mix(0.09, 0.045, clamp(v_scale, 0.0, 1.0));
+    float shape = 1.0 - smoothstep(-edgeAA * 0.25, edgeAA, sdf);
+    if (shape < 0.01) discard;
 
-    float bandLimit = 1.0;
-    float strandMask = strandPattern(strandCoord, halfWidthPx, bandLimit);
+    vec3 neutralCol = u_light > 0.5 ? mix(u_muted, u_ink, 0.62) : mix(u_muted, u_ink, 0.72);
+    vec3 accentCol = mix(u_primary, u_primaryHover, v_colorWave);
+    float heat = smoothstep(0.22, 0.82, v_energy);
 
-    // Longitudinal feathering only; horizontal edges extend cleanly past the viewport.
-    float edgeV = smoothstep(0.0, 0.14, v_uv.y) * smoothstep(1.0, 0.86, v_uv.y);
+    vec3 color = mix(neutralCol, accentCol, heat);
+    float alpha = shape * v_alpha * smoothstep(0.12, 0.30, v_scale);
+    if (alpha < 0.01) discard;
 
-    // Gentle readability attenuation (~45%) behind centered hero headline without breaking lines.
-    vec2 titleDelta = (v_screenUv - vec2(0.5, 0.66)) * vec2(1.05, 1.75);
-    float titleCalm = exp(-dot(titleDelta, titleDelta) * 2.5);
-    float titleAtten = 1.0 - titleCalm * 0.45;
-
-    // Concentrated brand-orange energy only along wave peaks, ripples, pointer glow, and CTA boost.
-    float heatRaw = clamp(
-      v_crest * (0.56 + 0.28 * v_elevation + 0.24 * fresnel) +
-        v_ripple * 0.92 +
-        v_pointer * 0.48 +
-        v_anchor * 0.42 +
-        u_boost * (0.28 * v_crest + 0.16 * fresnel),
-      0.0,
-      1.0
-    );
-    float heat = smoothstep(0.32, 0.88, heatRaw);
-
-    // Zero opaque white slab: only an ultra-light grazing fold sheen (<= 0.065 light / <= 0.09 dark).
-    float sheenAlpha = fresnel * mix(0.065, 0.09, 1.0 - u_light) * edgeV * titleAtten;
-    vec3 sheenColor = u_light > 0.5 ? u_muted : u_raised;
-
-    // Crisp 3D contour lines carry all visual structure and brand-orange energy.
-    vec3 neutralLineColor =
-      u_light > 0.5 ? mix(u_muted, u_ink, 0.58) : mix(u_muted, u_ink, 0.68);
-    vec3 orangeLineColor =
-      u_light > 0.5
-        ? u_primary
-        : mix(u_primary, vec3(1.0, 0.74, 0.48), 0.22 * heat + 0.12 * u_boost);
-
-    float neutralLineAlpha =
-      mix(0.15, 0.28, lightShade * 0.5 + v_elevation * 0.5) * mix(1.0, 1.8, isMajor);
-    float orangeLineAlpha =
-      mix(0.78, 0.96, lightShade * 0.4 + v_elevation * 0.6) * mix(0.92, 1.0, isMajor);
-
-    vec3 lineColor = mix(neutralLineColor, orangeLineColor, heat);
-    float lineAlpha = strandMask * mix(neutralLineAlpha, orangeLineAlpha, heat) * edgeV * titleAtten;
-
-    float layerFade = mix(1.0, 0.46, u_layer);
-    float totalSheen = sheenAlpha * layerFade * intro;
-    float totalLine = lineAlpha * layerFade * intro;
-
-    float alpha = clamp(totalSheen + totalLine * (1.0 - totalSheen * 0.5), 0.0, 0.96);
-    if (alpha < 0.004) discard;
-
-    vec3 color = (sheenColor * totalSheen + lineColor * totalLine) / max(alpha, 0.004);
     gl_FragColor = vec4(color, alpha);
   }
 `
 
 const UNIFORM_NAMES = [
   'u_aspect',
+  'u_dpr',
+  'u_pointUnit',
   'u_time',
   'u_boost',
   'u_scroll',
-  'u_layer',
-  'u_pointer',
+  'u_ringPos',
+  'u_ringLagPos',
   'u_pointerActive',
   'u_pointerVel',
   'u_ripple0',
@@ -463,10 +394,10 @@ const UNIFORM_NAMES = [
   'u_anchorX',
   'u_anchorW',
   'u_light',
-  'u_raised',
-  'u_muted',
   'u_ink',
+  'u_muted',
   'u_primary',
+  'u_primaryHover',
 ] as const
 
 type UniformName = (typeof UNIFORM_NAMES)[number]
@@ -474,42 +405,44 @@ type Uniforms = Record<UniformName, WebGLUniformLocation | null>
 
 type Palette = {
   light: number
-  raised: Rgb
-  muted: Rgb
   ink: Rgb
+  muted: Rgb
   primary: Rgb
+  primaryHover: Rgb
 }
 
 const PALETTE_LIGHT: Palette = {
   light: 1,
-  raised: [0.918, 0.929, 0.949],
-  muted: [0.333, 0.369, 0.42],
   ink: [0.086, 0.094, 0.114],
+  muted: [0.333, 0.369, 0.42],
   primary: [0.949, 0.318, 0.133],
+  primaryHover: [1, 0.408, 0.231],
 }
 
 const PALETTE_DARK: Palette = {
   light: 0,
-  raised: [0.133, 0.153, 0.196],
-  muted: [0.612, 0.651, 0.71],
   ink: [0.961, 0.969, 0.98],
+  muted: [0.612, 0.651, 0.71],
   primary: [1, 0.365, 0.18],
+  primaryHover: [1, 0.49, 0.341],
 }
 
 const DEFAULT_ANCHOR_X = [-0.42, 0, 0.42]
 
 type Scene = {
   program: WebGLProgram
+  buffer: WebGLBuffer
   uniforms: Uniforms
-  indexCount: number
+  particleCount: number
+  sampledAspect: number
+  sampledReducedMotion: boolean
   release: () => void
 }
 
 /**
- * Hero backdrop for the public landing page: full-bleed dual-layer 3D sculpted contour wave
- * ribbons rendered as crisp pixel-antialiased strands with a 1:3 major/minor hierarchy and
- * traveling brand-orange energy crests. Pointer motion tilts and lifts the waves, clicks send
- * 3D physical ripples, and the three hero readouts morph the full-width wave geometry.
+ * Hero backdrop for the public landing page: a Poisson-disk blue-noise field of micro rounded
+ * capsules oriented magnetically around a damped cursor-following halo ring, with radial hover
+ * repulsion, click shock ripples, CTA boost, and three-metric cadence coupling.
  */
 export function HeroCadenceCanvas({
   stageRef,
@@ -549,40 +482,38 @@ export function HeroCadenceCanvas({
     })
     if (!gl) return
 
-    const mesh = createRibbonMesh()
+    const motionQuery = matchMedia('(prefers-reduced-motion: reduce)')
     let scene: Scene | null = null
 
-    const buildScene = (): Scene | null => {
-      if (gl.isContextLost()) return null
-      const hasDerivatives = Boolean(gl.getExtension('OES_standard_derivatives'))
-      const fragmentSource = `${
-        hasDerivatives
-          ? '#extension GL_OES_standard_derivatives : enable\n#define HAS_DERIVATIVES 1\n'
-          : ''
-      }${fragmentShaderBody}`
+    const uploadField = (targetScene: Scene, aspect: number, reducedMotion: boolean) => {
+      const field = samplePoissonField(aspect, reducedMotion)
+      gl.bindBuffer(gl.ARRAY_BUFFER, targetScene.buffer)
+      gl.bufferData(gl.ARRAY_BUFFER, field.data, gl.STATIC_DRAW)
+      targetScene.particleCount = field.count
+      targetScene.sampledAspect = aspect
+      targetScene.sampledReducedMotion = reducedMotion
+    }
 
-      const compiled = compileProgram(gl, vertexShader, fragmentSource)
+    const buildScene = (initialAspect: number, reducedMotion: boolean): Scene | null => {
+      if (gl.isContextLost()) return null
+      const compiled = compileProgram(gl, vertexShader, fragmentShader)
       if (!compiled) return null
 
-      const vertexBuffer = gl.createBuffer()
-      const indexBuffer = gl.createBuffer()
-      if (!vertexBuffer || !indexBuffer) {
-        if (vertexBuffer) gl.deleteBuffer(vertexBuffer)
-        if (indexBuffer) gl.deleteBuffer(indexBuffer)
+      const buffer = gl.createBuffer()
+      if (!buffer) {
         compiled.release()
         return null
       }
 
       gl.useProgram(compiled.program)
-      gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer)
-      gl.bufferData(gl.ARRAY_BUFFER, mesh.uvs, gl.STATIC_DRAW)
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
 
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer)
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW)
-
-      const aUv = gl.getAttribLocation(compiled.program, 'a_uv')
-      gl.enableVertexAttribArray(aUv)
-      gl.vertexAttribPointer(aUv, 2, gl.FLOAT, false, 0, 0)
+      const aPos = gl.getAttribLocation(compiled.program, 'a_pos')
+      const aMeta = gl.getAttribLocation(compiled.program, 'a_meta')
+      gl.enableVertexAttribArray(aPos)
+      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 16, 0)
+      gl.enableVertexAttribArray(aMeta)
+      gl.vertexAttribPointer(aMeta, 2, gl.FLOAT, false, 16, 8)
 
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
@@ -593,19 +524,22 @@ export function HeroCadenceCanvas({
         uniforms[name] = gl.getUniformLocation(compiled.program, name)
       }
 
-      return {
+      const built: Scene = {
         program: compiled.program,
+        buffer,
         uniforms,
-        indexCount: mesh.indices.length,
+        particleCount: 0,
+        sampledAspect: initialAspect,
+        sampledReducedMotion: reducedMotion,
         release: () => {
-          gl.deleteBuffer(vertexBuffer)
-          gl.deleteBuffer(indexBuffer)
+          gl.deleteBuffer(buffer)
           compiled.release()
         },
       }
+      uploadField(built, initialAspect, reducedMotion)
+      return built
     }
 
-    const motionQuery = matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0
     let visible = true
     let previousTs = 0
@@ -614,9 +548,11 @@ export function HeroCadenceCanvas({
     let scrollFactor = 0
 
     let targetPointerX = 0
-    let targetPointerY = 0
-    let pointerX = 0
-    let pointerY = 0
+    let targetPointerY = -0.06
+    let ringX = 0
+    let ringY = -0.06
+    let ringLagX = 0
+    let ringLagY = -0.06
     let pointerActive = 0
     let targetPointerActive = 0
     let pointerVel = 0
@@ -627,31 +563,31 @@ export function HeroCadenceCanvas({
       [0, 0, -1],
     ]
     let nextRipple = 0
-    let autoRippleTimer = 2.6
+    let autoRippleTimer = 2.8
     let lastAutoX = 0
-    let lastAutoY = -0.2
+    let lastAutoY = -0.08
 
     const anchors = [...DEFAULT_ANCHOR_X]
     const anchorWeights: [number, number, number] = [0, 0, 0]
 
     let palette = PALETTE_LIGHT
 
-    const spawnRipple = (gx: number, gy: number) => {
-      ripples[nextRipple] = [gx, gy, 0]
+    const spawnRipple = (wx: number, wy: number) => {
+      ripples[nextRipple] = [wx, wy, 0]
       nextRipple = (nextRipple + 1) % ripples.length
     }
 
-    const pickAmbientRipple = (): [number, number] => {
-      let gx = 0
-      let gy = -0.2
+    const pickAmbientRipple = (aspect: number): [number, number] => {
+      let wx = 0
+      let wy = -0.08
       for (let attempt = 0; attempt < 5; attempt++) {
-        gx = (Math.random() * 2 - 1) * 0.72
-        gy = -0.45 + Math.random() * 0.45
-        if (Math.hypot(gx - lastAutoX, gy - lastAutoY) >= 0.4) break
+        wx = (Math.random() * 2 - 1) * 0.34 * Math.max(0.7, aspect)
+        wy = -0.24 + Math.random() * 0.34
+        if (Math.hypot(wx - lastAutoX, wy - lastAutoY) >= 0.22) break
       }
-      lastAutoX = gx
-      lastAutoY = gy
-      return [gx, gy]
+      lastAutoX = wx
+      lastAutoY = wy
+      return [wx, wy]
     }
 
     const syncAnchors = () => {
@@ -682,41 +618,62 @@ export function HeroCadenceCanvas({
         gl.viewport(0, 0, width, height)
       }
 
+      const aspect = width / Math.max(1, height)
+      const reduced = motionQuery.matches
+      if (
+        Math.abs(aspect - scene.sampledAspect) / Math.max(0.45, scene.sampledAspect) > 0.12 ||
+        reduced !== scene.sampledReducedMotion
+      ) {
+        uploadField(scene, aspect, reduced)
+      }
+
       const dt = previousTs ? Math.min(0.05, (timestamp - previousTs) / 1000) : 0.016
       previousTs = timestamp
 
-      if (!motionQuery.matches) {
+      if (!reduced) {
         const boostLerp = 1 - Math.exp(-5 * dt)
-        const pointerLerp = 1 - Math.exp(-6.5 * dt)
+        const ringLerp = 1 - Math.exp(-(targetPointerActive > 0.5 ? 6.2 : 2.2) * dt)
+        const lagLerp = 1 - Math.exp(-2.4 * dt)
         const activeLerp = 1 - Math.exp(-5 * dt)
         const velLerp = 1 - Math.exp(-9 * dt)
         const anchorLerp = 1 - Math.exp(-6 * dt)
 
         currentBoost += (boostTargetRef.current - currentBoost) * boostLerp
-        simTime += dt * (1 + currentBoost * 0.85)
+        simTime += dt * (1 + currentBoost * 0.8)
 
-        const prevX = pointerX
-        const prevY = pointerY
-        pointerX += (targetPointerX - pointerX) * pointerLerp
-        pointerY += (targetPointerY - pointerY) * pointerLerp
+        const goalX =
+          targetPointerActive > 0.5
+            ? targetPointerX
+            : Math.sin(simTime * 0.37) * 0.18 * Math.min(1.2, aspect * 0.65) +
+              Math.cos(simTime * 0.21) * 0.08
+        const goalY =
+          targetPointerActive > 0.5 ? targetPointerY : -0.06 + Math.sin(simTime * 0.52) * 0.075
+
+        const prevX = ringX
+        const prevY = ringY
+        ringX += (goalX - ringX) * ringLerp
+        ringY += (goalY - ringY) * ringLerp
+        ringLagX += (ringX - ringLagX) * lagLerp
+        ringLagY += (ringY - ringLagY) * lagLerp
+
         pointerActive += (targetPointerActive - pointerActive) * activeLerp
-        const pointerStep = Math.hypot(pointerX - prevX, pointerY - prevY)
-        const instantVel = (pointerStep / Math.max(0.008, dt)) * 0.3
+        const step = Math.hypot(ringX - prevX, ringY - prevY)
+        const instantVel = (step / Math.max(0.008, dt)) * 0.45
         pointerVel += (Math.min(1, instantVel) - pointerVel) * velLerp
 
         for (let i = 0; i < ripples.length; i++) {
           if (ripples[i][2] >= 0) {
-            ripples[i][2] += dt * 1.15
-            if (ripples[i][2] > 2.65) ripples[i][2] = -1
+            ripples[i][2] += dt
+            if (ripples[i][2] > 2.25) ripples[i][2] = -1
           }
         }
 
         if (targetPointerActive === 0 && currentBoost < 0.2) {
           autoRippleTimer -= dt
           if (autoRippleTimer <= 0) {
-            const [rx, ry] = pickAmbientRipple()
+            const [rx, ry] = pickAmbientRipple(aspect)
             spawnRipple(rx, ry)
-            autoRippleTimer = 5 + Math.random() * 3
+            autoRippleTimer = 4.6 + Math.random() * 3.2
           }
         }
 
@@ -727,6 +684,10 @@ export function HeroCadenceCanvas({
         }
       } else {
         currentBoost = 0
+        ringX = 0
+        ringY = -0.06
+        ringLagX = 0
+        ringLagY = -0.06
         pointerActive = 0
         pointerVel = 0
         for (let i = 0; i < ripples.length; i++) ripples[i][2] = -1
@@ -739,15 +700,19 @@ export function HeroCadenceCanvas({
       gl.clearColor(0, 0, 0, 0)
       gl.clear(gl.COLOR_BUFFER_BIT)
 
-      const { uniforms, indexCount } = scene
-      const effectiveTime = motionQuery.matches ? 2.6 : simTime
-      const aspect = width / Math.max(1, height)
+      const { uniforms, particleCount } = scene
+      const effectiveTime = reduced ? 1.8 : simTime
+      const pointUnit =
+        Math.max(0.72, Math.min(1.38, Math.min(rect.width, rect.height) / 760)) * dpr
 
       gl.uniform1f(uniforms.u_aspect, aspect)
+      gl.uniform1f(uniforms.u_dpr, dpr)
+      gl.uniform1f(uniforms.u_pointUnit, pointUnit)
       gl.uniform1f(uniforms.u_time, effectiveTime)
       gl.uniform1f(uniforms.u_boost, currentBoost)
       gl.uniform1f(uniforms.u_scroll, scrollFactor)
-      gl.uniform2f(uniforms.u_pointer, pointerX, pointerY)
+      gl.uniform2f(uniforms.u_ringPos, ringX, ringY)
+      gl.uniform2f(uniforms.u_ringLagPos, ringLagX, ringLagY)
       gl.uniform1f(uniforms.u_pointerActive, pointerActive)
       gl.uniform1f(uniforms.u_pointerVel, pointerVel)
       gl.uniform3f(uniforms.u_ripple0, ripples[0][0], ripples[0][1], ripples[0][2])
@@ -756,22 +721,22 @@ export function HeroCadenceCanvas({
       gl.uniform3f(uniforms.u_anchorX, anchors[0], anchors[1], anchors[2])
       gl.uniform3f(uniforms.u_anchorW, anchorWeights[0], anchorWeights[1], anchorWeights[2])
       gl.uniform1f(uniforms.u_light, palette.light)
-      gl.uniform3f(uniforms.u_raised, palette.raised[0], palette.raised[1], palette.raised[2])
-      gl.uniform3f(uniforms.u_muted, palette.muted[0], palette.muted[1], palette.muted[2])
       gl.uniform3f(uniforms.u_ink, palette.ink[0], palette.ink[1], palette.ink[2])
+      gl.uniform3f(uniforms.u_muted, palette.muted[0], palette.muted[1], palette.muted[2])
       gl.uniform3f(uniforms.u_primary, palette.primary[0], palette.primary[1], palette.primary[2])
+      gl.uniform3f(
+        uniforms.u_primaryHover,
+        palette.primaryHover[0],
+        palette.primaryHover[1],
+        palette.primaryHover[2],
+      )
 
-      // Back-to-front dual-ribbon draw: distant echo ribbon first, foreground sculpted wave second.
-      gl.uniform1f(uniforms.u_layer, 1)
-      gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0)
-
-      gl.uniform1f(uniforms.u_layer, 0)
-      gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0)
+      gl.drawArrays(gl.POINTS, 0, particleCount)
 
       canvas.classList.add(styles.canvasReady)
       backdropRef.current?.classList.add(styles.backdropReady)
 
-      if (!motionQuery.matches && visible) {
+      if (!reduced && visible) {
         frame = requestAnimationFrame(draw)
       }
     }
@@ -790,28 +755,29 @@ export function HeroCadenceCanvas({
       const fallback = isDark ? PALETTE_DARK : PALETTE_LIGHT
       palette = {
         light: isDark ? 0 : 1,
-        raised: readCssTokenRgb(root, '--raised', fallback.raised),
-        muted: readCssTokenRgb(root, '--muted', fallback.muted),
         ink: readCssTokenRgb(root, '--ink', fallback.ink),
+        muted: readCssTokenRgb(root, '--muted', fallback.muted),
         primary: readCssTokenRgb(root, '--primary', fallback.primary),
+        primaryHover: readCssTokenRgb(root, '--primary-hover', fallback.primaryHover),
       }
       cancelAnimationFrame(frame)
       previousTs = 0
       draw(performance.now())
     }
 
-    const toNdcCoords = (clientX: number, clientY: number): [number, number] => {
-      const rect = stage.getBoundingClientRect()
+    const toWorldCoords = (clientX: number, clientY: number): [number, number] => {
+      const rect = canvas.getBoundingClientRect()
+      const aspect = rect.width / Math.max(1, rect.height)
       const nx = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1
       const ny = -(((clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1)
-      return [Math.max(-1.1, Math.min(1.1, nx)), Math.max(-1.1, Math.min(1.1, ny))]
+      return [nx * 0.5 * aspect, ny * 0.5]
     }
 
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType === 'touch') return
-      const [gx, gy] = toNdcCoords(event.clientX, event.clientY)
-      targetPointerX = gx
-      targetPointerY = gy
+      const [wx, wy] = toWorldCoords(event.clientX, event.clientY)
+      targetPointerX = wx
+      targetPointerY = wy
       targetPointerActive = 1
       autoRippleTimer = 3.2 + Math.random() * 2.4
     }
@@ -822,9 +788,9 @@ export function HeroCadenceCanvas({
 
     const onPointerDown = (event: PointerEvent) => {
       if (motionQuery.matches) return
-      const [gx, gy] = toNdcCoords(event.clientX, event.clientY)
-      spawnRipple(gx, gy)
-      autoRippleTimer = 5 + Math.random() * 3
+      const [wx, wy] = toWorldCoords(event.clientX, event.clientY)
+      spawnRipple(wx, wy)
+      autoRippleTimer = 4.6 + Math.random() * 3.2
     }
 
     const onScroll = () => {
@@ -846,7 +812,9 @@ export function HeroCadenceCanvas({
     }
 
     const onContextRestored = () => {
-      scene = buildScene()
+      const rect = canvas.getBoundingClientRect()
+      const aspect = rect.width / Math.max(1, rect.height)
+      scene = buildScene(aspect || 1.6, motionQuery.matches)
       schedule()
     }
 
@@ -881,7 +849,10 @@ export function HeroCadenceCanvas({
       if (motionQuery.matches) draw(performance.now())
     }
 
-    scene = buildScene()
+    const initRect = canvas.getBoundingClientRect()
+    const initAspect =
+      initRect.width > 0 && initRect.height > 0 ? initRect.width / initRect.height : 1.6
+    scene = buildScene(initAspect, motionQuery.matches)
     onScroll()
     syncAnchors()
     syncTheme()
