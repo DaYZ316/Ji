@@ -1238,12 +1238,14 @@ function NutritionPanel({
       : data?.latestTrendWeightKg != null
         ? t(($) => $.home.nutrition.trendWeight, { value: data.latestTrendWeightKg.toFixed(1) })
         : null
+  const hasFooter = Boolean(weight) || !resource.loaded
 
   return (
     <section
       ref={reveal}
       className={styles.nutrition}
       data-layout={layout}
+      data-has-footer={hasFooter ? 'true' : undefined}
       aria-labelledby="home-nutrition-title"
       aria-busy={!resource.loaded}
     >
@@ -1257,7 +1259,7 @@ function NutritionPanel({
       <div className={styles.nutritionBody}>
         {data ? (
           <CalorieRing
-            variant="compact"
+            variant={layout === 'desktop' ? 'default' : 'compact'}
             consumed={data.consumed}
             target={data.effectiveTargets}
             bonus={data.bonus}

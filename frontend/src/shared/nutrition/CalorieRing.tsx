@@ -24,7 +24,7 @@ export type CalorieRingMacroSplitLabels = {
 }
 
 const CENTER = 100
-const RADIUS = 78
+const RADIUS = 88
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
 function percent(value: number, target: number) {

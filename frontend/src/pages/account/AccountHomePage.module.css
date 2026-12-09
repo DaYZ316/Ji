@@ -229,7 +229,7 @@
   align-content: start;
   gap: var(--space-6);
   min-width: 0;
-  padding: var(--space-2) 0 0;
+  padding: var(--space-3) 0 0;
 }
 
 .todayBody {
@@ -289,7 +289,7 @@
 }
 
 .todayNote {
-  max-width: 48ch;
+  max-width: 64ch;
   margin: 0;
   color: var(--muted);
   font-size: var(--font-body);
@@ -323,6 +323,10 @@
 
 .stat:first-child {
   padding-inline-start: 0;
+}
+
+.stat:last-child {
+  padding-inline-end: 0;
 }
 
 .stat + .stat {
@@ -386,7 +390,7 @@
 .nutrition {
   position: relative;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr;
   gap: var(--space-4);
   min-width: 0;
   padding: var(--space-5) clamp(var(--space-5), 2.2vw, var(--space-6));
@@ -394,10 +398,27 @@
   background: var(--surface);
 }
 
+.nutrition[data-has-footer='true'] {
+  grid-template-rows: auto 1fr auto;
+}
+
+.nutrition .sectionHeading {
+  min-height: 0;
+}
+
+.nutritionLink {
+  margin-block: calc(var(--space-2) * -1);
+  margin-inline-end: calc(var(--space-2) * -1);
+}
+
 .nutritionBody {
   display: grid;
   align-items: center;
   min-width: 0;
+}
+
+.nutrition:not([data-has-footer='true']) .nutritionBody {
+  padding-bottom: var(--space-2);
 }
 
 .nutritionWeight {
@@ -417,9 +438,9 @@
 
 .nutritionSkeleton {
   display: grid;
-  grid-template-columns: minmax(124px, 144px) minmax(0, 1fr);
+  grid-template-columns: minmax(140px, 168px) minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-4);
+  gap: clamp(var(--space-4), 1.8vw, var(--space-6));
 }
 
 .nutritionRingSkeleton {
@@ -434,7 +455,7 @@
 
 .nutritionBarsSkeleton {
   display: grid;
-  gap: var(--space-2-5);
+  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -474,7 +495,7 @@
 
 .nutritionBarTrackSkeleton > span {
   width: 100%;
-  height: 6px;
+  height: 8px;
   border-radius: var(--radius-label);
 }
 
@@ -1557,6 +1578,10 @@
   .heroSplit {
     padding-bottom: var(--space-6);
   }
+
+  .nutrition:not([data-has-footer='true']) .nutritionBody {
+    padding-bottom: 0;
+  }
 }
 
 /* Mobile hybrid composition (<768px) */
@@ -1725,6 +1750,19 @@
   background: color-mix(in srgb, var(--surface) 88%, var(--hover));
 }
 
+.page[data-layout='mobile'] .nutritionSkeleton {
+  grid-template-columns: minmax(124px, 144px) minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.page[data-layout='mobile'] .nutritionBarsSkeleton {
+  gap: var(--space-2-5);
+}
+
+.page[data-layout='mobile'] .nutritionBarTrackSkeleton > span {
+  height: 6px;
+}
+
 .page[data-layout='mobile'] .sectionHeading h2 {
   font-size: var(--font-heading-small);
 }
@@ -1862,7 +1900,7 @@
 }
 
 @media (max-width: 479px) {
-  .nutritionSkeleton {
+  .page[data-layout='mobile'] .nutritionSkeleton {
     grid-template-columns: minmax(104px, 118px) minmax(0, 1fr);
     gap: var(--space-3);
   }
@@ -1884,16 +1922,16 @@
 }
 
 @media (max-width: 339px) {
-  .nutritionSkeleton {
+  .page[data-layout='mobile'] .nutritionSkeleton {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
   }
 
-  .nutritionRingSkeleton {
+  .page[data-layout='mobile'] .nutritionRingSkeleton {
     max-width: 168px;
   }
 
-  .nutritionBarsSkeleton {
+  .page[data-layout='mobile'] .nutritionBarsSkeleton {
     width: 100%;
   }
 }

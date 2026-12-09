@@ -2,8 +2,8 @@
   --beat-step: 70ms;
 
   display: grid;
-  grid-template-columns: minmax(148px, 176px) minmax(0, 1fr);
-  gap: var(--space-6);
+  grid-template-columns: minmax(140px, 168px) minmax(0, 1fr);
+  gap: clamp(var(--space-4), 1.8vw, var(--space-6));
   align-items: center;
 }
 
@@ -173,7 +173,7 @@
 
 .value {
   display: inline-block;
-  font-size: clamp(1.55rem, 3vw, 1.95rem);
+  font-size: clamp(1.45rem, 2.2vw, 1.85rem);
   font-weight: var(--weight-bold);
   line-height: 1;
   letter-spacing: var(--tracking-display);
