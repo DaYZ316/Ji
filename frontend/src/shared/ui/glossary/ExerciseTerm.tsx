@@ -5,7 +5,7 @@ import styles from './Glossary.module.css'
 
 /**
  * Inline italic clickable trigger for an exercise name.
- * Uses kinetic cyan styling (`--exercise-*`) to stand apart from brand-orange glossary metrics.
+ * Uses brand-orange italic (`--brand-ink`) to stand apart from monochrome-ink metric terms.
  */
 export function ExerciseTerm({
   exerciseId,
