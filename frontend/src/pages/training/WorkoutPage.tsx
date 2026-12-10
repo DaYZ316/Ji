@@ -3135,18 +3135,20 @@ function Workout({ initial }: { initial: Session }) {
               </summary>
               <RestHistoryChart rests={session.rests} />
             </details>
-            <details className={styles.disclosure}>
-              <summary className={disclosureStyles.trigger}>
-                <DisclosureLabel count={session.pauses.length}>
-                  {t(($) => $.pauseLog)}
-                </DisclosureLabel>
-              </summary>
-              <PauseHistoryList
-                pauses={session.pauses}
-                sessionStartedAt={session.startedAt}
-                nowMs={effectiveNow}
-              />
-            </details>
+            {session.pauses.length > 0 && (
+              <details className={styles.disclosure}>
+                <summary className={disclosureStyles.trigger}>
+                  <DisclosureLabel count={session.pauses.length}>
+                    {t(($) => $.pauseLog)}
+                  </DisclosureLabel>
+                </summary>
+                <PauseHistoryList
+                  pauses={session.pauses}
+                  sessionStartedAt={session.startedAt}
+                  nowMs={effectiveNow}
+                />
+              </details>
+            )}
           </div>
         </div>
       </div>
