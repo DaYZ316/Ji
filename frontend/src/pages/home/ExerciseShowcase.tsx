@@ -4,9 +4,9 @@ import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { Button } from '@/shared/ui/Button'
 import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import styles from './ExerciseShowcase.module.css'
+import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { RollingNumber } from './HomeMotion'
 import { HomeSectionHeader } from './HomeSectionHeader'
-import { HomeSegment } from './HomeSegment'
 import { useHomeReveal } from './useHomeReveal'
 
 type Category = 'all' | 'push' | 'pull' | 'legs'
@@ -261,19 +261,20 @@ export function ExerciseShowcase() {
           className={styles.toolbar}
           data-revealed={toolbarRevealed ? 'true' : undefined}
         >
-          <HomeSegment
-            size="md"
-            surface="subtle"
-            label={t(($) => $.exercises.filterLabel)}
-            value={category}
-            onChange={(value) => handleCategoryChange(value)}
-            options={[
-              { value: 'all', label: t(($) => $.exercises.filters.all) },
-              { value: 'push', label: t(($) => $.exercises.filters.push) },
-              { value: 'pull', label: t(($) => $.exercises.filters.pull) },
-              { value: 'legs', label: t(($) => $.exercises.filters.legs) },
-            ]}
-          />
+          <div className={styles.filterControl}>
+            <SegmentedControl
+              label={t(($) => $.exercises.filterLabel)}
+              variant="option"
+              value={category}
+              onChange={handleCategoryChange}
+              options={[
+                { value: 'all', label: t(($) => $.exercises.filters.all) },
+                { value: 'push', label: t(($) => $.exercises.filters.push) },
+                { value: 'pull', label: t(($) => $.exercises.filters.pull) },
+                { value: 'legs', label: t(($) => $.exercises.filters.legs) },
+              ]}
+            />
+          </div>
           <span className={styles.previewTag}>{t(($) => $.previewLabel)}</span>
         </div>
 

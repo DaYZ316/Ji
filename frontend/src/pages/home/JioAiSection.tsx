@@ -7,7 +7,6 @@ import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { Switch } from '@/shared/ui/Switch'
 import { RollingNumber } from './HomeMotion'
 import { HomeSectionHeader } from './HomeSectionHeader'
-import { HomeSegment } from './HomeSegment'
 import styles from './JioAiSection.module.css'
 import { useHomeReveal } from './useHomeReveal'
 
@@ -202,16 +201,18 @@ function CycleVisual({ revealed }: { revealed: boolean }) {
   return (
     <div className={styles.visualBody}>
       <div className={styles.controlRow}>
-        <HomeSegment
-          surface="subtle"
-          label={t(($) => $.jio.visual.cycle.phaseLabel)}
-          value={phase}
-          onChange={setPhase}
-          options={phases.map((item) => ({
-            value: item,
-            label: t(($) => $.jio.visual.cycle.phases[item].label),
-          }))}
-        />
+        <div className={styles.segmentControl}>
+          <SegmentedControl
+            label={t(($) => $.jio.visual.cycle.phaseLabel)}
+            variant="option"
+            value={phase}
+            onChange={(value) => setPhase(value as CyclePhase)}
+            options={phases.map((item) => ({
+              value: item,
+              label: t(($) => $.jio.visual.cycle.phases[item].label),
+            }))}
+          />
+        </div>
         <span className={styles.statusText} data-deload={phase === 'deload' || undefined}>
           <GlossaryText text={t(($) => $.jio.visual.cycle.phases[phase].status)} />
         </span>
@@ -328,16 +329,18 @@ function MealVisual({ revealed }: { revealed: boolean }) {
       </div>
 
       <div className={styles.mealControls}>
-        <HomeSegment
-          surface="subtle"
-          label={t(($) => $.jio.visual.meal.oilLabel)}
-          value={oil}
-          onChange={setOil}
-          options={oils.map((tier) => ({
-            value: tier,
-            label: t(($) => $.jio.visual.meal.oils[tier]),
-          }))}
-        />
+        <div className={styles.segmentControl}>
+          <SegmentedControl
+            label={t(($) => $.jio.visual.meal.oilLabel)}
+            variant="option"
+            value={oil}
+            onChange={(value) => setOil(value as OilTier)}
+            options={oils.map((tier) => ({
+              value: tier,
+              label: t(($) => $.jio.visual.meal.oils[tier]),
+            }))}
+          />
+        </div>
         <span className={styles.confirmLabel}>{t(($) => $.jio.visual.meal.confirmHint)}</span>
       </div>
 
@@ -432,16 +435,18 @@ function WorkoutVisual() {
 
   return (
     <div className={styles.visualBody}>
-      <HomeSegment
-        surface="subtle"
-        label={t(($) => $.jio.visual.workout.modeLabel)}
-        value={mode}
-        onChange={setMode}
-        options={[
-          { value: 'nudge', label: t(($) => $.jio.visual.workout.modes.nudge) },
-          { value: 'swap', label: t(($) => $.jio.visual.workout.modes.swap) },
-        ]}
-      />
+      <div className={styles.segmentControl}>
+        <SegmentedControl
+          label={t(($) => $.jio.visual.workout.modeLabel)}
+          variant="option"
+          value={mode}
+          onChange={(value) => setMode(value as WorkoutMode)}
+          options={[
+            { value: 'nudge', label: t(($) => $.jio.visual.workout.modes.nudge) },
+            { value: 'swap', label: t(($) => $.jio.visual.workout.modes.swap) },
+          ]}
+        />
+      </div>
 
       {mode === 'nudge' ? (
         <div key="nudge" className={styles.workoutStack}>

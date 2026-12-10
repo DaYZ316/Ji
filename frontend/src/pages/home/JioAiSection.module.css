@@ -157,6 +157,15 @@
   flex-wrap: wrap;
 }
 
+.segmentControl {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.segmentControl > div[class] {
+  margin-bottom: 0;
+}
+
 .statusText {
   color: var(--positive);
   font-size: var(--font-id);
@@ -1040,6 +1049,25 @@
 }
 
 @media (max-width: 639px) {
+  .segmentControl {
+    width: 100%;
+  }
+
+  .segmentControl > div[class] {
+    --segment-min-width: 0%;
+  }
+
+  .segmentControl > div[class] > div[class] {
+    --segment-padding: var(--space-2-5);
+    grid-auto-columns: auto;
+    width: 100%;
+    min-width: max-content;
+  }
+
+  .segmentControl > div[class] > div[class] button {
+    font-size: var(--font-id);
+  }
+
   .monolith {
     padding: var(--space-4);
     border-radius: var(--radius-panel);

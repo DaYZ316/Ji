@@ -70,6 +70,15 @@
   flex-wrap: wrap;
 }
 
+.filterControl {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.filterControl > div[class] {
+  margin-bottom: 0;
+}
+
 .previewTag {
   color: var(--muted);
   font-size: var(--font-small);
@@ -808,6 +817,25 @@
 }
 
 @media (max-width: 639px) {
+  .filterControl {
+    width: 100%;
+  }
+
+  .filterControl > div[class] {
+    --segment-min-width: 0%;
+  }
+
+  .filterControl > div[class] > div[class] {
+    --segment-padding: var(--space-2-5);
+    grid-auto-columns: auto;
+    width: 100%;
+    min-width: max-content;
+  }
+
+  .filterControl > div[class] > div[class] button {
+    font-size: var(--font-id);
+  }
+
   .monolith {
     border-radius: var(--radius-panel);
     padding: var(--space-5);

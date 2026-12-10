@@ -8,7 +8,6 @@ import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { RollingNumber } from './HomeMotion'
 import { HomeSectionHeader } from './HomeSectionHeader'
-import { HomeSegment } from './HomeSegment'
 import styles from './NutritionProgressSection.module.css'
 import { useHomeReveal } from './useHomeReveal'
 
@@ -164,15 +163,18 @@ export function NutritionProgressSection() {
               <h3 id="nutrition-console-title" className={styles.panelTitle}>
                 {t(($) => $.nutrition.calorieTitle)}
               </h3>
-              <HomeSegment
-                label={t(($) => $.nutrition.loadLabel)}
-                value={trainingLoad}
-                onChange={setTrainingLoad}
-                options={(['none', 'moderate', 'high'] as const).map((tier) => ({
-                  value: tier,
-                  label: t(($) => $.nutrition.loads[tier]),
-                }))}
-              />
+              <div className={styles.tabSwitch}>
+                <SegmentedControl
+                  label={t(($) => $.nutrition.loadLabel)}
+                  variant="option"
+                  value={trainingLoad}
+                  onChange={(value) => setTrainingLoad(value as TrainingLoad)}
+                  options={(['none', 'moderate', 'high'] as const).map((tier) => ({
+                    value: tier,
+                    label: t(($) => $.nutrition.loads[tier]),
+                  }))}
+                />
+              </div>
             </div>
 
             <div className={styles.energyStage}>
@@ -271,15 +273,18 @@ export function NutritionProgressSection() {
             <div className={styles.oilLab}>
               <div className={styles.oilHead}>
                 <h4 className={styles.oilTitle}>{t(($) => $.nutrition.oilTitle)}</h4>
-                <HomeSegment
-                  label={t(($) => $.nutrition.oilLabel)}
-                  value={oilTier}
-                  onChange={setOilTier}
-                  options={(['light', 'normal', 'heavy'] as const).map((tier) => ({
-                    value: tier,
-                    label: t(($) => $.nutrition.oils[tier]),
-                  }))}
-                />
+                <div className={styles.tabSwitch}>
+                  <SegmentedControl
+                    label={t(($) => $.nutrition.oilLabel)}
+                    variant="option"
+                    value={oilTier}
+                    onChange={(value) => setOilTier(value as OilTier)}
+                    options={(['light', 'normal', 'heavy'] as const).map((tier) => ({
+                      value: tier,
+                      label: t(($) => $.nutrition.oils[tier]),
+                    }))}
+                  />
+                </div>
               </div>
               <div className={styles.mealCard}>
                 <div className={styles.mealMeta}>
@@ -356,15 +361,18 @@ export function NutritionProgressSection() {
                 <>
                   <div className={styles.chartControls}>
                     <span className={styles.readoutLabel}>{t(($) => $.nutrition.windowLabel)}</span>
-                    <HomeSegment
-                      label={t(($) => $.nutrition.windowLabel)}
-                      value={windowRange}
-                      onChange={setWindowRange}
-                      options={(['30', '90', '180'] as const).map((range) => ({
-                        value: range,
-                        label: t(($) => $.nutrition.windows[range]),
-                      }))}
-                    />
+                    <div className={styles.tabSwitch}>
+                      <SegmentedControl
+                        label={t(($) => $.nutrition.windowLabel)}
+                        variant="option"
+                        value={windowRange}
+                        onChange={(value) => setWindowRange(value as WindowRange)}
+                        options={(['30', '90', '180'] as const).map((range) => ({
+                          value: range,
+                          label: t(($) => $.nutrition.windows[range]),
+                        }))}
+                      />
+                    </div>
                   </div>
 
                   <E1rmTrendChart
