@@ -1,6 +1,7 @@
 import {
   type ReactNode,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -10,19 +11,31 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { useInRouterContext, useLocation } from 'react-router'
+import type { ExerciseSnapshot } from '@/shared/exercises/catalog'
+import { JioContext } from '@/shared/jio/context'
 import { useIsMobile } from '@/shared/layout/useMobileViewport'
 import { BottomSheet } from '@/shared/ui/BottomSheet'
 import { Button } from '@/shared/ui/Button'
 import { CloseIcon } from '@/shared/ui/CloseIcon'
+import { ExercisePreviewContent } from './ExercisePreviewContent'
 import { GlossaryContext } from './GlossaryContext'
 import type { GlossaryTermId } from './terms'
 import styles from './Glossary.module.css'
 
-type ActiveState = {
-  term: GlossaryTermId
-  anchor: HTMLElement
-  host: HTMLElement
-}
+type ActiveState =
+  | { kind: 'term'; term: GlossaryTermId; anchor: HTMLElement; host: HTMLElement }
+  | {
+      kind: 'exercise'
+      exerciseId: string
+      snapshot?: ExerciseSnapshot
+      anchor: HTMLElement
+      host: HTMLElement
+    }
+
+type RenderedTarget =
+  | { kind: 'term'; term: GlossaryTermId }
+  | { kind: 'exercise'; exerciseId: string; snapshot?: ExerciseSnapshot }
 
 type GlossaryScaleItem = {
   readonly label: string
@@ -38,18 +51,27 @@ type GlossaryEntry = {
   readonly scale?: readonly GlossaryScaleItem[]
 }
 
-const DESKTOP_MAX_WIDTH = 344
+const TERM_MAX_WIDTH = 344
+const TERM_MAX_HEIGHT = 380
+const EXERCISE_MAX_WIDTH = 384
+const EXERCISE_MAX_HEIGHT = 460
 const VIEWPORT_MARGIN = 12
 const ANCHOR_GAP = 8
 
-function applyPopoverPosition(panel: HTMLDivElement, anchor: HTMLElement): boolean {
+function applyPopoverPosition(
+  panel: HTMLDivElement,
+  anchor: HTMLElement,
+  kind: 'term' | 'exercise',
+): boolean {
   if (!anchor.isConnected) return false
   if (panel.matches && !panel.matches(':popover-open')) return true
 
   const rect = anchor.getBoundingClientRect()
   if (!rect.width && !rect.height) return false
 
-  const width = Math.min(DESKTOP_MAX_WIDTH, window.innerWidth - VIEWPORT_MARGIN * 2)
+  const maxWidth = kind === 'exercise' ? EXERCISE_MAX_WIDTH : TERM_MAX_WIDTH
+  const maxHeight = kind === 'exercise' ? EXERCISE_MAX_HEIGHT : TERM_MAX_HEIGHT
+  const width = Math.min(maxWidth, window.innerWidth - VIEWPORT_MARGIN * 2)
   const above = rect.top - 16
   const below = window.innerHeight - rect.bottom - 16
   const placeTop = below < 220 && above > below
@@ -58,7 +80,7 @@ function applyPopoverPosition(panel: HTMLDivElement, anchor: HTMLElement): boole
   panel.style.setProperty('--glossary-width', `${width}px`)
   panel.style.setProperty(
     '--glossary-max-height',
-    `${Math.max(140, Math.min(380, placeTop ? above : below))}px`,
+    `${Math.max(140, Math.min(maxHeight, placeTop ? above : below))}px`,
   )
 
   const rawLeft = rect.left + rect.width / 2 - width / 2
@@ -76,20 +98,37 @@ function applyPopoverPosition(panel: HTMLDivElement, anchor: HTMLElement): boole
   return true
 }
 
+function GlossaryRouteWatcher({ onNavigate }: { onNavigate: () => void }) {
+  const { pathname, search } = useLocation()
+  const onNavigateRef = useRef(onNavigate)
+
+  useEffect(() => {
+    onNavigateRef.current = onNavigate
+  }, [onNavigate])
+
+  useEffect(() => {
+    onNavigateRef.current()
+  }, [pathname, search])
+
+  return null
+}
+
 /**
- * Global singleton host for clickable glossary terms.
+ * Global singleton host for clickable glossary terms and exercise quick previews.
  * Anchors a top-layer popover on desktop and opens a shared BottomSheet on mobile.
  */
 export function GlossaryProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation('glossary')
   const isMobile = useIsMobile()
+  const inRouter = useInRouterContext()
+  const jio = useContext(JioContext)
   const baseId = useId()
   const panelId = `${baseId}-glossary-popover`
   const titleId = `${baseId}-glossary-title`
   const summaryId = `${baseId}-glossary-summary`
   const panelRef = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState<ActiveState | null>(null)
-  const [renderedTerm, setRenderedTerm] = useState<GlossaryTermId | null>(null)
+  const [rendered, setRendered] = useState<RenderedTarget | null>(null)
   const [portalHost, setPortalHost] = useState<HTMLElement | null>(null)
 
   const open = active !== null
@@ -103,14 +142,52 @@ export function GlossaryProvider({ children }: { children: ReactNode }) {
   const toggle = useCallback((term: GlossaryTermId, anchor: HTMLElement) => {
     const host = anchor.closest('dialog') ?? document.body
     setPortalHost(host)
-    setRenderedTerm(term)
+    setRendered({ kind: 'term', term })
     setActive((current) => {
-      if (current && current.anchor === anchor && current.term === term) {
+      if (
+        current &&
+        current.kind === 'term' &&
+        current.anchor === anchor &&
+        current.term === term
+      ) {
         return null
       }
-      return { term, anchor, host }
+      return { kind: 'term', term, anchor, host }
     })
   }, [])
+
+  const toggleExercise = useCallback(
+    (exerciseId: string, anchor: HTMLElement, snapshot?: ExerciseSnapshot) => {
+      const host = anchor.closest('dialog') ?? document.body
+      setPortalHost(host)
+      setRendered({ kind: 'exercise', exerciseId, snapshot })
+      setActive((current) => {
+        if (
+          current &&
+          current.kind === 'exercise' &&
+          current.anchor === anchor &&
+          current.exerciseId === exerciseId
+        ) {
+          return null
+        }
+        return { kind: 'exercise', exerciseId, snapshot, anchor, host }
+      })
+    },
+    [],
+  )
+
+  const handleCloseButton = useCallback(() => {
+    const anchor = active?.anchor
+    close()
+    if (!isMobile && anchor?.isConnected) {
+      anchor.focus({ preventScroll: true })
+    }
+  }, [active, close, isMobile])
+
+  const handleNavigateToDetail = useCallback(() => {
+    close()
+    jio?.close()
+  }, [close, jio])
 
   useLayoutEffect(() => {
     const panel = panelRef.current
@@ -128,15 +205,16 @@ export function GlossaryProvider({ children }: { children: ReactNode }) {
     }
 
     const anchor = active.anchor
+    const kind = active.kind
     let frame = 0
-    if (!applyPopoverPosition(panel, anchor)) {
+    if (!applyPopoverPosition(panel, anchor, kind)) {
       frame = requestAnimationFrame(() => {
         setActive((current) => (current?.anchor === anchor ? null : current))
       })
     }
 
     const syncPosition = () => {
-      if (!applyPopoverPosition(panel, anchor)) {
+      if (!applyPopoverPosition(panel, anchor, kind)) {
         setActive((current) => (current?.anchor === anchor ? null : current))
       }
     }
@@ -152,7 +230,7 @@ export function GlossaryProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('resize', syncPosition)
       window.removeEventListener('scroll', syncPosition, true)
     }
-  }, [desktopOpen, active, renderedTerm])
+  }, [desktopOpen, active, rendered])
 
   useEffect(() => {
     if (!open) return
@@ -202,7 +280,7 @@ export function GlossaryProvider({ children }: { children: ReactNode }) {
     GlossaryTermId,
     GlossaryEntry
   >
-  const entry = renderedTerm ? entries[renderedTerm] : null
+  const termEntry = rendered?.kind === 'term' ? entries[rendered.term] : null
   const hostTarget =
     portalHost && portalHost.isConnected
       ? portalHost
@@ -212,26 +290,29 @@ export function GlossaryProvider({ children }: { children: ReactNode }) {
 
   const contextValue = useMemo(
     () => ({
-      activeTerm: active?.term ?? null,
+      activeKind: active?.kind ?? null,
+      activeTerm: active?.kind === 'term' ? active.term : null,
+      activeExerciseId: active?.kind === 'exercise' ? active.exerciseId : null,
       activeAnchor: active?.anchor ?? null,
       panelId,
       toggle,
+      toggleExercise,
       close,
     }),
-    [active, panelId, toggle, close],
+    [active, panelId, toggle, toggleExercise, close],
   )
 
-  const content = entry ? (
+  const content = termEntry ? (
     <>
       <header className={styles.popoverHeader}>
         <div className={styles.popoverHeading}>
           <div className={styles.popoverTitleRow}>
-            <span className={styles.codeBadge}>{entry.code}</span>
+            <span className={styles.codeBadge}>{termEntry.code}</span>
             <h2 id={titleId} className={styles.popoverTitle}>
-              {entry.name}
+              {termEntry.name}
             </h2>
           </div>
-          <p className={styles.popoverSubtitle}>{entry.subtitle}</p>
+          <p className={styles.popoverSubtitle}>{termEntry.subtitle}</p>
         </div>
         <Button
           type="button"
@@ -241,13 +322,7 @@ export function GlossaryProvider({ children }: { children: ReactNode }) {
           motion="fade"
           className={styles.closeButton}
           aria-label={t(($) => $.ui.close)}
-          onClick={() => {
-            const anchor = active?.anchor
-            close()
-            if (!isMobile && anchor?.isConnected) {
-              anchor.focus({ preventScroll: true })
-            }
-          }}
+          onClick={handleCloseButton}
         >
           <CloseIcon />
         </Button>
@@ -256,21 +331,21 @@ export function GlossaryProvider({ children }: { children: ReactNode }) {
       <div className={styles.divider} aria-hidden="true" />
 
       <p id={summaryId} className={styles.summary}>
-        {entry.summary}
+        {termEntry.summary}
       </p>
 
-      {entry.formula && (
+      {termEntry.formula && (
         <div className={styles.formulaBox}>
           <span className={styles.sectionLabel}>{t(($) => $.ui.formulaLabel)}</span>
-          <p className={styles.formulaText}>{entry.formula}</p>
+          <p className={styles.formulaText}>{termEntry.formula}</p>
         </div>
       )}
 
-      {entry.scale && entry.scale.length > 0 && (
+      {termEntry.scale && termEntry.scale.length > 0 && (
         <div className={styles.scaleBlock}>
           <span className={styles.sectionLabel}>{t(($) => $.ui.scaleLabel)}</span>
           <dl className={styles.scaleList}>
-            {entry.scale.map((item) => (
+            {termEntry.scale.map((item) => (
               <div key={item.label} className={styles.scaleRow}>
                 <dt className={styles.scaleLabel}>{item.label}</dt>
                 <dd className={styles.scaleDetail}>{item.detail}</dd>
@@ -280,19 +355,34 @@ export function GlossaryProvider({ children }: { children: ReactNode }) {
         </div>
       )}
     </>
+  ) : rendered?.kind === 'exercise' ? (
+    <ExercisePreviewContent
+      key={rendered.exerciseId}
+      exerciseId={rendered.exerciseId}
+      snapshot={rendered.snapshot}
+      titleId={titleId}
+      summaryId={summaryId}
+      onClose={handleCloseButton}
+      onNavigateToDetail={handleNavigateToDetail}
+    />
   ) : null
+
+  const fallbackDialogLabel =
+    rendered?.kind === 'exercise' ? t(($) => $.exercise.dialogLabel) : t(($) => $.ui.dialogLabel)
+  const hasVisibleTitle = Boolean(termEntry || rendered?.kind === 'exercise')
 
   return (
     <GlossaryContext.Provider value={contextValue}>
+      {inRouter && <GlossaryRouteWatcher onNavigate={close} />}
       {children}
       {isMobile ? (
         <BottomSheet
           open={mobileOpen}
           onClose={close}
           id={panelId}
-          ariaLabelledBy={entry ? titleId : undefined}
-          ariaDescribedBy={entry ? summaryId : undefined}
-          ariaLabel={entry ? undefined : t(($) => $.ui.dialogLabel)}
+          ariaLabelledBy={hasVisibleTitle ? titleId : undefined}
+          ariaDescribedBy={hasVisibleTitle ? summaryId : undefined}
+          ariaLabel={hasVisibleTitle ? undefined : fallbackDialogLabel}
           returnFocusTo={active?.anchor ?? null}
           bodyClassName={styles.sheetBody}
         >
@@ -306,9 +396,10 @@ export function GlossaryProvider({ children }: { children: ReactNode }) {
             id={panelId}
             popover="manual"
             role="dialog"
-            aria-labelledby={entry ? titleId : undefined}
-            aria-describedby={entry ? summaryId : undefined}
-            aria-label={entry ? undefined : t(($) => $.ui.dialogLabel)}
+            data-kind={rendered?.kind}
+            aria-labelledby={hasVisibleTitle ? titleId : undefined}
+            aria-describedby={hasVisibleTitle ? summaryId : undefined}
+            aria-label={hasVisibleTitle ? undefined : fallbackDialogLabel}
             aria-hidden={!desktopOpen}
             inert={!desktopOpen}
             className={styles.popover}

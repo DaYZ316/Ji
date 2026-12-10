@@ -1,3 +1,4 @@
+import type { ExerciseNameMatcher } from '@/shared/ui/glossary/exerciseMatcher'
 import { tokenizeGlossaryTerms } from '@/shared/ui/glossary/terms'
 import { escapedCaret, escapedTilde } from './markdownStream'
 
@@ -91,8 +92,9 @@ function hasMathClass(className: unknown): boolean {
   )
 }
 
-/** Wraps recognized fitness/nutrition terms in safe <abbr> nodes outside code, links, and math. */
-export function rehypeGlossaryTerms() {
+/** Wraps recognized fitness/nutrition terms and exercise names in safe <abbr> nodes outside code, links, and math. */
+export function rehypeGlossaryTerms(options?: { exerciseMatcher?: ExerciseNameMatcher | null }) {
+  const exerciseMatcher = options?.exerciseMatcher ?? null
   return (tree: Node) => {
     function walk(node: Node) {
       if (node.tagName && GLOSSARY_SKIP_TAGS.has(node.tagName.toLowerCase())) return
@@ -105,22 +107,48 @@ export function rehypeGlossaryTerms() {
       for (const child of node.children) {
         if (child.type === 'text' && child.value) {
           const segments = tokenizeGlossaryTerms(child.value)
-          if (segments.length === 1 && segments[0].type === 'text') {
+          const hasTerm = segments.some((segment) => segment.type === 'term')
+          if (!hasTerm && !exerciseMatcher) {
             nextChildren.push(child)
             continue
           }
-          changed = true
+
+          let childChanged = hasTerm
+          const childNodes: Node[] = []
+
           for (const segment of segments) {
-            if (segment.type === 'text') {
-              nextChildren.push({ type: 'text', value: segment.value })
-            } else {
-              nextChildren.push({
+            if (segment.type === 'term') {
+              childNodes.push({
                 type: 'element',
                 tagName: 'abbr',
                 properties: { dataGlossaryTerm: segment.term },
                 children: [{ type: 'text', value: segment.value }],
               })
+            } else if (exerciseMatcher) {
+              const exSegments = exerciseMatcher.tokenize(segment.value)
+              for (const exSeg of exSegments) {
+                if (exSeg.type === 'exercise') {
+                  childChanged = true
+                  childNodes.push({
+                    type: 'element',
+                    tagName: 'abbr',
+                    properties: { dataExerciseTerm: exSeg.exerciseId },
+                    children: [{ type: 'text', value: exSeg.value }],
+                  })
+                } else {
+                  childNodes.push({ type: 'text', value: exSeg.value })
+                }
+              }
+            } else {
+              childNodes.push({ type: 'text', value: segment.value })
             }
+          }
+
+          if (childChanged) {
+            changed = true
+            nextChildren.push(...childNodes)
+          } else {
+            nextChildren.push(child)
           }
         } else {
           walk(child)

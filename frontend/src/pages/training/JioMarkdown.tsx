@@ -33,6 +33,9 @@ import { JioContext } from '@/shared/jio/context'
 import { getLocale } from '@/shared/i18n/i18n'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { ImageViewer } from '@/shared/ui/ImageViewer'
+import { useExerciseMatcher } from '@/shared/ui/glossary/ExerciseIndexContext'
+import type { ExerciseNameMatcher } from '@/shared/ui/glossary/exerciseMatcher'
+import { ExerciseTerm } from '@/shared/ui/glossary/ExerciseTerm'
 import { GlossaryTerm } from '@/shared/ui/glossary/GlossaryTerm'
 import { isGlossaryTermId } from '@/shared/ui/glossary/terms'
 import { JioCopyButton } from './JioCopyButton'
@@ -428,9 +431,14 @@ const components: Components = {
   mark: ({ children }) => <mark>{children}</mark>,
   kbd: ({ children }) => <kbd>{children}</kbd>,
   abbr: ({ children, node }) => {
-    const term = (node as unknown as MarkdownNode | undefined)?.properties?.dataGlossaryTerm
+    const props = (node as unknown as MarkdownNode | undefined)?.properties
+    const term = props?.dataGlossaryTerm
     if (typeof term === 'string' && isGlossaryTermId(term)) {
       return <GlossaryTerm term={term}>{children}</GlossaryTerm>
+    }
+    const exerciseId = props?.dataExerciseTerm
+    if (typeof exerciseId === 'string' && exerciseId) {
+      return <ExerciseTerm exerciseId={exerciseId}>{children}</ExerciseTerm>
     }
     return <abbr>{children}</abbr>
   },
@@ -443,6 +451,7 @@ export const JioMarkdown = memo(function JioMarkdown({
   animate = false,
   compact = false,
   tone = 'default',
+  exerciseMatcher,
   onRendered,
 }: {
   text: string
@@ -450,11 +459,14 @@ export const JioMarkdown = memo(function JioMarkdown({
   animate?: boolean
   compact?: boolean
   tone?: 'default' | 'secondary' | 'muted'
+  exerciseMatcher?: ExerciseNameMatcher | null
   onRendered?: () => void
 }) {
   const [prepare] = useState(createMarkdownBuffer)
   const { t } = useTranslation('jio')
   const id = useId()
+  const contextExerciseMatcher = useExerciseMatcher()
+  const resolvedMatcher = exerciseMatcher === undefined ? contextExerciseMatcher : exerciseMatcher
   const footnotes = useMemo(
     () => ({
       clobberPrefix: 'jio-' + id.replace(/[^a-z0-9_-]/gi, '') + '-',
@@ -470,9 +482,9 @@ export const JioMarkdown = memo(function JioMarkdown({
       sanitize,
       defaultRehypePlugins.harden,
       [rehypeFootnoteScope, { prefix: footnotes.clobberPrefix }],
-      rehypeGlossaryTerms,
+      [rehypeGlossaryTerms, { exerciseMatcher: resolvedMatcher }],
     ],
-    [footnotes],
+    [footnotes, resolvedMatcher],
   )
   const host = useRef<HTMLDivElement>(null)
   const prepared = useMemo(() => prepare(text, streaming), [prepare, text, streaming])

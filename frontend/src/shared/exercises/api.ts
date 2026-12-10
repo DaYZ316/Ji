@@ -76,6 +76,12 @@ export type ExercisePage = {
   totalElements: number
   totalPages: number
 }
+export type ExerciseIndexItem = {
+  id: string
+  origin: 'SYSTEM' | 'CUSTOM'
+  names: string[]
+  aliases: string[]
+}
 export type ExerciseE1rmPoint = {
   date: string
   workoutAt: string
@@ -106,6 +112,12 @@ export type ExerciseStats = {
   e1rmTrend: ExerciseE1rmPoint[]
   recentSets: ExerciseRecentSetPoint[]
 }
+export const EXERCISE_INDEX_PATH = '/api/v1/exercises/index'
+
+export function fetchExerciseIndex(signal?: AbortSignal) {
+  return requestJson<ExerciseIndexItem[]>(EXERCISE_INDEX_PATH, { signal })
+}
+
 export const exercisePath = (id: string, admin = false) =>
   `/api/v1/${admin ? 'admin/' : ''}exercises/${encodeURIComponent(id)}`
 
@@ -163,7 +175,8 @@ export async function saveExercise(
       signal,
     },
   )
-  invalidateTags(['exercises:list', 'exercises:detail'])
+  invalidateTags(['exercises:list', 'exercises:detail', 'exercises:index'])
+  for (const listener of exerciseIndexListeners) listener()
   return saved
 }
 
@@ -177,11 +190,19 @@ export async function setFavorite(id: string, favorite: boolean, signal: AbortSi
 }
 
 const favoriteListeners = new Set<() => void>()
+const exerciseIndexListeners = new Set<() => void>()
 
 export function subscribeFavorites(listener: () => void) {
   favoriteListeners.add(listener)
   return () => {
     favoriteListeners.delete(listener)
+  }
+}
+
+export function subscribeExerciseIndex(listener: () => void) {
+  exerciseIndexListeners.add(listener)
+  return () => {
+    exerciseIndexListeners.delete(listener)
   }
 }
 
@@ -196,7 +217,8 @@ export const setExerciseStatus = async (
     body: JSON.stringify({ status }),
     signal,
   })
-  invalidateTags(['exercises:list', 'exercises:detail'])
+  invalidateTags(['exercises:list', 'exercises:detail', 'exercises:index'])
+  for (const listener of exerciseIndexListeners) listener()
   return updated
 }
 

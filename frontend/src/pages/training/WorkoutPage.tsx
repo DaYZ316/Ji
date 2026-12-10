@@ -22,6 +22,7 @@ import { DisclosureLabel } from '@/shared/ui/DisclosureLabel'
 import disclosureStyles from '@/shared/ui/DisclosureLabel.module.css'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { CloseIcon } from '@/shared/ui/CloseIcon'
+import { ExerciseTerm } from '@/shared/ui/glossary/ExerciseTerm'
 import { GlossaryTerm } from '@/shared/ui/glossary/GlossaryTerm'
 import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { ExercisePicker } from '@/shared/exercises/ExercisePicker'
@@ -2533,7 +2534,11 @@ function Workout({ initial }: { initial: Session }) {
                         })}
                       </ButtonLink>
                     )}
-                    {open && exercise.notes && <p className={styles.muted}>{exercise.notes}</p>}
+                    {open && exercise.notes && (
+                      <p className={styles.muted}>
+                        <GlossaryText text={exercise.notes} exercises />
+                      </p>
+                    )}
                     <div
                       className={styles.setHeader}
                       data-has-rpe={exerciseHasRpe || undefined}
@@ -3598,7 +3603,14 @@ function WorkoutBattleReport({
                         <span className={styles.prKind}>
                           <GlossaryText text={t(($) => $.report.prKinds[pr.kind])} />
                         </span>
-                        <strong className={styles.prExercise}>{displayName}</strong>
+                        <strong className={styles.prExercise}>
+                          <ExerciseTerm
+                            exerciseId={pr.exerciseId}
+                            snapshot={matchedExercise?.snapshot}
+                          >
+                            {displayName}
+                          </ExerciseTerm>
+                        </strong>
                         <span className={styles.prValue}>
                           {pr.previousValue !== null
                             ? t(($) => $.report.prUpgrade, {

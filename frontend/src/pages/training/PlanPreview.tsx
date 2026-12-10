@@ -4,6 +4,8 @@ import { getLocale } from '@/shared/i18n/i18n'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { ButtonLink } from '@/shared/ui/Button'
+import { ExerciseTerm } from '@/shared/ui/glossary/ExerciseTerm'
+import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { type Plan, type PlanSummary, planPath } from './api'
 import { exerciseName } from './exerciseName'
@@ -50,7 +52,11 @@ export function PlanPreview({ summary, busy }: { summary: PlanSummary; busy: boo
             <ArrowIcon direction="up-right" />
           </ButtonLink>
         </div>
-        {summary.notes.trim() && <p className={styles.notes}>{summary.notes}</p>}
+        {summary.notes.trim() && (
+          <p className={styles.notes}>
+            <GlossaryText text={summary.notes} exercises />
+          </p>
+        )}
       </header>
       {summary.exerciseCount > 0 && (
         <PlanPreviewLineup
@@ -150,7 +156,11 @@ function Lineup({
                 <span className={styles.thumbPlaceholder} aria-hidden="true" />
               ))}
             <span className={styles.exercise}>
-              <strong>{exerciseName(item, locale)}</strong>
+              <strong>
+                <ExerciseTerm exerciseId={item.exerciseId} snapshot={item.snapshot}>
+                  {exerciseName(item, locale)}
+                </ExerciseTerm>
+              </strong>
               <span>
                 <RecordLabel type={item.recordType} />
               </span>

@@ -7,7 +7,6 @@ import { initializeI18n } from '@/shared/i18n/i18n'
 import { resources } from '@/app/i18n'
 import { TooltipProvider } from '@/shared/ui/tooltip/Tooltip'
 import { ToastProvider } from '@/shared/ui/toast/ToastProvider'
-import { GlossaryProvider } from '@/shared/ui/glossary/GlossaryProvider'
 import { installTouchHoverAction } from '@/shared/ui/touchHoverAction'
 
 initializeAppearance()
@@ -19,9 +18,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <TooltipProvider>
       <ToastProvider>
-        <GlossaryProvider>
-          <App />
-        </GlossaryProvider>
+        <App />
       </ToastProvider>
     </TooltipProvider>
     <Analytics

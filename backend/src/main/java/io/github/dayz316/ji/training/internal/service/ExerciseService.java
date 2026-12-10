@@ -213,6 +213,85 @@ public class ExerciseService implements ExerciseAdministration, io.github.dayz31
         return new Page(items, page, size, found.getTotal(), (int) found.getPages());
     }
 
+    @Transactional(readOnly = true)
+    public List<IndexItem> index(UUID user) {
+        var official = catalogCache.getOfficialIndex();
+        if (official == null) {
+            var rows = exercises.selectList(Wrappers.lambdaQuery(Exercise.class)
+                .select(Exercise::getId, Exercise::getName, Exercise::getEnglishName)
+                .eq(Exercise::getOrigin, Origin.SYSTEM)
+                .eq(Exercise::getStatus, Status.ACTIVE)
+                .orderByAsc(Exercise::getId));
+            official = buildIndexItems(rows, Origin.SYSTEM, true);
+            catalogCache.putOfficialIndex(official);
+        }
+        if (user == null) {
+            return official;
+        }
+        var customRows = exercises.selectList(Wrappers.lambdaQuery(Exercise.class)
+            .select(Exercise::getId, Exercise::getName, Exercise::getEnglishName)
+            .eq(Exercise::getOrigin, Origin.CUSTOM)
+            .eq(Exercise::getOwnerId, user)
+            .eq(Exercise::getStatus, Status.ACTIVE)
+            .orderByAsc(Exercise::getId));
+        if (customRows.isEmpty()) {
+            return official;
+        }
+        var custom = buildIndexItems(customRows, Origin.CUSTOM, false);
+        var combined = new ArrayList<IndexItem>(official.size() + custom.size());
+        combined.addAll(official);
+        combined.addAll(custom);
+        return List.copyOf(combined);
+    }
+
+    private List<IndexItem> buildIndexItems(List<Exercise> rows, Origin origin, boolean includeTranslations) {
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+        var ids = rows.stream().map(e -> e.id).toList();
+        var translated = new HashMap<UUID, Map<String, String>>();
+        var aliasMap = new HashMap<UUID, List<String>>();
+        for (int start = 0; start < ids.size(); start += 500) {
+            var chunk = ids.subList(start, Math.min(ids.size(), start + 500));
+            if (includeTranslations) {
+                translated.putAll(localization.translatedNames(chunk));
+            }
+            for (var alias : aliases.selectList(Wrappers.lambdaQuery(ExerciseAlias.class)
+                .select(ExerciseAlias::getExerciseId, ExerciseAlias::getName)
+                .in(ExerciseAlias::getExerciseId, chunk)
+                .orderByAsc(ExerciseAlias::getNormalizedName))) {
+                if (alias.name != null && !alias.name.isBlank()) {
+                    aliasMap.computeIfAbsent(alias.exerciseId, ignored -> new ArrayList<>()).add(alias.name.strip());
+                }
+            }
+        }
+        var result = new ArrayList<IndexItem>(rows.size());
+        for (var e : rows) {
+            var names = new LinkedHashSet<String>();
+            if (includeTranslations) {
+                var localeMap = translated.getOrDefault(e.id, Map.of());
+                addNonBlank(names, localeMap.get("zh-CN"));
+                addNonBlank(names, localeMap.get("en"));
+            }
+            addNonBlank(names, e.name);
+            addNonBlank(names, e.englishName);
+            var aliasSet = new LinkedHashSet<String>();
+            for (var alias : aliasMap.getOrDefault(e.id, List.of())) {
+                if (!names.contains(alias)) {
+                    aliasSet.add(alias);
+                }
+            }
+            result.add(new IndexItem(e.id, origin, List.copyOf(names), List.copyOf(aliasSet)));
+        }
+        return List.copyOf(result);
+    }
+
+    private static void addNonBlank(Set<String> target, String value) {
+        if (value != null && !value.isBlank()) {
+            target.add(value.strip());
+        }
+    }
+
     @Override
     @Transactional(readOnly = true)
     public Detail detail(UUID user, UUID id) {

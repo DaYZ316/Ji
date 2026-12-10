@@ -22,6 +22,7 @@ import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { Button } from '@/shared/ui/Button'
 import { Checkbox } from '@/shared/ui/Checkbox'
 import { FloatingField } from '@/shared/ui/FloatingField'
+import { ExerciseTerm } from '@/shared/ui/glossary/ExerciseTerm'
 import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
@@ -572,7 +573,9 @@ export function CycleWorkbench() {
                         <ul className={styles.exerciseList}>
                           {plan.exercises.map((ex) => (
                             <li key={ex.exerciseId} className={styles.exerciseRow}>
-                              <span className={styles.exerciseName}>{ex.name}</span>
+                              <span className={styles.exerciseName}>
+                                <ExerciseTerm exerciseId={ex.exerciseId}>{ex.name}</ExerciseTerm>
+                              </span>
                               <div className={styles.setsStepper}>
                                 <Button
                                   type="button"

@@ -159,4 +159,7 @@ public final class ExerciseModels {
 
     public record Page(List<Summary> items, int page, int size, long totalElements, int totalPages) {
     }
+
+    public record IndexItem(UUID id, Origin origin, List<String> names, List<String> aliases) {
+    }
 }

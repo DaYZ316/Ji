@@ -32,6 +32,8 @@ mock.module('../src/pages/training/JioCopyButton.tsx', {
 
 const { GLOSSARY_TERM_IDS, tokenizeGlossaryTerms } =
   await import('../src/shared/ui/glossary/terms.ts')
+const { createExerciseNameMatcher } = await import('../src/shared/ui/glossary/exerciseMatcher.ts')
+const { ExerciseIndexContext } = await import('../src/shared/ui/glossary/ExerciseIndexContext.ts')
 const { GlossaryText } = await import('../src/shared/ui/glossary/GlossaryText.tsx')
 const { JioMarkdown } = await import('../src/pages/training/JioMarkdown.tsx')
 
@@ -133,4 +135,114 @@ test('JioMarkdown converts prose/table terms while skipping code, links, and KaT
   assert.ok(!html.includes('data-glossary-term="bmr"'))
   assert.ok(!html.includes('data-glossary-term="e1rm"'))
   assert.ok(html.includes('class="katex'))
+})
+
+test('createExerciseNameMatcher enforces longest-match, priority, min-length, and word boundaries', () => {
+  const matcher = createExerciseNameMatcher([
+    {
+      id: 'bench-medium',
+      origin: 'SYSTEM',
+      names: ['杠铃平板卧推（中握距）', 'Barbell Bench Press - Medium Grip'],
+      aliases: ['卧推'],
+    },
+    {
+      id: 'bench-base',
+      origin: 'SYSTEM',
+      names: ['杠铃卧推', 'Barbell Bench Press'],
+      aliases: ['扁', 'XY'],
+    },
+    {
+      id: 'clean-official',
+      origin: 'SYSTEM',
+      names: ['高翻', 'Clean'],
+      aliases: [],
+    },
+    {
+      id: 'situp-official',
+      origin: 'SYSTEM',
+      names: ['仰卧起坐', 'Sit-Up'],
+      aliases: [],
+    },
+    {
+      id: 'custom-curl',
+      origin: 'CUSTOM',
+      names: ['哑铃弯举'],
+      aliases: ['杠铃卧推'],
+    },
+  ])
+
+  // Chinese longest match + primary name precedence over another exercise alias
+  assert.deepEqual(matcher.tokenize('今天做杠铃平板卧推（中握距）和杠铃卧推 4 组'), [
+    { type: 'text', value: '今天做' },
+    { type: 'exercise', exerciseId: 'bench-medium', value: '杠铃平板卧推（中握距）' },
+    { type: 'text', value: '和' },
+    { type: 'exercise', exerciseId: 'bench-base', value: '杠铃卧推' },
+    { type: 'text', value: ' 4 组' },
+  ])
+
+  // Multi-word / hyphenated English names match case-insensitively with ASCII boundaries
+  assert.deepEqual(
+    matcher.tokenize('Try barbell bench press - medium grip, sit-up, and MyBarbell Bench PressX'),
+    [
+      { type: 'text', value: 'Try ' },
+      { type: 'exercise', exerciseId: 'bench-medium', value: 'barbell bench press - medium grip' },
+      { type: 'text', value: ', ' },
+      { type: 'exercise', exerciseId: 'situp-official', value: 'sit-up' },
+      { type: 'text', value: ', and MyBarbell Bench PressX' },
+    ],
+  )
+
+  // Single-word pure-ASCII names require capitalization to prevent lowercase prose false positives
+  assert.deepEqual(matcher.tokenize('Keep clean form before Clean sets'), [
+    { type: 'text', value: 'Keep clean form before ' },
+    { type: 'exercise', exerciseId: 'clean-official', value: 'Clean' },
+    { type: 'text', value: ' sets' },
+  ])
+
+  // Short 1-char CJK and <=2-char ASCII aliases are ignored
+  assert.deepEqual(matcher.tokenize('扁 XY'), [{ type: 'text', value: '扁 XY' }])
+})
+
+test('GlossaryText and JioMarkdown render exercise triggers alongside glossary terms while skipping code/links/math', () => {
+  const matcher = createExerciseNameMatcher([
+    {
+      id: 'squat-id',
+      origin: 'SYSTEM',
+      names: ['杠铃深蹲', 'Barbell Squat'],
+      aliases: [],
+    },
+  ])
+
+  const inlineHtml = renderToStaticMarkup(
+    createElement(
+      ExerciseIndexContext.Provider,
+      { value: matcher },
+      createElement(GlossaryText, {
+        text: '主项杠铃深蹲 RPE 8，推算估算 1RM',
+        exercises: true,
+      }),
+    ),
+  )
+  assert.ok(inlineHtml.includes('data-exercise-term="squat-id"'))
+  assert.ok(inlineHtml.includes('data-glossary-term="rpe"'))
+  assert.ok(inlineHtml.includes('data-glossary-term="e1rm"'))
+
+  const markdown = [
+    '今日安排 **杠铃深蹲**（RPE 8）。',
+    '',
+    '| 动作 | 强度 |',
+    '| --- | --- |',
+    '| Barbell Squat | RIR 2 |',
+    '',
+    '行内代码 `杠铃深蹲`、公式 $Barbell Squat$ 与 [杠铃深蹲链接](https://example.com/squat) 不应转换。',
+  ].join('\n')
+
+  const mdHtml = renderToStaticMarkup(
+    createElement(JioMarkdown, { text: markdown, exerciseMatcher: matcher }),
+  )
+  assert.ok(mdHtml.includes('data-exercise-term="squat-id"'))
+  assert.ok(mdHtml.includes('data-glossary-term="rpe"'))
+  assert.ok(mdHtml.includes('data-glossary-term="rir"'))
+  assert.match(mdHtml, /<code>杠铃深蹲<\/code>/)
+  assert.match(mdHtml, /<a[^>]*href="https:\/\/example\.com\/squat"[^>]*>.*?杠铃深蹲链接<\/a>/)
 })

@@ -1,6 +1,7 @@
 package io.github.dayz316.ji.training.internal.service;
 
 import io.github.dayz316.ji.training.api.ExerciseModels.Equipment;
+import io.github.dayz316.ji.training.api.ExerciseModels.IndexItem;
 import io.github.dayz316.ji.training.api.ExerciseModels.Media;
 import io.github.dayz316.ji.training.api.ExerciseModels.Muscle;
 import io.github.dayz316.ji.training.api.ExerciseModels.Origin;
@@ -39,6 +40,7 @@ public class ExerciseCatalogCache {
             return size() > MAX_ENTRIES;
         }
     };
+    private OfficialIndexEntry officialIndex;
     private final Clock clock;
     private final MeterRegistry meters;
 
@@ -91,6 +93,33 @@ public class ExerciseCatalogCache {
         }
     }
 
+    public List<IndexItem> getOfficialIndex() {
+        if (bypass()) {
+            return null;
+        }
+        Instant now = clock.instant();
+        synchronized (lock) {
+            if (officialIndex == null) {
+                return null;
+            }
+            if (!now.isBefore(officialIndex.expiresAt())) {
+                officialIndex = null;
+                return null;
+            }
+            return officialIndex.items();
+        }
+    }
+
+    public void putOfficialIndex(List<IndexItem> items) {
+        if (bypass()) {
+            return;
+        }
+        Instant expiresAt = clock.instant().plus(TTL);
+        synchronized (lock) {
+            officialIndex = new OfficialIndexEntry(List.copyOf(items), expiresAt);
+        }
+    }
+
     public void evictAfterCommit(UUID id) {
         if (id == null) {
             return;
@@ -111,10 +140,14 @@ public class ExerciseCatalogCache {
         boolean removed;
         synchronized (lock) {
             removed = entries.remove(id) != null;
+            officialIndex = null;
         }
         if (removed) {
             event("evict");
         }
+    }
+
+    private record OfficialIndexEntry(List<IndexItem> items, Instant expiresAt) {
     }
 
     private void event(String event) {

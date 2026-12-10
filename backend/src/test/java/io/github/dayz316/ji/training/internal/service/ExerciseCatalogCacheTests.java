@@ -2,6 +2,7 @@ package io.github.dayz316.ji.training.internal.service;
 
 import io.github.dayz316.ji.training.api.ExerciseModels.Category;
 import io.github.dayz316.ji.training.api.ExerciseModels.Equipment;
+import io.github.dayz316.ji.training.api.ExerciseModels.IndexItem;
 import io.github.dayz316.ji.training.api.ExerciseModels.Muscle;
 import io.github.dayz316.ji.training.api.ExerciseModels.Origin;
 import io.github.dayz316.ji.training.api.ExerciseModels.RecordType;
@@ -129,6 +130,33 @@ class ExerciseCatalogCacheTests {
         TransactionSynchronizationManager.setActualTransactionActive(false);
 
         assertNull(cache.get(id));
+    }
+
+    @Test
+    void officialIndexCachesWithinTtlBypassesWritesAndClearsOnEviction() {
+        UUID id = UUID.randomUUID();
+        var items = List.of(new IndexItem(id, Origin.SYSTEM, List.of("杠铃卧推", "Barbell Bench Press"), List.of("平板卧推")));
+        assertNull(cache.getOfficialIndex());
+
+        cache.putOfficialIndex(items);
+        assertEquals(items, cache.getOfficialIndex());
+
+        clock.advance(Duration.ofMinutes(9));
+        assertEquals(items, cache.getOfficialIndex());
+
+        TransactionSynchronizationManager.setActualTransactionActive(true);
+        TransactionSynchronizationManager.setCurrentTransactionReadOnly(false);
+        assertNull(cache.getOfficialIndex());
+        TransactionSynchronizationManager.setActualTransactionActive(false);
+
+        assertEquals(items, cache.getOfficialIndex());
+
+        cache.evictAfterCommit(id);
+        assertNull(cache.getOfficialIndex());
+
+        cache.putOfficialIndex(items);
+        clock.advance(Duration.ofMinutes(10));
+        assertNull(cache.getOfficialIndex());
     }
 
     private static final class MutableClock extends Clock {

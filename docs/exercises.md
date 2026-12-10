@@ -297,6 +297,7 @@ V6 新建表结构；V7 仅首次导入初始数据。Flyway 已执行的迁移�
 |--------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
 | `GET /api/v1/exercises`                                | query、view（ALL / FAVORITES / MINE）、archived（仅 MINE）、muscle、equipment、category、recordType、page、size |
 | `GET /api/v1/exercises/metadata`                       | 固定肌群、器械、类别、记录类型、难度的代码与请求语言标签                                                        |
+| `GET /api/v1/exercises/index`                          | 当前用户可检索的活跃官方与本人自建动作轻量索引（id、origin、names、aliases），供前端动作名高亮与快速预览使用   |
 | `GET /api/v1/exercises/{id}`                           | 当前用户可访问的详情、署名及收藏状态                                                                            |
 | `POST /api/v1/exercises`、`PUT /api/v1/exercises/{id}` | 创建 / 编辑本人动作；创建时可指定 copiedFromId，来源及演示署名由服务端继承                                      |
 | `PUT /api/v1/exercises/{id}/status`                    | 本人动作 ACTIVE / ARCHIVED                                                                                      |

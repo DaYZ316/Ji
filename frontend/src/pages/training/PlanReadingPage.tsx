@@ -12,6 +12,7 @@ import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { TextButton } from '@/shared/ui/TextButton'
 import { GlossaryTerm } from '@/shared/ui/glossary/GlossaryTerm'
+import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { formatDate, formatNumber } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
@@ -711,7 +712,9 @@ function PlanReading({ plan }: { plan: Plan }) {
             {plan.notes.trim() && (
               <section className={styles.planNotes} aria-labelledby="plan-reading-notes">
                 <h3 id="plan-reading-notes">{t(($) => $.reading.planNotes)}</h3>
-                <p>{plan.notes}</p>
+                <p>
+                  <GlossaryText text={plan.notes} exercises />
+                </p>
               </section>
             )}
 
@@ -1056,7 +1059,9 @@ function ReadingExercise({
         {exercise.notes.trim() && (
           <section className={styles.exerciseNotes} aria-labelledby={sectionId + '-notes'}>
             <h3 id={sectionId + '-notes'}>{t(($) => $.reading.exerciseNotes)}</h3>
-            <p>{exercise.notes}</p>
+            <p>
+              <GlossaryText text={exercise.notes} exercises />
+            </p>
           </section>
         )}
 

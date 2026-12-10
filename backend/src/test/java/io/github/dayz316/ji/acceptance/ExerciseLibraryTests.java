@@ -640,6 +640,112 @@ class ExerciseLibraryTests extends InfrastructureTestSupport {
         assertEquals(400, admin.send("PUT", "/admin/exercises/" + id, Map.of("exercise", complete, "credit", credit, "media", List.of(invalidMedia)), true).statusCode());
     }
 
+    @Test
+    void indexRequiresAuthenticationIsolatesCustomExercisesAndEvictsOfficialCache() throws Exception {
+        assertEquals(401, get("/api/v1/exercises/index").statusCode());
+
+        var admin = new Browser();
+        admin.register();
+        administration.promote(admin.id);
+
+        var userA = new Browser();
+        userA.register();
+        var userB = new Browser();
+        userB.register();
+
+        var customAInput = input("A专属动作");
+        customAInput.put("englishName", "User A Custom Exercise");
+        customAInput.put("aliases", List.of("A别名"));
+        var customAResp = userA.send("POST", "/exercises", customAInput, true);
+        assertEquals(201, customAResp.statusCode(), customAResp.body());
+        String customAId = json(customAResp).get("id").asString();
+
+        var customBResp = userB.send("POST", "/exercises", input("B专属动作"), true);
+        assertEquals(201, customBResp.statusCode(), customBResp.body());
+        String customBId = json(customBResp).get("id").asString();
+
+        var archivedAResp = userA.send("POST", "/exercises", input("A已归档动作"), true);
+        assertEquals(201, archivedAResp.statusCode(), archivedAResp.body());
+        String archivedAId = json(archivedAResp).get("id").asString();
+        assertEquals(200, userA.send("PUT", "/exercises/" + archivedAId + "/status", Map.of("status", "ARCHIVED"), true).statusCode());
+
+        var draftPayload = input("系统草稿索引测试");
+        draftPayload.put("englishName", "Index Draft Exercise");
+        draftPayload.put("instructions", "准备");
+        draftPayload.put("tips", "稳住");
+        draftPayload.put("mistakes", "别晃");
+        var draftResp = admin.send("POST", "/admin/exercises", Map.of("exercise", draftPayload, "media", List.of()), true);
+        assertEquals(201, draftResp.statusCode(), draftResp.body());
+        String officialId = json(draftResp).get("id").asString();
+
+        var indexAResp = userA.send("GET", "/exercises/index", null, false);
+        assertEquals(200, indexAResp.statusCode(), indexAResp.body());
+        var indexA = json(indexAResp);
+        assertTrue(indexA.isArray());
+        assertTrue(indexA.size() >= 876);
+
+        String benchId = null;
+        boolean foundCustomA = false;
+        boolean foundCustomB = false;
+        boolean foundArchivedA = false;
+        boolean foundDraft = false;
+        for (var item : indexA) {
+            String itemId = item.get("id").asString();
+            if (itemId.equals(customAId)) {
+                foundCustomA = true;
+                assertEquals("CUSTOM", item.get("origin").asString());
+                assertTrue(item.get("names").toString().contains("A专属动作"));
+                assertTrue(item.get("names").toString().contains("User A Custom Exercise"));
+                assertTrue(item.get("aliases").toString().contains("A别名"));
+            }
+            if (itemId.equals(customBId)) foundCustomB = true;
+            if (itemId.equals(archivedAId)) foundArchivedA = true;
+            if (itemId.equals(officialId)) foundDraft = true;
+            if ("SYSTEM".equals(item.get("origin").asString())
+                && item.get("names").toString().contains("杠铃平板卧推（中握距）")) {
+                benchId = itemId;
+                assertTrue(item.get("names").toString().contains("Barbell Bench Press - Medium Grip"));
+            }
+        }
+        assertNotNull(benchId);
+        assertTrue(foundCustomA);
+        assertFalse(foundCustomB);
+        assertFalse(foundArchivedA);
+        assertFalse(foundDraft);
+
+        var credit = Map.of(
+            "sourceName", "索引测试",
+            "sourceUrl", "https://example.com/index",
+            "author", "测试作者",
+            "license", "CC BY 4.0",
+            "licenseUrl", "https://creativecommons.org/licenses/by/4.0/",
+            "changes", "新增测试"
+        );
+        var publishedPayload = input("索引发布后动作");
+        publishedPayload.put("englishName", "Published Index Exercise");
+        publishedPayload.put("instructions", "准备");
+        publishedPayload.put("tips", "稳住");
+        publishedPayload.put("mistakes", "别晃");
+        assertEquals(200, admin.send("PUT", "/admin/exercises/" + officialId, Map.of("exercise", publishedPayload, "credit", credit, "media", List.of()), true).statusCode());
+        assertEquals(200, admin.send("PUT", "/admin/exercises/" + officialId + "/status", Map.of("status", "ACTIVE"), true).statusCode());
+
+        var afterPublish = json(userA.send("GET", "/exercises/index", null, false));
+        boolean foundPublished = false;
+        for (var item : afterPublish) {
+            if (officialId.equals(item.get("id").asString())) {
+                foundPublished = true;
+                assertTrue(item.get("names").toString().contains("索引发布后动作"));
+            }
+        }
+        assertTrue(foundPublished);
+
+        assertEquals(200, admin.send("PUT", "/admin/exercises/" + officialId + "/status", Map.of("status", "ARCHIVED"), true).statusCode());
+        var afterArchive = json(userA.send("GET", "/exercises/index", null, false));
+        for (var item : afterArchive) {
+            assertNotEquals(officialId, item.get("id").asString());
+        }
+    }
+
     URI uri(String path) {
         return URI.create("http://127.0.0.1:" + port + "/api/v1" + path);
     }

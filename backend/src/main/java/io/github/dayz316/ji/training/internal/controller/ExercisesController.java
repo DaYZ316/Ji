@@ -70,6 +70,11 @@ public class ExercisesController {
         return status.recentExercises(user, limit);
     }
 
+    @GetMapping("/index")
+    public java.util.List<IndexItem> index(@AuthenticationPrincipal UUID user) {
+        return exercises.index(user);
+    }
+
     @GetMapping("/{id}")
     public Detail detail(@AuthenticationPrincipal UUID user, @PathVariable UUID id) {
         return exercises.detail(user, id);

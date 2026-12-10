@@ -12,6 +12,8 @@ import {
 } from '@/shared/jio/context'
 import { CurrentUserProvider } from './CurrentUserProvider'
 import { CurrentWorkoutProvider } from './CurrentWorkoutProvider'
+import { ExerciseIndexProvider } from '@/shared/ui/glossary/ExerciseIndexProvider'
+import { GlossaryProvider } from '@/shared/ui/glossary/GlossaryProvider'
 import { useJioEvents } from '@/shared/jio/useJioEvents'
 import { useAgentPreferencesSession } from '@/shared/jio/outputPreferences'
 import { useTrainingPreferencesSession } from '@/shared/training/soundPreferences'
@@ -162,21 +164,25 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
   )
   return (
     <JioContext.Provider value={value}>
-      <div
-        className={styles.workspace}
-        data-jio-open={userId && open ? 'true' : undefined}
-        data-jio-mode={displayMode}
-      >
-        {children}
-      </div>
-      {userId && opened && (
-        <Suspense fallback={null}>
-          <JioPanel />
-        </Suspense>
-      )}
-      {userId && upgradeReason && (
-        <AiUpgradeDialog open reason={upgradeReason} onClose={() => setUpgradeReason(null)} />
-      )}
+      <ExerciseIndexProvider userId={userId}>
+        <GlossaryProvider>
+          <div
+            className={styles.workspace}
+            data-jio-open={userId && open ? 'true' : undefined}
+            data-jio-mode={displayMode}
+          >
+            {children}
+          </div>
+          {userId && opened && (
+            <Suspense fallback={null}>
+              <JioPanel />
+            </Suspense>
+          )}
+          {userId && upgradeReason && (
+            <AiUpgradeDialog open reason={upgradeReason} onClose={() => setUpgradeReason(null)} />
+          )}
+        </GlossaryProvider>
+      </ExerciseIndexProvider>
     </JioContext.Provider>
   )
 }

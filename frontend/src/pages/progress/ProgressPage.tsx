@@ -1035,6 +1035,7 @@ export function ProgressPage() {
                     className={styles.embeddedChart}
                     points={stats?.e1rmTrend ?? []}
                     title={selectedExercise?.name ?? t(($) => $.trend.title)}
+                    exerciseId={selectedExercise?.id}
                     unitLabel={t(($) => $.trend.unit)}
                     emptyLabel={t(($) => $.trend.empty)}
                     latestLabel={t(($) => $.trend.latest)}

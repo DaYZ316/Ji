@@ -1,6 +1,7 @@
 import { memo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOutputPreferences } from '@/shared/jio/outputPreferences'
+import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import type { AgentTool } from './jioApi'
 import { JioProcess } from './JioProcess'
 import { describeTool, type ToolDisplay, type WebSourceDetail } from './toolDetails'
@@ -277,20 +278,30 @@ function ToolDetailBody({ display }: { display: ToolDisplay }) {
         <ul className={styles.chipList}>
           {display.items.map((item, index) => (
             <li key={`${item}-${index}`} className={styles.itemChip}>
-              {item}
+              <GlossaryText text={item} exercises />
             </li>
           ))}
           {remaining > 0 && <li className={styles.itemChipMore}>+{remaining}</li>}
         </ul>
       )}
-      {display.note && <p className={styles.note}>{display.note}</p>}
-      {display.detailText && <p className={styles.detail}>{display.detailText}</p>}
+      {display.note && (
+        <p className={styles.note}>
+          <GlossaryText text={display.note} exercises />
+        </p>
+      )}
+      {display.detailText && (
+        <p className={styles.detail}>
+          <GlossaryText text={display.detailText} exercises />
+        </p>
+      )}
       {display.sources && display.sources.length > 0 && <WebSourceList sources={display.sources} />}
       {display.claims && display.claims.length > 0 && (
         <ul className={styles.claimList}>
           {display.claims.map((claim, index) => (
             <li key={index} className={styles.claimItem}>
-              <p className={styles.claimText}>{claim.claim}</p>
+              <p className={styles.claimText}>
+                <GlossaryText text={claim.claim} exercises />
+              </p>
               {claim.applicability && (
                 <p className={styles.claimApplicability}>{claim.applicability}</p>
               )}
@@ -394,7 +405,9 @@ export const ChatToolGroup = memo(function ChatToolGroup({
             {(single.display.subject || single.display.badge) && (
               <div className={styles.overviewHead}>
                 {single.display.subject && (
-                  <span className={styles.overviewTitle}>{single.display.subject}</span>
+                  <span className={styles.overviewTitle}>
+                    <GlossaryText text={single.display.subject} exercises />
+                  </span>
                 )}
                 {single.display.badge && (
                   <span className={styles.overviewBadge}>{single.display.badge}</span>
@@ -428,7 +441,11 @@ export const ChatToolGroup = memo(function ChatToolGroup({
                   <span className={styles.name} data-shimmer={isRowRunning || undefined}>
                     {display.label}
                   </span>
-                  {display.subject && <span className={styles.subject}>{display.subject}</span>}
+                  {display.subject && (
+                    <span className={styles.subject}>
+                      <GlossaryText text={display.subject} exercises />
+                    </span>
+                  )}
                   {(display.badge || statusLabel) && (
                     <span className={styles.trailing}>
                       {display.badge && <span className={styles.meta}>{display.badge}</span>}

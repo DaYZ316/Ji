@@ -76,10 +76,10 @@ export function WorkoutAiReportCard({
         <div className={styles.aiReportBody}>
           <div className={styles.aiReportSummary}>
             <h3 className={styles.aiReportHeadline}>
-              <GlossaryText text={report.headline} />
+              <GlossaryText text={report.headline} exercises />
             </h3>
             <p className={styles.aiReportReview}>
-              <GlossaryText text={report.overallReview} />
+              <GlossaryText text={report.overallReview} exercises />
             </p>
           </div>
 
@@ -91,7 +91,7 @@ export function WorkoutAiReportCard({
               <ul className={styles.aiReportBulletList}>
                 {report.highlights.map((item, idx) => (
                   <li key={idx}>
-                    <GlossaryText text={item} />
+                    <GlossaryText text={item} exercises />
                   </li>
                 ))}
               </ul>
@@ -103,7 +103,7 @@ export function WorkoutAiReportCard({
               <ul className={styles.aiReportBulletList}>
                 {report.improvements.map((item, idx) => (
                   <li key={idx}>
-                    <GlossaryText text={item} />
+                    <GlossaryText text={item} exercises />
                   </li>
                 ))}
               </ul>
@@ -180,12 +180,12 @@ export function WorkoutAiReportCard({
               {t(($) => $.report.aiReportRecoveryTitle)}
             </h4>
             <p className={styles.aiReportRestWindow}>
-              <GlossaryText text={report.recovery.restWindow} />
+              <GlossaryText text={report.recovery.restWindow} exercises />
             </p>
             <ul className={styles.aiReportBulletList}>
               {report.recovery.tips.map((tip, idx) => (
                 <li key={idx}>
-                  <GlossaryText text={tip} />
+                  <GlossaryText text={tip} exercises />
                 </li>
               ))}
             </ul>

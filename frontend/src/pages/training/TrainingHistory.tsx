@@ -26,6 +26,7 @@ import { Pagination } from '@/shared/ui/Pagination'
 import { TextButton } from '@/shared/ui/TextButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { TrashIcon } from '@/shared/ui/TrashIcon'
+import { ExerciseTerm } from '@/shared/ui/glossary/ExerciseTerm'
 import { GlossaryTerm } from '@/shared/ui/glossary/GlossaryTerm'
 import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { useToast } from '@/shared/ui/toast/toastContext'
@@ -1247,7 +1248,11 @@ function RecordDetail({ session, open }: { session: Session; open: boolean }) {
                   <span className={styles.exerciseIndex} aria-hidden="true">
                     {String(index + 1).padStart(2, '0')}
                   </span>
-                  <h4>{exerciseName(exercise, locale)}</h4>
+                  <h4>
+                    <ExerciseTerm exerciseId={exercise.exerciseId} snapshot={exercise.snapshot}>
+                      {exerciseName(exercise, locale)}
+                    </ExerciseTerm>
+                  </h4>
                 </div>
                 <span className={styles.exerciseMeta}>
                   <span>{t(($) => $.calendar.exerciseSets, progress)}</span>

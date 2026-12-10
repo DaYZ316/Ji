@@ -18,6 +18,12 @@ public interface ExerciseContentMapper {
     List<TextRow> texts(@Param("ids") List<UUID> ids);
 
     @Select("""
+        <script>select exercise_id,locale,name from exercise_translation where exercise_id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach></script>
+        """)
+    List<NameRow> names(@Param("ids") List<UUID> ids);
+
+    @Select("""
         <script>select exercise_id,source,source_id,difficulty,revision from exercise_source where exercise_id in
         <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach></script>
         """)
@@ -35,6 +41,9 @@ public interface ExerciseContentMapper {
         public Translation content() {
             return new Translation(name, instructions, tips, mistakes);
         }
+    }
+
+    record NameRow(UUID exerciseId, String locale, String name) {
     }
 
     record SourceRow(UUID exerciseId, String source, String sourceId, Integer difficulty, String revision) {

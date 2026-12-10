@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import type { ProgressionItem, WeeklyProgressionView } from '@/shared/training/weeklySchedule'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
+import { ExerciseTerm } from '@/shared/ui/glossary/ExerciseTerm'
 import { GlossaryTerm } from '@/shared/ui/glossary/GlossaryTerm'
 import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
@@ -110,7 +111,9 @@ export function WeeklyProgressionCard({
               data-action={item.action}
             >
               <div className={styles.itemMain}>
-                <strong className={styles.itemName}>{item.exerciseName}</strong>
+                <strong className={styles.itemName}>
+                  <ExerciseTerm exerciseId={item.exerciseId}>{item.exerciseName}</ExerciseTerm>
+                </strong>
                 <span className={styles.itemPlan}>{item.planName}</span>
               </div>
 
@@ -127,7 +130,11 @@ export function WeeklyProgressionCard({
                     <GlossaryTerm term="rpe">RPE</GlossaryTerm> {item.averageRpe.toFixed(1)}
                   </span>
                 )}
-                {!compact && <span className={styles.reason}>{item.reason}</span>}
+                {!compact && (
+                  <span className={styles.reason}>
+                    <GlossaryText text={item.reason} exercises />
+                  </span>
+                )}
               </div>
             </li>
           )

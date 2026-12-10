@@ -29,6 +29,16 @@ public class ExerciseLocalization {
             Collectors.toMap(ExerciseContentMapper.TextRow::locale, ExerciseContentMapper.TextRow::content)));
     }
 
+    public Map<UUID, Map<String, String>> translatedNames(List<UUID> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Map.of();
+        }
+        return content.names(ids).stream()
+            .filter(row -> row.name() != null && !row.name().isBlank())
+            .collect(Collectors.groupingBy(ExerciseContentMapper.NameRow::exerciseId,
+                Collectors.toMap(ExerciseContentMapper.NameRow::locale, row -> row.name().strip(), (a, b) -> a)));
+    }
+
     public Map<UUID, ExerciseContentMapper.SourceRow> sources(List<UUID> ids) {
         return content.sources(ids).stream().collect(Collectors.toMap(ExerciseContentMapper.SourceRow::exerciseId, row -> row));
     }

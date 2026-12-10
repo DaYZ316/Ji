@@ -7,6 +7,7 @@ import {
   type PointerEvent,
 } from 'react'
 import { AnimatedNumber } from '@/shared/ui/AnimatedNumber'
+import { ExerciseTerm } from '@/shared/ui/glossary/ExerciseTerm'
 import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { useRevealState } from '@/shared/ui/reveal/useReveal'
@@ -21,6 +22,7 @@ import styles from './E1rmTrendChart.module.css'
 export type E1rmTrendChartProps = {
   points: readonly E1rmTrendPoint[]
   title: string
+  exerciseId?: string
   unitLabel: string
   emptyLabel: string
   latestLabel?: string
@@ -47,6 +49,7 @@ function pointDetailText(point: TrendChartPoint, unitLabel: string): string {
 export function E1rmTrendChart({
   points,
   title,
+  exerciseId,
   unitLabel,
   emptyLabel,
   latestLabel = '最新',
@@ -172,7 +175,11 @@ export function E1rmTrendChart({
               className={styles.title}
               tabIndex={titleTruncated ? 0 : undefined}
             >
-              <GlossaryText text={title} />
+              {exerciseId ? (
+                <ExerciseTerm exerciseId={exerciseId}>{title}</ExerciseTerm>
+              ) : (
+                <GlossaryText text={title} />
+              )}
             </h3>
           </Tooltip>
           {activePoint && (
