@@ -7,6 +7,7 @@ import type { WorkoutAiReport, WorkoutAiReportStatus } from '@/shared/training/w
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { ButtonLink } from '@/shared/ui/Button'
+import type { ContextExercise } from '@/shared/ui/glossary/exerciseMatcher'
 import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { Skeleton } from '@/shared/ui/Skeleton'
@@ -20,6 +21,7 @@ export type WorkoutAiReportCardProps = {
   loaded: boolean
   starting: boolean
   fastAiEnabled: boolean
+  contextExercises?: readonly ContextExercise[]
   onGenerate: () => void
 }
 
@@ -31,6 +33,7 @@ export function WorkoutAiReportCard({
   loaded,
   starting,
   fastAiEnabled,
+  contextExercises,
   onGenerate,
 }: WorkoutAiReportCardProps) {
   const { t } = useTranslation('training')
@@ -76,10 +79,14 @@ export function WorkoutAiReportCard({
         <div className={styles.aiReportBody}>
           <div className={styles.aiReportSummary}>
             <h3 className={styles.aiReportHeadline}>
-              <GlossaryText text={report.headline} exercises />
+              <GlossaryText text={report.headline} exercises contextExercises={contextExercises} />
             </h3>
             <p className={styles.aiReportReview}>
-              <GlossaryText text={report.overallReview} exercises />
+              <GlossaryText
+                text={report.overallReview}
+                exercises
+                contextExercises={contextExercises}
+              />
             </p>
           </div>
 
@@ -91,7 +98,7 @@ export function WorkoutAiReportCard({
               <ul className={styles.aiReportBulletList}>
                 {report.highlights.map((item, idx) => (
                   <li key={idx}>
-                    <GlossaryText text={item} exercises />
+                    <GlossaryText text={item} exercises contextExercises={contextExercises} />
                   </li>
                 ))}
               </ul>
@@ -103,7 +110,7 @@ export function WorkoutAiReportCard({
               <ul className={styles.aiReportBulletList}>
                 {report.improvements.map((item, idx) => (
                   <li key={idx}>
-                    <GlossaryText text={item} exercises />
+                    <GlossaryText text={item} exercises contextExercises={contextExercises} />
                   </li>
                 ))}
               </ul>
@@ -180,12 +187,16 @@ export function WorkoutAiReportCard({
               {t(($) => $.report.aiReportRecoveryTitle)}
             </h4>
             <p className={styles.aiReportRestWindow}>
-              <GlossaryText text={report.recovery.restWindow} exercises />
+              <GlossaryText
+                text={report.recovery.restWindow}
+                exercises
+                contextExercises={contextExercises}
+              />
             </p>
             <ul className={styles.aiReportBulletList}>
               {report.recovery.tips.map((tip, idx) => (
                 <li key={idx}>
-                  <GlossaryText text={tip} exercises />
+                  <GlossaryText text={tip} exercises contextExercises={contextExercises} />
                 </li>
               ))}
             </ul>

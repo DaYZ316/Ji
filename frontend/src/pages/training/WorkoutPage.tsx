@@ -4,6 +4,7 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type KeyboardEvent,
@@ -22,6 +23,7 @@ import { DisclosureLabel } from '@/shared/ui/DisclosureLabel'
 import disclosureStyles from '@/shared/ui/DisclosureLabel.module.css'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { CloseIcon } from '@/shared/ui/CloseIcon'
+import type { ContextExercise } from '@/shared/ui/glossary/exerciseMatcher'
 import { ExerciseTerm } from '@/shared/ui/glossary/ExerciseTerm'
 import { GlossaryTerm } from '@/shared/ui/glossary/GlossaryTerm'
 import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
@@ -958,6 +960,16 @@ function Workout({ initial }: { initial: Session }) {
     t(($) => $.notSavedWarning),
   )
   const workoutNotes = session.notes.trim()
+  const workoutLocale = getLocale()
+  const contextExercises = useMemo<ContextExercise[]>(
+    () =>
+      session.exercises.map((item) => ({
+        id: item.exerciseId,
+        name: exerciseName(item, workoutLocale),
+        snapshot: item.snapshot,
+      })),
+    [session.exercises, workoutLocale],
+  )
 
   useEffect(() => {
     if (!open) return
@@ -2000,7 +2012,13 @@ function Workout({ initial }: { initial: Session }) {
                 <div className={styles.telemetryNotesCollapseInner}>
                   <div className={styles.telemetryNotesBody}>
                     <span className={styles.telemetryNotesLabel}>{t(($) => $.workoutNotes)}</span>
-                    <p className={styles.telemetryNotesText}>{workoutNotes}</p>
+                    <p className={styles.telemetryNotesText}>
+                      <GlossaryText
+                        text={workoutNotes}
+                        exercises
+                        contextExercises={contextExercises}
+                      />
+                    </p>
                   </div>
                 </div>
               </div>
@@ -2232,6 +2250,7 @@ function Workout({ initial }: { initial: Session }) {
           {!open && snapshot.queue.length === 0 && (reportLoading || reportState.report) && (
             <WorkoutBattleReport
               exercises={session.exercises}
+              contextExercises={contextExercises}
               report={reportState.key === reportKey ? reportState.report : undefined}
               reportLoading={reportLoading}
               aiReportRef={aiReportRef}
@@ -2277,7 +2296,13 @@ function Workout({ initial }: { initial: Session }) {
               >
                 <div className={styles.workoutNotesCollapseInner}>
                   <div className={styles.workoutNotesBody}>
-                    <p className={styles.workoutNotesText}>{workoutNotes}</p>
+                    <p className={styles.workoutNotesText}>
+                      <GlossaryText
+                        text={workoutNotes}
+                        exercises
+                        contextExercises={contextExercises}
+                      />
+                    </p>
                   </div>
                 </div>
               </div>
@@ -2536,7 +2561,11 @@ function Workout({ initial }: { initial: Session }) {
                     )}
                     {open && exercise.notes && (
                       <p className={styles.muted}>
-                        <GlossaryText text={exercise.notes} exercises />
+                        <GlossaryText
+                          text={exercise.notes}
+                          exercises
+                          contextExercises={contextExercises}
+                        />
                       </p>
                     )}
                     <div
@@ -3501,6 +3530,7 @@ function CadenceTrack({
 
 function WorkoutBattleReport({
   exercises,
+  contextExercises,
   report,
   reportLoading,
   aiReportRef,
@@ -3512,6 +3542,7 @@ function WorkoutBattleReport({
   onGenerateAiReport,
 }: {
   exercises: readonly WorkoutItem[]
+  contextExercises: readonly ContextExercise[]
   report?: WorkoutReport
   reportLoading: boolean
   aiReportRef: React.RefObject<HTMLDivElement | null>
@@ -3583,6 +3614,7 @@ function WorkoutBattleReport({
                 loaded={aiReportLoaded}
                 starting={aiReportStarting}
                 fastAiEnabled={fastAiEnabled}
+                contextExercises={contextExercises}
                 onGenerate={onGenerateAiReport}
               />
             )}

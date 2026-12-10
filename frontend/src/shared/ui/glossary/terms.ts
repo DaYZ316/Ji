@@ -58,30 +58,39 @@ const TERM_ALIASES: Record<GlossaryTermId, readonly string[]> = {
 
 const ASCII_WORD_CHAR = /^[A-Za-z0-9_]$/
 
+const SCALE_ADJACENT_TERMS: ReadonlySet<GlossaryTermId> = new Set(['rpe', 'rir'])
+
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-function buildPattern(alias: string): string {
+function buildPattern(alias: string, term: GlossaryTermId): string {
   const escaped = escapeRegex(alias)
   const prefix = ASCII_WORD_CHAR.test(alias[0] ?? '') ? '(?<![A-Za-z0-9_])' : ''
-  const suffix = ASCII_WORD_CHAR.test(alias[alias.length - 1] ?? '') ? '(?![A-Za-z0-9_])' : ''
+  const suffix = ASCII_WORD_CHAR.test(alias[alias.length - 1] ?? '')
+    ? SCALE_ADJACENT_TERMS.has(term)
+      ? '(?=(?:[0-9]+(?:\\.[0-9]+)?(?![A-Za-z0-9_.]))|[^A-Za-z0-9_]|$)'
+      : '(?![A-Za-z0-9_])'
+    : ''
   return `${prefix}${escaped}${suffix}`
 }
 
 const ALIAS_TO_TERM = new Map<string, GlossaryTermId>()
-const ALL_ALIASES: string[] = []
+const ALL_ALIASES: { alias: string; term: GlossaryTermId }[] = []
 
 for (const term of GLOSSARY_TERM_IDS) {
   for (const alias of TERM_ALIASES[term]) {
     ALIAS_TO_TERM.set(alias, term)
-    ALL_ALIASES.push(alias)
+    ALL_ALIASES.push({ alias, term })
   }
 }
 
-ALL_ALIASES.sort((a, b) => b.length - a.length)
+ALL_ALIASES.sort((a, b) => b.alias.length - a.alias.length)
 
-const GLOSSARY_PATTERN = new RegExp(ALL_ALIASES.map(buildPattern).join('|'), 'g')
+const GLOSSARY_PATTERN = new RegExp(
+  ALL_ALIASES.map(({ alias, term }) => buildPattern(alias, term)).join('|'),
+  'g',
+)
 
 /**
  * Splits plain text into interleaved prose and matched glossary term segments.

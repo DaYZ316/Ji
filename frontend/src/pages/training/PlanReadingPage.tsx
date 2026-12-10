@@ -1,4 +1,4 @@
-import { type MouseEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Shell } from '@/shared/layout/Shell'
@@ -11,6 +11,7 @@ import { ImageViewer } from '@/shared/ui/ImageViewer'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { TextButton } from '@/shared/ui/TextButton'
+import type { ContextExercise } from '@/shared/ui/glossary/exerciseMatcher'
 import { GlossaryTerm } from '@/shared/ui/glossary/GlossaryTerm'
 import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
@@ -267,6 +268,15 @@ function PlanReading({ plan }: { plan: Plan }) {
 
   const summary = summarizePlanReading(plan)
   const hasExercises = plan.exercises.length > 0
+  const contextExercises = useMemo<ContextExercise[]>(
+    () =>
+      plan.exercises.map((item) => ({
+        id: item.exerciseId,
+        name: exerciseName(item, locale),
+        snapshot: item.snapshot,
+      })),
+    [plan.exercises, locale],
+  )
   const resolvedFocusIndex = hasExercises
     ? Math.max(
         0,
@@ -713,7 +723,7 @@ function PlanReading({ plan }: { plan: Plan }) {
               <section className={styles.planNotes} aria-labelledby="plan-reading-notes">
                 <h3 id="plan-reading-notes">{t(($) => $.reading.planNotes)}</h3>
                 <p>
-                  <GlossaryText text={plan.notes} exercises />
+                  <GlossaryText text={plan.notes} exercises contextExercises={contextExercises} />
                 </p>
               </section>
             )}
@@ -763,6 +773,7 @@ function PlanReading({ plan }: { plan: Plan }) {
                   plan={plan}
                   exercise={exercise}
                   index={index}
+                  contextExercises={contextExercises}
                   tutorialExpanded={expandedTutorials.has(exercise.id)}
                   onToggleTutorial={() => toggleExerciseTutorial(exercise.id)}
                   onOpenImage={openImage}
@@ -803,6 +814,7 @@ function PlanReading({ plan }: { plan: Plan }) {
                     plan={plan}
                     exercise={focusedExercise}
                     index={resolvedFocusIndex}
+                    contextExercises={contextExercises}
                     tutorialExpanded={expandedTutorials.has(focusedExercise.id)}
                     onToggleTutorial={() => toggleExerciseTutorial(focusedExercise.id)}
                     onOpenImage={openImage}
@@ -882,6 +894,7 @@ function ReadingExercise({
   plan,
   exercise,
   index,
+  contextExercises,
   tutorialExpanded,
   onToggleTutorial,
   onOpenImage,
@@ -889,6 +902,7 @@ function ReadingExercise({
   plan: Plan
   exercise: PlanItem
   index: number
+  contextExercises: readonly ContextExercise[]
   tutorialExpanded: boolean
   onToggleTutorial: () => void
   onOpenImage: (src: string, alt: string) => void
@@ -1060,7 +1074,7 @@ function ReadingExercise({
           <section className={styles.exerciseNotes} aria-labelledby={sectionId + '-notes'}>
             <h3 id={sectionId + '-notes'}>{t(($) => $.reading.exerciseNotes)}</h3>
             <p>
-              <GlossaryText text={exercise.notes} exercises />
+              <GlossaryText text={exercise.notes} exercises contextExercises={contextExercises} />
             </p>
           </section>
         )}

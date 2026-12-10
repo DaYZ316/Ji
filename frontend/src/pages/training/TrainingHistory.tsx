@@ -7,6 +7,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -26,6 +27,7 @@ import { Pagination } from '@/shared/ui/Pagination'
 import { TextButton } from '@/shared/ui/TextButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { TrashIcon } from '@/shared/ui/TrashIcon'
+import type { ContextExercise } from '@/shared/ui/glossary/exerciseMatcher'
 import { ExerciseTerm } from '@/shared/ui/glossary/ExerciseTerm'
 import { GlossaryTerm } from '@/shared/ui/glossary/GlossaryTerm'
 import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
@@ -1160,7 +1162,17 @@ function RecordDetail({ session, open }: { session: Session; open: boolean }) {
     observer.observe(node)
     return () => observer.disconnect()
   }, [longNotes, notes, notesOpen, open])
-  const number = new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 })
+  const locale = getLocale()
+  const contextExercises = useMemo<ContextExercise[]>(
+    () =>
+      session.exercises.map((exercise) => ({
+        id: exercise.exerciseId,
+        name: exerciseName(exercise, locale),
+        snapshot: exercise.snapshot,
+      })),
+    [session.exercises, locale],
+  )
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
   const reportEligible =
     (session.status === 'COMPLETED' || session.status === 'ENDED_EARLY') &&
     session.exercises.some((exercise) => exercise.sets.some((set) => set.status === 'COMPLETED'))
@@ -1200,6 +1212,7 @@ function RecordDetail({ session, open }: { session: Session; open: boolean }) {
           loaded={aiReport.loaded}
           starting={aiReport.starting}
           fastAiEnabled={aiReport.fastAiEnabled}
+          contextExercises={contextExercises}
           onGenerate={() => void aiReport.generate()}
         />
       )}
@@ -1211,7 +1224,7 @@ function RecordDetail({ session, open }: { session: Session; open: boolean }) {
             data-clamped={(longNotes && !notesOpen) || undefined}
             data-expanded={(longNotes && notesOpen) || undefined}
           >
-            <GlossaryText text={notes} />
+            <GlossaryText text={notes} exercises contextExercises={contextExercises} />
           </p>
           {longNotes && (
             <TextButton aria-expanded={notesOpen} onClick={() => setNotesOpen((value) => !value)}>

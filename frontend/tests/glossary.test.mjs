@@ -32,8 +32,10 @@ mock.module('../src/pages/training/JioCopyButton.tsx', {
 
 const { GLOSSARY_TERM_IDS, tokenizeGlossaryTerms } =
   await import('../src/shared/ui/glossary/terms.ts')
-const { createExerciseNameMatcher } = await import('../src/shared/ui/glossary/exerciseMatcher.ts')
-const { ExerciseIndexContext } = await import('../src/shared/ui/glossary/ExerciseIndexContext.ts')
+const { createExerciseNameMatcher, createScopedExerciseMatcher } =
+  await import('../src/shared/ui/glossary/exerciseMatcher.ts')
+const { ExerciseIndexContext, ExerciseIndexItemsContext } =
+  await import('../src/shared/ui/glossary/ExerciseIndexContext.ts')
 const { GlossaryText } = await import('../src/shared/ui/glossary/GlossaryText.tsx')
 const { JioMarkdown } = await import('../src/pages/training/JioMarkdown.tsx')
 
@@ -72,11 +74,11 @@ test('tokenizeGlossaryTerms matches all 11 terms with longest-match precedence',
   ])
 })
 
-test('tokenizeGlossaryTerms avoids false positives on surrounding words and casing', () => {
+test('tokenizeGlossaryTerms avoids false positives on surrounding words and casing while supporting RPE/RIR adjacent digits', () => {
   for (const text of [
     'EMAIL SCHEMA PREMIUM PRINT FORM LOGIN',
     'pr ema bmi bmr tdee rpe rir',
-    'my_PR_1 RPE2 101RM v1RM',
+    'my_PR_1 RPE2a RPE10.5a 101RM v1RM',
     'RPE_8 TDEE100',
   ]) {
     const tokens = tokenizeGlossaryTerms(text)
@@ -89,6 +91,14 @@ test('tokenizeGlossaryTerms avoids false positives on surrounding words and casi
       .map((segment) => segment.term),
     ['rpe', 'rir'],
   )
+
+  assert.deepEqual(tokenizeGlossaryTerms('第4组RPE9.5，保留RIR2'), [
+    { type: 'text', value: '第4组' },
+    { type: 'term', term: 'rpe', value: 'RPE' },
+    { type: 'text', value: '9.5，保留' },
+    { type: 'term', term: 'rir', value: 'RIR' },
+    { type: 'text', value: '2' },
+  ])
 })
 
 test('GlossaryText renders accessible italic trigger buttons in SSR', () => {
@@ -245,4 +255,61 @@ test('GlossaryText and JioMarkdown render exercise triggers alongside glossary t
   assert.ok(mdHtml.includes('data-glossary-term="rir"'))
   assert.match(mdHtml, /<code>杠铃深蹲<\/code>/)
   assert.match(mdHtml, /<a[^>]*href="https:\/\/example\.com\/squat"[^>]*>.*?杠铃深蹲链接<\/a>/)
+})
+
+test('createScopedExerciseMatcher and GlossaryText resolve unique context shorthand while avoiding ambiguity', () => {
+  const globalItems = [
+    { id: 'pullup-id', origin: 'SYSTEM', names: ['弹力带辅助引体向上'], aliases: [] },
+    { id: 'bb-row-id', origin: 'SYSTEM', names: ['俯身杠铃划船'], aliases: [] },
+    { id: 'other-bb-row-id', origin: 'SYSTEM', names: ['杠铃俯身后束划船'], aliases: [] },
+    { id: 'cable-row-id', origin: 'SYSTEM', names: ['坐姿绳索划船'], aliases: [] },
+    { id: 'straight-arm-id', origin: 'SYSTEM', names: ['直臂下拉'], aliases: [] },
+    { id: 'face-pull-id', origin: 'SYSTEM', names: ['绳索面拉'], aliases: [] },
+  ]
+  const contextExercises = [
+    { id: 'pullup-id', name: '弹力带辅助引体向上' },
+    { id: 'bb-row-id', name: '俯身杠铃划船' },
+    { id: 'cable-row-id', name: '坐姿绳索划船' },
+    { id: 'straight-arm-id', name: '直臂下拉' },
+    { id: 'face-pull-id', name: '绳索面拉' },
+  ]
+
+  const sample =
+    '①辅助引体记录的是助力重量；②坐姿绳索划船实测50kg；③直臂下拉；④面拉上次30kg已到RPE9.5；⑤杠铃俯身划船。顺序：辅助引体 → 杠铃俯身划船 → 坐姿绳索划船 → 直臂下拉 → 面拉。休息：引体与杠铃划船120秒，绳索划船90秒，直臂下拉与面拉60秒，单独划船不猜，助力重量与控制节奏不误伤。'
+
+  const html = renderToStaticMarkup(
+    createElement(
+      ExerciseIndexItemsContext.Provider,
+      { value: globalItems },
+      createElement(GlossaryText, {
+        text: sample,
+        exercises: true,
+        contextExercises,
+      }),
+    ),
+  )
+
+  assert.ok(html.includes('data-glossary-term="rpe"'))
+  assert.match(html, /data-exercise-term="pullup-id"[^>]*>辅助引体<\/button>/)
+  assert.match(html, /data-exercise-term="pullup-id"[^>]*>引体<\/button>/)
+  assert.match(html, /data-exercise-term="bb-row-id"[^>]*>杠铃俯身划船<\/button>/)
+  assert.match(html, /data-exercise-term="bb-row-id"[^>]*>杠铃划船<\/button>/)
+  assert.match(html, /data-exercise-term="cable-row-id"[^>]*>坐姿绳索划船<\/button>/)
+  assert.match(html, /data-exercise-term="cable-row-id"[^>]*>绳索划船<\/button>/)
+  assert.match(html, /data-exercise-term="straight-arm-id"[^>]*>直臂下拉<\/button>/)
+  assert.match(html, /data-exercise-term="face-pull-id"[^>]*>面拉<\/button>/)
+
+  // Bare "划船" maps to 2 exercises in this context and must remain plain text.
+  assert.ok(html.includes('单独划船不猜'))
+  assert.ok(html.includes('助力重量'))
+  assert.ok(html.includes('控制节奏'))
+
+  // Priority: context exact name beats global exact name for the same string.
+  const scoped = createScopedExerciseMatcher(
+    [{ id: 'global-id', origin: 'SYSTEM', names: ['定制划船'], aliases: [] }],
+    [{ id: 'context-id', name: '定制划船' }],
+  )
+  assert.deepEqual(scoped.tokenize('定制划船'), [
+    { type: 'exercise', exerciseId: 'context-id', value: '定制划船' },
+  ])
 })

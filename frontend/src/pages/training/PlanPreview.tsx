@@ -1,9 +1,11 @@
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatDate } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { ButtonLink } from '@/shared/ui/Button'
+import type { ContextExercise } from '@/shared/ui/glossary/exerciseMatcher'
 import { ExerciseTerm } from '@/shared/ui/glossary/ExerciseTerm'
 import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
@@ -15,8 +17,39 @@ import { RecordLabel } from './ValuesFields'
 import styles from './PlanPreview.module.css'
 
 export function PlanPreview({ summary, busy }: { summary: PlanSummary; busy: boolean }) {
+  return summary.exerciseCount > 0 ? (
+    <PlanPreviewWithExercises summary={summary} busy={busy} />
+  ) : (
+    <PlanPreviewView summary={summary} busy={busy} />
+  )
+}
+
+function PlanPreviewWithExercises({ summary, busy }: { summary: PlanSummary; busy: boolean }) {
+  const plan = useTrainingResource<Plan>(planPath(summary.id))
+  return <PlanPreviewView summary={summary} busy={busy} plan={plan} />
+}
+
+function PlanPreviewView({
+  summary,
+  busy,
+  plan,
+}: {
+  summary: PlanSummary
+  busy: boolean
+  plan?: { data?: Plan; loaded?: boolean }
+}) {
   const { t } = useTranslation('training')
+  const locale = getLocale()
   const headingReveal = useReveal<HTMLElement>()
+  const contextExercises = useMemo<ContextExercise[] | undefined>(
+    () =>
+      plan?.data?.exercises.map((item) => ({
+        id: item.exerciseId,
+        name: exerciseName(item, locale),
+        snapshot: item.snapshot,
+      })),
+    [plan?.data?.exercises, locale],
+  )
   return (
     <section className={styles.preview} aria-labelledby="plan-preview-title">
       <header ref={headingReveal} className={styles.heading}>
@@ -28,7 +61,7 @@ export function PlanPreview({ summary, busy }: { summary: PlanSummary; busy: boo
             <p className={styles.updated}>
               {t(($) => $.planUpdated)}{' '}
               <time dateTime={summary.updatedAt}>
-                {formatDate(summary.updatedAt, getLocale(), {
+                {formatDate(summary.updatedAt, locale, {
                   year: 'numeric',
                   month: 'numeric',
                   day: 'numeric',
@@ -54,14 +87,15 @@ export function PlanPreview({ summary, busy }: { summary: PlanSummary; busy: boo
         </div>
         {summary.notes.trim() && (
           <p className={styles.notes}>
-            <GlossaryText text={summary.notes} exercises />
+            <GlossaryText text={summary.notes} exercises contextExercises={contextExercises} />
           </p>
         )}
       </header>
-      {summary.exerciseCount > 0 && (
-        <PlanPreviewLineup
+      {summary.exerciseCount > 0 && plan && (
+        <PlanPreviewLineupView
           key={summary.id + ':' + summary.version}
           summary={summary}
+          plan={plan}
           showReadings={false}
         />
       )}
@@ -78,8 +112,24 @@ export function PlanPreviewLineup({
   grid?: boolean
   showReadings?: boolean
 }) {
-  const { t } = useTranslation('training')
   const plan = useTrainingResource<Plan>(planPath(summary.id))
+  return (
+    <PlanPreviewLineupView summary={summary} plan={plan} grid={grid} showReadings={showReadings} />
+  )
+}
+
+function PlanPreviewLineupView({
+  summary,
+  plan,
+  grid = false,
+  showReadings = true,
+}: {
+  summary: PlanSummary
+  plan: { data?: Plan; loaded?: boolean }
+  grid?: boolean
+  showReadings?: boolean
+}) {
+  const { t } = useTranslation('training')
   return (
     <LoadingRegion
       pending={!plan.loaded}

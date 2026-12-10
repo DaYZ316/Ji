@@ -5,8 +5,10 @@ import {
   fetchExerciseIndex,
   subscribeExerciseIndex,
 } from '@/shared/exercises/api'
-import { ExerciseIndexContext } from './ExerciseIndexContext'
+import { ExerciseIndexContext, ExerciseIndexItemsContext } from './ExerciseIndexContext'
 import { createExerciseNameMatcher } from './exerciseMatcher'
+
+const EMPTY_ITEMS: readonly ExerciseIndexItem[] = []
 
 function indexCacheKey(userId: string): string {
   return `exercises:index:${userId}`
@@ -60,12 +62,17 @@ export function ExerciseIndexProvider({
     ? readQuery<ExerciseIndexItem[]>(indexCacheKey(userId))?.data
     : undefined
   const items =
-    userId && fetched?.userId === userId ? fetched.items : userId ? cachedItems : undefined
+    (userId && fetched?.userId === userId ? fetched.items : userId ? cachedItems : undefined) ??
+    EMPTY_ITEMS
 
   const matcher = useMemo(
-    () => (items && items.length > 0 ? createExerciseNameMatcher(items) : null),
+    () => (items.length > 0 ? createExerciseNameMatcher(items) : null),
     [items],
   )
 
-  return <ExerciseIndexContext.Provider value={matcher}>{children}</ExerciseIndexContext.Provider>
+  return (
+    <ExerciseIndexItemsContext.Provider value={items}>
+      <ExerciseIndexContext.Provider value={matcher}>{children}</ExerciseIndexContext.Provider>
+    </ExerciseIndexItemsContext.Provider>
+  )
 }

@@ -1,7 +1,9 @@
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ProgressionItem, WeeklyProgressionView } from '@/shared/training/weeklySchedule'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
+import type { ContextExercise } from '@/shared/ui/glossary/exerciseMatcher'
 import { ExerciseTerm } from '@/shared/ui/glossary/ExerciseTerm'
 import { GlossaryTerm } from '@/shared/ui/glossary/GlossaryTerm'
 import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
@@ -45,6 +47,15 @@ export function WeeklyProgressionCard({
   compact = false,
 }: WeeklyProgressionCardProps) {
   const { t } = useTranslation('training')
+
+  const contextExercises = useMemo<ContextExercise[]>(
+    () =>
+      progression?.items.map((item) => ({
+        id: item.exerciseId,
+        name: item.exerciseName,
+      })) ?? [],
+    [progression?.items],
+  )
 
   if (!progression || progression.status !== 'PENDING' || progression.items.length === 0) {
     return null
@@ -132,7 +143,11 @@ export function WeeklyProgressionCard({
                 )}
                 {!compact && (
                   <span className={styles.reason}>
-                    <GlossaryText text={item.reason} exercises />
+                    <GlossaryText
+                      text={item.reason}
+                      exercises
+                      contextExercises={contextExercises}
+                    />
                   </span>
                 )}
               </div>
