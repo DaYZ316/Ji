@@ -7,11 +7,11 @@ import styles from './PullToRefresh.module.css'
 
 type PullState = 'idle' | 'pulling' | 'ready' | 'refreshing' | 'done'
 
-const DEADZONE = 8
+const DEADZONE = 4
 const THRESHOLD = 56
-const HOLD_HEIGHT = 56
-const MAX_PULL = 84
-const RESISTANCE = 120
+const HOLD_OFFSET = 56
+const MAX_PULL = 80
+const RESISTANCE = 112
 const MIN_REFRESH_MS = 420
 const DONE_HOLD_MS = 360
 const DONE_HOLD_REDUCED_MS = 160
@@ -63,6 +63,17 @@ function reducedMotionEnabled(): boolean {
   )
 }
 
+function triggerReadyHaptic(): void {
+  if (reducedMotionEnabled()) return
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(8)
+    }
+  } catch {
+    // Ignore blocked vibration calls when user activation rules disallow it.
+  }
+}
+
 function PullToRefreshNode({ flush }: { flush: boolean }) {
   const { t } = useTranslation('common')
   const [state, setState] = useState<PullState>('idle')
@@ -90,11 +101,37 @@ function PullToRefreshNode({ flush }: { flush: boolean }) {
       setState(next)
     }
 
-    function setViewportVars(heightPx: number, progress: number) {
+    let rafId = 0
+    let pendingVars: { y: number; progress: number } | null = null
+
+    function cancelScheduledVars() {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId)
+        rafId = 0
+      }
+      pendingVars = null
+    }
+
+    function setViewportVars(offsetPx: number, progress: number) {
+      cancelScheduledVars()
       const node = viewportRef.current
       if (!node) return
-      node.style.setProperty('--ptr-height', `${heightPx.toFixed(1)}px`)
+      node.style.setProperty('--ptr-y', `${offsetPx.toFixed(1)}px`)
       node.style.setProperty('--ptr-progress', progress.toFixed(3))
+    }
+
+    function scheduleViewportVars(offsetPx: number, progress: number) {
+      pendingVars = { y: offsetPx, progress }
+      if (rafId) return
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0
+        const next = pendingVars
+        pendingVars = null
+        const node = viewportRef.current
+        if (!node || !next) return
+        node.style.setProperty('--ptr-y', `${next.y.toFixed(1)}px`)
+        node.style.setProperty('--ptr-progress', next.progress.toFixed(3))
+      })
     }
 
     function setDragging(dragging: boolean) {
@@ -108,6 +145,7 @@ function PullToRefreshNode({ flush }: { flush: boolean }) {
     let startX = 0
     let startY = 0
     let lastDistance = 0
+    let hapticFired = false
     let activeCleanup: (() => void) | null = null
 
     function detachActiveGesture() {
@@ -119,6 +157,7 @@ function PullToRefreshNode({ flush }: { flush: boolean }) {
       setDragging(false)
       setViewportVars(0, 0)
       lastDistance = 0
+      hapticFired = false
       const settleMs = reducedMotionEnabled() ? 0 : SETTLE_MS
       if (settleMs === 0) {
         setPullState('idle')
@@ -143,6 +182,7 @@ function PullToRefreshNode({ flush }: { flush: boolean }) {
       startX = touch.clientX
       startY = touch.clientY
       lastDistance = 0
+      hapticFired = false
 
       const onTouchMove = (moveEvent: TouchEvent) => {
         if (moveEvent.touches.length !== 1) {
@@ -158,10 +198,9 @@ function PullToRefreshNode({ flush }: { flush: boolean }) {
         const dy = current.clientY - startY
 
         if (lock === 'pending') {
-          if (Math.hypot(dx, dy) < DEADZONE) return
           if (
-            dy <= 0 ||
-            Math.abs(dx) > dy * 0.85 ||
+            dy < -1 ||
+            Math.abs(dx) > Math.max(4, dy * 0.85) ||
             window.scrollY > 1 ||
             document.documentElement.scrollTop > 1
           ) {
@@ -169,6 +208,7 @@ function PullToRefreshNode({ flush }: { flush: boolean }) {
             detachActiveGesture()
             return
           }
+          if (dy < DEADZONE) return
           lock = 'pull'
           setDragging(true)
           setPullState('pulling')
@@ -178,7 +218,7 @@ function PullToRefreshNode({ flush }: { flush: boolean }) {
 
         if (dy <= DEADZONE) {
           lastDistance = 0
-          setViewportVars(0, 0)
+          scheduleViewportVars(0, 0)
           setPullState('pulling')
           return
         }
@@ -189,8 +229,13 @@ function PullToRefreshNode({ flush }: { flush: boolean }) {
         const distance = MAX_PULL * (1 - Math.exp(-raw / RESISTANCE))
         const progress = Math.min(1, distance / THRESHOLD)
         lastDistance = distance
-        setViewportVars(distance, progress)
-        setPullState(distance >= THRESHOLD ? 'ready' : 'pulling')
+        scheduleViewportVars(distance, progress)
+        const nextState = distance >= THRESHOLD ? 'ready' : 'pulling'
+        if (nextState === 'ready' && !hapticFired) {
+          hapticFired = true
+          triggerReadyHaptic()
+        }
+        setPullState(nextState)
       }
 
       const finishGesture = (endEvent: TouchEvent) => {
@@ -203,8 +248,9 @@ function PullToRefreshNode({ flush }: { flush: boolean }) {
         if (endEvent.type === 'touchend' && lastDistance >= THRESHOLD) {
           const token = ++runTokenRef.current
           lastDistance = 0
+          hapticFired = false
           setPullState('refreshing')
-          setViewportVars(HOLD_HEIGHT, 1)
+          setViewportVars(HOLD_OFFSET, 1)
 
           const minWait = new Promise<void>((resolve) => {
             schedule(resolve, MIN_REFRESH_MS)
@@ -248,6 +294,7 @@ function PullToRefreshNode({ flush }: { flush: boolean }) {
     window.addEventListener('touchstart', onTouchStart, { passive: true })
     return () => {
       mountedRef.current = false
+      cancelScheduledVars()
       window.removeEventListener('touchstart', onTouchStart)
       detachActiveGesture()
       for (const id of timers) clearTimeout(id)

@@ -39,7 +39,7 @@ mock.module('../src/shared/ui/nestedScrollbars.ts', {
 })
 const { GlobalScrollbar } = await import('../src/shared/ui/GlobalScrollbar.tsx')
 
-function setup(t) {
+function setup(t, { touch = false } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const thumb = new EventTarget()
   thumb.dataset = {}
@@ -69,8 +69,13 @@ function setup(t) {
   thumb.getBoundingClientRect = () => ({ left: 984, right: 1000, top: 0, bottom: 250, height: 250 })
   const win = new EventTarget()
   const reduced = Object.assign(new EventTarget(), { matches: false })
+  const touchOnly = Object.assign(new EventTarget(), { matches: touch })
   win.matchMedia = (query) =>
-    query.includes('reduce') ? reduced : Object.assign(new EventTarget(), { matches: false })
+    query.includes('reduce')
+      ? reduced
+      : query.includes('coarse')
+        ? touchOnly
+        : Object.assign(new EventTarget(), { matches: false })
   win.setTimeout = (...args) => setTimeout(...args)
   win.clearTimeout = (...args) => clearTimeout(...args)
   win.requestAnimationFrame = (callback) => setTimeout(callback, 16)
@@ -128,6 +133,7 @@ function setup(t) {
     cleanup,
     classes,
     reduced,
+    touchOnly,
   }
 }
 
@@ -166,6 +172,21 @@ test('the shared visibility lifecycle drops the hit area immediately when reduce
   t.mock.timers.tick(3000)
   assert.equal(thumb.dataset.visible, 'false')
   assert.equal(thumb.dataset.active, 'false')
+})
+
+test('touch-only devices skip desktop scrollbar tracking and resume when switching to pointer mode', (t) => {
+  const { thumb, win, classes, touchOnly } = setup(t, { touch: true })
+  assert.equal(classes.has('scrollRoot'), true)
+  assert.equal(thumb.hidden, true)
+  assert.equal(thumb.dataset.scrollable, 'false')
+  win.dispatchEvent(new Event('scroll'))
+  assert.equal(thumb.dataset.visible, undefined)
+  touchOnly.matches = false
+  touchOnly.dispatchEvent(new Event('change'))
+  assert.equal(thumb.hidden, false)
+  assert.equal(thumb.dataset.scrollable, 'true')
+  win.dispatchEvent(new Event('scroll'))
+  assert.equal(thumb.dataset.visible, 'true')
 })
 
 test('captured pointer dragging uses page proportions, clamps endpoints and ignores other pointers', (t) => {

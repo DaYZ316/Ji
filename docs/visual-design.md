@@ -21,8 +21,9 @@ Android WebView 与移动浏览器会在网页样式之外叠加一组系统默�
 
 - 点击高亮：`base.css` 全局设置 `-webkit-tap-highlight-color: transparent`，按钮与链接保留自身按下反馈（2026-11-19）。
 - 焦点环：`controls.css` 将 `-webkit-focus-ring-color` 设为透明，并以透明 outline 兜底，覆盖移除 outline 后仍绘制蓝色焦点环的 WebView 版本；键盘焦点继续由控件自身填色或轮廓表达，规则见[文本选择与焦点反馈](#文本选择与焦点反馈)。
-- 滚动条：原生条隐藏，覆盖条规则见[全局滚动条](#全局滚动条)；手机端不显示覆盖条。WebView 自己绘制的系统滚动条无法用网页 CSS 去除，Android 壳在 `MainActivity` 中关闭（见[开发环境](development.md#android-应用webview-壳)）。
-- 回弹与字号：`html` 使用 `overscroll-behavior: none` 与 `text-size-adjust: 100%`，去掉滚动边界的回弹、光晕与横屏字号放大。
+- 滚动条：原生条隐藏，覆盖条规则见[全局滚动条](#全局滚动条)；手机端（`hover: none` 且 `pointer: coarse`）跳过文档级及常规嵌套覆盖条测量与滚动监听以保持原生触摸惯性。WebView 自己绘制的系统滚动条无法用网页 CSS 去除，Android 壳在 `MainActivity` 中关闭（见[开发环境](development.md#android-应用webview-壳)）。
+- 触控、回弹与字号（2026-12-10 修订）：`html` 设置 `touch-action: manipulation` 消除移动浏览器双击缩放等待，将 `scroll-behavior: smooth` 限定在桌面精细指针端；采用 `overscroll-behavior-x: none` 与 `overscroll-behavior-y: contain` 阻止横向误触返回与滚动链穿透并保留纵向自然缓冲；`text-size-adjust: 100%` 防止横屏字号放大。
+- 手机端页面转场（2026-12-10）：`PageTransition` 与 `routeDirection` 根据导航类型、底栏一级 Tab 顺序及路径深度设置临时 `data-route-direction`（`tab-next` / `tab-prev` / `forward` / `back` / `fade`），低于 768px 下使用纯 GPU 位移 + 透明度的方向性 View Transition（`--motion-move` / `--ease-sprint`），页头与底部导航保持稳定；桌面端维持交叉淡入淡出，减少动态下关闭动画。
 - 长按菜单：控件的 `user-select: none` 同组声明关闭 iOS 长按菜单（`-webkit-touch-callout`）；正文和数据仍可选择与复制。
 - 自动填充：`controls.css` 以输入框自身底色（`--input-background`）覆盖浏览器的黄色 / 蓝色自动填充背景；不改文字填充色，避免与校验失败隐藏输入值的规则冲突。
 
@@ -1156,7 +1157,7 @@ Toast”参考调整外观与动效，沿用 Ji 的纯色 surface / ink 中性�
 iframe 和浏览器自身界面不属于站内作用范围。
 
 2026-11-19 用户截图反馈 Android WebView 手机端右侧多出一条滚动条。像素核对（贴视口右缘 3px、直角、深色主题纯白）确认该线是本站覆盖滚动条，不是系统原生条（原生条已被
-base.css 与 `scrollRoot` 隐藏，保持不动）。据此手机端（`hover: none` 且 `pointer: coarse`）完全不显示页面级与内层覆盖滚动条，滚动反馈交给原生触摸；
+base.css 与 `scrollRoot` 隐藏，保持不动）。据此手机端（`hover: none` 且 `pointer: coarse`）完全不显示页面级与常规内层覆盖滚动条，滚动反馈交给原生触摸；2026-12-10 进一步在 JS 侧跳过触屏设备的 `GlobalScrollbar` 文档监听与全树 DOM 扫描（`nestedScrollbars` 在触屏下仅追踪显式标记 `data-scrollbar="visible"` 的容器），`useLayoutMotion` 缓存 `sticky` 元素以消除滚动中重复样式读取。
 桌面端保留原有显示、拖动与键盘行为。排查同类截图时先判断线段是否贴边、直角并符合主题色，再区分本站覆盖条与系统条。账号设置页签的横向滚动区使用
 `data-scrollbar="hidden"`，不显示横向覆盖条，鼠标、触摸、滚轮与键盘仍可横向滚动（2026-11-19 用户截图要求）。
 

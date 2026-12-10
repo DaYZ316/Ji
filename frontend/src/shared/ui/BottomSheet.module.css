@@ -14,12 +14,26 @@
   text-align: start;
   translate: 0 100%;
   scale: 1;
+  transition:
+    opacity var(--motion-move) var(--ease-out),
+    translate var(--motion-move) var(--ease-sprint),
+    display var(--motion-move) allow-discrete,
+    overlay var(--motion-move) allow-discrete;
 }
 
 .sheet[open] {
   display: flex;
-  translate: 0 0;
+  translate: 0 var(--sheet-drag-y, 0);
   scale: 1;
+}
+
+.sheet[open]::backdrop {
+  opacity: var(--sheet-backdrop-opacity, 1);
+}
+
+.sheet[data-dragging],
+.sheet[data-dragging]::backdrop {
+  transition: none;
 }
 
 @starting-style {
@@ -35,6 +49,8 @@
   flex-shrink: 0;
   justify-content: center;
   padding-top: var(--space-2-5);
+  touch-action: none;
+  cursor: grab;
 }
 
 .handle {
@@ -57,4 +73,11 @@
   overscroll-behavior-y: contain;
   padding: var(--space-4) max(16px, var(--safe-right)) max(var(--space-5), var(--safe-bottom))
     max(16px, var(--safe-left));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet::backdrop {
+    transition: none;
+  }
 }

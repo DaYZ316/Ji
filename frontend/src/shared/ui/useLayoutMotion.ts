@@ -35,7 +35,10 @@ export function useLayoutMotion<T extends HTMLElement>() {
     const boxes = new WeakMap<HTMLElement, Box>()
     const animations = new WeakMap<HTMLElement, Animation>()
     const observed = new Set<HTMLElement>()
+    const stickyItems = new Set<HTMLElement>()
     let frame = 0
+    let scrollFrame = 0
+    let scrollListening = false
 
     const getItems = () => Array.from(root.querySelectorAll<HTMLElement>('[data-layout-item]'))
 
@@ -47,6 +50,34 @@ export function useLayoutMotion<T extends HTMLElement>() {
       }
     }
 
+    const syncStickyBoxes = () => {
+      scrollFrame = 0
+      for (const element of stickyItems) {
+        if (!element.isConnected || animations.has(element)) continue
+        boxes.set(element, readBox(element))
+      }
+    }
+
+    const scheduleStickySync = () => {
+      if (scrollFrame || stickyItems.size === 0) return
+      scrollFrame = requestAnimationFrame(syncStickyBoxes)
+    }
+
+    const syncScrollListener = () => {
+      const shouldListen = stickyItems.size > 0
+      if (shouldListen === scrollListening) return
+      scrollListening = shouldListen
+      if (shouldListen) {
+        window.addEventListener('scroll', scheduleStickySync, { passive: true })
+      } else {
+        window.removeEventListener('scroll', scheduleStickySync)
+        if (scrollFrame) {
+          cancelAnimationFrame(scrollFrame)
+          scrollFrame = 0
+        }
+      }
+    }
+
     const syncObserved = (observer: ResizeObserver) => {
       const items = getItems()
       const active = new Set(items)
@@ -54,6 +85,7 @@ export function useLayoutMotion<T extends HTMLElement>() {
         if (!active.has(element)) {
           observer.unobserve(element)
           observed.delete(element)
+          stickyItems.delete(element)
           cancelAnimation(element)
         }
       }
@@ -63,7 +95,13 @@ export function useLayoutMotion<T extends HTMLElement>() {
           observed.add(element)
           boxes.set(element, readBox(element))
         }
+        if (getComputedStyle(element).position === 'sticky') {
+          stickyItems.add(element)
+        } else {
+          stickyItems.delete(element)
+        }
       }
+      syncScrollListener()
     }
 
     const measureAndAnimate = () => {
@@ -124,15 +162,6 @@ export function useLayoutMotion<T extends HTMLElement>() {
       }
     }
 
-    const syncStickyBoxes = () => {
-      for (const element of observed) {
-        if (animations.has(element)) continue
-        if (getComputedStyle(element).position === 'sticky') {
-          boxes.set(element, readBox(element))
-        }
-      }
-    }
-
     const schedule = () => {
       if (frame) return
       frame = requestAnimationFrame(measureAndAnimate)
@@ -151,13 +180,17 @@ export function useLayoutMotion<T extends HTMLElement>() {
     resizeObserver.observe(root)
     syncObserved(resizeObserver)
     mutationObserver.observe(root, { childList: true, subtree: true })
-    window.addEventListener('scroll', syncStickyBoxes, { passive: true })
 
     return () => {
       if (frame) cancelAnimationFrame(frame)
+      if (scrollFrame) cancelAnimationFrame(scrollFrame)
       resizeObserver.disconnect()
       mutationObserver.disconnect()
-      window.removeEventListener('scroll', syncStickyBoxes)
+      if (scrollListening) {
+        window.removeEventListener('scroll', scheduleStickySync)
+        scrollListening = false
+      }
+      stickyItems.clear()
       for (const element of observed) {
         cancelAnimation(element)
       }

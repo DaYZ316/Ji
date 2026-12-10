@@ -3,7 +3,12 @@ import { registerHooks } from 'node:module'
 import { mock, test } from 'node:test'
 import * as React from 'react'
 
-let refs, cursor, effect, location, displayedLocation
+let refs,
+  cursor,
+  effect,
+  location,
+  displayedLocation,
+  navType = 'PUSH'
 globalThis.window = undefined
 globalThis.document = undefined
 registerHooks({
@@ -37,10 +42,16 @@ mock.module('react-dom', {
   namedExports: { flushSync: (callback) => callback() },
 })
 mock.module('react-router', {
-  namedExports: { useLocation: () => location, Route: () => null, Routes: () => null },
+  namedExports: {
+    useLocation: () => location,
+    useNavigationType: () => navType,
+    Route: () => null,
+    Routes: () => null,
+  },
 })
 const { Route } = await import('react-router')
 const { PageTransition } = await import('../src/shared/ui/PageTransition.tsx')
+const { resolveRouteDirection } = await import('../src/shared/ui/routeDirection.ts')
 
 function setup(
   t,
@@ -49,7 +60,8 @@ function setup(
   refs = []
   displayedLocation = undefined
   location = { pathname: '/', hash: '' }
-  const attributes = new Set(startup ? ['data-startup'] : [])
+  navType = 'PUSH'
+  const attributes = new Map(startup ? [['data-startup', '']] : [])
   const transitions = []
   let scrolls = 0
   t.mock.property(globalThis, 'window', {
@@ -59,7 +71,7 @@ function setup(
   t.mock.property(globalThis, 'document', {
     documentElement: {
       hasAttribute: (name) => attributes.has(name),
-      setAttribute: (name) => attributes.add(name),
+      setAttribute: (name, value = '') => attributes.set(name, value),
       removeAttribute: (name) => attributes.delete(name),
       matches: () => startup || busy,
     },
@@ -83,8 +95,9 @@ function setup(
       : undefined,
   })
   let cleanup
-  function render(pathname, hash = '', search = '') {
+  function render(pathname, hash = '', search = '', nextNavType = 'PUSH') {
     cleanup?.()
+    navType = nextNavType
     location = { pathname, hash, search }
     cursor = 0
     const element = PageTransition({ children: 'routes', layout })
@@ -205,4 +218,32 @@ test('hash and query navigation update routes without a transition or scroll res
   assert.equal(env.displayed().hash, '#profile')
   assert.equal(env.displayed().search, '?tab=profile')
   assert.equal(env.scrolls(), 0)
+})
+
+test('resolveRouteDirection classifies tab slides, detail pushes, pops and fades', () => {
+  assert.equal(resolveRouteDirection('/home', '/training', 'PUSH'), 'tab-next')
+  assert.equal(resolveRouteDirection('/progress', '/nutrition', 'PUSH'), 'tab-prev')
+  assert.equal(resolveRouteDirection('/training', '/training/plans/1', 'PUSH'), 'forward')
+  assert.equal(resolveRouteDirection('/home', '/account', 'PUSH'), 'forward')
+  assert.equal(resolveRouteDirection('/account', '/home', 'PUSH'), 'back')
+  assert.equal(resolveRouteDirection('/training/plans/1', '/training', 'POP'), 'back')
+  assert.equal(resolveRouteDirection('/', '/login', 'PUSH'), 'fade')
+})
+
+test('directional attribute tracks route direction and clears after transition completion', async (t) => {
+  const env = setup(t)
+  env.render('/home')
+  env.transitions[0].update()
+  env.transitions[0].finish()
+  await env.transitions[0].finished
+
+  env.render('/nutrition')
+  assert.equal(env.attributes.get('data-route-direction'), 'tab-next')
+  env.transitions[1].update()
+  env.transitions[1].finish()
+  await env.transitions[1].finished
+  assert.equal(env.attributes.has('data-route-direction'), false)
+
+  env.render('/account', '', '', 'POP')
+  assert.equal(env.attributes.get('data-route-direction'), 'back')
 })

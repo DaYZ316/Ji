@@ -311,3 +311,9 @@
     --page-gutter: 16px;
   }
 }
+
+@media (hover: none) and (pointer: coarse) {
+  :root {
+    --press-scale: 0.97;
+  }
+}

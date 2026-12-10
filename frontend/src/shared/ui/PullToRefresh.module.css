@@ -1,36 +1,42 @@
 .host {
-  --ptr-top-offset: var(--page-top);
-
-  margin-top: calc(-1 * var(--ptr-top-offset));
-  padding-bottom: var(--ptr-top-offset);
+  position: fixed;
+  z-index: 9;
+  top: var(--header-height);
+  left: 50%;
+  transform: translateX(-50%);
   pointer-events: none;
 }
 
 .host[data-flush='true'] {
-  --ptr-top-offset: 0px;
+  top: var(--safe-top);
 }
 
 .viewport {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  height: var(--ptr-height, 0);
-  overflow: hidden;
+  height: 48px;
+  transform: translate3d(0, calc(var(--ptr-y, 0px) - 100%), 0);
+  will-change: transform;
 }
 
 .viewport:not([data-dragging]) {
-  transition: height var(--motion-move) var(--ease-out);
+  transition: transform var(--motion-move) var(--ease-sprint);
 }
 
 .indicator {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  height: 52px;
-  padding-inline: var(--space-3);
+  height: 40px;
+  padding-inline: var(--space-3) var(--space-4);
+  border: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+  box-shadow: var(--shadow);
   opacity: 0;
-  transform: translateY(-4px) scale(0.92);
-  transform-origin: center bottom;
+  transform: scale(0.88);
+  transform-origin: center top;
   transition:
     opacity var(--motion-feedback) var(--ease-out),
     transform var(--motion-move) var(--ease-out);
@@ -39,13 +45,13 @@
 .host[data-state='pulling'] .indicator,
 .host[data-state='ready'] .indicator {
   opacity: clamp(0, calc(0.25 + var(--ptr-progress, 0) * 0.75), 1);
-  transform: translateY(0) scale(calc(0.92 + clamp(0, var(--ptr-progress, 0), 1) * 0.08));
+  transform: scale(calc(0.88 + clamp(0, var(--ptr-progress, 0), 1) * 0.12));
 }
 
 .host[data-state='refreshing'] .indicator,
 .host[data-state='done'] .indicator {
   opacity: 1;
-  transform: translateY(0) scale(1);
+  transform: scale(1);
 }
 
 .viewport[data-dragging] .indicator {
@@ -55,8 +61,8 @@
 .emblem {
   display: block;
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   overflow: visible;
   color: var(--ink);
   transition: transform var(--motion-feedback) var(--ease-spring);

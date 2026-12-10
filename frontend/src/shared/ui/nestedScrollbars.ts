@@ -262,6 +262,11 @@ function createScrollbar(scroller: HTMLElement, axis: Axis, label: string, wake:
 }
 
 export function nestedScrollbars(label: string) {
+  const touchOnly =
+    typeof window.matchMedia === 'function'
+      ? window.matchMedia('(hover: none) and (pointer: coarse)')
+      : null
+  const isTouchOnly = () => Boolean(touchOnly?.matches)
   const areas = new Map<
     HTMLElement,
     {
@@ -277,7 +282,9 @@ export function nestedScrollbars(label: string) {
     if (discover) {
       discover = false
       const candidates = new Set(areas.keys())
-      document.body.querySelectorAll<HTMLElement>('*').forEach((node) => {
+      const touchMode = isTouchOnly()
+      const selector = touchMode ? '[data-scrollbar="visible"]' : '*'
+      document.body.querySelectorAll<HTMLElement>(selector).forEach((node) => {
         if (
           !node.closest(overlay) &&
           (node.scrollHeight > node.clientHeight + 1 || node.scrollWidth > node.clientWidth + 1)
@@ -291,6 +298,7 @@ export function nestedScrollbars(label: string) {
           node.isConnected &&
           node !== document.body &&
           node.dataset.scrollbar !== 'hidden' &&
+          (!touchMode || node.dataset.scrollbar === 'visible') &&
           !node.closest(overlay) &&
           (/^(auto|scroll)$/.test(css.overflowY) || /^(auto|scroll)$/.test(css.overflowX))
         if (scrolling) {
@@ -348,12 +356,46 @@ export function nestedScrollbars(label: string) {
     discover = true
     wake()
   }
-  const resize = new ResizeObserver(refresh)
+  const onBodyResize = () => {
+    if (
+      isTouchOnly() &&
+      areas.size === 0 &&
+      document.body.querySelector('[data-scrollbar="visible"]') === null
+    ) {
+      return
+    }
+    refresh()
+  }
+  const resize = new ResizeObserver(onBodyResize)
   resize.observe(document.body)
+  const touchesVisibleScrollbar = (node: Node) =>
+    node instanceof Element &&
+    (node.matches('[data-scrollbar="visible"]') ||
+      node.closest('[data-scrollbar="visible"]') !== null ||
+      node.querySelector('[data-scrollbar="visible"]') !== null)
+  const insideTrackedArea = (node: Node) => {
+    for (const areaNode of areas.keys()) {
+      if (areaNode.contains(node)) return true
+    }
+    return false
+  }
   const mutations = new MutationObserver((records) => {
+    const touchMode = isTouchOnly()
     if (
       records.some((record) => {
         if (record.target instanceof Element && record.target.closest(overlay)) return false
+        if (touchMode) {
+          if (record.attributeName === 'data-scrollbar') return true
+          if (touchesVisibleScrollbar(record.target) || insideTrackedArea(record.target)) {
+            return true
+          }
+          if (record.type === 'childList') {
+            return [...Array.from(record.addedNodes), ...Array.from(record.removedNodes)].some(
+              (node) => touchesVisibleScrollbar(node),
+            )
+          }
+          return false
+        }
         if (record.type !== 'childList') return true
         return [...Array.from(record.addedNodes), ...Array.from(record.removedNodes)].some(
           (node) => !(node instanceof Element && node.matches(overlay)),
@@ -378,6 +420,13 @@ export function nestedScrollbars(label: string) {
     ],
   })
   const onScroll = (event: Event) => {
+    if (isTouchOnly()) {
+      if (event.target instanceof HTMLElement) {
+        if (areas.has(event.target)) wake()
+        else if (event.target.dataset.scrollbar === 'visible') refresh()
+      }
+      return
+    }
     if (
       event.target instanceof HTMLElement &&
       event.target.dataset.scrollbar !== 'custom' &&
@@ -395,8 +444,10 @@ export function nestedScrollbars(label: string) {
   document.addEventListener('load', refresh, true)
   document.fonts.addEventListener('loadingdone', refresh)
   window.addEventListener('resize', refresh)
+  touchOnly?.addEventListener?.('change', refresh)
   wake()
   return () => {
+    touchOnly?.removeEventListener?.('change', refresh)
     mutations.disconnect()
     resize.disconnect()
     document.removeEventListener('scroll', onScroll, true)

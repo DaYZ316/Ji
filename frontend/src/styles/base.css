@@ -9,13 +9,20 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   interpolate-size: allow-keywords;
-  scroll-behavior: smooth;
+  touch-action: manipulation;
 
-  /* Mobile browsers bounce or flash the page at scroll boundaries; the app keeps its own bounds. */
-  overscroll-behavior: none;
+  /* Prevent horizontal history swipe chaining while allowing natural vertical edge bounce. */
+  overscroll-behavior-x: none;
+  overscroll-behavior-y: contain;
   /* stylelint-disable-next-line property-no-vendor-prefix -- Android WebView and iOS inflate text without a fixed adjustment. */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root {
+    scroll-behavior: smooth;
+  }
 }
 
 * {

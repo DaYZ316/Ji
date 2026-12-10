@@ -417,10 +417,13 @@ public class MainActivity extends ComponentActivity {
         settings.setAllowContentAccess(false);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
-        // 系统滚动条与过度滚动光晕由 WebView 自己绘制，网页 CSS 无法去除；页面使用自有样式。
+        // 系统滚动条由网页隐藏；Android 12+ 使用系统原生物理拉伸弹性，旧版本继续屏蔽边缘光晕。
         webView.setVerticalScrollBarEnabled(false);
         webView.setHorizontalScrollBarEnabled(false);
-        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        webView.setOverScrollMode(
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                        ? View.OVER_SCROLL_IF_CONTENT_SCROLLS
+                        : View.OVER_SCROLL_NEVER);
 
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
