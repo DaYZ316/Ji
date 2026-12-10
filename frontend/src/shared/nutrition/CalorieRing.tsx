@@ -44,6 +44,7 @@ function formatMacroDelta(delta: number) {
 }
 
 function NutrientTrack({
+  macro,
   label,
   consumed,
   target,
@@ -51,6 +52,7 @@ function NutrientTrack({
   revealed,
   beat,
 }: {
+  macro: 'protein' | 'carbs' | 'fat'
   label: string
   consumed: number
   target: number
@@ -91,7 +93,7 @@ function NutrientTrack({
   }, [fill, projectedFill])
 
   return (
-    <div className={styles.nutrient} data-beat={beat}>
+    <div className={styles.nutrient} data-macro={macro} data-beat={beat}>
       <div className={styles.nutrientHeader}>
         <span className={styles.nutrientLabelGroup}>
           <span className={styles.nutrientLabel}>{label}</span>
@@ -115,9 +117,17 @@ function NutrientTrack({
       </div>
       <div ref={trackRef} className={styles.nutrientTrack} aria-hidden="true">
         {hasPreview && previewDelta > 0 && projectedFill > fill && (
-          <div className={styles.nutrientPreview} data-over={projectedOver ? 'true' : undefined} />
+          <div
+            className={styles.nutrientPreview}
+            data-macro={macro}
+            data-over={projectedOver ? 'true' : undefined}
+          />
         )}
-        <div className={styles.nutrientFill} data-over={over ? 'true' : undefined} />
+        <div
+          className={styles.nutrientFill}
+          data-macro={macro}
+          data-over={over ? 'true' : undefined}
+        />
         {hasPreview && previewDelta < 0 && fill > projectedFill && (
           <div className={styles.nutrientReduce} />
         )}
@@ -247,6 +257,7 @@ export function CalorieRing({
 
         <div className={styles.nutrients}>
           <NutrientTrack
+            macro="protein"
             label={labels.protein}
             consumed={consumed.proteinG}
             target={target.proteinG}
@@ -255,6 +266,7 @@ export function CalorieRing({
             beat={1}
           />
           <NutrientTrack
+            macro="carbs"
             label={labels.carbs}
             consumed={consumed.carbsG}
             target={target.carbsG}
@@ -263,6 +275,7 @@ export function CalorieRing({
             beat={2}
           />
           <NutrientTrack
+            macro="fat"
             label={labels.fat}
             consumed={consumed.fatG}
             target={target.fatG}
@@ -279,19 +292,36 @@ export function CalorieRing({
                   <span className={styles.splitLegendItem}>
                     <span className={styles.splitDot} data-macro="protein" aria-hidden="true" />
                     {macroSplitLabels.protein}{' '}
-                    <AnimatedNumber value={proteinPct} active={revealed} delay={280} duration={500} />
-                    %
+                    <strong>
+                      <AnimatedNumber
+                        value={proteinPct}
+                        active={revealed}
+                        delay={280}
+                        duration={500}
+                      />
+                      %
+                    </strong>
                   </span>
                   <span className={styles.splitLegendItem}>
                     <span className={styles.splitDot} data-macro="carbs" aria-hidden="true" />
                     {macroSplitLabels.carbs}{' '}
-                    <AnimatedNumber value={carbsPct} active={revealed} delay={320} duration={500} />
-                    %
+                    <strong>
+                      <AnimatedNumber
+                        value={carbsPct}
+                        active={revealed}
+                        delay={320}
+                        duration={500}
+                      />
+                      %
+                    </strong>
                   </span>
                   <span className={styles.splitLegendItem}>
                     <span className={styles.splitDot} data-macro="fat" aria-hidden="true" />
                     {macroSplitLabels.fat}{' '}
-                    <AnimatedNumber value={fatPct} active={revealed} delay={360} duration={500} />%
+                    <strong>
+                      <AnimatedNumber value={fatPct} active={revealed} delay={360} duration={500} />
+                      %
+                    </strong>
                   </span>
                 </span>
               </div>

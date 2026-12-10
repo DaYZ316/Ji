@@ -269,6 +269,7 @@ export default {
     saving: 'Saving',
     saved: 'Nutrition targets saved',
     recommendation: 'Use recommendation',
+    recommendedTitle: 'Formula recommendation',
     recommended:
       'Recommended {{calories}} kcal · protein {{protein}}g · carbs {{carbs}}g · fat {{fat}}g',
     close: 'Close',

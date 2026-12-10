@@ -256,14 +256,15 @@
 }
 
 .nutrientLabel {
-  color: var(--muted);
-  font-weight: var(--weight-medium);
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
   white-space: nowrap;
 }
 
 .nutrientPercent {
-  color: var(--tertiary);
+  color: var(--muted);
   font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -277,8 +278,21 @@
 }
 
 .nutrientConsumed {
+  display: inline-block;
   color: var(--ink);
+  font-size: var(--font-heading-small);
   font-weight: var(--weight-bold);
+  line-height: 1.05;
+  letter-spacing: var(--tracking-display);
+  transform: skewX(var(--figure-slant));
+}
+
+.ring[data-variant='hero'] .nutrientConsumed {
+  font-size: var(--font-section);
+}
+
+.ring[data-variant='compact'] .nutrientConsumed {
+  font-size: var(--font-body);
 }
 
 .nutrientConsumed[data-over='true'] {
@@ -319,6 +333,10 @@
   background: color-mix(in srgb, var(--border-strong) 55%, transparent);
 }
 
+.ring[data-variant='hero'] .nutrientTrack {
+  height: 10px;
+}
+
 .ring[data-variant='compact'] .nutrientTrack {
   height: 6px;
 }
@@ -341,7 +359,19 @@
     background-color var(--motion-feedback) var(--ease-out);
 }
 
-.nutrientPreview[data-over='true'] {
+.nutrientPreview[data-macro='protein'] {
+  background: color-mix(in srgb, var(--primary) 30%, transparent);
+}
+
+.nutrientPreview[data-macro='carbs'] {
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+
+.nutrientPreview[data-macro='fat'] {
+  background: color-mix(in srgb, var(--control) 34%, transparent);
+}
+
+.nutrientPreview[data-macro][data-over='true'] {
   background: color-mix(in srgb, var(--negative) 32%, transparent);
 }
 
@@ -363,7 +393,23 @@
     background-color var(--motion-feedback) var(--ease-out);
 }
 
-.nutrientFill[data-over='true'] {
+.nutrientFill[data-macro='protein'] {
+  background: var(--primary);
+}
+
+.nutrientFill[data-macro='carbs'] {
+  background: var(--ink);
+}
+
+.nutrientFill[data-macro='fat'] {
+  background: var(--control);
+}
+
+:global(:root[data-theme='dark']) .nutrientFill[data-macro='fat'] {
+  background: color-mix(in srgb, var(--muted) 78%, var(--control));
+}
+
+.nutrientFill[data-macro][data-over='true'] {
   background: var(--negative);
 }
 
@@ -398,6 +444,11 @@
   gap: var(--space-1);
 }
 
+.splitLegendItem strong {
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+}
+
 .splitDot {
   width: 10px;
   height: 4px;
@@ -419,6 +470,10 @@
 
 .ring .macroSplitBar {
   height: 4px;
+}
+
+.ring[data-variant='hero'] .macroSplitBar {
+  height: 6px;
 }
 
 .bonus {

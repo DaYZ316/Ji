@@ -266,6 +266,7 @@ export default {
     saving: '正在保存',
     saved: '营养目标已保存',
     recommendation: '采用推荐值',
+    recommendedTitle: '公式推荐目标',
     recommended: '推荐 {{calories}} kcal · 蛋白 {{protein}}g · 碳水 {{carbs}}g · 脂肪 {{fat}}g',
     close: '关闭',
     invalid: '请检查热量与三大营养素的范围',

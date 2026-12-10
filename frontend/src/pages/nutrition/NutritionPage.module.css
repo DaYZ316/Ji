@@ -694,24 +694,15 @@
   border-radius: var(--radius-label);
 }
 
-.skeletonRowFacts {
-  width: min(82%, 16rem);
-}
-
-.skeletonRowFacts > span {
+.skeletonMacroDeck {
   width: 100%;
-  height: 0.85rem;
-}
-
-.skeletonRowStrip {
-  width: min(100%, 13rem);
   margin-top: var(--space-1);
 }
 
-.skeletonRowStrip > span {
+.skeletonMacroDeck > span {
   width: 100%;
-  height: 4px;
-  border-radius: var(--radius-label);
+  height: 4.5rem;
+  border-radius: var(--radius-control);
 }
 
 .skeletonRowKcal {
@@ -880,15 +871,20 @@
 }
 
 .onboardingMacros dd strong {
+  display: inline-block;
   color: var(--ink);
-  font-size: var(--font-body);
-  font-weight: var(--weight-semibold);
-  line-height: var(--leading-heading);
+  font-size: var(--font-heading-small);
+  font-weight: var(--weight-bold);
+  line-height: 1.1;
+  letter-spacing: var(--tracking-display);
+  transform: skewX(var(--figure-slant));
 }
 
 .onboardingMacros dd span {
-  color: var(--muted);
+  color: var(--primary);
   font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
 }
 
 .onboardingActions {
@@ -2123,23 +2119,6 @@
   list-style: none;
 }
 
-.compactItemRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding-block: var(--space-2);
-  border-bottom: var(--stroke-width) solid var(--border);
-  color: var(--muted);
-  font-size: var(--font-small);
-  font-variant-numeric: tabular-nums;
-}
-
-.compactItemRow:last-child {
-  border-bottom: 0;
-}
-
 .itemList,
 .mealList,
 .favoriteList {
@@ -2216,8 +2195,9 @@
 .confirmTotalsBlock {
   display: grid;
   gap: var(--space-3);
-  padding-top: var(--space-4);
-  border-top: var(--stroke-width) solid var(--border);
+  padding: var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--ground);
 }
 
 .confirmTotals {
@@ -2255,12 +2235,15 @@
 
 .confirmMacroSplit {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: var(--stroke-width) solid var(--border);
 }
 
 .confirmMacroSplitText {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
   color: var(--muted);
@@ -2268,9 +2251,48 @@
   font-variant-numeric: tabular-nums;
 }
 
-.mealMacroStrip {
-  max-width: 13rem;
-  margin-top: var(--space-1);
+.confirmMacroBar {
+  height: 6px;
+}
+
+.macroLegend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-variant-numeric: tabular-nums;
+}
+
+.macroLegendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.macroLegendItem strong {
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+}
+
+.macroLegendSwatch {
+  width: 10px;
+  height: 4px;
+  border-radius: var(--radius-label);
+  background: var(--control);
+}
+
+.macroLegendSwatch[data-macro='protein'] {
+  background: var(--primary);
+}
+
+.macroLegendSwatch[data-macro='carbs'] {
+  background: var(--ink);
+}
+
+.macroLegendSwatch[data-macro='fat'] {
+  background: var(--control);
 }
 
 .favoriteCheck {
@@ -2380,8 +2402,8 @@
 .favoriteRow .favoriteToggle,
 .favoriteMainStatic {
   display: grid;
-  justify-items: start;
-  gap: var(--space-1);
+  justify-items: stretch;
+  gap: var(--space-2);
   flex: 1;
   min-width: 0;
   text-align: start;
@@ -2470,10 +2492,94 @@
   transform: rotate(180deg);
 }
 
-.mealFacts {
+.mealMacroDeck {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2-5) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.mealMacroGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mealMacroCell {
+  display: grid;
+  gap: var(--space-0-5);
+  min-width: 0;
+  padding-inline: var(--space-3);
+  border-inline-start: var(--stroke-width) solid var(--border);
+}
+
+.mealMacroCell:first-child {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+
+.mealMacroCell:last-child {
+  padding-inline-end: 0;
+}
+
+.mealMacroHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.mealMacroLabel {
   color: var(--muted);
-  font-size: var(--font-small);
+  font-size: var(--font-id);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.mealMacroPct {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mealMacroCell[data-macro='protein'] .mealMacroPct {
+  color: var(--brand-ink);
+}
+
+.mealMacroValue {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mealMacroFigure {
+  display: inline-block;
+  color: var(--ink);
+  font-size: var(--font-heading-small);
+  font-weight: var(--weight-bold);
+  line-height: 1.1;
+  letter-spacing: var(--tracking-display);
+  transform: skewX(var(--figure-slant));
+}
+
+.mealMacroUnit {
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+}
+
+.mealMacroCell[data-macro='protein'] .mealMacroUnit {
+  color: var(--primary);
+  text-transform: uppercase;
+}
+
+.mealMacroBar {
+  height: 5px;
 }
 
 .mealSide,
@@ -2567,13 +2673,11 @@
 
 .mealItemRow {
   position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding-block: var(--space-2);
-  padding-inline-start: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-block: var(--space-2-5);
   border-bottom: var(--stroke-width) solid var(--border);
   color: var(--muted);
   font-size: var(--font-small);
@@ -2584,21 +2688,75 @@
   border-bottom: 0;
 }
 
-.mealItemName strong {
-  color: var(--ink);
-  font-weight: var(--weight-medium);
+.mealItemName {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.mealItemNumbers {
+.mealItemName strong {
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+}
+
+.itemKcal {
   display: inline-flex;
   align-items: baseline;
-  gap: var(--space-3);
+  gap: var(--space-1);
   white-space: nowrap;
 }
 
-.mealItemKcal {
+.itemKcalFigure {
+  display: inline-block;
   color: var(--ink);
+  font-size: var(--font-control);
+  font-weight: var(--weight-bold);
+  line-height: 1.1;
+  letter-spacing: var(--tracking-display);
+  transform: skewX(var(--figure-slant));
+}
+
+.itemMacroPills {
+  display: inline-grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 6px;
+}
+
+.itemMacroBadge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-tight);
+  background: var(--surface);
+  white-space: nowrap;
+}
+
+.itemMacroLabel {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: var(--weight-medium);
+}
+
+.itemMacroVal {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+}
+
+.itemMacroVal strong {
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-bold);
+}
+
+.itemMacroUnit {
+  color: var(--muted);
+  font-size: 11px;
   font-weight: var(--weight-semibold);
+}
+
+.itemMacroBadge[data-macro='protein'] .itemMacroUnit {
+  color: var(--primary);
 }
 
 .profileDialog {
@@ -2727,6 +2885,57 @@
 
 .recommendation[data-adaptive='true'] {
   background: var(--brand-soft);
+}
+
+.recommendationBody {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.recommendationTitle {
+  color: var(--muted);
+  font-size: var(--font-id);
+  font-weight: var(--weight-medium);
+}
+
+.recommendationMetrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+.recommendationMetric {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+.recommendationMetric dt {
+  color: var(--muted);
+  font-size: var(--font-id);
+}
+
+.recommendationMetric dd {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.recommendationMetric dd strong {
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-bold);
+}
+
+.recommendationMetric dd span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: var(--weight-semibold);
 }
 
 .summaryActions {
@@ -3142,7 +3351,21 @@
 
   .mealRow .mealToggle,
   .favoriteRow .favoriteToggle {
+    width: 100%;
     padding-inline-end: var(--space-5);
+  }
+
+  .mealMainStatic,
+  .favoriteMainStatic {
+    width: 100%;
+  }
+
+  .mealMacroDeck {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .mealMacroCell {
+    padding-inline: var(--space-2);
   }
 
   .mealRow .chevron,
@@ -3234,6 +3457,27 @@
 
   .itemPrimary > :nth-child(3) {
     grid-column: 2 / -1;
+  }
+
+  .mealMacroFigure {
+    font-size: var(--font-body);
+  }
+
+  .mealItemRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .itemMacroPills {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-1);
+  }
+
+  .itemMacroBadge {
+    justify-content: space-between;
+    padding: var(--space-1) var(--space-2);
   }
 
   .itemMacros,

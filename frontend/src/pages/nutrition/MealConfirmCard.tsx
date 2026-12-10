@@ -18,6 +18,7 @@ import { TextButton } from '@/shared/ui/TextButton'
 import { oilCalorieDelta } from './dateStrip'
 import type { MealDraft } from './draft'
 import { newItem } from './draft'
+import { IngredientNutritionRow } from './MealNutritionReadout'
 import styles from './NutritionPage.module.css'
 
 const MEAL_TYPES: MealType[] = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK', 'POST_WORKOUT']
@@ -282,12 +283,38 @@ export function MealConfirmCard({
           <div className={styles.confirmMacroSplit}>
             <div className={styles.confirmMacroSplitText}>
               <span>{t(($) => $.confirm.macroSplitTitle)}</span>
-              <span>
-                {t(($) => $.confirm.protein)} {proteinPct}% · {t(($) => $.confirm.carbs)} {carbsPct}
-                % · {t(($) => $.confirm.fat)} {fatPct}%
+              <span className={styles.macroLegend}>
+                <span className={styles.macroLegendItem}>
+                  <span
+                    className={styles.macroLegendSwatch}
+                    data-macro="protein"
+                    aria-hidden="true"
+                  />
+                  <span>{t(($) => $.confirm.protein)}</span>
+                  <strong>{proteinPct}%</strong>
+                </span>
+                <span className={styles.macroLegendItem}>
+                  <span
+                    className={styles.macroLegendSwatch}
+                    data-macro="carbs"
+                    aria-hidden="true"
+                  />
+                  <span>{t(($) => $.confirm.carbs)}</span>
+                  <strong>{carbsPct}%</strong>
+                </span>
+                <span className={styles.macroLegendItem}>
+                  <span className={styles.macroLegendSwatch} data-macro="fat" aria-hidden="true" />
+                  <span>{t(($) => $.confirm.fat)}</span>
+                  <strong>{fatPct}%</strong>
+                </span>
               </span>
             </div>
-            <MacroSplitBar proteinPct={proteinPct} carbsPct={carbsPct} fatPct={fatPct} />
+            <MacroSplitBar
+              className={styles.confirmMacroBar}
+              proteinPct={proteinPct}
+              carbsPct={carbsPct}
+              fatPct={fatPct}
+            />
           </div>
         )}
       </div>
@@ -552,23 +579,7 @@ export function MealConfirmCard({
         {!itemsExpanded && activeItems.length > 0 ? (
           <ul className={styles.compactItemList}>
             {activeItems.map((item) => (
-              <li key={item.clientKey} className={styles.compactItemRow}>
-                <span className={styles.mealItemName}>
-                  <strong>{item.name}</strong>
-                  {item.portionLabel
-                    ? ` · ${item.portionLabel}`
-                    : item.estimatedGrams > 0
-                      ? ` · ${item.estimatedGrams}${t(($) => $.units.g)}`
-                      : ''}
-                </span>
-                <span className={styles.mealItemNumbers}>
-                  <span className={styles.mealItemKcal}>
-                    {Math.round(item.caloriesKcal)}{' '}
-                    <span className={styles.unit}>{t(($) => $.units.kcal)}</span>
-                  </span>
-                  <span>{t(($) => $.timeline.protein, { value: item.proteinG })}</span>
-                </span>
-              </li>
+              <IngredientNutritionRow key={item.clientKey} item={item} />
             ))}
           </ul>
         ) : activeItems.length === 0 && draft.items.length === 0 ? (

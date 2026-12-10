@@ -83,6 +83,7 @@ import {
 } from './draft'
 import { MealComposer } from './MealComposer'
 import { MealConfirmCard } from './MealConfirmCard'
+import { IngredientNutritionRow, MealMacroDeck } from './MealNutritionReadout'
 import styles from './NutritionPage.module.css'
 
 type ProfileForm = {
@@ -1701,10 +1702,7 @@ export function NutritionPage() {
                                 <Skeleton />
                               </span>
                             </div>
-                            <span className={styles.skeletonRowFacts}>
-                              <Skeleton />
-                            </span>
-                            <span className={styles.skeletonRowStrip}>
+                            <span className={styles.skeletonMacroDeck}>
                               <Skeleton />
                             </span>
                           </div>
@@ -1770,20 +1768,12 @@ export function NutritionPage() {
                               {t(($) => $.mealTypes[meal.mealType])}
                             </span>
                           </span>
-                          <span className={styles.mealFacts}>
-                            {t(($) => $.timeline.protein, { value: meal.totals.proteinG })} ·{' '}
-                            {t(($) => $.timeline.carbs, { value: meal.totals.carbsG })} ·{' '}
-                            {t(($) => $.timeline.fat, { value: meal.totals.fatG })} ·{' '}
-                            {t(($) => $.oils[meal.oilLevel])}
-                          </span>
-                          {shares && (
-                            <MacroSplitBar
-                              className={styles.mealMacroStrip}
-                              proteinPct={shares.proteinPct}
-                              carbsPct={shares.carbsPct}
-                              fatPct={shares.fatPct}
-                            />
-                          )}
+                          <MealMacroDeck
+                            proteinG={meal.totals.proteinG}
+                            carbsG={meal.totals.carbsG}
+                            fatG={meal.totals.fatG}
+                            shares={shares}
+                          />
                         </>
                       )
                       return (
@@ -1874,6 +1864,8 @@ export function NutritionPage() {
                                 <span>{timeLabel(meal.eatenAt)}</span>
                                 <span aria-hidden="true">·</span>
                                 <span>{t(($) => $.sources[meal.source])}</span>
+                                <span aria-hidden="true">·</span>
+                                <span>{t(($) => $.oils[meal.oilLevel])}</span>
                               </span>
                             </div>
                           </div>
@@ -1889,28 +1881,11 @@ export function NutritionPage() {
                                   className={styles.mealItems}
                                   aria-label={t(($) => $.timeline.itemsLabel, { name: meal.title })}
                                 >
-                                  {meal.items.map((item, index) => (
-                                    <li key={item.id ?? index} className={styles.mealItemRow}>
-                                      <span className={styles.mealItemName}>
-                                        <strong>{item.name}</strong>
-                                        {item.portionLabel
-                                          ? ` · ${item.portionLabel}`
-                                          : item.estimatedGrams > 0
-                                            ? ` · ${item.estimatedGrams}${t(($) => $.units.g)}`
-                                            : ''}
-                                      </span>
-                                      <span className={styles.mealItemNumbers}>
-                                        <span className={styles.mealItemKcal}>
-                                          {Math.round(item.caloriesKcal)}{' '}
-                                          <span className={styles.unit}>
-                                            {t(($) => $.units.kcal)}
-                                          </span>
-                                        </span>
-                                        <span>
-                                          {t(($) => $.timeline.protein, { value: item.proteinG })}
-                                        </span>
-                                      </span>
-                                    </li>
+                                  {meal.items.map((item, itemIndex) => (
+                                    <IngredientNutritionRow
+                                      key={item.id ?? itemIndex}
+                                      item={item}
+                                    />
                                   ))}
                                 </ul>
                               </div>
@@ -1994,10 +1969,7 @@ export function NutritionPage() {
                                 <Skeleton />
                               </span>
                             </div>
-                            <span className={styles.skeletonRowFacts}>
-                              <Skeleton />
-                            </span>
-                            <span className={styles.skeletonRowStrip}>
+                            <span className={styles.skeletonMacroDeck}>
                               <Skeleton />
                             </span>
                           </div>
@@ -2065,20 +2037,12 @@ export function NutritionPage() {
                               {t(($) => $.mealTypes[template.defaultMealType])}
                             </span>
                           </span>
-                          <span className={styles.mealFacts}>
-                            {t(($) => $.timeline.protein, { value: template.totals.proteinG })} ·{' '}
-                            {t(($) => $.timeline.carbs, { value: template.totals.carbsG })} ·{' '}
-                            {t(($) => $.timeline.fat, { value: template.totals.fatG })} ·{' '}
-                            {t(($) => $.oils[template.oilLevel])}
-                          </span>
-                          {shares && (
-                            <MacroSplitBar
-                              className={styles.mealMacroStrip}
-                              proteinPct={shares.proteinPct}
-                              carbsPct={shares.carbsPct}
-                              fatPct={shares.fatPct}
-                            />
-                          )}
+                          <MealMacroDeck
+                            proteinG={template.totals.proteinG}
+                            carbsG={template.totals.carbsG}
+                            fatG={template.totals.fatG}
+                            shares={shares}
+                          />
                         </>
                       )
                       return (
@@ -2221,6 +2185,8 @@ export function NutritionPage() {
                                 <span>
                                   {t(($) => $.templates.uses, { count: template.useCount })}
                                 </span>
+                                <span aria-hidden="true">·</span>
+                                <span>{t(($) => $.oils[template.oilLevel])}</span>
                               </span>
                             </div>
                           </div>
@@ -2240,28 +2206,11 @@ export function NutritionPage() {
                                     name: template.name,
                                   })}
                                 >
-                                  {template.items.map((item, index) => (
-                                    <li key={item.id ?? index} className={styles.mealItemRow}>
-                                      <span className={styles.mealItemName}>
-                                        <strong>{item.name}</strong>
-                                        {item.portionLabel
-                                          ? ` · ${item.portionLabel}`
-                                          : item.estimatedGrams > 0
-                                            ? ` · ${item.estimatedGrams}${t(($) => $.units.g)}`
-                                            : ''}
-                                      </span>
-                                      <span className={styles.mealItemNumbers}>
-                                        <span className={styles.mealItemKcal}>
-                                          {Math.round(item.caloriesKcal)}{' '}
-                                          <span className={styles.unit}>
-                                            {t(($) => $.units.kcal)}
-                                          </span>
-                                        </span>
-                                        <span>
-                                          {t(($) => $.timeline.protein, { value: item.proteinG })}
-                                        </span>
-                                      </span>
-                                    </li>
+                                  {template.items.map((item, itemIndex) => (
+                                    <IngredientNutritionRow
+                                      key={item.id ?? itemIndex}
+                                      item={item}
+                                    />
                                   ))}
                                 </ul>
                               </div>
@@ -2550,7 +2499,37 @@ export function NutritionPage() {
                       </span>
                     )}
                   </div>
+                  <div className={styles.macroLegend}>
+                    <span className={styles.macroLegendItem}>
+                      <span
+                        className={styles.macroLegendSwatch}
+                        data-macro="protein"
+                        aria-hidden="true"
+                      />
+                      <span>{t(($) => $.summary.protein)}</span>
+                      <strong>{profileMacroCheck.proteinPct}%</strong>
+                    </span>
+                    <span className={styles.macroLegendItem}>
+                      <span
+                        className={styles.macroLegendSwatch}
+                        data-macro="carbs"
+                        aria-hidden="true"
+                      />
+                      <span>{t(($) => $.summary.carbs)}</span>
+                      <strong>{profileMacroCheck.carbsPct}%</strong>
+                    </span>
+                    <span className={styles.macroLegendItem}>
+                      <span
+                        className={styles.macroLegendSwatch}
+                        data-macro="fat"
+                        aria-hidden="true"
+                      />
+                      <span>{t(($) => $.summary.fat)}</span>
+                      <strong>{profileMacroCheck.fatPct}%</strong>
+                    </span>
+                  </div>
                   <MacroSplitBar
+                    className={styles.confirmMacroBar}
                     proteinPct={profileMacroCheck.proteinPct}
                     carbsPct={profileMacroCheck.carbsPct}
                     fatPct={profileMacroCheck.fatPct}
@@ -2576,14 +2555,41 @@ export function NutritionPage() {
 
               {profile?.recommendation && (
                 <div className={styles.recommendation}>
-                  <span>
-                    {t(($) => $.profile.recommended, {
-                      calories: profile.recommendation.caloriesKcal,
-                      protein: profile.recommendation.proteinG,
-                      carbs: profile.recommendation.carbsG,
-                      fat: profile.recommendation.fatG,
-                    })}
-                  </span>
+                  <div className={styles.recommendationBody}>
+                    <span className={styles.recommendationTitle}>
+                      {t(($) => $.profile.recommendedTitle)}
+                    </span>
+                    <dl className={styles.recommendationMetrics}>
+                      <div className={styles.recommendationMetric}>
+                        <dt>{t(($) => $.confirm.calories)}</dt>
+                        <dd>
+                          <strong>{profile.recommendation.caloriesKcal}</strong>
+                          <span>{t(($) => $.units.kcal)}</span>
+                        </dd>
+                      </div>
+                      <div className={styles.recommendationMetric}>
+                        <dt>{t(($) => $.summary.protein)}</dt>
+                        <dd>
+                          <strong>{profile.recommendation.proteinG}</strong>
+                          <span>{t(($) => $.units.g)}</span>
+                        </dd>
+                      </div>
+                      <div className={styles.recommendationMetric}>
+                        <dt>{t(($) => $.summary.carbs)}</dt>
+                        <dd>
+                          <strong>{profile.recommendation.carbsG}</strong>
+                          <span>{t(($) => $.units.g)}</span>
+                        </dd>
+                      </div>
+                      <div className={styles.recommendationMetric}>
+                        <dt>{t(($) => $.summary.fat)}</dt>
+                        <dd>
+                          <strong>{profile.recommendation.fatG}</strong>
+                          <span>{t(($) => $.units.g)}</span>
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
                   <Button
                     type="button"
                     variant="brand-outline"
