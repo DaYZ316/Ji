@@ -17,25 +17,22 @@
 }
 
 .term {
-  padding: 0.02em 0.22em 0.08em 0.16em;
-  background-color: color-mix(in srgb, var(--ink) 6%, transparent);
+  padding: 0.02em 0.06em 0.08em 0.02em;
+  background-color: transparent;
   background-image: repeating-linear-gradient(
     to right,
     color-mix(in srgb, var(--primary) 58%, transparent) 0 3px,
     transparent 3px 5.5px
   );
   background-repeat: no-repeat;
-  background-position: 0.16em calc(100% - 1px);
-  background-size: calc(100% - 0.38em) 1.5px;
+  background-position: 0 calc(100% - 1px);
+  background-size: 100% 1.5px;
   box-decoration-break: clone;
   color: var(--ink);
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.01em;
-  transition:
-    color var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out),
-    background-size var(--motion-feedback) var(--ease-out);
+  transition: color var(--motion-feedback) var(--ease-out);
 }
 
 .exerciseTerm {
@@ -51,8 +48,12 @@
 @media (hover: hover) {
   .term:hover {
     border-color: transparent;
-    background-color: var(--brand-soft);
-    background-size: calc(100% - 0.38em) 0;
+    background-color: transparent;
+    background-image: repeating-linear-gradient(
+      to right,
+      var(--primary) 0 3px,
+      transparent 3px 5.5px
+    );
     color: var(--brand-ink-hover);
     text-decoration: none;
   }
@@ -68,8 +69,12 @@
 .term:focus-visible,
 .term[aria-expanded='true'] {
   border-color: transparent;
-  background-color: var(--brand-soft);
-  background-size: calc(100% - 0.38em) 0;
+  background-color: transparent;
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--primary) 0 3px,
+    transparent 3px 5.5px
+  );
   color: var(--brand-ink-hover);
   text-decoration: none;
 }
@@ -90,8 +95,12 @@
 
 .term:active {
   border-color: transparent;
-  background-color: var(--selected);
-  background-size: calc(100% - 0.38em) 0;
+  background-color: transparent;
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--primary) 0 3px,
+    transparent 3px 5.5px
+  );
   color: var(--brand-ink-active);
   transform: none;
 }
