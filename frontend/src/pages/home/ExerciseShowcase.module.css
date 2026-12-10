@@ -204,6 +204,7 @@
   background: transparent;
   color: var(--muted);
   text-align: left;
+  transform: none;
   cursor: pointer;
   transition:
     color var(--motion-feedback) var(--ease-out),
@@ -462,6 +463,7 @@
   background: transparent;
   color: var(--muted);
   text-align: left;
+  transform: none;
   cursor: pointer;
   transition:
     background-color var(--motion-feedback) var(--ease-out),
