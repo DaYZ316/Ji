@@ -59,6 +59,8 @@ const TERM_ALIASES: Record<GlossaryTermId, readonly string[]> = {
 const ASCII_WORD_CHAR = /^[A-Za-z0-9_]$/
 
 const SCALE_ADJACENT_TERMS: ReadonlySet<GlossaryTermId> = new Set(['rpe', 'rir'])
+const SCALE_NUMBER_PATTERN = '[0-9]+(?:\\.[0-9]+)?(?![A-Za-z0-9_])(?!\\.[0-9])'
+const SCALE_VALUE_SUFFIX = `[ \\t]*${SCALE_NUMBER_PATTERN}(?:[ \\t]*[-–—~～][ \\t]*${SCALE_NUMBER_PATTERN})?`
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -69,11 +71,18 @@ function buildPattern(alias: string, term: GlossaryTermId): string {
   const prefix = ASCII_WORD_CHAR.test(alias[0] ?? '') ? '(?<![A-Za-z0-9_])' : ''
   const suffix = ASCII_WORD_CHAR.test(alias[alias.length - 1] ?? '')
     ? SCALE_ADJACENT_TERMS.has(term)
-      ? '(?=(?:[0-9]+(?:\\.[0-9]+)?(?![A-Za-z0-9_.]))|[^A-Za-z0-9_]|$)'
+      ? `(?:${SCALE_VALUE_SUFFIX}|(?![A-Za-z0-9_]))`
       : '(?![A-Za-z0-9_])'
     : ''
   return `${prefix}${escaped}${suffix}`
 }
+
+const SCALE_PREFIX_PATTERN = new RegExp(
+  `^(${[...SCALE_ADJACENT_TERMS]
+    .flatMap((term) => TERM_ALIASES[term])
+    .map(escapeRegex)
+    .join('|')})`,
+)
 
 const ALIAS_TO_TERM = new Map<string, GlossaryTermId>()
 const ALL_ALIASES: { alias: string; term: GlossaryTermId }[] = []
@@ -92,6 +101,13 @@ const GLOSSARY_PATTERN = new RegExp(
   'g',
 )
 
+function resolveGlossaryTerm(matched: string): GlossaryTermId | undefined {
+  const direct = ALIAS_TO_TERM.get(matched)
+  if (direct) return direct
+  const scalePrefix = SCALE_PREFIX_PATTERN.exec(matched)?.[1]
+  return scalePrefix ? ALIAS_TO_TERM.get(scalePrefix) : undefined
+}
+
 /**
  * Splits plain text into interleaved prose and matched glossary term segments.
  * Longest aliases match first and Latin abbreviations require ASCII boundaries.
@@ -109,7 +125,7 @@ export function tokenizeGlossaryTerms(
 
   while ((match = GLOSSARY_PATTERN.exec(text)) !== null) {
     const value = match[0]
-    const term = ALIAS_TO_TERM.get(value)
+    const term = resolveGlossaryTerm(value)
     if (!term || (allowedTerms && !allowedTerms.has(term))) continue
 
     if (match.index > cursor) {

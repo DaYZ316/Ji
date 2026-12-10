@@ -74,11 +74,11 @@ test('tokenizeGlossaryTerms matches all 11 terms with longest-match precedence',
   ])
 })
 
-test('tokenizeGlossaryTerms avoids false positives on surrounding words and casing while supporting RPE/RIR adjacent digits', () => {
+test('tokenizeGlossaryTerms avoids false positives on surrounding words and casing while highlighting RPE/RIR scale numbers and ranges', () => {
   for (const text of [
     'EMAIL SCHEMA PREMIUM PRINT FORM LOGIN',
     'pr ema bmi bmr tdee rpe rir',
-    'my_PR_1 RPE2a RPE10.5a 101RM v1RM',
+    'my_PR_1 RPE2a RPE10.5a RPE1.2.3 101RM v1RM',
     'RPE_8 TDEE100',
   ]) {
     const tokens = tokenizeGlossaryTerms(text)
@@ -94,10 +94,51 @@ test('tokenizeGlossaryTerms avoids false positives on surrounding words and casi
 
   assert.deepEqual(tokenizeGlossaryTerms('第4组RPE9.5，保留RIR2'), [
     { type: 'text', value: '第4组' },
+    { type: 'term', term: 'rpe', value: 'RPE9.5' },
+    { type: 'text', value: '，保留' },
+    { type: 'term', term: 'rir', value: 'RIR2' },
+  ])
+
+  assert.deepEqual(tokenizeGlossaryTerms('目标 RPE 8，保留 RIR 2'), [
+    { type: 'text', value: '目标 ' },
+    { type: 'term', term: 'rpe', value: 'RPE 8' },
+    { type: 'text', value: '，保留 ' },
+    { type: 'term', term: 'rir', value: 'RIR 2' },
+  ])
+
+  assert.deepEqual(tokenizeGlossaryTerms('控制 RPE 8-9 或 RPE 8.5–9.5，末组 RPE8~9 / RIR 1～2'), [
+    { type: 'text', value: '控制 ' },
+    { type: 'term', term: 'rpe', value: 'RPE 8-9' },
+    { type: 'text', value: ' 或 ' },
+    { type: 'term', term: 'rpe', value: 'RPE 8.5–9.5' },
+    { type: 'text', value: '，末组 ' },
+    { type: 'term', term: 'rpe', value: 'RPE8~9' },
+    { type: 'text', value: ' / ' },
+    { type: 'term', term: 'rir', value: 'RIR 1～2' },
+  ])
+
+  assert.deepEqual(tokenizeGlossaryTerms('Target RPE 8.5.'), [
+    { type: 'text', value: 'Target ' },
+    { type: 'term', term: 'rpe', value: 'RPE 8.5' },
+    { type: 'text', value: '.' },
+  ])
+
+  assert.deepEqual(tokenizeGlossaryTerms('RPE 8kg 与 RPE 8 - 控制节奏'), [
     { type: 'term', term: 'rpe', value: 'RPE' },
-    { type: 'text', value: '9.5，保留' },
-    { type: 'term', term: 'rir', value: 'RIR' },
-    { type: 'text', value: '2' },
+    { type: 'text', value: ' 8kg 与 ' },
+    { type: 'term', term: 'rpe', value: 'RPE 8' },
+    { type: 'text', value: ' - 控制节奏' },
+  ])
+
+  assert.deepEqual(tokenizeGlossaryTerms('参考 RPE\n1. 卧推'), [
+    { type: 'text', value: '参考 ' },
+    { type: 'term', term: 'rpe', value: 'RPE' },
+    { type: 'text', value: '\n1. 卧推' },
+  ])
+
+  assert.deepEqual(tokenizeGlossaryTerms('RPE ≥ 9.5'), [
+    { type: 'term', term: 'rpe', value: 'RPE' },
+    { type: 'text', value: ' ≥ 9.5' },
   ])
 })
 
@@ -110,9 +151,10 @@ test('GlossaryText renders accessible italic trigger buttons in SSR', () => {
       html.includes('aria-haspopup="dialog"') &&
       html.includes('aria-expanded="false"'),
   )
+  assert.match(html, /data-glossary-term="rpe"[^>]*>RPE 9\.5<\/button>/)
   assert.ok(html.includes('data-glossary-term="e1rm"'))
   assert.ok(html.includes('第 3 组 '))
-  assert.ok(html.includes(' 9.5，当前'))
+  assert.ok(html.includes('，当前'))
 })
 
 test('JioMarkdown converts prose/table terms while skipping code, links, and KaTeX math', () => {
@@ -131,8 +173,8 @@ test('JioMarkdown converts prose/table terms while skipping code, links, and KaT
   ].join('\n')
 
   const html = renderToStaticMarkup(createElement(JioMarkdown, { text: markdown }))
-  assert.ok(html.includes('data-glossary-term="rpe"'))
-  assert.ok(html.includes('data-glossary-term="rir"'))
+  assert.match(html, /data-glossary-term="rpe"[^>]*>RPE 8<\/button>/)
+  assert.match(html, /data-glossary-term="rir"[^>]*>RIR 2<\/button>/)
   assert.ok(html.includes('data-glossary-term="tdee"'))
   assert.ok(html.includes('data-glossary-term="bmi"'))
   assert.ok(html.includes('data-glossary-term="deload"'))
@@ -289,7 +331,7 @@ test('createScopedExerciseMatcher and GlossaryText resolve unique context shorth
     ),
   )
 
-  assert.ok(html.includes('data-glossary-term="rpe"'))
+  assert.match(html, /data-glossary-term="rpe"[^>]*>RPE9\.5<\/button>/)
   assert.match(html, /data-exercise-term="pullup-id"[^>]*>辅助引体<\/button>/)
   assert.match(html, /data-exercise-term="pullup-id"[^>]*>引体<\/button>/)
   assert.match(html, /data-exercise-term="bb-row-id"[^>]*>杠铃俯身划船<\/button>/)

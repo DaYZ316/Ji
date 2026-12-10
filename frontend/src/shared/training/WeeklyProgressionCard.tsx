@@ -138,7 +138,7 @@ export function WeeklyProgressionCard({
               <div className={styles.itemMeta}>
                 {item.averageRpe != null && (
                   <span className={styles.rpeBadge}>
-                    <GlossaryTerm term="rpe">RPE</GlossaryTerm> {item.averageRpe.toFixed(1)}
+                    <GlossaryTerm term="rpe">RPE {item.averageRpe.toFixed(1)}</GlossaryTerm>
                   </span>
                 )}
                 {!compact && (
