@@ -267,7 +267,7 @@ const renderFragmentShader = `
     if (vScale <= 0.1) discard;
 
     float noiseAngle = snoise(vec3(vLocalPos * 10.0 + vec2(18.4924, 72.9744), uTime * 0.85));
-    float noiseColor = snoise(vec3(vLocalPos * 2.0 + vec2(74.664, 91.556), uTime * 0.45));
+    float noiseColor = snoise(vec3(vLocalPos * 2.25 + vec2(74.664, 91.556), uTime * 0.72));
 
     float angle = atan(vLocalPos.y - uRingPos.y, vLocalPos.x - uRingPos.x);
 
@@ -275,12 +275,11 @@ const renderFragmentShader = `
     uv.y *= -1.0;
     uv = rotate(uv, -angle + (noiseAngle * 0.5));
 
-    float spatialBias = vScreenPos.x * 0.36 - vScreenPos.y * 0.16;
-    float progress = smoothstep(
-      0.06,
-      0.94,
-      clamp(0.5 + spatialBias + noiseColor * 0.42, 0.0, 1.0)
-    );
+    float spatialBias = vScreenPos.x * 0.16 - vScreenPos.y * 0.08;
+    float signedWave = clamp(noiseColor * 0.92 + spatialBias, -1.0, 1.0);
+    float m = smoothstep(0.22, 0.82, abs(signedWave));
+    float mag = m * mix(0.65, 1.0, m);
+    float progress = 0.5 + sign(signedWave) * 0.5 * mag;
     vec3 color = samplePalette(progress);
 
     float rounded = sdRoundBox(uv, vec2(0.5, 0.2), vec4(0.25));
@@ -429,26 +428,26 @@ type Palette = {
 const PALETTE_LIGHT: Palette = {
   colorScheme: 1,
   color1: [0.098, 0.404, 0.824],
-  color2: [0.031, 0.498, 0.302],
-  color3: [0.62, 0.392, 0],
-  color4: [0.969, 0.306, 0.094],
-  color5: [0.831, 0.122, 0.208],
+  color2: [0.831, 0.122, 0.208],
+  color3: [0.969, 0.306, 0.094],
+  color4: [0.62, 0.392, 0],
+  color5: [0.031, 0.498, 0.302],
 }
 
 const PALETTE_DARK: Palette = {
   colorScheme: 0,
   color1: [0.361, 0.643, 1],
-  color2: [0.176, 0.831, 0.529],
-  color3: [1, 0.745, 0.18],
-  color4: [1, 0.361, 0.157],
-  color5: [1, 0.361, 0.435],
+  color2: [1, 0.361, 0.435],
+  color3: [1, 0.361, 0.157],
+  color4: [1, 0.745, 0.18],
+  color5: [0.176, 0.831, 0.529],
 }
 
 /**
  * Hero backdrop for the public landing page: Three.js GPGPU ping-pong particle halo modeled on
  * the Antigravity hero field (Poisson-disk capsule particles oriented radially around a damped
- * cursor-following ring) and styled with Ji's dual-theme semantic multi-color flowing gradient
- * across info, positive, warning, primary, and negative tokens.
+ * cursor-following ring) and styled primarily with Ji's vibrant orange (--primary) accented by
+ * brief, dual-theme flowing highlights from info, negative, warning, and positive tokens.
  */
 export function HeroCadenceCanvas({
   stageRef,
@@ -882,10 +881,10 @@ export function HeroCadenceCanvas({
       const isDark = root.dataset.theme === 'dark'
       const fallback = isDark ? PALETTE_DARK : PALETTE_LIGHT
       const c1 = readCssTokenRgb(root, '--info', fallback.color1)
-      const c2 = readCssTokenRgb(root, '--positive', fallback.color2)
-      const c3 = readCssTokenRgb(root, '--warning', fallback.color3)
-      const c4 = readCssTokenRgb(root, '--primary', fallback.color4)
-      const c5 = readCssTokenRgb(root, '--negative', fallback.color5)
+      const c2 = readCssTokenRgb(root, '--negative', fallback.color2)
+      const c3 = readCssTokenRgb(root, '--primary', fallback.color3)
+      const c4 = readCssTokenRgb(root, '--warning', fallback.color4)
+      const c5 = readCssTokenRgb(root, '--positive', fallback.color5)
 
       color1Vec.set(c1[0], c1[1], c1[2])
       color2Vec.set(c2[0], c2[1], c2[2])
