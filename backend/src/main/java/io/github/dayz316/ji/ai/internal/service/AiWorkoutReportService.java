@@ -29,6 +29,8 @@ import jakarta.validation.Validator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.i18n.LocaleContext;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -44,6 +46,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -132,11 +135,13 @@ public class AiWorkoutReportService {
             return new WorkoutReportStateResponse(ReportStatus.READY, toView(existing));
         }
         var target = ai.selectedTarget(user, Workload.FAST_STRUCTURED);
+        Locale reportLocale = resolveReportLocale(user);
         if (!inFlight.add(workoutId)) {
             return new WorkoutReportStateResponse(ReportStatus.GENERATING, null);
         }
         try {
-            taskExecutor.submit(RequestIds.wrap(() -> runGenerate(user, workoutId, session.name(), target, zone)));
+            taskExecutor.submit(RequestIds.wrap(
+                () -> runGenerate(user, workoutId, session.name(), target, zone, reportLocale)));
         } catch (RejectedExecutionException ex) {
             inFlight.remove(workoutId);
             throw problem(503, "AI_UPSTREAM_BUSY");
@@ -165,7 +170,10 @@ public class AiWorkoutReportService {
         return new PendingTodayReportsResponse(today, pending, existingIds.size());
     }
 
-    private void runGenerate(UUID user, UUID workoutId, String workoutName, Target target, ZoneId zone) {
+    private void runGenerate(UUID user, UUID workoutId, String workoutName, Target target, ZoneId zone,
+                             Locale reportLocale) {
+        LocaleContext previousLocale = LocaleContextHolder.getLocaleContext();
+        LocaleContextHolder.setLocale(reportLocale);
         try {
             var session = training.session(user, workoutId);
             if (!isReportEligible(session)) {
@@ -176,8 +184,11 @@ public class AiWorkoutReportService {
             }
             var context = buildContext(user, session, zone);
             String modelName = safeModelName(user, target);
+            String systemPrompt = "en".equals(reportLocale.getLanguage())
+                ? AiInlinePrompts.WORKOUT_REPORT_EN
+                : AiInlinePrompts.WORKOUT_REPORT;
             var messages = List.of(
-                new AiUpstream.Message("system", AiInlinePrompts.WORKOUT_REPORT),
+                new AiUpstream.Message("system", systemPrompt),
                 new AiUpstream.Message("user", json.writeValueAsString(context)));
             long deadline = System.nanoTime() + REPORT_DEADLINE_NANOS;
             StoredReportPayload generated = ai.generateFast(user, target, messages, deadline, this::decodeReport);
@@ -213,8 +224,27 @@ public class AiWorkoutReportService {
                 notifySafely(user, workoutId, workoutName, false, code);
             }
         } finally {
+            if (previousLocale == null) {
+                LocaleContextHolder.resetLocaleContext();
+            } else {
+                LocaleContextHolder.setLocaleContext(previousLocale);
+            }
             inFlight.remove(workoutId);
         }
+    }
+
+    private Locale resolveReportLocale(UUID user) {
+        LocaleContext requestContext = LocaleContextHolder.getLocaleContext();
+        if (requestContext != null && requestContext.getLocale() != null) {
+            return "en".equalsIgnoreCase(requestContext.getLocale().getLanguage())
+                ? Locale.ENGLISH
+                : Locale.SIMPLIFIED_CHINESE;
+        }
+        String accountLanguage = users.language(user);
+        if (accountLanguage != null && accountLanguage.strip().toLowerCase(Locale.ROOT).startsWith("en")) {
+            return Locale.ENGLISH;
+        }
+        return Locale.SIMPLIFIED_CHINESE;
     }
 
     private void notifySafely(UUID user, UUID workoutId, String workoutName, boolean succeeded, String failureCode) {

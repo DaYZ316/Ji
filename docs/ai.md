@@ -372,6 +372,7 @@ match；遵循当前用户可见性及请求语言。匹配缺失或存在歧义
   - `POST /api/v1/ai/workout-reports/{workoutId}`（传 `timeZone`）：校验状态为 `COMPLETED / ENDED_EARLY` 且至少 1 组完成（否则 400 `AI_INVALID`）；若已生成则直接 200 幂等返回且不重复扣分（不提供重新生成）；否则预检权限与渠道后返回 202 `GENERATING`，并在 `aiTaskExecutor` 异步汇集战报、逐组明细/RPE/休息、个人资料、当日负荷与当日营养余额后调用 `FAST_STRUCTURED`（30 秒期限）。
   - `GET /api/v1/ai/workout-reports/pending-today?timeZone=...`：按用户本地时区返回**当天**已完成/提前结束（`completedSets > 0`）且尚未生成的训练列表，供全局「计划推荐 / 待办」面板仅在当天提醒，跨天自动失效。
 - **失败语义与通知联动**：生成失败不写 `ai_workout_report`（当作未生成，详情页保留生成入口、当天仍在待办）；无论生成成功还是失败均在 `ai_notification` 写入一条 `kind=WORKOUT_REPORT` 的站内通知并推送 SSE `NOTIFICATION` 事件（点击直达 `/training/workouts/:id#ai-report`）。若用户当前可见地停留在对应训练详情页（与 `JioChat` 对当前会话的处理一致），前端收到通知后保持写入通知记录并自动标为已读关闭红点，不闪烁红点。
+- **语言上下文与输出约束（2026-12-10 补充）**：`AiWorkoutReportService` 异步提交到 `aiTaskExecutor` 时捕获请求 `LocaleContextHolder`（缺失时回退账号语言 `users.language`，默认简体中文）并在执行线程绑定与还原，确保 `training.session` 与 `statusQueries.workoutReport` 读取到的官方动作名与 PR 动作名随界面语言本地化；按语言切换中英文系统提示词（`WORKOUT_REPORT` / `WORKOUT_REPORT_EN`），约束严格复用 `exercises[].name` / `report.prs[].exerciseName` 原始名称（不自行翻译、改写、简称或混杂英文单位），并明确 `totalVolumeKg` 仅统计 `WEIGHT_REPS` 且 `actual.weight` 与 `actual.reps` 均非空的有效组及缺失字段逐组核对口径。
 
 图片入口只接受 JPEG / PNG / WebP 的 base64 data URL，解码后不超过 2 MiB 并校验真实文件头魔数，非法返回 400 `AI_IMAGE_INVALID`。三个协议在存在图片时分别编码为 Chat Completions 的 `image_url`、Responses 的 `input_image` 与 Anthropic Messages 的 `image` 块；无图片消息保持原有纯文本格式。识别结果必须先进入前端确认卡，由用户核对与改油量后再调用饮食接口落库。
 

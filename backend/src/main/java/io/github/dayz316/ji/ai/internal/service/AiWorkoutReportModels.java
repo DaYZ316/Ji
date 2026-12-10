@@ -98,12 +98,12 @@ public final class AiWorkoutReportModels {
     }
 
     record NutritionOptionAiOutput(
-        @NotBlank @Size(max = 50) String title,
+        @NotBlank @Size(max = 80) String title,
         @Min(0) @Max(2000) int caloriesKcal,
         @NotNull @DecimalMin("0") @DecimalMax("200") BigDecimal proteinG,
         @NotNull @DecimalMin("0") @DecimalMax("300") BigDecimal carbsG,
         @NotNull @DecimalMin("0") @DecimalMax("120") BigDecimal fatG,
-        @NotBlank @Size(max = 70) String note
+        @NotBlank @Size(max = 140) String note
     ) {
     }
 
@@ -112,22 +112,22 @@ public final class AiWorkoutReportModels {
         @NotNull @DecimalMin("0") @DecimalMax("120") BigDecimal proteinG,
         @NotNull @DecimalMin("0") @DecimalMax("250") BigDecimal carbsG,
         @NotNull @DecimalMin("0") @DecimalMax("80") BigDecimal fatG,
-        @NotBlank @Size(max = 120) String timingTip,
+        @NotBlank @Size(max = 240) String timingTip,
         @NotEmpty @Size(min = 2, max = 3) List<@NotNull @Valid NutritionOptionAiOutput> options
     ) {
     }
 
     record RecoveryAdviceAiOutput(
-        @NotBlank @Size(max = 80) String restWindow,
-        @NotEmpty @Size(min = 2, max = 3) List<@NotBlank @Size(max = 80) String> tips
+        @NotBlank @Size(max = 160) String restWindow,
+        @NotEmpty @Size(min = 2, max = 3) List<@NotBlank @Size(max = 160) String> tips
     ) {
     }
 
     record WorkoutReportAiOutput(
-        @NotBlank @Size(max = 40) String headline,
-        @NotBlank @Size(max = 220) String overallReview,
-        @NotEmpty @Size(min = 2, max = 4) List<@NotBlank @Size(max = 80) String> highlights,
-        @NotEmpty @Size(min = 1, max = 3) List<@NotBlank @Size(max = 80) String> improvements,
+        @NotBlank @Size(max = 80) String headline,
+        @NotBlank @Size(max = 450) String overallReview,
+        @NotEmpty @Size(min = 2, max = 4) List<@NotBlank @Size(max = 160) String> highlights,
+        @NotEmpty @Size(min = 1, max = 3) List<@NotBlank @Size(max = 160) String> improvements,
         @NotNull @Valid NutritionAdviceAiOutput nutrition,
         @NotNull @Valid RecoveryAdviceAiOutput recovery
     ) {
