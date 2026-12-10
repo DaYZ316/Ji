@@ -5,7 +5,7 @@ import styles from './Glossary.module.css'
 
 /**
  * Inline italic clickable trigger for an exercise name.
- * Shares the exact typography and interactive affordance as GlossaryTerm.
+ * Uses kinetic cyan styling (`--exercise-*`) to stand apart from brand-orange glossary metrics.
  */
 export function ExerciseTerm({
   exerciseId,
@@ -38,7 +38,7 @@ export function ExerciseTerm({
     <button
       id={triggerId}
       type="button"
-      className={className ? `${styles.term} ${className}` : styles.term}
+      className={className ? `${styles.exerciseTerm} ${className}` : styles.exerciseTerm}
       data-exercise-term={exerciseId}
       aria-haspopup="dialog"
       aria-expanded={isOpen}

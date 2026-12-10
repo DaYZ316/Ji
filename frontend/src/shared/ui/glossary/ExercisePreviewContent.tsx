@@ -268,7 +268,7 @@ export function ExercisePreviewContent({
           ) : (
             <>
               <div className={styles.popoverTitleRow}>
-                {categoryLabel && <span className={styles.codeBadge}>{categoryLabel}</span>}
+                {categoryLabel && <span className={styles.exerciseCodeBadge}>{categoryLabel}</span>}
                 <h2 id={titleId} className={styles.popoverTitle}>
                   {displayName || t(($) => $.exercise.dialogLabel)}
                 </h2>

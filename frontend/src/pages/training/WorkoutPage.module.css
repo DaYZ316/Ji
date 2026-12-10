@@ -2321,12 +2321,18 @@
 }
 
 .prKind [data-glossary-term] {
+  background-image: repeating-linear-gradient(
+    to right,
+    color-mix(in srgb, var(--on-primary) 42%, transparent) 0 3px,
+    transparent 3px 5.5px
+  );
   color: var(--on-primary);
 }
 
 .prKind [data-glossary-term]:focus-visible,
 .prKind [data-glossary-term][aria-expanded='true'] {
-  background: color-mix(in srgb, var(--on-primary) 14%, transparent);
+  background-color: color-mix(in srgb, var(--on-primary) 14%, transparent);
+  background-size: calc(100% - 0.34em) 0;
   color: var(--on-primary);
 }
 
@@ -2335,7 +2341,8 @@
 }
 
 .prKind [data-glossary-term]:active {
-  background: color-mix(in srgb, var(--on-primary) 24%, transparent);
+  background-color: color-mix(in srgb, var(--on-primary) 24%, transparent);
+  background-size: calc(100% - 0.34em) 0;
   color: var(--on-primary);
 }
 
@@ -2587,7 +2594,8 @@
   }
 
   .prKind [data-glossary-term]:hover {
-    background: color-mix(in srgb, var(--on-primary) 14%, transparent);
+    background-color: color-mix(in srgb, var(--on-primary) 14%, transparent);
+    background-size: calc(100% - 0.34em) 0;
     color: var(--on-primary);
   }
 
