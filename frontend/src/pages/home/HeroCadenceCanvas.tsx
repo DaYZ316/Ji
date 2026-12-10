@@ -104,6 +104,7 @@ const simFragmentShader = `
   uniform float uRingWidth;
   uniform float uRingWidth2;
   uniform float uRingDisplacement;
+  uniform float uSpreadScale;
 
   ${SIMPLEX_GLSL}
 
@@ -145,7 +146,7 @@ const simFragmentShader = `
     t += snoise(vec3(curentPos.xy * 30.0 + vec2(11.4924, 12.9744), time * 0.5)) * t3 * 0.5;
 
     float nS = snoise(vec3(curentPos.xy * 2.0 + vec2(18.4924, 72.9744), time * 0.5));
-    t += pow((nS + 1.5) * 0.5, 2.0) * 0.6;
+    t += pow((nS + 1.5) * 0.5, 2.0) * (0.6 * uSpreadScale);
 
     float noise1 = snoise(vec3(curentPos.xy * 4.0 + vec2(88.494, 32.4397), time * 0.35));
     float noise2 = snoise(vec3(curentPos.xy * 4.0 + vec2(50.904, 120.947), time * 0.35));
@@ -158,6 +159,7 @@ const simFragmentShader = `
 
     disp.x += sin((refPos.x * 20.0) + (time * 4.0)) * 0.02 * clamp(dist, 0.0, 1.0);
     disp.y += cos((refPos.y * 20.0) + (time * 3.0)) * 0.02 * clamp(dist, 0.0, 1.0);
+    disp *= uSpreadScale;
 
     pos -= (uRingPos - (curentPos + disp)) * pow(t2, 0.75) * uRingDisplacement;
 
@@ -589,6 +591,7 @@ export function HeroCadenceCanvas({
       uRingWidth: { value: DEFAULT_RING_WIDTH },
       uRingWidth2: { value: DEFAULT_RING_WIDTH2 },
       uRingDisplacement: { value: DEFAULT_RING_DISPLACEMENT },
+      uSpreadScale: { value: 1 },
     }
 
     const simMaterial = new THREE.ShaderMaterial({
@@ -712,6 +715,11 @@ export function HeroCadenceCanvas({
     const stepSimulation = (dt: number, timeVal: number) => {
       const effectiveWidth = Math.max(960, renderer.domElement.width / Math.max(1, pixelRatio))
       const particleScale = (effectiveWidth / 2000) * DEFAULT_PARTICLES_SCALE
+      const isNarrow = narrowQuery.matches
+      const ringScale = isNarrow ? Math.max(0.52, Math.min(0.76, camera.aspect * 0.95)) : 1
+      const widthScale = isNarrow ? Math.max(0.62, ringScale) : 1
+      const dispScale = isNarrow ? 0.62 : 1
+      const spreadScale = isNarrow ? 0.65 : 1
 
       const activeIdx = activeMetricRef.current
       const metricActive = activeIdx >= 0 && activeIdx <= 2
@@ -724,7 +732,7 @@ export function HeroCadenceCanvas({
       if (isIntersecting) {
         const touchTracking = isTouchActive || touchLinger > 0
         const targetScale = touchTracking ? 0.19 : 0.175
-        const noiseScale = touchTracking ? 0.04 : 0.1
+        const noiseScale = touchTracking ? (isNarrow ? 0.025 : 0.04) : 0.1
         const followBase = touchTracking ? 0.085 : 0.02
         cursorPos.set(
           intersectionPoint.x * targetScale + n * noiseScale,
@@ -737,9 +745,11 @@ export function HeroCadenceCanvas({
         )
       } else {
         const anchorLocalX = metricActive ? anchors[activeIdx] * 0.22 * camera.aspect : 0
+        const idleDriftX = isNarrow ? 0.085 : 0.2
+        const idleDriftY = isNarrow ? 0.065 : 0.1
         cursorPos.set(
-          n * 0.2 * (1 - anchorBias * 0.55) + anchorLocalX * anchorBias,
-          r * 0.1 - anchorBias * 0.05,
+          n * idleDriftX * (1 - anchorBias * 0.55) + anchorLocalX * anchorBias,
+          r * idleDriftY - anchorBias * 0.05,
         )
         const lerpRate = 1 - Math.pow(1 - 0.01, Math.max(0.25, dt * 60))
         ringPos.set(
@@ -753,11 +763,14 @@ export function HeroCadenceCanvas({
       simUniforms.uTime.value = timeVal
       simUniforms.uDeltaTime.value = dt
       simUniforms.uRingRadius.value =
-        0.175 + Math.sin(timeVal) * 0.03 + Math.cos(timeVal * 3) * 0.02 + anchorBias * 0.025
+        (0.175 + Math.sin(timeVal) * 0.03 + Math.cos(timeVal * 3) * 0.02 + anchorBias * 0.025) *
+        ringScale
       simUniforms.uRingPos.value.copy(ringPos)
-      simUniforms.uRingWidth.value = DEFAULT_RING_WIDTH + anchorBias * 0.004
-      simUniforms.uRingWidth2.value = DEFAULT_RING_WIDTH2 + anchorBias * 0.012
-      simUniforms.uRingDisplacement.value = DEFAULT_RING_DISPLACEMENT + currentBoost * 0.1
+      simUniforms.uRingWidth.value = (DEFAULT_RING_WIDTH + anchorBias * 0.004) * widthScale
+      simUniforms.uRingWidth2.value = (DEFAULT_RING_WIDTH2 + anchorBias * 0.012) * widthScale
+      simUniforms.uRingDisplacement.value =
+        (DEFAULT_RING_DISPLACEMENT + currentBoost * 0.1) * dispScale
+      simUniforms.uSpreadScale.value = spreadScale
 
       renderer.setRenderTarget(rt2)
       renderer.render(simScene, simCamera)
