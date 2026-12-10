@@ -258,7 +258,7 @@
   letter-spacing: var(--tracking-heading);
 }
 
-/* Closing finish-line band with inverted WebGL timing wall */
+/* Closing finish-line band with inverted WebGL pulse */
 .cta {
   --button-background: var(--ground);
   --button-foreground: var(--ink);

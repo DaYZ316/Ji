@@ -11,7 +11,7 @@ import { ButtonLink } from '@/shared/ui/Button'
 import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { TextButtonAnchor } from '@/shared/ui/TextButton'
 import { ExerciseShowcase } from './ExerciseShowcase'
-import { FinishCadenceCanvas } from './FinishCadenceCanvas'
+import { FinishPulseCanvas } from './FinishPulseCanvas'
 import { HeroCadenceCanvas } from './HeroCadenceCanvas'
 import { HomeMarquee } from './HomeMarquee'
 import { RollingNumber, SplitHeading } from './HomeMotion'
@@ -254,7 +254,7 @@ export function HomePage() {
       </section>
 
       <section ref={finishStageRef} className={styles.cta} aria-labelledby="cta-title">
-        <FinishCadenceCanvas stageRef={finishStageRef} boosted={finishCtaBoosted} />
+        <FinishPulseCanvas stageRef={finishStageRef} boosted={finishCtaBoosted} />
         <div
           ref={ctaRevealRef}
           className={styles.ctaInner}
