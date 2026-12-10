@@ -209,7 +209,7 @@ const renderVertexShader = `
 
     vec4 viewSpace = modelViewMatrix * vec4(vec3(pos.xy, 0.0), 1.0);
     gl_Position = projectionMatrix * viewSpace;
-    vScreenPos = gl_Position.xy;
+    vScreenPos = gl_Position.xy / max(gl_Position.w, 0.0001);
 
     gl_PointSize = ((vScale * 7.0) * (uPixelRatio * 0.5) * uParticleScale);
   }
@@ -227,6 +227,8 @@ const renderFragmentShader = `
   uniform vec3 uColor1;
   uniform vec3 uColor2;
   uniform vec3 uColor3;
+  uniform vec3 uColor4;
+  uniform vec3 uColor5;
   uniform vec2 uRingPos;
   uniform vec2 uRez;
   uniform float uAlpha;
@@ -234,6 +236,18 @@ const renderFragmentShader = `
   uniform int uColorScheme;
 
   ${SIMPLEX_GLSL}
+
+  vec3 samplePalette(float t) {
+    float p = clamp(t, 0.0, 1.0) * 4.0;
+    vec3 c01 = mix(uColor1, uColor2, clamp(p, 0.0, 1.0));
+    vec3 c12 = mix(uColor2, uColor3, clamp(p - 1.0, 0.0, 1.0));
+    vec3 c23 = mix(uColor3, uColor4, clamp(p - 2.0, 0.0, 1.0));
+    vec3 c34 = mix(uColor4, uColor5, clamp(p - 3.0, 0.0, 1.0));
+    vec3 col = mix(c01, c12, step(1.0, p));
+    col = mix(col, c23, step(2.0, p));
+    col = mix(col, c34, step(3.0, p));
+    return col;
+  }
 
   float sdRoundBox(in vec2 p, in vec2 b, in vec4 r) {
     r.xy = (p.x > 0.0) ? r.xy : r.zw;
@@ -253,8 +267,7 @@ const renderFragmentShader = `
     if (vScale <= 0.1) discard;
 
     float noiseAngle = snoise(vec3(vLocalPos * 10.0 + vec2(18.4924, 72.9744), uTime * 0.85));
-    float noiseColor = snoise(vec3(vLocalPos * 2.0 + vec2(74.664, 91.556), uTime * 0.5));
-    noiseColor = (noiseColor + 1.0) * 0.5;
+    float noiseColor = snoise(vec3(vLocalPos * 2.0 + vec2(74.664, 91.556), uTime * 0.45));
 
     float angle = atan(vLocalPos.y - uRingPos.y, vLocalPos.x - uRingPos.x);
 
@@ -262,13 +275,13 @@ const renderFragmentShader = `
     uv.y *= -1.0;
     uv = rotate(uv, -angle + (noiseAngle * 0.5));
 
-    float h = 0.8;
-    float progress = smoothstep(0.0, 0.75, pow(noiseColor, 2.0));
-    vec3 color = mix(
-      mix(uColor1, uColor2, progress / h),
-      mix(uColor2, uColor3, (progress - h) / (1.0 - h)),
-      step(h, progress)
+    float spatialBias = vScreenPos.x * 0.36 - vScreenPos.y * 0.16;
+    float progress = smoothstep(
+      0.06,
+      0.94,
+      clamp(0.5 + spatialBias + noiseColor * 0.42, 0.0, 1.0)
     );
+    vec3 color = samplePalette(progress);
 
     float rounded = sdRoundBox(uv, vec2(0.5, 0.2), vec4(0.25));
     rounded = smoothstep(0.1, 0.0, rounded);
@@ -279,8 +292,8 @@ const renderFragmentShader = `
     color = clamp(color, 0.0, 1.0);
     color = mix(
       color,
-      color * clamp(vVelocity * 0.85 + 0.42, 0.0, 1.0),
-      0.35 * float(uColorScheme)
+      color * clamp(vVelocity * 0.75 + 0.55, 0.0, 1.0),
+      0.3 * float(uColorScheme)
     );
 
     gl_FragColor = vec4(color, clamp(a, 0.0, 1.0));
@@ -409,26 +422,33 @@ type Palette = {
   color1: Rgb
   color2: Rgb
   color3: Rgb
+  color4: Rgb
+  color5: Rgb
 }
 
 const PALETTE_LIGHT: Palette = {
   colorScheme: 1,
-  color1: [0.969, 0.306, 0.094],
-  color2: [1, 0.408, 0.231],
-  color3: [1, 0.64, 0.24],
+  color1: [0.098, 0.404, 0.824],
+  color2: [0.031, 0.498, 0.302],
+  color3: [0.62, 0.392, 0],
+  color4: [0.969, 0.306, 0.094],
+  color5: [0.831, 0.122, 0.208],
 }
 
 const PALETTE_DARK: Palette = {
   colorScheme: 0,
-  color1: [1, 0.361, 0.157],
-  color2: [1, 0.478, 0.302],
-  color3: [1, 0.74, 0.38],
+  color1: [0.361, 0.643, 1],
+  color2: [0.176, 0.831, 0.529],
+  color3: [1, 0.745, 0.18],
+  color4: [1, 0.361, 0.157],
+  color5: [1, 0.361, 0.435],
 }
 
 /**
  * Hero backdrop for the public landing page: Three.js GPGPU ping-pong particle halo modeled on
  * the Antigravity hero field (Poisson-disk capsule particles oriented radially around a damped
- * cursor-following ring) and styled with Ji's vibrant orange palette across light and dark themes.
+ * cursor-following ring) and styled with Ji's dual-theme semantic multi-color flowing gradient
+ * across info, positive, warning, primary, and negative tokens.
  */
 export function HeroCadenceCanvas({
   stageRef,
@@ -587,6 +607,8 @@ export function HeroCadenceCanvas({
     const color1Vec = new THREE.Vector3(...PALETTE_LIGHT.color1)
     const color2Vec = new THREE.Vector3(...PALETTE_LIGHT.color2)
     const color3Vec = new THREE.Vector3(...PALETTE_LIGHT.color3)
+    const color4Vec = new THREE.Vector3(...PALETTE_LIGHT.color4)
+    const color5Vec = new THREE.Vector3(...PALETTE_LIGHT.color5)
     const rezVec = new THREE.Vector2(1, 1)
     const ringPos = new THREE.Vector2(0, 0)
     const cursorPos = new THREE.Vector2(0, 0)
@@ -600,6 +622,8 @@ export function HeroCadenceCanvas({
       uColor1: { value: color1Vec },
       uColor2: { value: color2Vec },
       uColor3: { value: color3Vec },
+      uColor4: { value: color4Vec },
+      uColor5: { value: color5Vec },
       uRingPos: { value: ringPos },
       uRez: { value: rezVec },
       uAlpha: { value: 1 },
@@ -820,12 +844,17 @@ export function HeroCadenceCanvas({
       const root = document.documentElement
       const isDark = root.dataset.theme === 'dark'
       const fallback = isDark ? PALETTE_DARK : PALETTE_LIGHT
-      const c1 = readCssTokenRgb(root, '--primary', fallback.color1)
-      const c2 = readCssTokenRgb(root, '--primary-hover', fallback.color2)
+      const c1 = readCssTokenRgb(root, '--info', fallback.color1)
+      const c2 = readCssTokenRgb(root, '--positive', fallback.color2)
+      const c3 = readCssTokenRgb(root, '--warning', fallback.color3)
+      const c4 = readCssTokenRgb(root, '--primary', fallback.color4)
+      const c5 = readCssTokenRgb(root, '--negative', fallback.color5)
 
       color1Vec.set(c1[0], c1[1], c1[2])
       color2Vec.set(c2[0], c2[1], c2[2])
-      color3Vec.set(fallback.color3[0], fallback.color3[1], fallback.color3[2])
+      color3Vec.set(c3[0], c3[1], c3[2])
+      color4Vec.set(c4[0], c4[1], c4[2])
+      color5Vec.set(c5[0], c5[1], c5[2])
       renderUniforms.uColorScheme.value = fallback.colorScheme
 
       cancelAnimationFrame(frame)
