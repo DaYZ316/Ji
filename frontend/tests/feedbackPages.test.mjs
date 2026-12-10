@@ -71,6 +71,7 @@ mock.module('react-router', {
     Navigate: 'div',
     useLocation: () => location,
     useNavigate: () => async (to) => navigations.push(to),
+    useNavigationType: () => 'PUSH',
   },
 })
 mock.module('../src/shared/auth/useAuth.ts', { namedExports: { useAuth: () => auth } })

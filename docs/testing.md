@@ -54,6 +54,10 @@ Node 受控组件测试对页面私有 CSS Module 和 TSX 展示组件替身使�
 查询参数，加载钩子应按 `new URL(url).pathname` 判断扩展名，不能直接用 `endsWith`，否则 TSX / CSS
 替身会漏掉。训练实际值编辑测试沿用该加载适配，行为仍通过真实组件的状态与事件处理验证。
 
+测试里对 `react-router` 的 `mock.module` 是整包替换：只要被渲染的页面经 `PageTransition` 等共享组件引入新的 router
+hook（如 `useNavigationType`），所有这类测试都要补同名导出，否则报 “does not provide an export named …” 且整份测试未启动。CI 按
+`&&` 顺序执行，首个失败会遮住后面的脚本，修复后需整条 `pnpm check` 重跑。本机默认 Node 可能是 v14，运行前切换到 Node 24。
+
 页面把原生按钮迁移为共享 `Button`、`TextButton` 等组件后，受控渲染器的 `find` 只看到组件节点，原有
 `node.type === 'button'` 查找会失效并读到 `undefined.props`；按钮交互断言需同时匹配原生 `button` 与共享组件类型。
 
@@ -108,6 +112,7 @@ ESM 在加载测试文件时就会失败，业务断言不会运行。
 ## 数据、迁移与 AI 排查
 
 - 新增迁移同步完整建库的最新版本、表集合和 schema 断言。按当前迁移核对 dev 的 public 与 prod 的 ji，不把旧文档中的表数作为固定要求。
+- 上游调用的容量信号量在工作线程退出后才释放。调用方被中断后立刻再发请求可能得到 `AI_UPSTREAM_BUSY`（2026-12-10 CI 偶发），测试对 BUSY 做短时重试，而不是放宽生产容量语义。
 - MyBatis-Plus 实体和 UpdateWrapper 不得重复给同一列赋值；需清空的实体字段明确更新策略，Wrapper
   只承担必要条件。账号计数、锁定清空和版本递增显式写入，不依赖脏检查。
 - 带参数 CASE 排序引发自动 count 改写时，用真实 HTTP + PostgreSQL 复现，再显式计数并关闭自动 count；覆盖总数、首尾页、空页和排序。

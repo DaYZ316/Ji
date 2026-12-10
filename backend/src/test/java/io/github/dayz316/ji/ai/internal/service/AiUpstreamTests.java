@@ -668,8 +668,20 @@ class AiUpstreamTests {
             assertInstanceOf(ApiProblem.class, failure.get());
             assertTrue(System.nanoTime() - start < 2_000_000_000L);
 
-            var second = upstream.agentStream(base, "key", "gpt-4o", java.util.List.of(message("user", "next")),
-                tools(), System.nanoTime() + 5_000_000_000L, delta -> {});
+            // Capacity is released when the aborted worker finishes unwinding, which can trail the caller.
+            long retryUntil = System.nanoTime() + 2_000_000_000L;
+            AiUpstream.AgentCompletion second = null;
+            while (second == null) {
+                try {
+                    second = upstream.agentStream(base, "key", "gpt-4o", java.util.List.of(message("user", "next")),
+                        tools(), System.nanoTime() + 5_000_000_000L, delta -> {});
+                } catch (ApiProblem ex) {
+                    if (!"AI_UPSTREAM_BUSY".equals(ex.code) || System.nanoTime() > retryUntil) {
+                        throw ex;
+                    }
+                    Thread.sleep(20);
+                }
+            }
             assertEquals("正常", second.content());
         } finally {
             releaseStall.countDown();
