@@ -271,7 +271,7 @@ function TrainingWorkspace() {
         {!mobileHeaderEmpty && (
           <div className={styles.headerActions}>
             {showExercisesLink && (
-              <TextButtonLink to="/exercises">
+              <TextButtonLink className={styles.exercisesLink} to="/exercises">
                 {common(($) => $.navigation.exercises)}
                 <ArrowIcon direction="up-right" />
               </TextButtonLink>

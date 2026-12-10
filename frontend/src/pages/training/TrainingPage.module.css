@@ -628,12 +628,33 @@
 
   .headerActions {
     flex-wrap: wrap;
+    align-items: center;
     justify-content: flex-start;
     gap: var(--space-2);
   }
 
+  .pageHeader .headerActions .exercisesLink {
+    margin-inline-end: auto;
+    padding-inline: 0 var(--space-1);
+  }
+
+  .headerActions .aiPlanEntry,
+  .headerActions .newPlan {
+    gap: var(--space-1);
+    min-width: 0;
+    padding-inline: var(--space-3);
+    font-size: var(--font-small);
+  }
+
+  .headerActions .aiPlanEntry:lang(en),
+  .headerActions .newPlan:lang(en) {
+    padding-inline: var(--space-2-5);
+    font-size: var(--font-id);
+  }
+
   .resume {
-    flex: 1 1 auto;
+    order: -1;
+    flex: 1 0 100%;
     max-width: 100%;
   }
 
