@@ -654,6 +654,18 @@ export function HeroCadenceCanvas({
     let pointerClientX = 0
     let pointerClientY = 0
     let skipRaycastFrame = false
+    let activeTouchId: number | null = null
+    let isTouchActive = false
+    let touchLinger = 0
+
+    const findTouch = (touches: TouchList, id: number | null): Touch | undefined => {
+      if (id !== null) {
+        for (let i = 0; i < touches.length; i++) {
+          if (touches[i].identifier === id) return touches[i]
+        }
+      }
+      return touches[0]
+    }
 
     const anchors = [...DEFAULT_ANCHOR_X]
     let frame = 0
@@ -711,8 +723,15 @@ export function HeroCadenceCanvas({
       const r = (noise1D.getVal(timeVal * 0.75 + 21.028) - 0.5) * 2
 
       if (isIntersecting) {
-        cursorPos.set(intersectionPoint.x * 0.175 + n * 0.1, intersectionPoint.y * 0.175 + r * 0.1)
-        const lerpRate = 1 - Math.pow(1 - 0.02, Math.max(0.25, dt * 60))
+        const touchTracking = isTouchActive || touchLinger > 0
+        const targetScale = touchTracking ? 0.19 : 0.175
+        const noiseScale = touchTracking ? 0.04 : 0.1
+        const followBase = touchTracking ? 0.085 : 0.02
+        cursorPos.set(
+          intersectionPoint.x * targetScale + n * noiseScale,
+          intersectionPoint.y * targetScale + r * noiseScale,
+        )
+        const lerpRate = 1 - Math.pow(1 - followBase, Math.max(0.25, dt * 60))
         ringPos.set(
           ringPos.x + (cursorPos.x - ringPos.x) * lerpRate,
           ringPos.y + (cursorPos.y - ringPos.y) * lerpRate,
@@ -757,8 +776,11 @@ export function HeroCadenceCanvas({
     }
 
     const updateRaycast = () => {
-      skipRaycastFrame = !skipRaycastFrame
-      if (skipRaycastFrame || !hasPointerMoved) return
+      if (!isTouchActive) {
+        skipRaycastFrame = !skipRaycastFrame
+        if (skipRaycastFrame) return
+      }
+      if (!hasPointerMoved) return
 
       const rect = canvas.getBoundingClientRect()
       if (rect.width === 0 || rect.height === 0) {
@@ -813,11 +835,21 @@ export function HeroCadenceCanvas({
         const boostLerp = 1 - Math.exp(-5 * dt)
         currentBoost += (boostTargetRef.current - currentBoost) * boostLerp
         simTime += dt * (1 + currentBoost * 0.35)
+        if (!isTouchActive && touchLinger > 0) {
+          touchLinger = Math.max(0, touchLinger - dt)
+          if (touchLinger === 0) {
+            hasPointerMoved = false
+            isIntersecting = false
+          }
+        }
         updateRaycast()
         stepSimulation(dt, simTime)
       } else {
         currentBoost = 0
         isIntersecting = false
+        activeTouchId = null
+        isTouchActive = false
+        touchLinger = 0
         if (!everRendered) {
           warmUpStaticRing()
         }
@@ -835,6 +867,11 @@ export function HeroCadenceCanvas({
     const schedule = () => {
       cancelAnimationFrame(frame)
       previousTs = 0
+      if (document.hidden) {
+        activeTouchId = null
+        isTouchActive = false
+        touchLinger = 0
+      }
       if (visible && !document.hidden) {
         frame = requestAnimationFrame(draw)
       }
@@ -864,22 +901,71 @@ export function HeroCadenceCanvas({
 
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType === 'touch') return
+      touchLinger = 0
       pointerClientX = event.clientX
       pointerClientY = event.clientY
       hasPointerMoved = true
     }
 
-    const onPointerLeave = () => {
+    const onPointerLeave = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') return
       hasPointerMoved = false
       isIntersecting = false
     }
 
     const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') return
+      touchLinger = 0
       pointerClientX = event.clientX
       pointerClientY = event.clientY
       hasPointerMoved = true
       skipRaycastFrame = false
       updateRaycast()
+    }
+
+    const onTouchStart = (event: TouchEvent) => {
+      if (motionQuery.matches) return
+      const touch = findTouch(event.touches, activeTouchId) ?? event.changedTouches[0]
+      if (!touch) return
+      activeTouchId = touch.identifier
+      isTouchActive = true
+      touchLinger = 0.28
+      pointerClientX = touch.clientX
+      pointerClientY = touch.clientY
+      hasPointerMoved = true
+      skipRaycastFrame = false
+      updateRaycast()
+    }
+
+    const onTouchMove = (event: TouchEvent) => {
+      if (motionQuery.matches) return
+      const touch = findTouch(event.touches, activeTouchId)
+      if (!touch) return
+      activeTouchId = touch.identifier
+      isTouchActive = true
+      touchLinger = 0.28
+      pointerClientX = touch.clientX
+      pointerClientY = touch.clientY
+      hasPointerMoved = true
+    }
+
+    const onTouchEnd = (event: TouchEvent) => {
+      if (event.touches.length > 0) {
+        const nextTouch = findTouch(event.touches, activeTouchId)
+        if (nextTouch) {
+          activeTouchId = nextTouch.identifier
+          pointerClientX = nextTouch.clientX
+          pointerClientY = nextTouch.clientY
+        }
+        return
+      }
+      activeTouchId = null
+      isTouchActive = false
+      if (event.type === 'touchcancel') {
+        touchLinger = 0
+        hasPointerMoved = false
+        isIntersecting = false
+      }
     }
 
     const onResize = () => {
@@ -889,6 +975,9 @@ export function HeroCadenceCanvas({
 
     const onMotionChange = () => {
       everRendered = false
+      activeTouchId = null
+      isTouchActive = false
+      touchLinger = 0
       schedule()
     }
 
@@ -924,6 +1013,10 @@ export function HeroCadenceCanvas({
     stage.addEventListener('pointermove', onPointerMove)
     stage.addEventListener('pointerleave', onPointerLeave)
     stage.addEventListener('pointerdown', onPointerDown)
+    stage.addEventListener('touchstart', onTouchStart, { passive: true })
+    stage.addEventListener('touchmove', onTouchMove, { passive: true })
+    stage.addEventListener('touchend', onTouchEnd, { passive: true })
+    stage.addEventListener('touchcancel', onTouchEnd, { passive: true })
     canvas.addEventListener('webglcontextlost', onContextLost)
     canvas.addEventListener('webglcontextrestored', onContextRestored)
     window.addEventListener('resize', onResize)
@@ -951,6 +1044,10 @@ export function HeroCadenceCanvas({
       stage.removeEventListener('pointermove', onPointerMove)
       stage.removeEventListener('pointerleave', onPointerLeave)
       stage.removeEventListener('pointerdown', onPointerDown)
+      stage.removeEventListener('touchstart', onTouchStart)
+      stage.removeEventListener('touchmove', onTouchMove)
+      stage.removeEventListener('touchend', onTouchEnd)
+      stage.removeEventListener('touchcancel', onTouchEnd)
       canvas.removeEventListener('webglcontextlost', onContextLost)
       canvas.removeEventListener('webglcontextrestored', onContextRestored)
       window.removeEventListener('resize', onResize)
