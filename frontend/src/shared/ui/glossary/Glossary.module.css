@@ -36,13 +36,11 @@
 }
 
 .exerciseTerm {
-  padding: 0.04em 0.2em 0.04em 0.14em;
+  padding: 0.04em 0.06em 0.04em 0.02em;
   color: var(--brand-ink);
   font-weight: var(--weight-semibold);
   letter-spacing: inherit;
-  transition:
-    color var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
+  transition: color var(--motion-feedback) var(--ease-out);
 }
 
 @media (hover: hover) {
@@ -60,7 +58,7 @@
 
   .exerciseTerm:hover {
     border-color: transparent;
-    background-color: var(--brand-soft);
+    background-color: transparent;
     color: var(--brand-ink-hover);
     text-decoration: none;
   }
@@ -82,7 +80,7 @@
 .exerciseTerm:focus-visible,
 .exerciseTerm[aria-expanded='true'] {
   border-color: transparent;
-  background-color: var(--brand-soft);
+  background-color: transparent;
   color: var(--brand-ink-hover);
   text-decoration: none;
 }
@@ -107,7 +105,7 @@
 
 .exerciseTerm:active {
   border-color: transparent;
-  background-color: var(--selected);
+  background-color: transparent;
   color: var(--brand-ink-active);
   transform: none;
 }
