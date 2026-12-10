@@ -3,11 +3,7 @@ import { Shell } from '@/shared/layout/Shell'
 import { useStartupTask } from '@/shared/ui/startup/useStartupTask'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 
-export function RouteLoading({
-  hideMobileNavigation = false,
-}: {
-  hideMobileNavigation?: boolean
-}) {
+export function RouteLoading({ hideMobileNavigation = false }: { hideMobileNavigation?: boolean }) {
   useStartupTask('route-module', false)
   return (
     <Shell wide hideMobileNavigation={hideMobileNavigation} disablePullToRefresh>
