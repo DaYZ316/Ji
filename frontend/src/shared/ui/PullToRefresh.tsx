@@ -325,6 +325,17 @@ function PullToRefreshNode({ flush }: { flush: boolean }) {
   )
 }
 
+function hasNativeShellPullToRefresh(): boolean {
+  if (typeof window === 'undefined') return false
+  const shell = (window as Window & { JiShell?: { hasNativePullToRefresh?: () => boolean } })
+    .JiShell
+  try {
+    return shell?.hasNativePullToRefresh?.() === true
+  } catch {
+    return false
+  }
+}
+
 export function PullToRefresh({
   disabled = false,
   flush = false,
@@ -334,6 +345,6 @@ export function PullToRefresh({
 }) {
   const mobile = useIsMobile()
   const { pathname } = useLocation()
-  if (!mobile || disabled) return null
+  if (!mobile || disabled || hasNativeShellPullToRefresh()) return null
   return <PullToRefreshNode key={pathname} flush={flush} />
 }

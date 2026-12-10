@@ -16,5 +16,12 @@
     <color name="mutedLight">#5D6672</color>
     <color name="mutedDark">#C2CAD3</color>
     <color name="surfaceLight">#FFFFFF</color>
+    <color name="surfaceDark">#161920</color>
+    <color name="borderStrongLight">#C6CED8</color>
+    <color name="borderStrongDark">#384152</color>
+    <color name="brandPrimaryLight">#F25122</color>
+    <color name="brandPrimaryDark">#FF5D2E</color>
+    <color name="brandInkLight">#BA370E</color>
+    <color name="brandInkDark">#FF9470</color>
     <color name="splashLogoInk">#191C20</color>
 </resources>

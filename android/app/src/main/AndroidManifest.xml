@@ -46,6 +46,7 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
             android:exported="true"
             android:resizeableActivity="true"
+            android:screenOrientation="sensorPortrait"
             android:theme="@style/Theme.Ji.Splash"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

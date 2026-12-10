@@ -9,4 +9,8 @@
     <string name="restTimerNotificationTitle">休息结束 · %1$s</string>
     <string name="restTimerNotificationTitleDefault">休息结束</string>
     <string name="restTimerNotificationBody">可以开始下一组</string>
+    <string name="pullToRefreshPull">下拉刷新</string>
+    <string name="pullToRefreshRelease">松开立即刷新</string>
+    <string name="pullToRefreshRefreshing">正在刷新…</string>
+    <string name="pullToRefreshDone">已刷新</string>
 </resources>

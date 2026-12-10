@@ -136,12 +136,51 @@ public class MainActivity extends ComponentActivity {
                     + "}"
                     + "scheduleNav();"
                     + "})();";
+    // 在触摸开始时向原生下拉刷新容器报告当前 DOM 是否处于弹窗、抽屉、输入框或已滚动子容器内。
+    private static final String PULL_REFRESH_GUARD_SCRIPT =
+            "(function(){"
+                    + "if(window.__jiPullGuard)return;"
+                    + "window.__jiPullGuard=true;"
+                    + "var NO_PULL='input,textarea,select,[contenteditable=\"true\"],[role=\"slider\"],[data-no-pull-refresh],[data-mobile-navigation]';"
+                    + "var BLOCK_UI='dialog[open],[data-jio-open],:popover-open,header [aria-expanded=\"true\"]';"
+                    + "var BLOCK_ROOT='[data-mobile-keyboard],[data-startup],[data-route-transition],[data-theme-transition]';"
+                    + "var isBlocked=function(target){"
+                    + "if(window.scrollY>1||document.documentElement.scrollTop>1)return true;"
+                    + "if(document.documentElement.matches(BLOCK_ROOT))return true;"
+                    + "if(document.querySelector(BLOCK_UI)!==null)return true;"
+                    + "if(!(target instanceof Element))return false;"
+                    + "if(target.closest(NO_PULL))return true;"
+                    + "var el=target;"
+                    + "while(el&&el!==document.documentElement){"
+                    + "var cs=getComputedStyle(el);"
+                    + "var oy=cs.overflowY;"
+                    + "if((oy==='auto'||oy==='scroll'||oy==='overlay')&&el.scrollHeight>el.clientHeight+1){"
+                    + "if(el.scrollTop>1||cs.overscrollBehaviorY==='contain')return true;"
+                    + "}"
+                    + "el=el.parentElement;"
+                    + "}"
+                    + "return false;"
+                    + "};"
+                    + "var report=function(b){"
+                    + "try{"
+                    + "var s=window." + THEME_BRIDGE + ";"
+                    + "if(s&&s.setPullRefreshBlocked)s.setPullRefreshBlocked(!!b);"
+                    + "}catch(e){}"
+                    + "};"
+                    + "window.addEventListener('touchstart',function(e){"
+                    + "report(!e.touches||e.touches.length!==1||isBlocked(e.target));"
+                    + "},{passive:true,capture:true});"
+                    + "var clear=function(){report(false);};"
+                    + "window.addEventListener('touchend',clear,{passive:true,capture:true});"
+                    + "window.addEventListener('touchcancel',clear,{passive:true,capture:true});"
+                    + "})();";
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Runnable splashTimeoutRunnable = this::markFirstContentReady;
     private volatile boolean firstContentReady;
 
     private FrameLayout root;
+    private PullToRefreshLayout pullToRefresh;
     private WebView webView;
     private View errorView;
     private ImageView errorLogo;
@@ -154,6 +193,8 @@ public class MainActivity extends ComponentActivity {
     private int safeBottomPx;
     private int safeLeftPx;
     private int effectiveBottomPx;
+    private int imeBottomPx;
+    private volatile boolean pullRefreshBlocked;
     private boolean notificationPermissionRequested;
     private ValueCallback<Uri[]> pendingFilePathCallback;
     private Uri pendingCameraUri;
@@ -186,8 +227,30 @@ public class MainActivity extends ComponentActivity {
 
         root = new FrameLayout(this);
 
+        pullToRefresh = new PullToRefreshLayout(this);
+        pullToRefresh.setReducedMotion(isReducedMotionEnabled());
+        pullToRefresh.setCanChildScrollUpCallback(() -> imeBottomPx > 0
+                || (errorView != null && errorView.getVisibility() == View.VISIBLE)
+                || (webView != null && webView.getScrollY() > 0)
+                || pullRefreshBlocked);
+        pullToRefresh.setOnRefreshListener(() -> {
+            if (webView == null) {
+                pullToRefresh.finishRefresh(false);
+                return;
+            }
+            pullRefreshBlocked = false;
+            errorView.setVisibility(View.GONE);
+            if (webView.getUrl() != null) {
+                webView.reload();
+            } else {
+                webView.loadUrl(BuildConfig.START_URL);
+            }
+        });
+
         webView = new WebView(this);
-        root.addView(webView, new FrameLayout.LayoutParams(
+        pullToRefresh.addView(webView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(pullToRefresh, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         errorView = createErrorView();
@@ -206,9 +269,13 @@ public class MainActivity extends ComponentActivity {
             safeRightPx = safe.right;
             safeBottomPx = safe.bottom;
             safeLeftPx = safe.left;
+            imeBottomPx = ime.bottom;
             effectiveBottomPx = ime.bottom > 0 ? 0 : safe.bottom;
 
             view.setPadding(0, 0, 0, ime.bottom);
+            if (pullToRefresh != null) {
+                pullToRefresh.setSafeTopPx(safeTopPx);
+            }
             applyErrorViewInsets();
             injectSafeAreaInsets();
             return WindowInsetsCompat.CONSUMED;
@@ -390,13 +457,22 @@ public class MainActivity extends ComponentActivity {
             public void onPageFinished(WebView view, String url) {
                 injectSafeAreaInsets();
                 markFirstContentReady();
+                pullRefreshBlocked = false;
+                if (pullToRefresh != null) {
+                    pullToRefresh.finishRefresh(true);
+                }
                 webView.evaluateJavascript(THEME_SYNC_SCRIPT, null);
+                webView.evaluateJavascript(PULL_REFRESH_GUARD_SCRIPT, null);
             }
 
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) {
                     markFirstContentReady();
+                    pullRefreshBlocked = false;
+                    if (pullToRefresh != null) {
+                        pullToRefresh.finishRefresh(false);
+                    }
                     errorView.setVisibility(View.VISIBLE);
                 }
             }
@@ -423,6 +499,16 @@ public class MainActivity extends ComponentActivity {
                     applyPageAppearance(theme, baseHex, topHex, bottomHex);
                 }
             });
+        }
+
+        @JavascriptInterface
+        public boolean hasNativePullToRefresh() {
+            return true;
+        }
+
+        @JavascriptInterface
+        public void setPullRefreshBlocked(boolean blocked) {
+            pullRefreshBlocked = blocked;
         }
     }
 
@@ -780,6 +866,9 @@ public class MainActivity extends ComponentActivity {
         getWindow().getDecorView().setBackgroundColor(baseColor);
         root.setBackgroundColor(baseColor);
         webView.setBackgroundColor(baseColor);
+        if (pullToRefresh != null) {
+            pullToRefresh.applyTheme(dark);
+        }
         styleErrorView(dark, baseColor);
         boolean lightStatusBar = ColorUtils.calculateLuminance(topColor) >= 0.5;
         boolean lightNavBar = ColorUtils.calculateLuminance(bottomColor) >= 0.5;
@@ -928,6 +1017,14 @@ public class MainActivity extends ComponentActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (pullToRefresh != null) {
+            pullToRefresh.setReducedMotion(isReducedMotionEnabled());
+        }
+    }
+
+    @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         if (pageTheme == null) {
@@ -947,6 +1044,10 @@ public class MainActivity extends ComponentActivity {
     protected void onDestroy() {
         mainHandler.removeCallbacks(splashTimeoutRunnable);
         finishFileChooser(null, true);
+        if (pullToRefresh != null) {
+            pullToRefresh.release();
+            pullToRefresh = null;
+        }
         if (webView != null) {
             webView.stopLoading();
             webView.setWebChromeClient(null);
