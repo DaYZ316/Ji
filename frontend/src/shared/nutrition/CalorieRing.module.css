@@ -24,6 +24,7 @@
 
 .canvas {
   position: relative;
+  container-type: inline-size;
   aspect-ratio: 1;
   width: 100%;
 }
@@ -156,14 +157,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: var(--space-4);
+  gap: clamp(2px, 2.5cqi, 5px);
+  padding: clamp(8px, 9cqi, 18px);
   text-align: center;
-}
-
-.ring[data-variant='compact'] .center {
-  gap: 2px;
-  padding: var(--space-3);
 }
 
 .goalTag {
@@ -171,14 +167,14 @@
   border-radius: 0;
   background: transparent;
   color: var(--muted);
-  font-size: 11px;
+  font-size: clamp(11px, 7.2cqi, 13px);
   font-weight: var(--weight-semibold);
   line-height: 1.2;
 }
 
 .value {
   display: inline-block;
-  font-size: clamp(1.45rem, 2.2vw, 1.85rem);
+  font-size: clamp(1.35rem, 20.5cqi, 2.5rem);
   font-weight: var(--weight-bold);
   line-height: 1;
   letter-spacing: var(--tracking-display);
@@ -186,27 +182,13 @@
   transform: skewX(var(--figure-slant));
 }
 
-.ring[data-variant='hero'] .value {
-  font-size: clamp(1.85rem, 3.4vw, 2.3rem);
-}
-
-.ring[data-variant='compact'] .value {
-  font-size: clamp(1.25rem, 1.8vw, 1.55rem);
-}
-
 .unit {
   color: var(--primary);
-  font-size: var(--font-id);
+  font-size: clamp(11px, 7.6cqi, 14px);
   font-weight: var(--weight-semibold);
   line-height: 1.15;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-
-.ring[data-variant='compact'] .unit {
-  font-size: 10px;
-  line-height: 1.1;
-  letter-spacing: 0.06em;
 }
 
 .delta,
@@ -215,7 +197,7 @@
   border-radius: 0;
   background: transparent;
   color: var(--muted);
-  font-size: var(--font-id);
+  font-size: clamp(11px, 8.2cqi, 15px);
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -238,10 +220,6 @@
 
 .previewDelta[data-tone='sub'] {
   color: var(--ink);
-}
-
-.ring[data-variant='compact'] :is(.delta, .previewDelta) {
-  font-size: 11px;
 }
 
 .nutrients {
@@ -524,14 +502,6 @@
   .ring[data-variant='compact'] .layout {
     grid-template-columns: minmax(104px, 114px) minmax(0, 1fr);
     gap: var(--space-3);
-  }
-
-  .ring[data-variant='compact'] .center {
-    padding: var(--space-2);
-  }
-
-  .ring[data-variant='compact'] .value {
-    font-size: 1.2rem;
   }
 }
 
