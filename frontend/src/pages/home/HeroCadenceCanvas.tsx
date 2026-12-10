@@ -413,15 +413,15 @@ type Palette = {
 
 const PALETTE_LIGHT: Palette = {
   colorScheme: 1,
-  color1: [0.949, 0.318, 0.133],
+  color1: [0.937, 0.318, 0.118],
   color2: [1, 0.408, 0.231],
   color3: [1, 0.64, 0.24],
 }
 
 const PALETTE_DARK: Palette = {
   colorScheme: 0,
-  color1: [1, 0.365, 0.18],
-  color2: [1, 0.49, 0.341],
+  color1: [0.98, 0.357, 0.157],
+  color2: [1, 0.471, 0.298],
   color3: [1, 0.74, 0.38],
 }
 

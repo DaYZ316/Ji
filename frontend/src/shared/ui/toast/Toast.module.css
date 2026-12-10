@@ -58,6 +58,7 @@
   margin-left: var(--space-2);
   color: var(--muted);
   font-size: var(--font-small);
+  font-weight: var(--weight-regular);
 }
 
 .toast[data-has-actions='true'] {

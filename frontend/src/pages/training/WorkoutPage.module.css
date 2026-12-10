@@ -196,7 +196,7 @@
   background: var(--ground);
   color: var(--muted);
   font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   line-height: var(--leading-control);
   white-space: nowrap;
   transition:
@@ -315,7 +315,7 @@
 .telemetryNotesLabel {
   color: var(--muted);
   font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
 }
 
 .telemetryNotesText {
@@ -480,7 +480,7 @@
 .telemetryStat dd > span {
   color: var(--muted);
   font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
 }
 
 .telemetryAction {
@@ -513,7 +513,7 @@
 .railCount {
   color: var(--muted);
   font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1371,7 +1371,7 @@
   background: var(--raised);
   color: var(--muted);
   font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   line-height: 1.25;
   text-align: center;
   white-space: nowrap;
@@ -1711,7 +1711,7 @@
   background: var(--ground);
   color: var(--muted);
   font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
   text-transform: none;
   white-space: nowrap;
@@ -1770,7 +1770,7 @@
 .rpeTrackLabel {
   color: var(--muted);
   font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
 }
 
 .rpeTrack {
@@ -1799,7 +1799,7 @@
   background: transparent;
   color: var(--muted);
   font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
   text-transform: none;
   white-space: nowrap;

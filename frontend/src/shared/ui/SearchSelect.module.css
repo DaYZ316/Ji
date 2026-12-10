@@ -29,7 +29,7 @@
   background: var(--input-background);
   color: var(--ink);
   font: inherit;
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-medium);
   line-height: normal;
   text-align: start;
   text-transform: none;
@@ -257,7 +257,7 @@
   min-height: 44px;
   padding: var(--space-3) var(--space-4);
   border-radius: 0;
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   overflow-wrap: anywhere;
   cursor: pointer;
   transition:
@@ -268,6 +268,7 @@
 .popup [role='option'][aria-selected='true']:not([aria-disabled='true']) {
   background-color: var(--primary);
   color: var(--button-hover-foreground);
+  font-weight: var(--weight-semibold);
 }
 
 /* 悬停与键盘定位只把未选项文字转为橙色，背景保持不变 */

@@ -926,7 +926,7 @@
 
 .credit .creditChanges dd {
   color: var(--muted);
-  font-weight: normal;
+  font-weight: var(--weight-regular);
 }
 
 .detail :is(a, button):focus-visible {

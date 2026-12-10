@@ -56,7 +56,7 @@
 .sidebarCount {
   color: var(--muted);
   font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
 }
 
@@ -450,7 +450,7 @@
   margin: 0 0 var(--space-3);
   color: var(--muted);
   font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
 }
 
 .prepList {
@@ -491,7 +491,7 @@
   margin: 0 0 var(--space-2);
   font-size: var(--font-small);
   color: var(--muted);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
 }
 
 .planNotes p,
@@ -607,7 +607,7 @@
   background: var(--raised);
   color: var(--muted);
   font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -672,7 +672,7 @@
   background: var(--raised);
   color: var(--muted);
   font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
 }
 
 .sets thead th:first-child {
@@ -687,13 +687,13 @@
   margin-inline-start: var(--space-1);
   color: var(--tertiary);
   font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
 }
 
 .sets tbody th {
   color: var(--muted);
   font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   white-space: nowrap;
 }
 
@@ -734,7 +734,7 @@
   background: var(--raised);
   color: var(--muted);
   font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   line-height: 1.25;
   white-space: nowrap;
 }
@@ -1127,7 +1127,7 @@
 .handoffProgress {
   color: var(--muted);
   font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
 }
 

@@ -110,7 +110,7 @@
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: var(--font-id);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   overflow-wrap: anywhere;
 }
 

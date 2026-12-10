@@ -611,11 +611,8 @@
   align-items: center;
   min-height: 44px;
   color: var(--ink);
-  font-weight: 800;
+  font-weight: var(--weight-semibold);
   text-decoration: none;
-  text-shadow:
-    0.2px 0 currentcolor,
-    -0.2px 0 currentcolor;
 }
 
 .loginContent .switch a:is(:hover, :focus-visible) {
@@ -709,12 +706,7 @@
 
 .providerLabel,
 .providerName {
-  font-weight: 900;
-  text-shadow:
-    0.25px 0 currentcolor,
-    -0.25px 0 currentcolor,
-    0 0.25px currentcolor,
-    0 -0.25px currentcolor;
+  font-weight: var(--weight-bold);
   pointer-events: none;
   transition:
     opacity var(--motion-move) var(--ease-out),

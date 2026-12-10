@@ -720,11 +720,8 @@
   min-height: 44px;
   color: var(--ink);
   font-size: var(--font-small);
-  font-weight: 800;
+  font-weight: var(--weight-semibold);
   text-decoration: none;
-  text-shadow:
-    0.2px 0 currentcolor,
-    -0.2px 0 currentcolor;
   transition: color var(--motion-feedback) var(--ease-out);
 }
 

@@ -45,6 +45,7 @@
 body {
   margin: 0;
   min-width: min(320px, 100%);
+  font-weight: var(--weight-regular);
 }
 
 h1,
@@ -73,6 +74,11 @@ h2 {
 
 h3 {
   font-size: var(--font-heading-small);
+}
+
+strong,
+b {
+  font-weight: var(--weight-semibold);
 }
 
 th {

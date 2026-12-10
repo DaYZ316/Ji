@@ -156,7 +156,7 @@
 
 .stepCopy small {
   font-size: var(--font-small);
-  font-weight: normal;
+  font-weight: var(--weight-regular);
   line-height: var(--leading-body);
 }
 
@@ -219,7 +219,7 @@
 
 .facts .endpointValue {
   font-size: var(--font-small);
-  font-weight: normal;
+  font-weight: var(--weight-regular);
 }
 
 .facts .modelValue {

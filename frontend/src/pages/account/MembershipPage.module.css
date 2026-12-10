@@ -417,7 +417,7 @@
 .comparisonTable thead th:first-child {
   color: var(--muted);
   font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -853,7 +853,7 @@
   margin: 0;
   color: var(--muted);
   font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
 }
 
 .channelList,

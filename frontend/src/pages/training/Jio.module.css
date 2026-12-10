@@ -309,7 +309,7 @@
   background: transparent;
   color: var(--ink);
   font-size: var(--font-control);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   text-align: start;
   transition: background-color var(--motion-feedback) var(--ease-out);
 }

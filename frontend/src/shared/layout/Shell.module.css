@@ -1393,18 +1393,20 @@
   background: var(--raised);
   color: var(--muted);
   font-size: var(--font-id);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-medium);
   line-height: var(--leading-heading);
 }
 
 .accountRole[data-paid] {
   background: var(--primary);
   color: var(--button-hover-foreground);
+  font-weight: var(--weight-semibold);
 }
 
 .accountRole[data-admin] {
   background: var(--primary);
   color: var(--button-hover-foreground);
+  font-weight: var(--weight-semibold);
 }
 
 .accountLinks {
@@ -1956,7 +1958,7 @@
 .accountCheckinUnit {
   color: var(--muted);
   font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
 }
 
 .accountCheckinNote {

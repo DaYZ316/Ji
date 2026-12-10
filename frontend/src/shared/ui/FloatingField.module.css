@@ -81,7 +81,7 @@
   font-size: inherit;
   font-style: italic;
   font-synthesis: style;
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-medium);
   line-height: 1;
   white-space: nowrap;
   visibility: hidden;
@@ -107,7 +107,7 @@
   font-size: 100%;
   font-style: italic;
   font-synthesis: style;
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-medium);
   line-height: var(--leading-control);
   text-overflow: ellipsis;
   white-space: nowrap;

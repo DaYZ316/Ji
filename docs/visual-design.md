@@ -329,44 +329,46 @@ Animations：保存本轮创建的三个 Animation，在 View Transition 完成�
 次，记录的 60 个动画全部取消且 `effect` 清空，每轮无临时节点或忙碌标记残留。部分动画创建失败、主动跳过和快速重复点击的清理分支通过；
 `pnpm check` 通过。未复现用户设备上的网页崩溃，未测量 GPU 显存；用户验收仍待确认。
 
-| 用途 / Token                          | Air Active 2.0                                                   | Night Pulse 2.0                                               |
+| 用途 / Token                          | Air Active 2.1                                                   | Night Pulse 2.1                                               |
 | ------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------- |
-| 页面 / ground                         | `#F3F4F6`                                                        | `#0D0F13`                                                     |
-| 面板 / surface                        | `#FFFFFF`                                                        | `#161920`                                                     |
-| 次级表面 / subtle                     | `#F9FAFB`                                                        | `#1C2029`                                                     |
-| 中性标签 / raised                     | `#EAEDF2`                                                        | `#222732`                                                     |
-| 主文字 / ink                          | `#16181D`                                                        | `#F5F7FA`                                                     |
-| 次文字 / muted                        | `#555E6B`                                                        | `#9CA6B5`                                                     |
-| 弱文字参考 / tertiary                 | `#646E7C`                                                        | `#8590A2`                                                     |
-| 面板边界 / border                     | `#DFE4EA`                                                        | `#262C37`                                                     |
-| 强边界 / border-strong                | `#C6CED8`                                                        | `#384152`                                                     |
-| 输入框边界 / control                  | `#717B8A`                                                        | `#6E788A`                                                     |
-| 文本选中 / selection-bg & ink         | `#FFE0D4` / `#16181D`                                            | `rgb(255 93 46 / 32%)` / `#F5F7FA`                            |
+| 页面 / ground                         | `#F4F4F5`                                                        | `#0E0E11`                                                     |
+| 面板 / surface                        | `#FFFFFF`                                                        | `#17171B`                                                     |
+| 次级表面 / subtle                     | `#FAFAFA`                                                        | `#1E1E23`                                                     |
+| 中性标签 / raised                     | `#EBEBEE`                                                        | `#26262C`                                                     |
+| 主文字 / ink                          | `#17171A`                                                        | `#F4F4F6`                                                     |
+| 次文字 / muted                        | `#52525B`                                                        | `#A6A6B0`                                                     |
+| 弱文字参考 / tertiary                 | `#676770`                                                        | `#8C8C96`                                                     |
+| 面板边界 / border                     | `#E4E4E7`                                                        | `#292930`                                                     |
+| 强边界 / border-strong                | `#D1D1D6`                                                        | `#3C3C46`                                                     |
+| 输入框边界 / control                  | `#76767F`                                                        | `#71717C`                                                     |
+| 文本选中 / selection-bg & ink         | `#FFE6DA` / `#17171A`                                            | `rgb(250 91 40 / 30%)` / `#F4F4F6`                            |
 | 按钮常态背景 / button-background      | `var(--ink)`                                                     | `var(--ink)`                                                  |
 | 按钮常态文字 / button-foreground      | `var(--surface)`                                                 | `var(--surface)`                                              |
-| 品牌橙 / primary                      | `#F25122`                                                        | `#FF5D2E`                                                     |
-| 品牌橙亮阶 / primary-hover            | `#FF683B`                                                        | `#FF7D57`                                                     |
-| 主按钮按压 / primary-pressed          | `#D93F14`                                                        | `#E5491C`                                                     |
-| 橙底文字 / on-primary（其他橙色控件） | `#16181D`                                                        | `#16181D`                                                     |
+| 品牌橙 / primary                      | `#EF511E`                                                        | `#FA5B28`                                                     |
+| 品牌橙亮阶 / primary-hover            | `#FF683B`                                                        | `#FF784C`                                                     |
+| 主按钮按压 / primary-pressed          | `#D64112`                                                        | `#E04919`                                                     |
+| 橙底文字 / on-primary（其他橙色控件） | `#17171A`                                                        | `#17171A`                                                     |
 | 主按钮悬停 / 按下文字                 | `#FFFFFF`                                                        | `#FFFFFF`                                                     |
-| 橙色文字与焦点 / brand-ink            | `#BA370E`                                                        | `#FF9470`                                                     |
-| 品牌柔和背景 / brand-soft             | `#FFF1EC`                                                        | `#2B1914`                                                     |
-| 选中 / selected                       | `#FFE0D4`                                                        | `#3C2119`                                                     |
-| 次操作悬停 / hover                    | `rgb(22 24 29 / 6%)`                                             | `rgb(245 247 250 / 7%)`                                       |
-| 禁用背景 / disabled-bg                | `#EAEDF2`                                                        | `#1C2029`                                                     |
-| 禁用文字 / disabled-text              | `#9AA3B2`                                                        | `#636D7E`                                                     |
+| 橙色文字与焦点 / brand-ink            | `#BC3A0E`                                                        | `#FF9268`                                                     |
+| 品牌柔和背景 / brand-soft             | `#FFF2EC`                                                        | `#2A1913`                                                     |
+| 选中 / selected                       | `#FFE6DA`                                                        | `#3B2218`                                                     |
+| 次操作悬停 / hover                    | `rgb(23 23 26 / 6%)`                                             | `rgb(244 244 246 / 7%)`                                       |
+| 禁用背景 / disabled-bg                | `#ECECEF`                                                        | `#1E1E23`                                                     |
+| 禁用文字 / disabled-text              | `#9E9EA7`                                                        | `#64646F`                                                     |
 
-2026-12-02 优化为 **Air Active 2.0 / Night Pulse 2.0**（清脆运动灰 Crisp Mineral + 高对比活力燃橙）：拉开浅色画布与卡片反差，补全暗色四级表面明暗阶梯（`#0D0F13` / `#161920` / `#1C2029` / `#222732`），将暗色 `muted` 回调至约 7.15:1 以突出主次层次，并将浅色/深色 `--primary` 校准至 `#F25122` / `#FF5D2E`（白字对比度达 3.51:1 / 3.06:1）。原有 Logo 和 favicon 的完整轮廓及 `#FF683B` 圆点保留（浅色 `--primary-hover` 对齐 `#FF683B`）。
+2026-12-10 升级为 **Air Active 2.1 / Night Pulse 2.1**（纯净中性灰 + 运动克制风功能色 + 品牌橙阶梯精修）：收拢浅/深灰阶的冷蓝偏色至纯净中性灰并保持四级表面阶梯（`#0E0E11` / `#17171B` / `#1E1E23` / `#26262C`），拉开 `muted` 与 `tertiary` 的可读层次（浅色 `tertiary` 在 `ground` 5.09:1、`raised` 4.71:1；深色 `tertiary` 在 `surface` 5.37:1、`raised` 4.52:1）；将浅/深 `--primary` 统一至 `14.6°` 燃橙色相（`#EF511E` / `#FA5B28`，白字对比度 3.58:1 / 3.19:1，`on-primary` 对比度 5.00:1 / 5.62:1），优化 `brand-ink` 去暗褐/去粉橘（浅色在 `surface` 5.60:1、`selected` 4.69:1；深色在 `surface` 8.14:1），保留 Logo 和 favicon `#FF683B` 圆点（对齐浅色 `--primary-hover`）。
 
-可读性适配：浅色必要文字使用 ink / muted，tertiary 作为弱信息辅助（浅色在 ground 4.70:1、raised 4.40:1；深色在 surface 5.45:1、raised 4.63:1）；橙色小字与链接使用更深的 brand-ink（在地面 5.24:1、在选中底 4.63:1）。primary 作大号文字时在浅色地上约 3.19:1，整行大标题仍不用 primary；数字、单位和单字点缀维持现有用法。阴影区分为常规浮层 `--shadow` 与弹窗 `--shadow-lg`（深色含 1px 顶部微光边线）；全局文本选中（`::selection`）使用 `--selection-bg` / `--selection-ink`。禁用控件与正常控件分开验收。
+可读性适配：浅色必要文字使用 ink / muted，tertiary 作为弱信息辅助；primary 作大号文字时在浅色地上仍偏低，整行大标题仍不用 primary，数字、单位和单字点缀维持现有用法。阴影区分为常规浮层 `--shadow` 与弹窗 `--shadow-lg`（深色含 1px 顶部微光边线）；全局文本选中（`::selection`）使用 `--selection-bg` / `--selection-ink`。禁用控件与正常控件分开验收。
 
 | 语义    | 明亮文字 / 背景       | 深色文字 / 背景       |
 | ------- | --------------------- | --------------------- |
-| 成功    | `#0B7A4B` / `#E4F8EF` | `#34D399` / `#0B291F` |
-| 警告    | `#8A5A00` / `#FEF4DE` | `#FBBF24` / `#2C1F08` |
-| 错误    | `#C92A20` / `#FDECEB` | `#F87171` / `#2E1315` |
-| 信息    | `#1B58C8` / `#E7F0FF` | `#60A5FA` / `#10223E` |
-| AI 预留 | `#0D7382` / `#E3F6F8` | `#38D3E3` / `#0D2930` |
+| 成功    | `#157A52` / `#E8F6EF` | `#3EC48C` / `#112920` |
+| 警告    | `#996200` / `#FDF4DF` | `#EAB644` / `#2A210F` |
+| 错误    | `#C82838` / `#FCEDEF` | `#EE6878` / `#2C161A` |
+| 信息    | `#2C5EA8` / `#EBF2FC` | `#6EA4E8` / `#142236` |
+| AI 预留 | `#177280` / `#E7F4F6` | `#47C2D1` / `#11272C` |
+
+2026-12-10 功能色重校准（运动克制风）：全面下调一档饱和度以融入黑白灰与活力橙系统，各色相与品牌橙（14.6°）保持 ≥21° 间距且双主题文字与柔底均满足 WCAG AA——错误色使用冷绯红（`353°–354°`，避开品牌橙；深色 `danger` 按钮悬停/按压改用 `#F37D8B` / `#E05566` 配 `--surface` 深墨字，修复旧版悬停泛白问题），警告色使用透亮琥珀金（`38°–41°`），成功色使用沉稳翡翠绿（`155°–156°`），信息色使用岩灰钴蓝（`213°–216°`），AI 预留使用矿石青（`187°–188°`）。
 
 2026-12-02 第二轮校准（用户确认按角色拆分橙色）：
 
@@ -386,7 +388,7 @@ Animations：保存本轮创建的三个 Animation，在 View Transition 完成�
 - 代码与 SQL 使用 `--font-mono`（本地等宽系统字体，CJK 回退 MiSans）和 `--font-small` 14px、行高 1.6；行号使用 12px 弱化中性色。
 - 登录后页头中间的菜单文字引用常态字重变量，当前为 600。
 - 应用正文 16px、字段标签等控件文字 15px、普通按钮由 button-font-size 流动计算（14～15.5px）、次要文字 14px、UUID
-  12px；应用标题 32px，手机 24px。字重体系开放四级刻度：`weight-regular` 400（占位提示）、`weight-medium` 500（表头、输入正文与轻量标签）、`weight-semibold` 600（二级标题、强调与按钮中文）、`weight-bold` 700（一级标题、按钮英文与运动数字）；首页主标题桌面 40～64px、平板 32～48px、手机约 34px（320px 时
+  12px；应用标题 32px，手机 24px。字重体系明确四级分工（2026-12-10 校准）：`weight-regular` 400（正文、说明、Toast 描述与占位提示）、`weight-medium` 500（表单浮动标签、输入框/下拉当前值、下拉未选项、复选框标签、表头、次级元信息/时间戳、中性胶囊与文字按钮）、`weight-semibold` 600（按钮中文、页头导航、分段控件、下拉/列表选中态、卡片与区块标题、Toast 标题与强调标签，并由 `base.css` 统一规范 `strong`/`b` 避免中英混排过重）、`weight-bold` 700（一级标题 `h1`、展示级大标题、按钮英文与运动数字）；`tracking-heading` / `tracking-statement` 收调至 `-0.02em`，`tracking-display` 为 `-0.03em`；登录与 OAuth 文字链接移除 `800/900` 与 `text-shadow` 伪加粗。首页主标题桌面 40～64px、平板 32～48px、手机约 34px（320px 时
   28px），保持两行，引用该字重变量，显示行高 1.18，保留 MiSans / Manrope。
 - 间距维持 4px 基准刻度，并通过 page / layout / section / panel 等语义变量表达流动留白。面板常规 20px 圆角、手机
   16px；按钮使用胶囊形。2026-11-03 按用户要求统一全局输入圆角：input-radius 使用 control-height 的一半，当前为 24px，标准

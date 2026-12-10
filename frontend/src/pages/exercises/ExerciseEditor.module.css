@@ -75,7 +75,7 @@
 
 .summary dd[data-empty] {
   color: var(--muted);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
 }
 
 .overviewHelp {

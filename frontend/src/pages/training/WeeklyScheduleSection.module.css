@@ -103,7 +103,7 @@
 .figureTotal {
   color: var(--muted);
   font-size: var(--font-control);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
 }
 
 .figureUnit {
@@ -2142,7 +2142,7 @@
 .mesocycleWeekTotal {
   color: var(--muted);
   font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
 }
 
 .mesocycleRir {
@@ -2185,7 +2185,7 @@
   margin: 0;
   color: var(--muted);
   font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
 }
 
 .volumeLedgerGrid {
