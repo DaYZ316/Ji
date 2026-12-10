@@ -1,5 +1,8 @@
 package io.github.dayz316.ji.ai.internal.service;
 
+import io.github.dayz316.ji.nutrition.api.NutritionAgentAccess;
+import io.github.dayz316.ji.nutrition.api.NutritionModels;
+import io.github.dayz316.ji.shared.api.ApiProblem;
 import io.github.dayz316.ji.training.api.ExerciseModels;
 import io.github.dayz316.ji.training.api.TrainingAgentAccess;
 import io.github.dayz316.ji.training.api.TrainingModels;
@@ -7,14 +10,20 @@ import jakarta.validation.Validation;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class AgentToolsTests {
@@ -136,6 +145,86 @@ class AgentToolsTests {
             assertFalse(workoutFirst.path("snapshot").has("media"));
             assertFalse(workoutFirst.path("snapshot").has("translations"));
             assertEquals("STRENGTH", workoutFirst.path("snapshot").path("category").asString());
+        }
+    }
+
+    @Test
+    void permissionCatalogFiltersDisabledToolsAndRejectsUnknownOrAlwaysEnabledIds() {
+        try (var factory = Validation.buildDefaultValidatorFactory()) {
+            var tools = new AgentTools(null, null, null, null, null, null, null, factory.getValidator(), json);
+            var catalog = tools.permissionCatalog();
+            assertEquals(8, catalog.size());
+            var allCatalogIds = catalog.stream().flatMap(g -> g.items().stream()).map(AgentModels.PermissionItem::id).toList();
+            assertTrue(allCatalogIds.contains("nutrition_daily"));
+            assertTrue(allCatalogIds.contains("weight_trend_get"));
+            assertFalse(allCatalogIds.contains("navigate"));
+
+            var normalized = tools.normalizeDisabledTools(List.of("nutrition_meal_create", "nutrition_daily", "nutrition_daily"));
+            assertEquals(List.of("nutrition_daily", "nutrition_meal_create"), normalized);
+
+            assertThrows(ApiProblem.class, () -> tools.normalizeDisabledTools(List.of("unknown_tool")));
+            assertThrows(ApiProblem.class, () -> tools.normalizeDisabledTools(List.of("navigate")));
+
+            var disabled = Set.of("nutrition_daily", "nutrition_meal_create");
+            assertFalse(tools.isAllowed("nutrition_daily", disabled));
+            assertFalse(tools.isAllowed("nutrition_meal_create", disabled));
+            assertTrue(tools.isAllowed("nutrition_profile_get", disabled));
+            assertTrue(tools.isAllowed("navigate", disabled));
+
+            var definitions = json.valueToTree(tools.definitions(disabled));
+            var exposedNames = java.util.stream.StreamSupport.stream(definitions.spliterator(), false)
+                .map(d -> d.path("function").path("name").asString())
+                .toList();
+            assertFalse(exposedNames.contains("nutrition_daily"));
+            assertFalse(exposedNames.contains("nutrition_meal_create"));
+            assertTrue(exposedNames.contains("nutrition_profile_get"));
+            assertTrue(exposedNames.contains("navigate"));
+        }
+    }
+
+    @Test
+    void nutritionDailyAndMealCreateDelegateToNutritionAgentAccess() {
+        try (var factory = Validation.buildDefaultValidatorFactory()) {
+            UUID user = UUID.randomUUID();
+            UUID op = UUID.randomUUID();
+            var nutrition = mock(NutritionAgentAccess.class);
+            var date = LocalDate.of(2026, 12, 10);
+            var expectedDaily = new NutritionModels.DailyView(
+                date, "Asia/Shanghai", NutritionModels.Targets.zero(), NutritionModels.TrainingBonus.none(),
+                NutritionModels.Targets.zero(), NutritionModels.Targets.zero(), NutritionModels.Targets.zero(),
+                List.of(), null, null, null);
+            when(nutrition.daily(user, date, "Asia/Shanghai")).thenReturn(expectedDaily);
+
+            var tools = new AgentTools(null, null, null, null, null, null, null, factory.getValidator(), json, null, nutrition, null);
+            var ctx = new AgentModels.Context(user, UUID.randomUUID(), op, false, "Asia/Shanghai");
+
+            var dailyArg = tools.decode("nutrition_daily", "{\"date\":\"2026-12-10\"}");
+            assertSame(expectedDaily, tools.read(ctx, "nutrition_daily", dailyArg));
+            verify(nutrition).daily(user, date, "Asia/Shanghai");
+
+            var mealPayload = Map.of(
+                "mealDate", "2026-12-10",
+                "mealType", "LUNCH",
+                "title", "鸡胸肉糙米饭",
+                "version", 0,
+                "items", List.of(Map.of(
+                    "name", "鸡胸肉",
+                    "caloriesKcal", new BigDecimal("220"),
+                    "proteinG", new BigDecimal("42"),
+                    "carbsG", BigDecimal.ZERO,
+                    "fatG", new BigDecimal("5")))
+            );
+            var mealArg = tools.decode("nutrition_meal_create", json.writeValueAsString(mealPayload));
+            var createdMeal = new NutritionModels.MealView(
+                UUID.randomUUID(), date, NutritionModels.MealType.LUNCH, "鸡胸肉糙米饭",
+                NutritionModels.OilLevel.NORMAL, NutritionModels.MealEntrySource.AI_TEXT,
+                NutritionModels.NutritionConfidence.MEDIUM, null, null, null,
+                new NutritionModels.Targets(220, new BigDecimal("42"), BigDecimal.ZERO, new BigDecimal("5")),
+                null, Instant.now(), 1L, List.of());
+            when(nutrition.createMeal(eq(user), any(NutritionModels.MealInput.class))).thenReturn(createdMeal);
+
+            assertSame(createdMeal, tools.execute(ctx, "nutrition_meal_create", mealArg, op, Instant.now()));
+            verify(nutrition).createMeal(eq(user), any(NutritionModels.MealInput.class));
         }
     }
 }

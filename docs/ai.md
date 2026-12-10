@@ -199,6 +199,17 @@ V35 新增独立的 `ai_official_channel` 与单行 `ai_official_selection`，�
 
 ## 思考展示与输出设置（2026-11-12）
 
+## AI 能力权限架构与全量用户 API 封装（2026-12-10）
+
+- **单源权限注册表与黑名单存储（V50）**：`ai_agent_preference` 新增 `disabled_tools TEXT NOT NULL DEFAULT '[]'`，只记录用户显式关闭的能力 ID；新老用户默认全开，后续新增业务工具自动继承默认开启。`AgentTools` 统一维护 8 个业务域（`NUTRITION`、`BODY_METRICS`、`PROFILE`、`TRAINING_PLANS`、`EXERCISES`、`WORKOUTS`、`MEMORY`、`RESEARCH`）的读/写工具目录，`navigate` 作为基础站内跳转常开不参与禁用。
+- **全量业务 API 补齐**：`nutrition::api` 新增 `NutritionAgentAccess` 暴露营养目标、每日摄入与餐食、月度日历、常吃模板、体重与围度 EMA 趋势/TDEE 及每周代谢校准报告的全部读写能力；`training::api` 补充月度训练日历、肌群分布统计、动作 e1RM 趋势、今日训练简报、单次训练总结、当前训练小周期与周度负荷递进建议等只读查询。前端提交消息自动携带浏览器 `timeZone`，后端在上下文注入当日日期与时区，避免查询「今天」数据时跨时区偏差。
+- **双重强制拦截**：`AgentRuntime.process` 仅向模型下发用户允许的工具 schema 并在系统上下文告知被关闭的能力；`AgentRuntime.processCall` 执行前再次实时校验，未授权工具返回 `DENIED`（`AI_TOOL_PERMISSION_DENIED`）。
+- **设置页化与前后端同步**：`GET/PUT /api/v1/ai/agent-preferences` 扩展 `permissions: { disabledTools, catalog }` 并支持按版本提交 `disabledTools`。小迹侧栏顶部齿轮按钮改为与「历史会话」同款的侧栏内置设置页（`JioSettingsView`，移除旧 `JioOutputSettingsMenu` 下拉面板），并与账号设置 `/account#ai` 共用 `AiPermissionsPanel`，支持按「业务域 × 读/写」分组开关及展开到单个 API 能力的细粒度控制。
+
+---
+
+### 思考展示与输出设置（2026-11-12）
+
 设置 → AI 的「输出显示」折叠栏提供三个独立选项：默认展开思考、默认展开工具详情、完成后自动收起，默认依次为关闭、关闭、开启。切换开关立即保存并同步账号偏好，无单独保存按钮；保存期间禁用开关避免并发写入，失败通过全局通知反馈并恢复最后确认的设置，再读取服务端状态。登录及恢复窗口焦点时读取。思考与工具详情的历史过程默认收起，单条手动操作优先于默认值与自动收起。侧栏最外层用时入口独立于这些设置：输出中有内容时默认展开，结束自动收起，历史默认收起；手动开合只覆盖当前运行状态，结束后可重新手动展开。设置只影响展示，不改变生成长短、推理强度、工具授权或保存范围。
 
 侧栏和任务详情共用思考展示，接收 Chat Completions 的 `reasoning_content`、Responses 的推理摘要以及 Anthropic 可见 thinking

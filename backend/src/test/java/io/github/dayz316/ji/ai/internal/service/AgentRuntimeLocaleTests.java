@@ -78,6 +78,75 @@ class AgentRuntimeLocaleTests {
     }
 
     @Test
+    void processDeniesDisabledToolBeforeExecution() {
+        UUID user = UUID.randomUUID();
+        UUID task = UUID.randomUUID();
+        UUID operation = UUID.randomUUID();
+        UUID toolCallId = UUID.randomUUID();
+
+        var planning = mock(PlanningService.class);
+        var history = mock(TaskHistory.class);
+        var ai = mock(AiService.class);
+        var tools = mock(AgentTools.class);
+        var operations = mock(AiPlanOperationMapper.class);
+        var calls = mock(AiToolCallMapper.class);
+        var preferences = mock(AiAgentPreferenceMapper.class);
+        var users = mock(UserDirectory.class);
+        var txManager = mock(PlatformTransactionManager.class);
+        when(txManager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
+        var chat = mock(ChatUpdates.class);
+        var runHub = mock(ChatRunHub.class);
+        var titles = mock(ChatTitles.class);
+        var executor = mock(ExecutorService.class);
+        var messages = mock(MessageSource.class);
+
+        when(users.language(user)).thenReturn("zh-CN");
+        var pref = new io.github.dayz316.ji.ai.internal.entity.AiAgentPreference();
+        pref.userId = user;
+        pref.disabledTools = "[\"nutrition_daily\"]";
+        when(preferences.selectById(user)).thenReturn(pref);
+        when(tools.isAllowed("nutrition_daily", java.util.Set.of())).thenReturn(true);
+        when(tools.isAllowed("nutrition_daily", java.util.Set.of("nutrition_daily"))).thenReturn(false);
+
+        var session = activeSession(user, task, operation);
+        when(planning.owned(user, task)).thenReturn(session);
+        var runState = new AgentModels.RunState(List.of(Map.of("role", "user", "content", "今天吃了什么")), 0, 0, 0L);
+        var op = new AiPlanOperation();
+        op.id = operation;
+        op.userId = user;
+        op.sessionId = task;
+        op.status = 0;
+        op.agentState = json.writeValueAsString(runState);
+        when(operations.selectById(operation)).thenReturn(op);
+
+        var toolCall = new AiToolCall();
+        toolCall.id = toolCallId;
+        toolCall.userId = user;
+        toolCall.taskId = task;
+        toolCall.operationId = operation;
+        toolCall.callId = "call-denied";
+        toolCall.sequence = 0;
+        toolCall.name = "nutrition_daily";
+        toolCall.arguments = "{}";
+        toolCall.state = AgentModels.NEW;
+        toolCall.revision = 0L;
+        when(calls.selectList(any())).thenReturn(List.of(toolCall));
+        when(calls.selectOne(any())).thenReturn(toolCall);
+        when(ai.agentGenerate(eq(user), any(), any(), any(), anyLong(), any(), eq(task)))
+            .thenReturn(new AiUpstream.AgentCompletion("餐饮读取权限未开启", List.of(), 5L, 5L));
+
+        var runtime = new AgentRuntime(
+            planning, history, ai, tools, operations, calls, preferences, users,
+            Clock.fixed(NOW, ZoneOffset.UTC), json, txManager, chat, runHub, titles,
+            executor, messages, new AiProperties(null, null, null, null, null, null, null, null, null));
+
+        runtime.process(user, task, operation);
+
+        assertEquals(AgentModels.DENIED, toolCall.state);
+        verify(tools, times(0)).read(any(), eq("nutrition_daily"), any());
+    }
+
+    @Test
     void processUsesAccountLocaleForFailureMessageAndRestoresLocaleOnError() {
         LocaleContextHolder.setLocale(Locale.US);
 
@@ -248,6 +317,7 @@ class AgentRuntimeLocaleTests {
         when(calls.selectOne(any())).thenReturn(toolCall);
 
         var decodedArgs = new Object();
+        when(tools.isAllowed(eq("exercise_search"), any())).thenReturn(true);
         when(tools.decode("exercise_search", toolCall.arguments)).thenReturn(decodedArgs);
         when(tools.write("exercise_search")).thenReturn(false);
         when(tools.read(any(), eq("exercise_search"), eq(decodedArgs))).thenAnswer(inv -> {

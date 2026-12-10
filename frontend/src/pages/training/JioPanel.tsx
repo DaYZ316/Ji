@@ -8,7 +8,7 @@ import { Skeleton } from '@/shared/ui/Skeleton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { JioChat } from './JioChat'
 import { JioHistory } from './JioHistory'
-import { JioOutputSettingsMenu } from './JioOutputSettingsMenu'
+import { JioSettingsView } from './JioSettingsView'
 import { JioStart } from './JioStart'
 import styles from './JioPanel.module.css'
 
@@ -22,14 +22,13 @@ export function JioPanel() {
   const dialog = useRef<HTMLDialogElement>(null)
   const body = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const settingsTriggerRef = useRef<HTMLButtonElement>(null)
-  const [historyOpen, setHistoryOpen] = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [panelView, setPanelView] = useState<'chat' | 'history' | 'settings'>('chat')
   const [historyVisit, setHistoryVisit] = useState(0)
+  const [settingsVisit, setSettingsVisit] = useState(0)
   const [viewRequest, setViewRequest] = useState(jio.conversationRequest)
   if (viewRequest !== jio.conversationRequest) {
     setViewRequest(jio.conversationRequest)
-    setHistoryOpen(false)
+    setPanelView('chat')
   }
   const [title, setTitle] = useState<{ id: string; value?: string }>()
   const [titleLoading, setTitleLoading] = useState(false)
@@ -39,17 +38,22 @@ export function JioPanel() {
   const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 1099px)').matches)
   const taskId = jio.taskId
   const open = jio.open
-  if (!open && settingsOpen) setSettingsOpen(false)
+  if (!open && panelView === 'settings') setPanelView('chat')
+  const historyOpen = panelView === 'history'
+  const settingsOpen = panelView === 'settings'
+  const chatOpen = panelView === 'chat'
   const expanded = jio.displayMode === 'expanded'
   const modal = narrow || expanded
   const heading = historyOpen
     ? t(($) => $.chatHistory)
-    : taskId && title?.id === taskId && title.value
-      ? title.value
-      : taskId
-        ? t(($) => $.name)
-        : t(($) => $.newTask)
-  const titleShimmer = titleLoading && !historyOpen
+    : settingsOpen
+      ? t(($) => $.settingsTitle)
+      : taskId && title?.id === taskId && title.value
+        ? title.value
+        : taskId
+          ? t(($) => $.name)
+          : t(($) => $.newTask)
+  const titleShimmer = titleLoading && chatOpen
   const showTitle = useCallback(
     (value: string | undefined, pending: boolean) => {
       if (!taskId) return
@@ -243,7 +247,7 @@ export function JioPanel() {
 
   useEffect(() => {
     if (open) headingRef.current?.focus({ preventScroll: true })
-  }, [open, historyOpen, taskId, jio.titleHost])
+  }, [open, panelView, taskId, jio.titleHost])
 
   useEffect(() => {
     const node = dialog.current
@@ -295,7 +299,7 @@ export function JioPanel() {
             motion="fade"
             aria-label={t(($) => $.newTask)}
             onClick={() => {
-              setHistoryOpen(false)
+              setPanelView('chat')
               jio.newTask()
             }}
           >
@@ -327,7 +331,7 @@ export function JioPanel() {
             aria-pressed={historyOpen}
             onClick={() => {
               if (!historyOpen) setHistoryVisit((visit) => visit + 1)
-              setHistoryOpen((old) => !old)
+              setPanelView(historyOpen ? 'chat' : 'history')
             }}
           >
             <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -357,21 +361,18 @@ export function JioPanel() {
             </svg>
           </Button>
         </Tooltip>
-        <Tooltip
-          content={t(($) => $.settings)}
-          side="bottom"
-          open={settingsOpen ? false : undefined}
-        >
+        <Tooltip content={t(($) => $.settingsTitle)} side="bottom">
           <Button
-            ref={settingsTriggerRef}
             className={`${styles.panelButton} ${styles.settingsButton}`}
             variant="ghost"
             width="compact"
             motion="fade"
-            aria-label={t(($) => $.settings)}
-            aria-expanded={settingsOpen}
-            aria-controls="jio-output-settings"
-            onClick={() => setSettingsOpen((old) => !old)}
+            aria-label={t(($) => $.settingsTitle)}
+            aria-pressed={settingsOpen}
+            onClick={() => {
+              if (!settingsOpen) setSettingsVisit((visit) => visit + 1)
+              setPanelView(settingsOpen ? 'chat' : 'settings')
+            }}
           >
             <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
               <path
@@ -427,11 +428,6 @@ export function JioPanel() {
           </Button>
         </Tooltip>
       </div>
-      <JioOutputSettingsMenu
-        open={open && settingsOpen}
-        triggerRef={settingsTriggerRef}
-        onClose={() => setSettingsOpen(false)}
-      />
     </>
   )
   return (
@@ -487,28 +483,36 @@ export function JioPanel() {
                   current={taskId}
                   onSelect={(id) => {
                     jio.select(id)
-                    setHistoryOpen(false)
+                    setPanelView('chat')
                   }}
                   onDeleted={(id) => {
                     if (id === taskId) {
                       jio.newTask({})
-                      setHistoryOpen(false)
+                      setPanelView('chat')
                     }
                   }}
                 />
               )}
             </div>
             <div
+              className={styles.settingsHost}
+              data-visible={settingsOpen}
+              inert={!settingsOpen}
+              aria-hidden={!settingsOpen}
+            >
+              {settingsVisit > 0 && <JioSettingsView key={settingsVisit} active={open && settingsOpen} />}
+            </div>
+            <div
               className={styles.chatHost}
-              data-visible={!historyOpen}
-              inert={historyOpen}
-              aria-hidden={historyOpen}
+              data-visible={chatOpen}
+              inert={!chatOpen}
+              aria-hidden={!chatOpen}
             >
               {taskId ? (
                 <JioChat
                   key={taskId}
                   id={taskId}
-                  active={open && !historyOpen}
+                  active={open && chatOpen}
                   onTitle={showTitle}
                 />
               ) : (
@@ -519,7 +523,7 @@ export function JioPanel() {
                   initialMessage={jio.prompt?.message}
                   autoSend={!!jio.prompt}
                   compact
-                  active={open && !historyOpen}
+                  active={open && chatOpen}
                 />
               )}
             </div>

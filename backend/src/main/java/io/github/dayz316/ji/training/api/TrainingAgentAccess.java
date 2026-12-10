@@ -34,4 +34,10 @@ public interface TrainingAgentAccess {
     WeeklyScheduleView weeklySchedule(UUID user, String timeZone);
 
     WeeklyScheduleView saveWeeklySchedule(UUID user, WeeklyScheduleInput input);
+
+    HistoryCalendar calendar(UUID user, String month, String timeZone);
+
+    MesocycleView activeMesocycle(UUID user, String timeZone);
+
+    WeeklyProgressionView latestWeeklyProgression(UUID user, String timeZone);
 }

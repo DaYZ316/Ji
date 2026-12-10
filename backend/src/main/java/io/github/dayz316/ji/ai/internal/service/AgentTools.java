@@ -2,11 +2,14 @@ package io.github.dayz316.ji.ai.internal.service;
 
 import io.github.dayz316.ji.identity.api.TrainingProfileQueries;
 import io.github.dayz316.ji.identity.api.TrainingProfileUpdates;
+import io.github.dayz316.ji.nutrition.api.NutritionAgentAccess;
+import io.github.dayz316.ji.nutrition.api.NutritionModels;
 import io.github.dayz316.ji.shared.api.ApiProblem;
 import io.github.dayz316.ji.training.api.ExerciseCatalog;
 import io.github.dayz316.ji.training.api.TrainingAdjustments;
 import io.github.dayz316.ji.training.api.TrainingAgentAccess;
 import io.github.dayz316.ji.training.api.TrainingPlanning;
+import io.github.dayz316.ji.training.api.TrainingStatusQueries;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.springframework.stereotype.Component;
@@ -14,10 +17,13 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.*;
 
-import static io.github.dayz316.ji.ai.internal.service.AgentModels.Context;
+import static io.github.dayz316.ji.ai.internal.service.AgentModels.*;
 import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
 import static io.github.dayz316.ji.training.api.ExerciseModels.*;
 import static io.github.dayz316.ji.training.api.TrainingModels.*;
@@ -38,15 +44,23 @@ public class AgentTools {
     private final jakarta.validation.Validator validator;
     private final JsonMapper json;
     private final ResearchService research;
+    private final NutritionAgentAccess nutrition;
+    private final TrainingStatusQueries trainingStatus;
 
     public AgentTools(ExerciseCatalog exercises, TrainingAgentAccess training, TrainingPlanning planning, TrainingAdjustments adjustments,
                       TrainingProfileQueries profiles, TrainingProfileUpdates profileUpdates, AiMemoryService memories, jakarta.validation.Validator validator, JsonMapper json) {
-        this(exercises, training, planning, adjustments, profiles, profileUpdates, memories, validator, json, null);
+        this(exercises, training, planning, adjustments, profiles, profileUpdates, memories, validator, json, null, null, null);
+    }
+
+    public AgentTools(ExerciseCatalog exercises, TrainingAgentAccess training, TrainingPlanning planning, TrainingAdjustments adjustments,
+                      TrainingProfileQueries profiles, TrainingProfileUpdates profileUpdates, AiMemoryService memories, jakarta.validation.Validator validator, JsonMapper json, ResearchService research) {
+        this(exercises, training, planning, adjustments, profiles, profileUpdates, memories, validator, json, research, null, null);
     }
 
     @org.springframework.beans.factory.annotation.Autowired
     public AgentTools(ExerciseCatalog exercises, TrainingAgentAccess training, TrainingPlanning planning, TrainingAdjustments adjustments,
-                      TrainingProfileQueries profiles, TrainingProfileUpdates profileUpdates, AiMemoryService memories, jakarta.validation.Validator validator, JsonMapper json, ResearchService research) {
+                      TrainingProfileQueries profiles, TrainingProfileUpdates profileUpdates, AiMemoryService memories, jakarta.validation.Validator validator, JsonMapper json, ResearchService research,
+                      NutritionAgentAccess nutrition, TrainingStatusQueries trainingStatus) {
         this.exercises = exercises;
         this.training = training;
         this.planning = planning;
@@ -57,43 +71,132 @@ public class AgentTools {
         this.validator = validator;
         this.json = json;
         this.research = research;
-        add("research_search", "按抽象训练主题搜索公开资料；不接受用户身份、聊天或训练流水", false, ResearchModels.Search.class);
-        add("research_read", "读取本会话 research_search 返回的来源编号；每轮最多6篇", false, ResearchModels.Read.class);
-        add("research_advice", "提交带依据的建议；引用已读来源编号、快照哈希与原文短摘录", false, ResearchModels.Advice.class);
-        add("profile_get", "查询本人身体与长期训练资料", false, Empty.class);
-        add("profile_update", "修改或清空本人一个训练资料字段", true, ProfileChange.class);
-        add("exercise_search", "分页搜索当前可见的官方或本人动作；view 可选 ALL/OFFICIAL/MINE/FAVORITES", false, Search.class);
-        add("exercise_get", "读取动作详情、稳定 ID、记录类型与教学", false, Id.class);
-        add("exercise_source", "读取个人动作的复制来源", false, Id.class);
-        add("exercise_create", "创建个人动作；复制时通过 copiedFromId 保留来源，id 必须为空", true, ExerciseWrite.class);
-        add("exercise_update", "修改本人个人动作，官方动作只读；先获取详情保留未修改字段", true, ExerciseWrite.class);
-        add("exercise_status", "修改本人个人动作的发布/归档状态", true, ExerciseStatus.class);
-        add("exercise_favorite", "设置或取消本人动作收藏", true, Favorite.class);
-        add("plan_list", "分页查询本人训练计划摘要", false, Page.class);
-        add("plan_get", "分页读取本人计划详情与版本；page 默认0，size 默认10", false, DetailPage.class);
-        add("plan_create", "创建单次训练计划；id 必须为空。动作 ID 和 recordType 须来自真实查询结果", true, PlanWrite.class);
-        add("plan_update", "修改本人计划；先读取版本并保留未要求修改的部分", true, PlanWrite.class);
-        add("plan_copy", "按指定版本复制本人计划", true, VersionedId.class);
-        add("plan_delete", "按指定版本删除本人计划，既有训练记录保留", true, VersionedId.class);
-        add("weekly_schedule_get", "查询本人当前周一至周日周课表、关联计划版本与本周完成进度", false, TimeZoneArg.class);
-        add("weekly_plan_apply", "生成或更新一周训练计划并排入周一至周日周课表；多天同内容可共用 planKey 或复用 existingPlanId", true, WeeklyPlanWrite.class);
-        add("weekly_schedule_update", "仅调整周一至周日周课表对已有计划或休息日的排期，不新建计划", true, WeeklyScheduleWrite.class);
-        add("workout_current", "读取本人当前训练摘要和 ID；没有时返回空", false, Empty.class);
-        add("workout_history", "分页查询本人训练历史摘要", false, Page.class);
-        add("workout_reference", "读取本人近90天最多10次已完成训练的动作与实际值参考", false, Empty.class);
-        add("workout_get", "按动作分页读取本人训练详情及组状态、实际值、计时；page 默认0，size 默认10", false, DetailPage.class);
-        add("workout_start", "仅在用户明确要求立即开始训练时调用：从指定版本的本人计划开始训练；严禁在制定/修改计划或日常沟通后自主替用户开启训练", true, VersionedId.class);
-        add("workout_command", "操作真实训练进度，复用训练页命令", true, WorkoutWrite.class);
-        add("workout_adjust", "调整当前训练未开始部分的完整布局，已开始部分必须原样保留", true, Adjust.class);
-        add("memory_list", "分页读取用户长期记忆", false, Page.class);
-        add("memory_create", "保存用户希望长期记住的偏好；资料字段使用 profile_update", true, MemoryWrite.class);
-        add("memory_update", "按版本修改用户记忆", true, MemoryWrite.class);
-        add("memory_delete", "按版本删除本人记忆", true, VersionedId.class);
-        add("navigate", "向前端输出一个站内页面跳转按钮，供用户点击打开；详情页须提供资源 ID，可用 label 指定按钮文字", false, Navigation.class);
+        this.nutrition = nutrition;
+        this.trainingStatus = trainingStatus;
+        // 餐饮与营养
+        add("nutrition_daily", PermissionDomain.NUTRITION, "查询指定日期与时区的营养目标、训练日加成、已摄入、剩余营养及当日所有餐食明细；date 留空默认今天（YYYY-MM-DD）", false, NutritionDailyArg.class);
+        add("nutrition_profile_get", PermissionDomain.NUTRITION, "查询本人营养目标方向、热量与三大营养素目标、推荐值及自适应 TDEE 概览", false, TimeZoneArg.class);
+        add("nutrition_calendar", PermissionDomain.NUTRITION, "查询指定月份（YYYY-MM）每日记餐次数与热量概览", false, MonthArg.class);
+        add("nutrition_templates_list", PermissionDomain.NUTRITION, "查询本人已保存的常吃模板列表", false, Empty.class);
+        add("nutrition_weekly_reports", PermissionDomain.NUTRITION, "查询本周最新或历史每周代谢校准报告；latest=true 返回本周最新报告，否则按 limit 返回历史列表", false, WeeklyReportQueryArg.class);
+        add("nutrition_profile_update", PermissionDomain.NUTRITION, "更新本人营养目标方向、热量、蛋白质/碳水/脂肪克数与训练日加成开关；先读取当前版本", true, NutritionProfileWrite.class);
+        add("nutrition_meal_create", PermissionDomain.NUTRITION, "记录一餐饮食（含餐次、标题、油量口径与食材明细，可选同步保存为常吃模板）", true, NutritionMealWrite.class);
+        add("nutrition_meal_update", PermissionDomain.NUTRITION, "按版本修改已有餐食记录；先通过 nutrition_daily 读取原记录与版本", true, NutritionMealWrite.class);
+        add("nutrition_meal_delete", PermissionDomain.NUTRITION, "按版本删除本人指定餐食记录", true, VersionedId.class);
+        add("nutrition_template_create", PermissionDomain.NUTRITION, "新建常吃模板（名称、默认餐次、油量与食材明细）", true, NutritionTemplateWrite.class);
+        add("nutrition_template_update", PermissionDomain.NUTRITION, "按版本更新本人常吃模板", true, NutritionTemplateWrite.class);
+        add("nutrition_template_delete", PermissionDomain.NUTRITION, "按版本删除本人常吃模板", true, VersionedId.class);
+        add("nutrition_template_log", PermissionDomain.NUTRITION, "将指定常吃模板一键记录为某日餐食", true, NutritionTemplateLogWrite.class);
+        add("nutrition_weekly_report_action", PermissionDomain.NUTRITION, "应用（APPLY）或忽略（DISMISS）指定版本的每周代谢校准报告", true, WeeklyReportActionWrite.class);
+        // 体重与身体指标
+        add("weight_trend_get", PermissionDomain.BODY_METRICS, "查询本人体重、体脂率与身体围度 EMA 趋势窗口（默认近 90 天）、最新测量值及自适应 TDEE 详情", false, DaysTimeZoneArg.class);
+        add("weight_save", PermissionDomain.BODY_METRICS, "按日期记录或更新本人的体重、体脂率或胸/腰/臀/臂/腿围度（至少填写一项）；先读取当前版本，新建时 version=0", true, WeightWrite.class);
+        add("weight_delete", PermissionDomain.BODY_METRICS, "按日期与版本删除本人该日体重与围度记录", true, VersionedDate.class);
+        // 身体资料
+        add("profile_get", PermissionDomain.PROFILE, "查询本人身体与长期训练资料", false, Empty.class);
+        add("profile_update", PermissionDomain.PROFILE, "修改或清空本人一个训练资料字段", true, ProfileChange.class);
+        // 训练计划与周期
+        add("plan_list", PermissionDomain.TRAINING_PLANS, "分页查询本人训练计划摘要", false, Page.class);
+        add("plan_get", PermissionDomain.TRAINING_PLANS, "分页读取本人计划详情与版本；page 默认0，size 默认10", false, DetailPage.class);
+        add("weekly_schedule_get", PermissionDomain.TRAINING_PLANS, "查询本人当前周一至周日周课表、关联计划版本与本周完成进度", false, TimeZoneArg.class);
+        add("mesocycle_active_get", PermissionDomain.TRAINING_PLANS, "查询本人当前激活的训练小周期、周次安排与减载周状态", false, TimeZoneArg.class);
+        add("weekly_progression_get", PermissionDomain.TRAINING_PLANS, "查询本人最新一周训练负荷递进建议与目标调整", false, TimeZoneArg.class);
+        add("plan_create", PermissionDomain.TRAINING_PLANS, "创建单次训练计划；id 必须为空。动作 ID 和 recordType 须来自真实查询结果", true, PlanWrite.class);
+        add("plan_update", PermissionDomain.TRAINING_PLANS, "修改本人计划；先读取版本并保留未要求修改的部分", true, PlanWrite.class);
+        add("plan_copy", PermissionDomain.TRAINING_PLANS, "按指定版本复制本人计划", true, VersionedId.class);
+        add("plan_delete", PermissionDomain.TRAINING_PLANS, "按指定版本删除本人计划，既有训练记录保留", true, VersionedId.class);
+        add("weekly_plan_apply", PermissionDomain.TRAINING_PLANS, "生成或更新一周训练计划并排入周一至周日周课表；多天同内容可共用 planKey 或复用 existingPlanId", true, WeeklyPlanWrite.class);
+        add("weekly_schedule_update", PermissionDomain.TRAINING_PLANS, "仅调整周一至周日周课表对已有计划或休息日的排期，不新建计划", true, WeeklyScheduleWrite.class);
+        // 动作库
+        add("exercise_search", PermissionDomain.EXERCISES, "分页搜索当前可见的官方或本人动作；view 可选 ALL/OFFICIAL/MINE/FAVORITES", false, Search.class);
+        add("exercise_get", PermissionDomain.EXERCISES, "读取动作详情、稳定 ID、记录类型与教学", false, Id.class);
+        add("exercise_source", PermissionDomain.EXERCISES, "读取个人动作的复制来源", false, Id.class);
+        add("exercise_stats_get", PermissionDomain.EXERCISES, "查询指定动作在近 N 天（默认 90 天）的估算 1RM 趋势、最大重量与容量记录", false, ExerciseStatsArg.class);
+        add("exercise_create", PermissionDomain.EXERCISES, "创建个人动作；复制时通过 copiedFromId 保留来源，id 必须为空", true, ExerciseWrite.class);
+        add("exercise_update", PermissionDomain.EXERCISES, "修改本人个人动作，官方动作只读；先获取详情保留未修改字段", true, ExerciseWrite.class);
+        add("exercise_status", PermissionDomain.EXERCISES, "修改本人个人动作的发布/归档状态", true, ExerciseStatus.class);
+        add("exercise_favorite", PermissionDomain.EXERCISES, "设置或取消本人动作收藏", true, Favorite.class);
+        // 训练记录与执行
+        add("workout_current", PermissionDomain.WORKOUTS, "读取本人当前训练摘要和 ID；没有时返回空", false, Empty.class);
+        add("workout_history", PermissionDomain.WORKOUTS, "分页查询本人训练历史摘要", false, Page.class);
+        add("workout_reference", PermissionDomain.WORKOUTS, "读取本人近90天最多10次已完成训练的动作与实际值参考", false, Empty.class);
+        add("workout_get", PermissionDomain.WORKOUTS, "按动作分页读取本人训练详情及组状态、实际值、计时；page 默认0，size 默认10", false, DetailPage.class);
+        add("workout_calendar_get", PermissionDomain.WORKOUTS, "查询指定月份（YYYY-MM）的每日训练打卡与场次日历", false, MonthTimeZoneArg.class);
+        add("workout_muscle_stats_get", PermissionDomain.WORKOUTS, "查询近 7 天或近 30 天各肌群有效组数分布统计", false, DaysTimeZoneArg.class);
+        add("workout_daily_brief_get", PermissionDomain.WORKOUTS, "查询今日训练状态简报、各肌群恢复状态与今日周课表推荐", false, TimeZoneArg.class);
+        add("workout_summary_get", PermissionDomain.WORKOUTS, "查询指定训练场次的完整总结报告（有效组、总容量、PR 与肌群统计）", false, Id.class);
+        add("workout_start", PermissionDomain.WORKOUTS, "仅在用户明确要求立即开始训练时调用：从指定版本的本人计划开始训练；严禁在制定/修改计划或日常沟通后自主替用户开启训练", true, VersionedId.class);
+        add("workout_command", PermissionDomain.WORKOUTS, "操作真实训练进度，复用训练页命令", true, WorkoutWrite.class);
+        add("workout_adjust", PermissionDomain.WORKOUTS, "调整当前训练未开始部分的完整布局，已开始部分必须原样保留", true, Adjust.class);
+        // 长期记忆
+        add("memory_list", PermissionDomain.MEMORY, "分页读取用户长期记忆", false, Page.class);
+        add("memory_create", PermissionDomain.MEMORY, "保存用户希望长期记住的偏好；资料字段使用 profile_update", true, MemoryWrite.class);
+        add("memory_update", PermissionDomain.MEMORY, "按版本修改用户记忆", true, MemoryWrite.class);
+        add("memory_delete", PermissionDomain.MEMORY, "按版本删除本人记忆", true, VersionedId.class);
+        // 公开资料研究
+        add("research_search", PermissionDomain.RESEARCH, "按抽象训练或营养主题搜索公开资料；不接受用户身份、聊天或个人流水", false, ResearchModels.Search.class);
+        add("research_read", PermissionDomain.RESEARCH, "读取本会话 research_search 返回的来源编号；每轮最多6篇", false, ResearchModels.Read.class);
+        add("research_advice", PermissionDomain.RESEARCH, "提交带依据的建议；引用已读来源编号、快照哈希与原文短摘录", false, ResearchModels.Advice.class);
+        // 基础交互（常开）
+        addAlwaysEnabled("navigate", "向前端输出一个站内页面跳转按钮，供用户点击打开；详情页须提供资源 ID，可用 label 指定按钮文字", Navigation.class);
     }
 
-    private void add(String name, String description, boolean write, Class<?> input) {
-        registry.put(name, new Definition(name, description, write, input));
+    private void add(String name, PermissionDomain domain, String description, boolean write, Class<?> input) {
+        registry.put(name, new Definition(name, domain, description, write, false, input));
+    }
+
+    private void addAlwaysEnabled(String name, String description, Class<?> input) {
+        registry.put(name, new Definition(name, null, description, false, true, input));
+    }
+
+    public List<PermissionGroup> permissionCatalog() {
+        var grouped = new EnumMap<PermissionDomain, List<PermissionItem>>(PermissionDomain.class);
+        for (var domain : PermissionDomain.values()) {
+            grouped.put(domain, new ArrayList<>());
+        }
+        for (var d : registry.values()) {
+            if (d.alwaysEnabled() || d.domain() == null) {
+                continue;
+            }
+            grouped.get(d.domain()).add(new PermissionItem(d.name(), d.write() ? PermissionAccess.WRITE : PermissionAccess.READ));
+        }
+        var result = new ArrayList<PermissionGroup>();
+        for (var entry : grouped.entrySet()) {
+            if (!entry.getValue().isEmpty()) {
+                result.add(new PermissionGroup(entry.getKey(), List.copyOf(entry.getValue())));
+            }
+        }
+        return List.copyOf(result);
+    }
+
+    public List<String> normalizeDisabledTools(Collection<String> requested) {
+        if (requested == null || requested.isEmpty()) {
+            return List.of();
+        }
+        var selected = new HashSet<String>();
+        for (var raw : requested) {
+            if (raw == null || raw.isBlank()) {
+                throw problem(400, "AI_REQUEST_INVALID");
+            }
+            String name = raw.strip();
+            var d = registry.get(name);
+            if (d == null || d.alwaysEnabled()) {
+                throw problem(400, "AI_REQUEST_INVALID");
+            }
+            selected.add(name);
+        }
+        return registry.keySet().stream().filter(selected::contains).toList();
+    }
+
+    public boolean isAllowed(String name, Set<String> disabledTools) {
+        var d = registry.get(name);
+        if (d == null) {
+            return false;
+        }
+        if (d.alwaysEnabled() || disabledTools == null || disabledTools.isEmpty()) {
+            return true;
+        }
+        return !disabledTools.contains(name);
     }
 
     public boolean write(String name) {
@@ -110,7 +213,15 @@ public class AgentTools {
     }
 
     public List<Object> definitions() {
-        return registry.values().stream().map(d -> (Object) Map.of("type", "function", "function", Map.of("name", d.name(), "description", d.description(), "parameters", schema(d.input())))).toList();
+        return definitions(Set.of());
+    }
+
+    public List<Object> definitions(Set<String> disabledTools) {
+        var disabled = disabledTools == null ? Set.<String>of() : disabledTools;
+        return registry.values().stream()
+            .filter(d -> d.alwaysEnabled() || !disabled.contains(d.name()))
+            .map(d -> (Object) Map.of("type", "function", "function", Map.of("name", d.name(), "description", d.description(), "parameters", schema(d.input()))))
+            .toList();
     }
 
     private Definition definition(String name) {
@@ -153,6 +264,33 @@ public class AgentTools {
 
     public Object read(Context ctx, String name, Object a) {
         return switch (name) {
+            case "nutrition_daily" -> {
+                var p = (NutritionDailyArg) a;
+                String tz = resolveTimeZone(p.timeZone(), ctx.timeZone());
+                LocalDate date = p.date() != null ? p.date() : LocalDate.now(safeZone(tz));
+                yield requireNutrition().daily(ctx.user(), date, tz);
+            }
+            case "nutrition_profile_get" -> {
+                var p = (TimeZoneArg) a;
+                yield requireNutrition().profile(ctx.user(), resolveTimeZone(p.timeZone(), ctx.timeZone()));
+            }
+            case "nutrition_calendar" -> {
+                var p = (MonthArg) a;
+                yield requireNutrition().calendar(ctx.user(), p.month());
+            }
+            case "nutrition_templates_list" -> requireNutrition().templates(ctx.user());
+            case "nutrition_weekly_reports" -> {
+                var p = (WeeklyReportQueryArg) a;
+                if (Boolean.TRUE.equals(p.latest())) {
+                    yield requireNutrition().latestWeeklyReport(ctx.user(), resolveTimeZone(p.timeZone(), ctx.timeZone()));
+                }
+                yield requireNutrition().weeklyReports(ctx.user(), p.limit() == null ? 8 : p.limit());
+            }
+            case "weight_trend_get" -> {
+                var p = (DaysTimeZoneArg) a;
+                int days = p.days() == null ? 90 : p.days();
+                yield requireNutrition().weightTrend(ctx.user(), days, resolveTimeZone(p.timeZone(), ctx.timeZone()));
+            }
             case "research_search" -> research.search(ctx, (ResearchModels.Search) a);
             case "research_read" -> research.read(ctx, (ResearchModels.Read) a);
             case "research_advice" -> Map.of("claims", research.validate(ctx, ((ResearchModels.Advice) a).claims()));
@@ -173,8 +311,35 @@ public class AgentTools {
             }
             case "weekly_schedule_get" -> {
                 var tz = ((TimeZoneArg) a).timeZone();
-                yield training.weeklySchedule(ctx.user(), tz == null || tz.isBlank() ? "UTC" : tz);
+                yield training.weeklySchedule(ctx.user(), resolveTimeZone(tz, ctx.timeZone()));
             }
+            case "mesocycle_active_get" -> {
+                var tz = ((TimeZoneArg) a).timeZone();
+                yield training.activeMesocycle(ctx.user(), resolveTimeZone(tz, ctx.timeZone()));
+            }
+            case "weekly_progression_get" -> {
+                var tz = ((TimeZoneArg) a).timeZone();
+                yield training.latestWeeklyProgression(ctx.user(), resolveTimeZone(tz, ctx.timeZone()));
+            }
+            case "exercise_stats_get" -> {
+                var p = (ExerciseStatsArg) a;
+                int days = p.days() == null ? 90 : p.days();
+                yield requireTrainingStatus().exerciseStats(ctx.user(), p.id(), days, resolveTimeZone(p.timeZone(), ctx.timeZone()));
+            }
+            case "workout_calendar_get" -> {
+                var p = (MonthTimeZoneArg) a;
+                yield training.calendar(ctx.user(), p.month(), resolveTimeZone(p.timeZone(), ctx.timeZone()));
+            }
+            case "workout_muscle_stats_get" -> {
+                var p = (DaysTimeZoneArg) a;
+                int days = p.days() == null ? 7 : p.days();
+                yield requireTrainingStatus().muscleStats(ctx.user(), days, resolveTimeZone(p.timeZone(), ctx.timeZone()));
+            }
+            case "workout_daily_brief_get" -> {
+                var tz = ((TimeZoneArg) a).timeZone();
+                yield requireTrainingStatus().dailyBrief(ctx.user(), resolveTimeZone(tz, ctx.timeZone()));
+            }
+            case "workout_summary_get" -> requireTrainingStatus().workoutReport(ctx.user(), ((Id) a).id());
             case "workout_current" -> {
                 var w = training.current(ctx.user());
                 yield w == null ? null : Map.of("id", w.id(), "name", w.name(), "status", w.status(), "version", w.version(), "exerciseCount", w.exercises().size());
@@ -201,6 +366,82 @@ public class AgentTools {
 
     public Object execute(Context ctx, String name, Object a, UUID operation, Instant at) {
         return switch (name) {
+            case "nutrition_profile_update" -> {
+                var p = (NutritionProfileWrite) a;
+                var input = new NutritionModels.ProfileInput(
+                    operation, at, p.goal(), p.targetCaloriesKcal(), p.targetProteinG(), p.targetCarbsG(), p.targetFatG(),
+                    Boolean.TRUE.equals(p.trainingDayBonusEnabled()), p.version());
+                yield requireNutrition().saveProfile(ctx.user(), input, resolveTimeZone(p.timeZone(), ctx.timeZone()));
+            }
+            case "nutrition_meal_create", "nutrition_meal_update" -> {
+                var p = (NutritionMealWrite) a;
+                if ("nutrition_meal_create".equals(name) != (p.id() == null)) {
+                    throw problem(400, "AI_TOOL_ARGUMENTS_INVALID");
+                }
+                var input = new NutritionModels.MealInput(
+                    operation, at, p.mealDate(), p.mealType(), p.title(),
+                    p.oilLevel() == null ? NutritionModels.OilLevel.NORMAL : p.oilLevel(),
+                    NutritionModels.MealEntrySource.AI_TEXT,
+                    p.confidence() == null ? NutritionModels.NutritionConfidence.MEDIUM : p.confidence(),
+                    p.rawInputSnapshot(), p.workoutId(), p.items(), p.notes(),
+                    p.eatenAt() == null ? at : p.eatenAt(),
+                    Boolean.TRUE.equals(p.saveAsTemplate()), p.templateName(), p.version());
+                yield p.id() == null
+                    ? requireNutrition().createMeal(ctx.user(), input)
+                    : requireNutrition().updateMeal(ctx.user(), p.id(), input);
+            }
+            case "nutrition_meal_delete" -> {
+                var p = (VersionedId) a;
+                requireNutrition().deleteMeal(ctx.user(), p.id(), new NutritionModels.Mutation(operation, at, p.version()));
+                yield Map.of("deleted", p.id());
+            }
+            case "nutrition_template_create", "nutrition_template_update" -> {
+                var p = (NutritionTemplateWrite) a;
+                if ("nutrition_template_create".equals(name) != (p.id() == null)) {
+                    throw problem(400, "AI_TOOL_ARGUMENTS_INVALID");
+                }
+                var input = new NutritionModels.TemplateInput(
+                    operation, at, p.name(), p.defaultMealType(),
+                    p.oilLevel() == null ? NutritionModels.OilLevel.NORMAL : p.oilLevel(),
+                    p.items(), p.version());
+                yield p.id() == null
+                    ? requireNutrition().createTemplate(ctx.user(), input)
+                    : requireNutrition().updateTemplate(ctx.user(), p.id(), input);
+            }
+            case "nutrition_template_delete" -> {
+                var p = (VersionedId) a;
+                requireNutrition().deleteTemplate(ctx.user(), p.id(), new NutritionModels.Mutation(operation, at, p.version()));
+                yield Map.of("deleted", p.id());
+            }
+            case "nutrition_template_log" -> {
+                var p = (NutritionTemplateLogWrite) a;
+                String tz = resolveTimeZone(p.timeZone(), ctx.timeZone());
+                LocalDate date = p.mealDate() != null ? p.mealDate() : LocalDate.now(safeZone(tz));
+                var input = new NutritionModels.TemplateLogInput(
+                    operation, at, date, p.mealType(), p.eatenAt() == null ? at : p.eatenAt(), false);
+                yield requireNutrition().logTemplate(ctx.user(), p.templateId(), input);
+            }
+            case "nutrition_weekly_report_action" -> {
+                var p = (WeeklyReportActionWrite) a;
+                var mutation = new NutritionModels.Mutation(operation, at, p.version());
+                yield p.action() == WeeklyReportAction.APPLY
+                    ? requireNutrition().applyWeeklyReport(ctx.user(), p.id(), mutation)
+                    : requireNutrition().dismissWeeklyReport(ctx.user(), p.id(), mutation);
+            }
+            case "weight_save" -> {
+                var p = (WeightWrite) a;
+                String tz = resolveTimeZone(p.timeZone(), ctx.timeZone());
+                LocalDate date = p.date() != null ? p.date() : LocalDate.now(safeZone(tz));
+                var input = new NutritionModels.WeightInput(
+                    operation, at, p.weightKg(), p.bodyFatPct(), p.chestCm(), p.waistCm(), p.hipCm(),
+                    p.armCm(), p.thighCm(), p.notes(), p.version());
+                yield requireNutrition().saveWeight(ctx.user(), date, input, tz);
+            }
+            case "weight_delete" -> {
+                var p = (VersionedDate) a;
+                requireNutrition().deleteWeight(ctx.user(), p.date(), new NutritionModels.Mutation(operation, at, p.version()));
+                yield Map.of("deletedDate", p.date().toString());
+            }
             case "profile_update" -> {
                 var p = (ProfileChange) a;
                 var preview = json.valueToTree(profileUpdates.previewAgentChange(ctx.user(), p.field().name(), p.value()));
@@ -354,6 +595,8 @@ public class AgentTools {
             case WEEKLY_SCHEDULE -> "/training#schedule";
             case HISTORY -> "/training/history";
             case MEMORIES -> "/ai/memories";
+            case NUTRITION -> "/nutrition";
+            case PROGRESS -> "/progress";
             case EXERCISE -> {
                 var detail = exercises.detail(ctx.user(), requiredId(a.id()));
                 resourceTitle = detail.name();
@@ -399,6 +642,8 @@ public class AgentTools {
                 case HISTORY -> "Training History";
                 case WORKOUT -> "Open Workout";
                 case MEMORIES -> "Manage Memories";
+                case NUTRITION -> "Open Nutrition";
+                case PROGRESS -> "Open Progress";
             };
         }
         return switch (page) {
@@ -414,7 +659,43 @@ public class AgentTools {
             case HISTORY -> "查看训练历史";
             case WORKOUT -> "前往当前训练";
             case MEMORIES -> "管理小迹记忆";
+            case NUTRITION -> "前往饮食工作台";
+            case PROGRESS -> "查看进步中枢";
         };
+    }
+
+    private NutritionAgentAccess requireNutrition() {
+        if (nutrition == null) {
+            throw problem(503, "AI_UPSTREAM_FAILED");
+        }
+        return nutrition;
+    }
+
+    private TrainingStatusQueries requireTrainingStatus() {
+        if (trainingStatus == null) {
+            throw problem(503, "AI_UPSTREAM_FAILED");
+        }
+        return trainingStatus;
+    }
+
+    private static String resolveTimeZone(String requested, String fallback) {
+        String candidate = requested != null && !requested.isBlank() ? requested.strip() : fallback;
+        if (candidate == null || candidate.isBlank()) {
+            return "Asia/Shanghai";
+        }
+        try {
+            return ZoneId.of(candidate).getId();
+        } catch (RuntimeException ignored) {
+            return "Asia/Shanghai";
+        }
+    }
+
+    private static ZoneId safeZone(String timeZone) {
+        try {
+            return ZoneId.of(timeZone);
+        } catch (RuntimeException ignored) {
+            return ZoneId.of("Asia/Shanghai");
+        }
     }
 
     private UUID requiredId(UUID id) {
@@ -614,7 +895,9 @@ public class AgentTools {
 
     public enum ProfileField {gender, heightCm, weightKg, trainingGoal, trainingExperience, trainingLocation, trainingLimitations}
 
-    public enum Destination {HOME, PROFILE, ACCOUNT, AI_SETTINGS, EXERCISES, EXERCISE, PLANS, PLAN, TRAINING, WEEKLY_SCHEDULE, HISTORY, WORKOUT, MEMORIES}
+    public enum Destination {HOME, PROFILE, ACCOUNT, AI_SETTINGS, EXERCISES, EXERCISE, PLANS, PLAN, TRAINING, WEEKLY_SCHEDULE, HISTORY, WORKOUT, MEMORIES, NUTRITION, PROGRESS}
+
+    public enum WeeklyReportAction {APPLY, DISMISS}
 
     public static final class InvalidArguments extends ApiProblem {
         public final List<String> errors;
@@ -806,6 +1089,92 @@ public class AgentTools {
         @NotNull @Size(min = 7, max = 7) List<@NotNull @Valid ScheduleDayInput> days) {
     }
 
-    private record Definition(String name, String description, boolean write, Class<?> input) {
+    public record NutritionDailyArg(LocalDate date, @Size(max = 64) String timeZone) {
+    }
+
+    public record MonthArg(@NotBlank @Size(min = 7, max = 7) String month) {
+    }
+
+    public record MonthTimeZoneArg(@NotBlank @Size(min = 7, max = 7) String month, @Size(max = 64) String timeZone) {
+    }
+
+    public record DaysTimeZoneArg(@Min(1) @Max(365) Integer days, @Size(max = 64) String timeZone) {
+    }
+
+    public record ExerciseStatsArg(@NotNull UUID id, @Min(7) @Max(365) Integer days, @Size(max = 64) String timeZone) {
+    }
+
+    public record WeeklyReportQueryArg(Boolean latest, @Min(1) @Max(24) Integer limit, @Size(max = 64) String timeZone) {
+    }
+
+    public record NutritionProfileWrite(
+        @NotNull NutritionModels.NutritionGoal goal,
+        @Min(800) @Max(10000) int targetCaloriesKcal,
+        @NotNull @DecimalMin("0") @DecimalMax("1000") BigDecimal targetProteinG,
+        @NotNull @DecimalMin("0") @DecimalMax("2000") BigDecimal targetCarbsG,
+        @NotNull @DecimalMin("0") @DecimalMax("1000") BigDecimal targetFatG,
+        Boolean trainingDayBonusEnabled,
+        @Min(0) long version,
+        @Size(max = 64) String timeZone) {
+    }
+
+    public record NutritionMealWrite(
+        UUID id,
+        @NotNull LocalDate mealDate,
+        @NotNull NutritionModels.MealType mealType,
+        @NotBlank @Size(max = 100) String title,
+        NutritionModels.OilLevel oilLevel,
+        NutritionModels.NutritionConfidence confidence,
+        @Size(max = 2000) String rawInputSnapshot,
+        UUID workoutId,
+        @NotEmpty @Size(max = 30) List<NutritionModels.@NotNull @Valid MealItemInput> items,
+        @Size(max = 500) String notes,
+        Instant eatenAt,
+        Boolean saveAsTemplate,
+        @Size(max = 100) String templateName,
+        @Min(0) long version) {
+    }
+
+    public record NutritionTemplateWrite(
+        UUID id,
+        @NotBlank @Size(max = 100) String name,
+        @NotNull NutritionModels.MealType defaultMealType,
+        NutritionModels.OilLevel oilLevel,
+        @NotEmpty @Size(max = 30) List<NutritionModels.@NotNull @Valid MealItemInput> items,
+        @Min(0) long version) {
+    }
+
+    public record NutritionTemplateLogWrite(
+        @NotNull UUID templateId,
+        LocalDate mealDate,
+        @NotNull NutritionModels.MealType mealType,
+        Instant eatenAt,
+        @Size(max = 64) String timeZone) {
+    }
+
+    public record WeeklyReportActionWrite(
+        @NotNull UUID id,
+        @NotNull WeeklyReportAction action,
+        @Min(0) long version) {
+    }
+
+    public record WeightWrite(
+        LocalDate date,
+        @DecimalMin("20.0") @DecimalMax("500.0") BigDecimal weightKg,
+        @DecimalMin("3.0") @DecimalMax("70.0") BigDecimal bodyFatPct,
+        @DecimalMin("40.0") @DecimalMax("200.0") BigDecimal chestCm,
+        @DecimalMin("35.0") @DecimalMax("200.0") BigDecimal waistCm,
+        @DecimalMin("45.0") @DecimalMax("200.0") BigDecimal hipCm,
+        @DecimalMin("12.0") @DecimalMax("80.0") BigDecimal armCm,
+        @DecimalMin("25.0") @DecimalMax("120.0") BigDecimal thighCm,
+        @Size(max = 200) String notes,
+        @Min(0) long version,
+        @Size(max = 64) String timeZone) {
+    }
+
+    public record VersionedDate(@NotNull LocalDate date, @Min(0) long version) {
+    }
+
+    private record Definition(String name, PermissionDomain domain, String description, boolean write, boolean alwaysEnabled, Class<?> input) {
     }
 }

@@ -26,6 +26,8 @@ import tools.jackson.databind.json.JsonMapper;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -43,13 +45,14 @@ public class AgentRuntime {
         Always match the language of the user's message across the reply body, visible reasoning, and any generated plan/exercise text.
         """;
     private static final String SYSTEM = """
-        你是迹的个人健身助手小迹。请使用与用户相同的语言自然沟通。
-        通过提供的 tools 按需查询用户的身体资料、记忆、动作库、训练计划、周课表和训练记录，并在用户明确要求或合理推进任务时调用写入工具完成操作。
+        你是迹的个人健身与饮食助手小迹。请使用与用户相同的语言自然沟通。
+        通过当前开放的 tools 按需查询用户的身体资料、饮食与营养摄入、体重与围度趋势、记忆、动作库、训练计划、周课表、训练周期和训练记录，并在用户明确要求或合理推进任务时调用写入工具完成操作。
         严禁自主替用户开启训练：除非用户明确要求开始某次训练，否则不要调用 workout_start 开始任何计划的训练（包括刚创建、修改训练计划或周课表，或讨论今日训练安排之后）。
         不要编造不存在的数据、动作 ID 或工具执行结果。动作 ID 与 recordType 必须来自真实查询结果。
+        如果某个数据或操作对应的能力已被用户在权限设置中关闭（当前工具列表中没有提供，或返回权限拒绝），请如实告知用户该权限未开启，并提示其前往「小迹设置 → AI 能力权限」中打开，绝不要编造或猜测数据。
         在回复正文、训练计划备注（notes）和动作说明中提及具体动作时，优先使用动作库工具返回的完整标准名称，避免随意缩写或调换字序。
         当信息缺失或有多种方案时，请直接在回复文本中自然询问或给出建议，不要提及内部工具名称。
-        每当你刚创建或修改了训练计划、周课表、训练或动作，或用户明确要求打开某个页面时，请按需调用 navigate 工具输出一个清晰的跳转按钮，方便用户直接点击前往对应页面。
+        每当你刚创建或修改了训练计划、周课表、训练、动作或饮食/体重记录，或用户明确要求打开某个页面时，请按需调用 navigate 工具输出一个清晰的跳转按钮，方便用户直接点击前往对应页面。
         如果某个工具调用失败，请根据返回原因修正参数或如实说明情况，保留已完成的内容。
         """;
 
@@ -111,9 +114,17 @@ public class AgentRuntime {
 
     public Defaults defaults(UUID user) {
         var row = preferences.selectById(user);
-        return row == null ? new Defaults(Trust.TRUSTED, 0, OutputPreferences.defaults())
-            : new Defaults(Trust.from(row.trustLevel == null ? Trust.TRUSTED.code() : row.trustLevel), row.version,
-            new OutputPreferences(Boolean.TRUE.equals(row.expandReasoning), Boolean.TRUE.equals(row.expandTools), !Boolean.FALSE.equals(row.autoCollapse)));
+        var catalog = tools.permissionCatalog();
+        if (row == null) {
+            return new Defaults(Trust.TRUSTED, 0, OutputPreferences.defaults(), PermissionPreferences.empty(catalog));
+        }
+        var disabled = parseDisabledTools(row.disabledTools);
+        return new Defaults(
+            Trust.from(row.trustLevel == null ? Trust.TRUSTED.code() : row.trustLevel),
+            row.version,
+            new OutputPreferences(Boolean.TRUE.equals(row.expandReasoning), Boolean.TRUE.equals(row.expandTools), !Boolean.FALSE.equals(row.autoCollapse)),
+            new PermissionPreferences(disabled, catalog)
+        );
     }
 
     public Defaults defaults(UUID user, DefaultsInput input) {
@@ -139,6 +150,7 @@ public class AgentRuntime {
                 row.expandReasoning = false;
                 row.expandTools = false;
                 row.autoCollapse = true;
+                row.disabledTools = "[]";
             }
             if (input.trustLevel() != null) {
                 row.trustLevel = input.trustLevel().code();
@@ -147,6 +159,10 @@ public class AgentRuntime {
                 row.expandReasoning = input.output().expandReasoning();
                 row.expandTools = input.output().expandTools();
                 row.autoCollapse = input.output().autoCollapse();
+            }
+            if (input.disabledTools() != null) {
+                var normalized = tools.normalizeDisabledTools(input.disabledTools());
+                row.disabledTools = json.writeValueAsString(normalized);
             }
             row.version++;
             if (creating) {
@@ -157,6 +173,58 @@ public class AgentRuntime {
             history.done(user, input.operationId(), null, "AGENT_DEFAULT", input, null);
             return defaults(user);
         });
+    }
+
+    private Set<String> disabledToolSet(UUID user) {
+        var row = preferences.selectById(user);
+        return row == null ? Set.of() : Set.copyOf(parseDisabledTools(row.disabledTools));
+    }
+
+    private List<String> parseDisabledTools(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return List.of();
+        }
+        try {
+            var node = json.readTree(raw);
+            if (node == null || !node.isArray() || node.isEmpty()) {
+                return List.of();
+            }
+            var names = new ArrayList<String>();
+            for (var item : node) {
+                if (item != null && item.isString()) {
+                    var value = item.asString().strip();
+                    if (!value.isEmpty() && tools.isAllowed(value, Set.of())) {
+                        names.add(value);
+                    }
+                }
+            }
+            return List.copyOf(names);
+        } catch (RuntimeException ignored) {
+            return List.of();
+        }
+    }
+
+    private String resolveTimeZone(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "Asia/Shanghai";
+        }
+        try {
+            return ZoneId.of(raw.strip()).getId();
+        } catch (RuntimeException ignored) {
+            return "Asia/Shanghai";
+        }
+    }
+
+    private Map<String, Object> pageContext(AiPlanSession row, String timeZone) {
+        String tz = resolveTimeZone(timeZone);
+        var today = LocalDate.now(clock.withZone(ZoneId.of(tz)));
+        var context = new LinkedHashMap<String, Object>();
+        context.put("workoutId", row.workoutId);
+        context.put("planId", row.contextPlanId);
+        context.put("timeZone", tz);
+        context.put("currentDate", today.toString());
+        context.put("dayOfWeek", today.getDayOfWeek().name());
+        return context;
     }
 
     public void submit(UUID user, UUID task, PlanningModels.TurnInput input) {
@@ -192,10 +260,7 @@ public class AgentRuntime {
                     }
                 }
             }
-            var context = new LinkedHashMap<String, Object>();
-            context.put("workoutId", row.workoutId);
-            context.put("planId", row.contextPlanId);
-            messagesList.add(message("system", "当前页面上下文：" + json.writeValueAsString(context)));
+            messagesList.add(message("system", "当前页面上下文：" + json.writeValueAsString(pageContext(row, input.timeZone()))));
             var language = users.language(user);
             if (language != null && !language.isBlank()) {
                 messagesList.add(message("system", "当前系统界面语言：" + language));
@@ -280,10 +345,7 @@ public class AgentRuntime {
             }
             base = new ArrayList<>(base.subList(0, request));
             messagesList.addAll(base.stream().filter(m -> !"system".equals(m.get("role"))).toList());
-            var context = new LinkedHashMap<String, Object>();
-            context.put("workoutId", row.workoutId);
-            context.put("planId", row.contextPlanId);
-            messagesList.add(message("system", "当前页面上下文：" + json.writeValueAsString(context)));
+            messagesList.add(message("system", "当前页面上下文：" + json.writeValueAsString(pageContext(row, null))));
             var language = users.language(user);
             if (language != null && !language.isBlank()) {
                 messagesList.add(message("system", "当前系统界面语言：" + language));
@@ -516,12 +578,16 @@ public class AgentRuntime {
                 runHub.openEntry(user, task, operation, entryId, createdAt);
                 var sink = new HubSink(task, operation, entryId);
                 var requestMessages = new ArrayList<>(state.messages());
+                var disabledTools = disabledToolSet(user);
+                if (!disabledTools.isEmpty()) {
+                    requestMessages.add(message("system", "当前用户已在权限设置中关闭以下能力（请勿调用或编造相关数据，若用户问及请提示前往「小迹设置 → AI 能力权限」开启）：" + String.join(", ", disabledTools)));
+                }
                 requestMessages.add(message("system", OUTPUT_LANGUAGE));
                 AiUpstream.AgentCompletion reply = ai.agentGenerate(
                     user,
                     ai.selectedTarget(user),
                     List.copyOf(requestMessages),
-                    tools.definitions(),
+                    tools.definitions(disabledTools),
                     deadline,
                     sink,
                     task
@@ -649,6 +715,27 @@ public class AgentRuntime {
 
     private void processCall(UUID user, UUID task, UUID operation, AiToolCall call, RunningTurn turn) {
         try {
+            var disabledTools = disabledToolSet(user);
+            if (!tools.isAllowed(call.name, disabledTools)) {
+                var denied = tx.execute(s -> {
+                    users.lockExisting(user);
+                    requireActive(user, task, operation);
+                    var latest = ownedCall(user, task, call.id);
+                    if (latest.state != NEW) {
+                        return latest;
+                    }
+                    String defaultDenied = "用户未开启此能力权限，请前往「小迹设置 → AI 能力权限」中开启";
+                    String deniedMsg = messages.getMessage("problem.ai.AI_TOOL_PERMISSION_DENIED", null,
+                        defaultDenied, LocaleContextHolder.getLocale());
+                    finish(latest, DENIED, Map.of("status", "DENIED", "code", "AI_TOOL_PERMISSION_DENIED",
+                        "message", deniedMsg == null ? defaultDenied : deniedMsg));
+                    return latest;
+                });
+                if (denied != null) {
+                    runHub.publishToolDone(task, operation, toToolView(denied));
+                }
+                return;
+            }
             var ctx = context(user, task, operation);
             var arguments = tools.decode(call.name, call.arguments);
             if (!tools.write(call.name)) {
@@ -733,8 +820,33 @@ public class AgentRuntime {
 
     private Context context(UUID user, UUID task, UUID operation) {
         var op = operations.selectById(operation);
-        var messages = op == null || op.agentState == null ? List.<String>of() : userMessages(read(op));
-        return new Context(user, task, operation, preferEnglish(messages, users.language(user)));
+        var state = op == null || op.agentState == null ? null : read(op);
+        var messages = state == null ? List.<String>of() : userMessages(state);
+        String timeZone = state == null ? "Asia/Shanghai" : extractTimeZone(state);
+        return new Context(user, task, operation, preferEnglish(messages, users.language(user)), timeZone);
+    }
+
+    private String extractTimeZone(RunState state) {
+        var list = state.messages();
+        for (int i = list.size() - 1; i >= 0; i--) {
+            var msg = list.get(i);
+            if (!"system".equals(msg.get("role"))) {
+                continue;
+            }
+            var content = Objects.toString(msg.get("content"), "");
+            if (content.startsWith("当前页面上下文：")) {
+                try {
+                    var node = json.readTree(content.substring("当前页面上下文：".length()));
+                    var tz = node.path("timeZone").asString("");
+                    if (!tz.isBlank()) {
+                        return resolveTimeZone(tz);
+                    }
+                } catch (RuntimeException ignored) {
+                    // ignore malformed context
+                }
+            }
+        }
+        return "Asia/Shanghai";
     }
 
     private static List<String> userMessages(RunState state) {

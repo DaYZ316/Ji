@@ -39,6 +39,7 @@ import { OfficialChannelQuota } from './OfficialChannelQuota'
 import type { QuotaView } from './aiUsage'
 import { useOfficialQuotas } from './useOfficialQuotas'
 import { AiOutputSettings } from './AiOutputSettings'
+import { AiPermissionSettings } from './AiPermissionSettings'
 import { ServiceList, ServiceListItem, ServiceIconButton } from '@/shared/ui/ServiceList'
 import { connectionName } from './presetNames'
 import welcomeStyles from './OAuth.module.css'
@@ -885,6 +886,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
         onClaimDaily={claimDaily}
       />
       <AiOutputSettings />
+      <AiPermissionSettings />
 
       <section className={styles.group} aria-labelledby="ai-source-title">
         <h3 className={styles.legend} id="ai-source-title">

@@ -157,7 +157,7 @@
   transform: rotate(30deg);
 }
 
-.settingsButton[aria-expanded='true'] .settingsGear {
+.settingsButton:is([aria-pressed='true'], [aria-expanded='true']) .settingsGear {
   transform: rotate(60deg);
 }
 
@@ -190,7 +190,7 @@
     transform: rotate(90deg);
   }
 
-  .settingsButton:not([aria-expanded='true']):hover .settingsGear {
+  .settingsButton:not([aria-pressed='true']):not([aria-expanded='true']):hover .settingsGear {
     transform: rotate(30deg);
   }
 
@@ -257,7 +257,8 @@
 }
 
 .chatHost,
-.historyHost {
+.historyHost,
+.settingsHost {
   display: flex;
   flex-direction: column;
   grid-area: 1 / 1;
@@ -278,14 +279,16 @@
 }
 
 .chatHost[data-visible='true'],
-.historyHost[data-visible='true'] {
+.historyHost[data-visible='true'],
+.settingsHost[data-visible='true'] {
   visibility: visible;
   opacity: 1;
   translate: 0;
   pointer-events: auto;
 }
 
-.historyHost {
+.historyHost,
+.settingsHost {
   overflow-y: auto;
 }
 
@@ -315,7 +318,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .chatHost,
-  .historyHost {
+  .historyHost,
+  .settingsHost {
     transition: none;
   }
 }

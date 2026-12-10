@@ -15,4 +15,5 @@ public class AiAgentPreference {
     public Boolean expandReasoning;
     public Boolean expandTools;
     public Boolean autoCollapse;
+    public String disabledTools;
 }

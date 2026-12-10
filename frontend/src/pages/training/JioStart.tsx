@@ -43,7 +43,7 @@ export function JioStart({
   const pending = useRef<ReturnType<typeof mutation>>(undefined)
   const lock = useRef(false)
   const created = useRef<JioTask>(undefined)
-  const turn = useRef<{ operationId: string; version: number; message: string }>(undefined)
+  const turn = useRef<{ operationId: string; version: number; message: string; timeZone?: string }>(undefined)
   const [uncertain, setUncertain] = useState(false)
   const [recoverId, setRecoverId] = useState<string>()
   const controller = useRef<AbortController>(undefined)
@@ -85,7 +85,11 @@ export function JioStart({
         ))
       created.current = task
       setRecoverId(task.id)
-      turn.current ??= { ...mutation(task.version), message: message.trim() }
+      turn.current ??= {
+        ...mutation(task.version),
+        message: message.trim(),
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      }
       await taskWrite<JioTask>(taskPath(task.id, 'turns'), 'POST', turn.current, signal)
       if (!signal.aborted) {
         setMessage('')

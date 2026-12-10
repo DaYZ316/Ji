@@ -22,13 +22,18 @@ public class TrainingService implements TrainingPlanning, TrainingAdjustments, T
     private final WorkoutService workoutService;
     private final TrainingHistoryQueries historyQueries;
     private final TrainingWeeklyScheduleService scheduleService;
+    private final TrainingMesocycleService mesocycleService;
+    private final TrainingProgressionService progressionService;
 
     public TrainingService(TrainingPlanService planService, WorkoutService workoutService,
-                           TrainingHistoryQueries historyQueries, TrainingWeeklyScheduleService scheduleService) {
+                           TrainingHistoryQueries historyQueries, TrainingWeeklyScheduleService scheduleService,
+                           TrainingMesocycleService mesocycleService, TrainingProgressionService progressionService) {
         this.planService = planService;
         this.workoutService = workoutService;
         this.historyQueries = historyQueries;
         this.scheduleService = scheduleService;
+        this.mesocycleService = mesocycleService;
+        this.progressionService = progressionService;
     }
 
     static void validateValues(RecordType type, Values input) {
@@ -103,6 +108,7 @@ public class TrainingService implements TrainingPlanning, TrainingAdjustments, T
         return historyQueries.history(user, page, size, date, timeZone);
     }
 
+    @Override
     public HistoryCalendar calendar(UUID user, String month, String timeZone) {
         return historyQueries.calendar(user, month, timeZone);
     }
@@ -169,5 +175,15 @@ public class TrainingService implements TrainingPlanning, TrainingAdjustments, T
     @Override
     public WeeklyScheduleView saveWeeklySchedule(UUID user, WeeklyScheduleInput input) {
         return scheduleService.save(user, input);
+    }
+
+    @Override
+    public MesocycleView activeMesocycle(UUID user, String timeZone) {
+        return mesocycleService.active(user, timeZone);
+    }
+
+    @Override
+    public WeeklyProgressionView latestWeeklyProgression(UUID user, String timeZone) {
+        return progressionService.latest(user, timeZone);
     }
 }

@@ -8,6 +8,8 @@ import java.util.UUID;
 
 import static io.github.dayz316.ji.training.api.ExerciseModels.Muscle;
 import static io.github.dayz316.ji.training.api.ExerciseModels.RecordType;
+import static io.github.dayz316.ji.training.api.TrainingModels.ExerciseStats;
+import static io.github.dayz316.ji.training.api.TrainingModels.MuscleDistribution;
 import static io.github.dayz316.ji.training.api.TrainingModels.WorkoutReport;
 import static io.github.dayz316.ji.training.api.TrainingModels.WorkoutSummary;
 
@@ -21,6 +23,10 @@ public interface TrainingStatusQueries {
     List<FinishedWorkoutSummary> finishedWorkoutsOnDate(UUID user, LocalDate date, String timeZone);
 
     List<RecentExercise> recentExercises(UUID user, int limit);
+
+    MuscleDistribution muscleStats(UUID user, int days, String timeZone);
+
+    ExerciseStats exerciseStats(UUID user, UUID exerciseId, int days, String timeZone);
 
     record FinishedWorkoutSummary(
         UUID workoutId,

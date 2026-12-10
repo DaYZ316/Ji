@@ -7,15 +7,42 @@ export type OutputPreferences = {
   expandTools: boolean
   autoCollapse: boolean
 }
+export type PermissionDomain =
+  | 'NUTRITION'
+  | 'BODY_METRICS'
+  | 'PROFILE'
+  | 'TRAINING_PLANS'
+  | 'EXERCISES'
+  | 'WORKOUTS'
+  | 'MEMORY'
+  | 'RESEARCH'
+export type PermissionAccess = 'READ' | 'WRITE'
+export type PermissionItem = {
+  id: string
+  access: PermissionAccess
+}
+export type PermissionGroup = {
+  domain: PermissionDomain
+  items: PermissionItem[]
+}
+export type PermissionPreferences = {
+  disabledTools: string[]
+  catalog: PermissionGroup[]
+}
 export type AgentPreferences = {
   trustLevel?: 'READ_ONLY' | 'CONFIRM' | 'TRUSTED'
   version: number
   output: OutputPreferences
+  permissions: PermissionPreferences
 }
 export const defaultOutput: OutputPreferences = {
   expandReasoning: false,
   expandTools: false,
   autoCollapse: true,
+}
+export const defaultPermissions: PermissionPreferences = {
+  disabledTools: [],
+  catalog: [],
 }
 let owner = ''
 let current: AgentPreferences | undefined
@@ -30,7 +57,11 @@ const subscribe = (listener: () => void) => {
 
 export function acceptAgentPreferences(value: AgentPreferences) {
   if (current && value.version < current.version) return
-  current = { ...value, output: value.output ?? defaultOutput }
+  current = {
+    ...value,
+    output: value.output ?? defaultOutput,
+    permissions: value.permissions ?? defaultPermissions,
+  }
   publish()
 }
 
@@ -51,6 +82,21 @@ export async function saveOutputPreferences(
     method: 'PUT',
     signal,
     body: JSON.stringify({ operationId: crypto.randomUUID(), version, output }),
+  })
+  if (!signal.aborted && user === owner) acceptAgentPreferences(value)
+  return value
+}
+
+export async function savePermissionPreferences(
+  disabledTools: string[],
+  version: number,
+  signal: AbortSignal,
+) {
+  const user = owner
+  const value = await requestJson<AgentPreferences>('/api/v1/ai/agent-preferences', {
+    method: 'PUT',
+    signal,
+    body: JSON.stringify({ operationId: crypto.randomUUID(), version, disabledTools }),
   })
   if (!signal.aborted && user === owner) acceptAgentPreferences(value)
   return value

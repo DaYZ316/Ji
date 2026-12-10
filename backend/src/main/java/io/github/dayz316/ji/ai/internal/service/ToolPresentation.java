@@ -37,6 +37,28 @@ final class ToolPresentation {
         }
         var projected = new LinkedHashMap<String, Object>();
         switch (name) {
+            case "nutrition_daily" -> putText(projected, "date", root.get("date"), 20);
+            case "nutrition_calendar", "workout_calendar_get" -> putText(projected, "month", root.get("month"), 16);
+            case "weight_trend_get", "workout_muscle_stats_get", "exercise_stats_get" -> putInt(projected, "days", root.get("days"));
+            case "nutrition_profile_update" -> {
+                putText(projected, "goal", root.get("goal"), 24);
+                putInt(projected, "targetCaloriesKcal", root.get("targetCaloriesKcal"));
+            }
+            case "nutrition_meal_create", "nutrition_meal_update" -> {
+                putText(projected, "title", root.get("title"), 80);
+                putText(projected, "mealType", root.get("mealType"), 24);
+                putText(projected, "mealDate", root.get("mealDate"), 20);
+            }
+            case "nutrition_template_create", "nutrition_template_update" -> {
+                putText(projected, "name", root.get("name"), 80);
+                putText(projected, "defaultMealType", root.get("defaultMealType"), 24);
+            }
+            case "nutrition_template_log" -> {
+                putText(projected, "mealDate", root.get("mealDate"), 20);
+                putText(projected, "mealType", root.get("mealType"), 24);
+            }
+            case "nutrition_weekly_report_action" -> putText(projected, "action", root.get("action"), 20);
+            case "weight_save", "weight_delete" -> putText(projected, "date", root.get("date"), 20);
             case "exercise_search" -> {
                 putText(projected, "query", root.get("query"), 80);
                 putText(projected, "muscle", root.get("muscle"), 40);
@@ -204,10 +226,11 @@ final class ToolPresentation {
         if (raw == null) {
             return null;
         }
-        if (state == FAILED) {
+        if (state == FAILED || state == DENIED) {
             var root = readObject(raw);
             var message = root == null ? null : textValue(root.get("message"), 160);
-            return message != null ? Map.of("status", "FAILED", "message", message) : Map.of("status", "FAILED");
+            var status = state == DENIED ? "DENIED" : "FAILED";
+            return message != null ? Map.of("status", status, "message", message) : Map.of("status", status);
         }
         if (state != SUCCEEDED) {
             return Map.of("status", AgentModels.state(state));
@@ -247,6 +270,78 @@ final class ToolPresentation {
     private Map<String, Object> projectSuccessData(String name, JsonNode data, Map<UUID, String> localizedExerciseNames) {
         var projected = new LinkedHashMap<String, Object>();
         switch (name) {
+            case "nutrition_daily" -> {
+                putText(projected, "date", data.get("date"), 20);
+                putInt(projected, "consumedCalories", data.path("consumed").get("caloriesKcal"));
+                putInt(projected, "targetCalories", data.path("effectiveTargets").get("caloriesKcal"));
+                var meals = data.path("meals");
+                if (meals.isArray()) {
+                    projected.put("mealCount", meals.size());
+                    var titles = collectFieldTexts(meals, "title", 6, 60);
+                    if (!titles.isEmpty()) {
+                        projected.put("meals", titles);
+                    }
+                }
+            }
+            case "nutrition_profile_get", "nutrition_profile_update" -> {
+                putText(projected, "goal", data.get("goal"), 24);
+                putInt(projected, "targetCalories", data.get("targetCaloriesKcal"));
+            }
+            case "nutrition_calendar", "workout_calendar_get" -> {
+                putText(projected, "month", data.get("month"), 16);
+                var days = data.path("days");
+                if (days.isArray()) {
+                    projected.put("activeDays", days.size());
+                }
+            }
+            case "nutrition_templates_list" -> {
+                if (data.isArray()) {
+                    projected.put("count", data.size());
+                    var names = collectFieldTexts(data, "name", 6, 60);
+                    if (!names.isEmpty()) {
+                        projected.put("items", names);
+                    }
+                }
+            }
+            case "nutrition_meal_create", "nutrition_meal_update", "nutrition_template_log" -> {
+                putText(projected, "title", data.get("title"), 80);
+                putText(projected, "mealDate", data.get("mealDate"), 20);
+                putInt(projected, "calories", data.path("totals").get("caloriesKcal"));
+            }
+            case "nutrition_template_create", "nutrition_template_update" -> putText(projected, "name", data.get("name"), 80);
+            case "nutrition_weekly_reports", "nutrition_weekly_report_action" -> {
+                if (data.isArray()) {
+                    projected.put("count", data.size());
+                } else if (data.isObject()) {
+                    putText(projected, "weekStartDate", data.get("weekStartDate"), 20);
+                    putText(projected, "status", data.get("status"), 30);
+                }
+            }
+            case "weight_trend_get" -> {
+                putInt(projected, "days", data.get("days"));
+                var points = data.path("points");
+                if (points.isArray()) {
+                    projected.put("count", points.size());
+                }
+            }
+            case "weight_save" -> putText(projected, "date", data.get("date"), 20);
+            case "mesocycle_active_get" -> {
+                if (data.isObject()) {
+                    putText(projected, "name", data.get("name"), 80);
+                    putInt(projected, "currentWeek", data.get("currentWeek"));
+                }
+            }
+            case "weekly_progression_get" -> {
+                if (data.isObject()) {
+                    putText(projected, "weekStartDate", data.get("weekStartDate"), 20);
+                    putText(projected, "status", data.get("status"), 30);
+                }
+            }
+            case "workout_muscle_stats_get", "exercise_stats_get" -> putInt(projected, "days", data.get("days"));
+            case "workout_summary_get" -> {
+                putInt(projected, "completedSets", data.get("completedSets"));
+                putInt(projected, "effectiveSets", data.get("effectiveSets"));
+            }
             case "exercise_search" -> {
                 putInt(projected, "totalElements", data.get("totalElements"));
                 putInt(projected, "page", data.get("page"));

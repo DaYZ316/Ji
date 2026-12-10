@@ -23,7 +23,11 @@ public final class PlanningModels {
     }
 
     public record TurnInput(@NotNull UUID operationId, @Min(0) long version,
-                            @NotBlank @Size(max = 4000) String message) {
+                            @NotBlank @Size(max = 4000) String message,
+                            @Size(max = 64) String timeZone) {
+        public TurnInput(UUID operationId, long version, String message) {
+            this(operationId, version, message, null);
+        }
     }
 
     public record DraftInput(@NotNull UUID operationId, @Min(0) long version, @NotNull @Valid Draft draft) {

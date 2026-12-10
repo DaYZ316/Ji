@@ -506,6 +506,10 @@ export function useChatSession(id: string, active: boolean, locale?: string) {
             if (tool.name.startsWith('workout_'))
               window.dispatchEvent(new CustomEvent('ji:workout-updated'))
             if (tool.name.startsWith('weekly_')) dispatchWeeklyScheduleUpdated()
+            if (tool.name.startsWith('nutrition_'))
+              window.dispatchEvent(new Event('ji:nutrition-updated'))
+            if (tool.name.startsWith('weight_'))
+              window.dispatchEvent(new Event('ji:weight-updated'))
           }
           break
         }
@@ -705,10 +709,11 @@ export function useChatSession(id: string, active: boolean, locale?: string) {
       if (!message || message.length > 4000) return false
       dispatch({ type: 'busy', busy: true })
       try {
+        const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
         const next = await taskWrite<JioTask>(
           taskPath(id, 'turns'),
           'POST',
-          { ...mutation(current.version), message },
+          { ...mutation(current.version), message, timeZone },
           signal,
         )
         if (!signal.aborted) dispatch({ type: 'task_accepted', task: next })
@@ -731,7 +736,7 @@ export function useChatSession(id: string, active: boolean, locale?: string) {
               const retried = await taskWrite<JioTask>(
                 taskPath(id, 'turns'),
                 'POST',
-                { ...mutation(refreshed.task.version), message },
+                { ...mutation(refreshed.task.version), message, timeZone },
                 signal,
               )
               if (!signal.aborted) dispatch({ type: 'task_accepted', task: retried })

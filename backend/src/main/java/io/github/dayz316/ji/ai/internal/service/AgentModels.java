@@ -51,6 +51,26 @@ public final class AgentModels {
         }
     }
 
+    public enum PermissionDomain {
+        NUTRITION, BODY_METRICS, PROFILE, TRAINING_PLANS, EXERCISES, WORKOUTS, MEMORY, RESEARCH
+    }
+
+    public enum PermissionAccess {
+        READ, WRITE
+    }
+
+    public record PermissionItem(String id, PermissionAccess access) {
+    }
+
+    public record PermissionGroup(PermissionDomain domain, List<PermissionItem> items) {
+    }
+
+    public record PermissionPreferences(List<String> disabledTools, List<PermissionGroup> catalog) {
+        public static PermissionPreferences empty(List<PermissionGroup> catalog) {
+            return new PermissionPreferences(List.of(), catalog);
+        }
+    }
+
     public record OutputPreferences(@NotNull Boolean expandReasoning, @NotNull Boolean expandTools,
                                     @NotNull Boolean autoCollapse) {
         public static OutputPreferences defaults() {
@@ -58,14 +78,22 @@ public final class AgentModels {
         }
     }
 
-    public record Defaults(Trust trustLevel, long version, OutputPreferences output) {
+    public record Defaults(Trust trustLevel, long version, OutputPreferences output, PermissionPreferences permissions) {
+        public Defaults(Trust trustLevel, long version, OutputPreferences output) {
+            this(trustLevel, version, output, new PermissionPreferences(List.of(), List.of()));
+        }
     }
 
     public record DefaultsInput(@NotNull UUID operationId, @Min(0) long version, Trust trustLevel,
-                                @jakarta.validation.Valid OutputPreferences output) {
+                                @jakarta.validation.Valid OutputPreferences output,
+                                List<String> disabledTools) {
+        public DefaultsInput(UUID operationId, long version, Trust trustLevel, OutputPreferences output) {
+            this(operationId, version, trustLevel, output, null);
+        }
+
         @AssertTrue
         public boolean isChangePresent() {
-            return trustLevel != null || output != null;
+            return trustLevel != null || output != null || disabledTools != null;
         }
     }
 
@@ -73,9 +101,13 @@ public final class AgentModels {
                            String state, long revision, Instant createdAt, UUID assistantEntryId) {
     }
 
-    public record Context(UUID user, UUID task, UUID operation, boolean english) {
+    public record Context(UUID user, UUID task, UUID operation, boolean english, String timeZone) {
         public Context(UUID user, UUID task, UUID operation) {
-            this(user, task, operation, false);
+            this(user, task, operation, false, "Asia/Shanghai");
+        }
+
+        public Context(UUID user, UUID task, UUID operation, boolean english) {
+            this(user, task, operation, english, "Asia/Shanghai");
         }
     }
 
