@@ -12,12 +12,14 @@ import { Checkbox } from '@/shared/ui/Checkbox'
 import { PageTransitionDots } from '@/shared/ui/PageTransition'
 import { TextButton } from '@/shared/ui/TextButton'
 import { toggleTheme, usePreferences } from '@/shared/lib/preferences'
+import { useBackClick } from '@/shared/lib/backNavigation'
 import { getLocale } from '@/shared/i18n/i18n'
 import styles from './LoadingPreviewPage.module.css'
 
 export function LoadingPreviewPage() {
   const { t } = useTranslation('common')
   const { theme } = usePreferences()
+  const handleBackClick = useBackClick()
   const [active, setActive] = useState(true)
   const [still, setStill] = useState(false)
   return (
@@ -200,7 +202,9 @@ export function LoadingPreviewPage() {
           </div>
         </section>
         <p className={styles.note}>{t(($) => $.loadingPreview.motion)}</p>
-        <Link to="/">{t(($) => $.loadingPreview.back)}</Link>
+        <Link to="/" onClick={handleBackClick} data-navigate-back="">
+          {t(($) => $.loadingPreview.back)}
+        </Link>
       </div>
     </Shell>
   )

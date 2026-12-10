@@ -224,7 +224,7 @@ export function AccountPage() {
         values.get('currentPassword') as string,
         values.get('newPassword') as string,
       )
-      await navigate('/login?passwordChanged=1', { replace: true })
+      await navigate('/login?passwordChanged=1', { replace: true, state: { loggedOut: true } })
     } catch (error) {
       setFormError(passwordFields.accept(error))
     } finally {
@@ -239,7 +239,7 @@ export function AccountPage() {
     setLogoutError(undefined)
     try {
       await logout()
-      await navigate('/login', { replace: true })
+      await navigate('/login', { replace: true, state: { loggedOut: true } })
     } catch (error) {
       setLogoutError(describeError(error))
     } finally {

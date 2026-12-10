@@ -188,7 +188,7 @@ export function AccountMenu() {
     setLeaving(true)
     try {
       await logout()
-      await navigate('/login', { replace: true })
+      await navigate('/login', { replace: true, state: { loggedOut: true } })
     } catch (error) {
       setLogoutError(describeError(error))
       setLeaving(false)

@@ -20,6 +20,7 @@ import { tierName } from '@/shared/account/labels'
 import { formatNumber } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import { date } from '@/shared/lib/date'
+import { useBackClick } from '@/shared/lib/backNavigation'
 import { Shell } from '@/shared/layout/Shell'
 import { PageHeader } from '@/shared/layout/PageHeader'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
@@ -150,6 +151,7 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
   const { id } = useParams()
   const adding = id === undefined
   const navigate = useNavigate()
+  const handleBackClick = useBackClick()
   const workspaceReveal = useReveal<HTMLDivElement>()
   const { t } = useTranslation('ai', { lng: 'zh-CN' })
   const { t: text } = useTranslation('aiConnection')
@@ -1021,7 +1023,13 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                       {text(($) => $.previous)}
                     </Button>
                   )}
-                  <ButtonLink className={styles.mobileCancel} variant="secondary" to={sourcesPath}>
+                  <ButtonLink
+                    className={styles.mobileCancel}
+                    variant="secondary"
+                    to={sourcesPath}
+                    onClick={handleBackClick}
+                    data-navigate-back=""
+                  >
                     {t(($) => $.cancel)}
                   </ButtonLink>
                   <LoadingButton

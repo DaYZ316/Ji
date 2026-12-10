@@ -226,7 +226,7 @@ export function WelcomeProfilePage() {
     setLogoutError(undefined)
     try {
       await logout()
-      await navigate('/login', { replace: true })
+      await navigate('/login', { replace: true, state: { loggedOut: true } })
     } catch (failure) {
       setLogoutError(describeError(failure))
     } finally {

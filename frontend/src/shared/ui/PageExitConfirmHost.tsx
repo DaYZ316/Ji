@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { clearPageExitConfirmation, usePageExitConfirmation } from '@/shared/lib/usePageExitWarning'
+import { canGoBack } from '@/shared/lib/backNavigation'
 import { ConfirmDialog } from './ConfirmDialog'
 
 export function PageExitConfirmHost() {
@@ -10,8 +11,12 @@ export function PageExitConfirmHost() {
 
   function handleConfirm() {
     if (!request.open || !request.href) return
-    const targetHref = request.href
+    const { href: targetHref, goBack } = request
     clearPageExitConfirmation()
+    if (goBack && canGoBack()) {
+      void navigate(-1)
+      return
+    }
     const url = new URL(targetHref)
     if (url.origin === location.origin) {
       void navigate(url.pathname + url.search + url.hash)

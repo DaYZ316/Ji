@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { useBackClick } from '@/shared/lib/backNavigation'
 import { Shell } from '@/shared/layout/Shell'
 import { ButtonLink } from '@/shared/ui/Button'
 import { LoadingState } from '@/shared/ui/LoadingState'
@@ -10,6 +11,7 @@ import styles from '@/shared/exercises/ExerciseDetail.module.css'
 export function ExerciseSourcePage() {
   const { id = '' } = useParams()
   const { t } = useTranslation('training')
+  const handleBackClick = useBackClick()
   const reveal = useReveal<HTMLElement>()
   const linkReveal = useReveal<HTMLAnchorElement>(true)
   const { data, error } = useExerciseResource<{ id: string; name: string; status: string }>(
@@ -18,7 +20,9 @@ export function ExerciseSourcePage() {
   return (
     <Shell wide contentLang="zh-CN">
       <article className={styles.detail}>
-        <Link to={'/exercises/' + id}>{t(($) => $.sourceBack)}</Link>
+        <Link to={'/exercises/' + id} onClick={handleBackClick} data-navigate-back="">
+          {t(($) => $.sourceBack)}
+        </Link>
         {!data && !error && <LoadingState label={t(($) => $.searching)} />}
         {data && (
           <>

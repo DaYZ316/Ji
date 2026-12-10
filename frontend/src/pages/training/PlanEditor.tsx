@@ -18,6 +18,7 @@ import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { ExercisePicker } from '@/shared/exercises/ExercisePicker'
 import type { ExerciseChoice } from '@/shared/exercises/catalog'
 import { useToast } from '@/shared/ui/toast/toastContext'
+import { useBackClick } from '@/shared/lib/backNavigation'
 import { usePageExitWarning } from './usePageExitWarning'
 import { useTrainingMutation } from './useTrainingResource'
 import {
@@ -87,6 +88,7 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
   const reveal = useReveal<HTMLDivElement>()
   const toast = useToast()
   const navigate = useNavigate()
+  const handleBackClick = useBackClick()
   const [editor, setEditor] = useState<EditorState>(() => ({
     plan: initial,
     setKeys: buildSetKeyMap(initial.exercises),
@@ -1359,6 +1361,8 @@ export function PlanEditor({ initial, planning }: { initial: Plan; planning?: Pl
                 className={styles.mobileCancel}
                 motion="rise"
                 to="/training"
+                onClick={handleBackClick}
+                data-navigate-back=""
               >
                 {common(($) => $.picker.cancel)}
               </ButtonLink>

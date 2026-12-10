@@ -14,6 +14,7 @@ import { getLocale } from '@/shared/i18n/i18n'
 import { Shell } from '@/shared/layout/Shell'
 import { PageHeader } from '@/shared/layout/PageHeader'
 import { BackLink } from '@/shared/ui/BackLink'
+import { useBackClick } from '@/shared/lib/backNavigation'
 import { AdminNavigation } from '@/shared/layout/AdminNavigation'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
@@ -122,6 +123,7 @@ function Editor({
 }) {
   const { t } = useTranslation('exercises')
   const navigate = useNavigate()
+  const handleBackClick = useBackClick()
   const editorReveal = useReveal<HTMLFormElement>()
   const panels = useRef<HTMLDivElement>(null)
   const [editorParams] = useSearchParams()
@@ -734,6 +736,8 @@ function Editor({
               width="full"
               className={styles.mobileCancel}
               to={cancelTo}
+              onClick={handleBackClick}
+              data-navigate-back=""
             >
               {t(($) => $.cancel)}
             </ButtonLink>

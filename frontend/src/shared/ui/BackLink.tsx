@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { useBackClick } from '@/shared/lib/backNavigation'
 import { ArrowButtonContent } from './ArrowButtonContent'
 import styles from './BackLink.module.css'
 
@@ -30,10 +31,13 @@ export function BackLink({
   label: string
   className?: string
 }) {
+  const handleClick = useBackClick()
   return (
     <Link
       className={`${styles.back}${className ? ' ' + className : ''}`}
       to={to}
+      onClick={handleClick}
+      data-navigate-back=""
       data-touch-hover-action=""
     >
       <Content label={label} />

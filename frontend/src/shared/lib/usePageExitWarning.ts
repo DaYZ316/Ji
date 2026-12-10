@@ -4,12 +4,14 @@ export interface PageExitRequest {
   open: boolean
   message: string
   href: string
+  goBack: boolean
 }
 
 let currentRequest: PageExitRequest = {
   open: false,
   message: '',
   href: '',
+  goBack: false,
 }
 const listeners = new Set<() => void>()
 
@@ -28,8 +30,8 @@ function getSnapshot() {
   return currentRequest
 }
 
-export function requestPageExitConfirmation(message: string, href: string) {
-  currentRequest = { open: true, message, href }
+export function requestPageExitConfirmation(message: string, href: string, goBack = false) {
+  currentRequest = { open: true, message, href, goBack }
   emit()
 }
 
@@ -67,8 +69,10 @@ export function usePageExitWarning(dirty: boolean, message: string) {
         anchor.hasAttribute('download')
       )
         return
+      const goBack = anchor.hasAttribute('data-navigate-back')
       const url = new URL(anchor.href)
       if (
+        !goBack &&
         url.origin === location.origin &&
         url.pathname === location.pathname &&
         url.search === location.search
@@ -76,7 +80,7 @@ export function usePageExitWarning(dirty: boolean, message: string) {
         return
       event.preventDefault()
       event.stopPropagation()
-      requestPageExitConfirmation(message, anchor.href)
+      requestPageExitConfirmation(message, anchor.href, goBack)
     }
     window.addEventListener('beforeunload', unload)
     document.addEventListener('click', navigate, true)

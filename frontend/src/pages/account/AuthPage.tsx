@@ -8,6 +8,7 @@ import type { ErrorDescription } from '@/shared/api/errors'
 import { ApiError } from '@/shared/api/errors'
 import { type FormEvent, type PointerEvent, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
+import { useBackClick } from '@/shared/lib/backNavigation'
 import { announceGithubLogin, authenticate } from '@/shared/api/client'
 import { useAuth } from '@/shared/auth/useAuth'
 import { Brand } from '@/shared/ui/Brand'
@@ -81,6 +82,8 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const auth = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
+  const loggedOut = Boolean((location.state as { loggedOut?: boolean } | null)?.loggedOut)
+  const handleBackClick = useBackClick({ enabled: !loggedOut })
   const storyReveal = useReveal<HTMLElement>()
   const panelReveal = useReveal<HTMLElement>()
   const [error, setError] = useState<ErrorDescription>()
@@ -237,7 +240,13 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           </section>
         )}
         <section ref={panelReveal} className={styles.authPanel} aria-labelledby="auth-title">
-          <Link className={styles.back} to="/" data-touch-hover-action="">
+          <Link
+            className={styles.back}
+            to="/"
+            onClick={handleBackClick}
+            data-navigate-back={loggedOut ? undefined : ''}
+            data-touch-hover-action=""
+          >
             <ArrowButtonContent
               label={authText(($) => $.backHome)}
               direction="left"
