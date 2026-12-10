@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type FormEvent, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { describeError } from '@/shared/api/client'
 import { usePageExitWarning } from '@/shared/lib/usePageExitWarning'
@@ -13,6 +13,7 @@ import {
   useTrainingPreferences,
 } from '@/shared/training/soundPreferences'
 import { Button } from '@/shared/ui/Button'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { Switch } from '@/shared/ui/Switch'
 import { useToast } from '@/shared/ui/toast/toastContext'
@@ -27,6 +28,22 @@ type ToggleKey =
   | 'workoutCompleteEnabled'
   | 'vibrationEnabled'
 
+function areSoundPreferencesEqual(
+  a: TrainingSoundPreferences,
+  b: TrainingSoundPreferences,
+): boolean {
+  return (
+    a.enabled === b.enabled &&
+    a.preset === b.preset &&
+    a.volume === b.volume &&
+    a.restEndEnabled === b.restEndEnabled &&
+    a.countdownEnabled === b.countdownEnabled &&
+    a.setCompleteEnabled === b.setCompleteEnabled &&
+    a.workoutCompleteEnabled === b.workoutCompleteEnabled &&
+    a.vibrationEnabled === b.vibrationEnabled
+  )
+}
+
 export function TrainingSoundSettings({
   disabled = false,
   onBusyChange,
@@ -37,18 +54,21 @@ export function TrainingSoundSettings({
   const { t } = useTranslation('account')
   const toast = useToast()
   const saved = useTrainingPreferences()
-  const [optimistic, setOptimistic] = useState<TrainingSoundPreferences>()
+  const committed = saved?.sound ?? defaultTrainingSoundPreferences
+  const [draftState, setDraftState] = useState<TrainingSoundPreferences>()
   const [loaded, setLoaded] = useState(() => saved !== undefined)
   const [busy, setBusy] = useState(false)
   const audioSupported = isTrainingAudioSupported()
   const abortRef = useRef<AbortController>(undefined)
   const pendingRef = useRef(false)
+  const volumeChangedSincePreviewRef = useRef(false)
   const rangeRef = useRef<HTMLInputElement>(null)
-  const draft = optimistic ?? saved?.sound ?? defaultTrainingSoundPreferences
+  const draft = draftState ?? committed
+  const dirty = draftState !== undefined && !areSoundPreferencesEqual(draftState, committed)
 
   usePageExitWarning(
-    busy,
-    t(($) => $.trainingSound.saving),
+    busy || dirty,
+    busy ? t(($) => $.trainingSound.saving) : t(($) => $.trainingSound.unsavedWarning),
   )
 
   useEffect(() => {
@@ -79,33 +99,49 @@ export function TrainingSoundSettings({
     const clamped = Math.min(100, Math.max(10, draft.volume))
     const progress = ((clamped - 10) / 90) * 100
     node.style.setProperty('--volume-progress', `${progress}%`)
-  }, [draft.volume])
+  }, [draft.volume, loaded])
 
-  async function commitPatch(patch: Partial<TrainingSoundPreferences>) {
+  function updateDraft(patch: Partial<TrainingSoundPreferences>) {
+    setDraftState((current) => {
+      const base = current ?? committed
+      const next = { ...base, ...patch }
+      return areSoundPreferencesEqual(next, committed) ? undefined : next
+    })
+  }
+
+  async function handleSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
     const signal = abortRef.current?.signal
-    if (!signal || signal.aborted || pendingRef.current) return
+    if (!signal || signal.aborted || pendingRef.current || disabled || !dirty) return
     pendingRef.current = true
-    const previous = draft
-    const next = { ...previous, ...patch }
-    setOptimistic(next)
     setBusy(true)
+    toast.dismiss('training-sound-save')
     try {
-      await updateTrainingSoundPreferences(patch, signal)
-      if (!signal.aborted) setOptimistic(undefined)
+      await updateTrainingSoundPreferences(draft, signal)
+      if (!signal.aborted) {
+        setDraftState(undefined)
+        volumeChangedSincePreviewRef.current = false
+        toast.show({
+          id: 'training-sound-saved',
+          tone: 'success',
+          title: t(($) => $.trainingSound.saved),
+        })
+      }
     } catch (failure) {
       if (!signal.aborted) {
-        setOptimistic(undefined)
         toast.showError({ id: 'training-sound-save', error: describeError(failure) })
-        try {
-          await refreshTrainingPreferences(signal)
-        } catch {
-          /* 已提示保存失败，读取失败时保留最后确认的配置。 */
-        }
       }
     } finally {
       pendingRef.current = false
       if (!signal.aborted) setBusy(false)
     }
+  }
+
+  function handleDiscard() {
+    if (disabled || busy || !dirty) return
+    setDraftState(undefined)
+    volumeChangedSincePreviewRef.current = false
+    toast.dismiss('training-sound-save')
   }
 
   async function handlePreview(preset: SoundPreset = draft.preset, volume: number = draft.volume) {
@@ -123,16 +159,14 @@ export function TrainingSoundSettings({
     if (disabled || busy || !draft.enabled) return
     void handlePreview(preset, draft.volume)
     if (preset !== draft.preset) {
-      void commitPatch({ preset })
+      updateDraft({ preset })
     }
   }
 
-  function commitVolumeIfChanged() {
-    if (disabled || busy || !draft.enabled) return
-    const committed = saved?.sound.volume ?? defaultTrainingSoundPreferences.volume
-    if (draft.volume === committed) return
+  function previewVolumeIfAdjusted() {
+    if (disabled || busy || !draft.enabled || !volumeChangedSincePreviewRef.current) return
+    volumeChangedSincePreviewRef.current = false
     void handlePreview(draft.preset, draft.volume)
-    void commitPatch({ volume: draft.volume })
   }
 
   const toggleRows: {
@@ -179,7 +213,11 @@ export function TrainingSoundSettings({
       {!loaded ? (
         <LoadingState label={t(($) => $.trainingSound.loading)} layout="block" />
       ) : (
-        <div className={styles.stack}>
+        <form
+          className={styles.stack}
+          aria-busy={busy}
+          onSubmit={(event) => void handleSave(event)}
+        >
           <div className={`${workspace.preferenceRow} ${accountStyles.preferenceRow}`}>
             <div>
               <label className={styles.rowTitle} htmlFor="training-sound-master">
@@ -191,11 +229,10 @@ export function TrainingSoundSettings({
               id="training-sound-master"
               checked={draft.enabled}
               disabled={disabled || busy}
-              aria-busy={busy}
               aria-describedby="training-sound-master-note"
               onCheckedChange={(checked) => {
                 if (checked) void handlePreview(draft.preset, draft.volume)
-                void commitPatch({ enabled: checked })
+                updateDraft({ enabled: checked })
               }}
             />
           </div>
@@ -290,10 +327,11 @@ export function TrainingSoundSettings({
                   value={draft.volume}
                   aria-describedby="training-sound-volume-note"
                   aria-valuetext={`${draft.volume}%`}
-                  onChange={(event) =>
-                    setOptimistic({ ...draft, volume: Number(event.currentTarget.value) })
-                  }
-                  onPointerUp={commitVolumeIfChanged}
+                  onChange={(event) => {
+                    volumeChangedSincePreviewRef.current = true
+                    updateDraft({ volume: Number(event.currentTarget.value) })
+                  }}
+                  onPointerUp={previewVolumeIfAdjusted}
                   onKeyUp={(event) => {
                     if (
                       [
@@ -307,10 +345,10 @@ export function TrainingSoundSettings({
                         'PageDown',
                       ].includes(event.key)
                     ) {
-                      commitVolumeIfChanged()
+                      previewVolumeIfAdjusted()
                     }
                   }}
-                  onBlur={commitVolumeIfChanged}
+                  onBlur={previewVolumeIfAdjusted}
                 />
                 <div className={styles.volumeScale} aria-hidden="true">
                   <span>10%</span>
@@ -338,9 +376,8 @@ export function TrainingSoundSettings({
                       id={`training-sound-${key}`}
                       checked={draft[key]}
                       disabled={controlsDisabled}
-                      aria-busy={busy}
                       aria-describedby={`training-sound-note-${key}`}
-                      onCheckedChange={(checked) => void commitPatch({ [key]: checked })}
+                      onCheckedChange={(checked) => updateDraft({ [key]: checked })}
                     />
                   </div>
                 ))}
@@ -353,7 +390,32 @@ export function TrainingSoundSettings({
               ? t(($) => $.trainingSound.foregroundNote)
               : t(($) => $.trainingSound.audioUnavailable)}
           </p>
-        </div>
+
+          <div className={styles.actionBar}>
+            <span className={styles.dirtyHint} aria-live="polite">
+              {dirty ? t(($) => $.trainingSound.unsavedHint) : ''}
+            </span>
+            <div className={styles.actionButtons}>
+              <Button
+                variant="secondary"
+                width="compact"
+                disabled={disabled || busy || !dirty}
+                onClick={handleDiscard}
+              >
+                {t(($) => $.trainingSound.discard)}
+              </Button>
+              <LoadingButton
+                width="auto"
+                type="submit"
+                busy={busy}
+                disabled={disabled || busy || !dirty}
+                busyLabel={t(($) => $.trainingSound.saving)}
+              >
+                {t(($) => $.trainingSound.save)}
+              </LoadingButton>
+            </div>
+          </div>
+        </form>
       )}
     </section>
   )

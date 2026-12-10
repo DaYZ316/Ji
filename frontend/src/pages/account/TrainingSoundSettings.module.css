@@ -260,16 +260,59 @@
 }
 
 .footerNote {
-  padding-top: var(--space-4);
+  padding-block: var(--space-4);
   border-top: var(--stroke-width) solid var(--border);
   color: var(--muted);
   font-size: var(--font-small);
   line-height: var(--leading-body);
 }
 
+.actionBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  padding-block: var(--space-4) max(var(--space-4), var(--safe-bottom));
+  border-top: var(--stroke-width) solid var(--border);
+  background: var(--ground);
+}
+
+.dirtyHint {
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-medium);
+}
+
+.actionButtons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-inline-start: auto;
+}
+
 @media (max-width: 639px) {
   .presetGrid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .actionBar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .actionButtons {
+    width: 100%;
+    margin-inline-start: 0;
+  }
+
+  .actionButtons > button {
+    flex: 1;
   }
 }
 

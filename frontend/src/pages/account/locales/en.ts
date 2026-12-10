@@ -83,9 +83,15 @@ export default {
   },
   trainingSound: {
     intro:
-      'Customize workout audio cues, sound presets, and timing triggers; settings sync with your account',
+      'Customize workout audio cues, sound presets, and timing triggers; save once ready to sync with your account',
     loading: 'Loading training sound settings',
     saving: 'Saving training sound settings',
+    save: 'Save settings',
+    discard: 'Discard changes',
+    saved: 'Training sound settings saved',
+    unsavedHint: 'You have unsaved changes',
+    unsavedWarning:
+      'Your training sound settings have unsaved changes that will be lost if you leave.',
     enabled: 'Training sound cues',
     enabledNote: 'Enabled by default; audio unlocks automatically on your first tap or key press',
     presetTitle: 'Sound preset',
