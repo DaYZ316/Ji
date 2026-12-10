@@ -122,13 +122,20 @@ export function WorkoutActions({
         onPointerDown={() => {
           openAtPress.current = menu.current?.matches(':popover-open') ?? false
         }}
+        onPointerCancel={() => {
+          openAtPress.current = false
+        }}
         onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            openAtPress.current = false
+            return
+          }
           if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
           event.preventDefault()
           show()
         }}
-        onClick={(event) => {
-          const wasOpen = event.detail > 0 && openAtPress.current
+        onClick={() => {
+          const wasOpen = openAtPress.current
           openAtPress.current = false
           if (wasOpen || menu.current?.matches(':popover-open')) close()
           else show()

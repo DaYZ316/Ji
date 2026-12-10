@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, ButtonLink } from '@/shared/ui/Button'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
@@ -57,10 +57,10 @@ export function PlanActions({
     }
   }, [open])
 
-  function toggle(event: MouseEvent<HTMLButtonElement>) {
+  function toggle() {
     const panel = menu.current
     const button = trigger.current
-    const wasOpen = event.detail > 0 && openAtPress.current
+    const wasOpen = openAtPress.current
     openAtPress.current = false
     if (!panel || !button) return
     if (wasOpen || panel.matches(':popover-open')) {
@@ -136,8 +136,14 @@ export function PlanActions({
         onPointerDown={() => {
           openAtPress.current = menu.current?.matches(':popover-open') ?? false
         }}
-        onClick={(event) => {
-          if (!busy || open) toggle(event)
+        onPointerCancel={() => {
+          openAtPress.current = false
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') openAtPress.current = false
+        }}
+        onClick={() => {
+          if (!busy || open) toggle()
         }}
       >
         <MoreIcon />

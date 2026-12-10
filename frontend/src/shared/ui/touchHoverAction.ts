@@ -156,6 +156,7 @@ export function installTouchHoverAction(): () => void {
   let bypassTarget: HTMLElement | null = null
   let lastPointerType = ''
   let lastTouchTarget: HTMLElement | null = null
+  let lastTouchWasExpanded = false
   let lastTouchAt = 0
   const releaseCleanups = new WeakMap<HTMLElement, () => void>()
 
@@ -235,6 +236,7 @@ export function installTouchHoverAction(): () => void {
     lastPointerType = event.pointerType
     if (event.pointerType === 'touch') {
       lastTouchTarget = findTarget(event.target)
+      lastTouchWasExpanded = lastTouchTarget?.getAttribute('aria-expanded') === 'true'
       lastTouchAt = performance.now()
       if (pending && pending.target !== lastTouchTarget) {
         pending.cancel()
@@ -242,6 +244,7 @@ export function installTouchHoverAction(): () => void {
       return
     }
     lastTouchTarget = null
+    lastTouchWasExpanded = false
     if (pending) pending.cancel()
   }
 
@@ -254,6 +257,7 @@ export function installTouchHoverAction(): () => void {
   function onPointerCancel(event: PointerEvent) {
     if (event.pointerType === 'touch') {
       lastTouchTarget = null
+      lastTouchWasExpanded = false
     }
   }
 
@@ -288,6 +292,15 @@ export function installTouchHoverAction(): () => void {
       (lastPointerType === '' && window.matchMedia(HOVER_NONE).matches && event.detail > 0)
 
     if (!isTouchClick) return
+
+    const closingExpanded =
+      target.getAttribute('aria-expanded') === 'true' ||
+      (lastTouchTarget === target && lastTouchWasExpanded)
+    lastTouchWasExpanded = false
+    if (closingExpanded) {
+      if (pending) pending.cancel()
+      return
+    }
 
     if (pending && pending.target === target) {
       event.preventDefault()

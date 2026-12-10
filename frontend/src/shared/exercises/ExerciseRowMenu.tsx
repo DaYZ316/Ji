@@ -1,6 +1,5 @@
 import {
   type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEvent,
   useCallback,
   useEffect,
   useRef,
@@ -85,10 +84,10 @@ export function ExerciseRowMenu({
     }
   }, [])
 
-  function toggle(event: MouseEvent<HTMLButtonElement>) {
+  function toggle() {
     const panel = menu.current
     const trigger = button.current
-    const wasOpen = event.detail > 0 && openAtPress.current
+    const wasOpen = openAtPress.current
     openAtPress.current = false
     if (!panel || !trigger) return
     if (wasOpen || panel.matches(':popover-open')) {
@@ -212,6 +211,12 @@ export function ExerciseRowMenu({
         aria-controls={id}
         onPointerDown={() => {
           openAtPress.current = menu.current?.matches(':popover-open') ?? false
+        }}
+        onPointerCancel={() => {
+          openAtPress.current = false
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') openAtPress.current = false
         }}
         onClick={toggle}
       >
