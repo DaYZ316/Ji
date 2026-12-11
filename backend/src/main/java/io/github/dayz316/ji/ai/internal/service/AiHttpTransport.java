@@ -138,7 +138,7 @@ public class AiHttpTransport {
             if (handle.isCancelled()) {
                 throw problem(502, "AI_UPSTREAM_FAILED");
             }
-            try (var client = client(uri, seconds(deadline))) {
+            try (var client = client(uri, postSeconds(deadline))) {
                 handle.attach(client);
                 var request = http(client).get().uri(uri).header("Authorization", authorization)
                     .accept(MediaType.APPLICATION_JSON);
@@ -167,7 +167,7 @@ public class AiHttpTransport {
             if (handle.isCancelled()) {
                 throw problem(502, "AI_UPSTREAM_FAILED");
             }
-            try (var client = client(uri, seconds(deadline))) {
+            try (var client = client(uri, postSeconds(deadline))) {
                 handle.attach(client);
                 var request = http(client).get().uri(uri);
                 request = authorize(request, protocol, key);
@@ -194,7 +194,7 @@ public class AiHttpTransport {
             if (handle.isCancelled()) {
                 throw problem(502, "AI_UPSTREAM_FAILED");
             }
-            try (var client = client(uri, seconds(deadline))) {
+            try (var client = client(uri, postSeconds(deadline))) {
                 handle.attach(client);
                 var request = http(client).post().uri(uri).contentType(MediaType.APPLICATION_JSON);
                 request = authorize(request, protocol, key, sessionId);
@@ -312,6 +312,11 @@ public class AiHttpTransport {
     private int seconds(long deadline) {
         long remaining = Math.max(1, TimeUnit.NANOSECONDS.toSeconds(deadline - System.nanoTime()) + 1);
         return (int) Math.clamp(remaining, 1L, Math.max(1L, requestTimeout.toSeconds()));
+    }
+
+    private int postSeconds(long deadline) {
+        long remaining = Math.max(1, TimeUnit.NANOSECONDS.toSeconds(deadline - System.nanoTime()) + 1);
+        return (int) Math.clamp(remaining, 1L, Math.max(600L, requestTimeout.toSeconds()));
     }
 
     private org.apache.hc.client5.http.impl.classic.CloseableHttpClient streamClient(URI uri, long deadline) {

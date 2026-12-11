@@ -22,6 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedDeque;
@@ -192,6 +193,67 @@ public class ChatUpdates implements AutoCloseable {
             eventData.put("kind", "WORKOUT_REPORT");
             eventData.put("workoutId", workoutId);
             eventData.put("outcome", succeeded ? "COMPLETED" : "FAILED");
+            event(user, null, row.operationId, "NOTIFICATION", eventData);
+            return row.id;
+        });
+    }
+
+    public UUID mealLogNotice(UUID user, UUID operationId, UUID mealId, LocalDate mealDate, String mealTitle,
+                              Integer caloriesKcal, boolean succeeded, String failureCode) {
+        return tx.execute(status -> {
+            users.lockExisting(user);
+            String safeTitle = mealTitle == null ? "" : mealTitle;
+            String safeDate = mealDate == null ? "" : mealDate.toString();
+            int safeCalories = caloriesKcal == null ? 0 : caloriesKcal;
+            var content = new LinkedHashMap<String, Object>();
+            content.put("kind", "MEAL_LOG");
+            content.put("mealDate", safeDate);
+            if (mealId != null) {
+                content.put("mealId", mealId.toString());
+            }
+            content.put("mealTitle", safeTitle);
+            if (caloriesKcal != null) {
+                content.put("caloriesKcal", caloriesKcal);
+            }
+            content.put("title", succeeded ? "小迹已记入一餐" : "小迹饮食记录失败");
+            content.put("summary", succeeded
+                ? "已记入「" + safeTitle + "」（约 " + safeCalories + " kcal），点击前往饮食页查看或调整"
+                : "AI_QUOTA_EXCEEDED".equals(failureCode)
+                    ? "积分或额度不足，未能完成 " + safeDate + " 的饮食记录"
+                    : safeDate + " 的小迹识餐未能完成，请前往饮食页重试");
+            content.put("completed", List.of());
+            content.put("remaining", List.of());
+            if (!succeeded && failureCode != null && !failureCode.isBlank()) {
+                content.put("failureCode", failureCode);
+            }
+            var row = new AiNotification();
+            row.id = UUID.randomUUID();
+            row.userId = user;
+            row.taskId = null;
+            row.operationId = operationId != null ? operationId : UUID.randomUUID();
+            row.outcome = succeeded ? 0 : 1;
+            row.content = json.writeValueAsString(content);
+            row.createdAt = clock.instant();
+            row.updatedAt = row.createdAt;
+            notifications.insert(row);
+            var eventData = new LinkedHashMap<String, Object>();
+            eventData.put("id", row.id);
+            eventData.put("unread", unread(user));
+            eventData.put("kind", "MEAL_LOG");
+            eventData.put("mealDate", safeDate);
+            eventData.put("outcome", succeeded ? "COMPLETED" : "FAILED");
+            if (mealId != null) {
+                eventData.put("mealId", mealId);
+            }
+            if (!safeTitle.isEmpty()) {
+                eventData.put("mealTitle", safeTitle);
+            }
+            if (caloriesKcal != null) {
+                eventData.put("caloriesKcal", caloriesKcal);
+            }
+            if (!succeeded && failureCode != null && !failureCode.isBlank()) {
+                eventData.put("failureCode", failureCode);
+            }
             event(user, null, row.operationId, "NOTIFICATION", eventData);
             return row.id;
         });

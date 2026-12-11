@@ -20,6 +20,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -116,6 +117,31 @@ public final class AiInlineModels {
         NutritionConfidence confidence,
         List<ParsedMealItem> items,
         String note
+    ) {
+    }
+
+    public enum MealLogStatus {
+        PENDING
+    }
+
+    public record MealLogAcceptedResponse(
+        UUID jobId,
+        LocalDate date,
+        MealLogStatus status,
+        Instant submittedAt
+    ) {
+    }
+
+    public record PendingMealLogItem(
+        UUID jobId,
+        LocalDate date,
+        Instant submittedAt
+    ) {
+    }
+
+    public record PendingMealLogsResponse(
+        LocalDate date,
+        List<PendingMealLogItem> items
     ) {
     }
 

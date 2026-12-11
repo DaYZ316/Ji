@@ -23,6 +23,7 @@ import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SubstituteOption;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SubstituteRequest;
 import io.github.dayz316.ji.ai.internal.service.AiInlineModels.SubstituteResponse;
 import io.github.dayz316.ji.identity.api.TrainingProfileQueries;
+import io.github.dayz316.ji.nutrition.api.NutritionModels.MealType;
 import io.github.dayz316.ji.nutrition.api.NutritionQueries;
 import io.github.dayz316.ji.shared.api.ApiProblem;
 import io.github.dayz316.ji.training.api.ExerciseCatalog;
@@ -47,6 +48,7 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -67,7 +69,7 @@ import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
 public class AiInlineService {
     private static final long SUBSTITUTES_DEADLINE_NANOS = 15_000_000_000L;
     private static final long SHORT_DEADLINE_NANOS = 12_000_000_000L;
-    private static final long MEAL_DEADLINE_NANOS = 25_000_000_000L;
+    private static final long MEAL_DEADLINE_NANOS = 60_000_000_000L;
     private static final int MAX_SUBSTITUTE_CANDIDATES = 40;
     private static final int MAX_FALLBACK_SUBSTITUTES = 3;
     private static final int MAX_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -225,24 +227,41 @@ public class AiInlineService {
     public MealParseResponse mealParse(UUID user, MealParseRequest request) {
         var target = ai.selectedTarget(user, AiModels.Workload.FAST_STRUCTURED);
         String text = request.text() == null ? "" : request.text().strip();
-        var image = decodeImage(request.imageDataUrl());
+        var image = decodeImagePart(request.imageDataUrl());
         if (text.isBlank() && image == null) {
             throw problem(400, "AI_INVALID");
         }
-        ZoneId zone = timeZone(request.timeZone());
-        var context = nutrition.dailyContext(user, request.date(), zone.getId());
+        ZoneId zone = parseTimeZone(request.timeZone());
+        var messages = buildMealParseMessages(user, text, image, request.mealTypeHint(), request.date(), zone);
+        long deadline = System.nanoTime() + MEAL_DEADLINE_NANOS;
+        return ai.generateFast(user, target, messages, deadline, this::decodeMealParseResponse);
+    }
+
+    AiUpstream.ImagePart decodeImagePart(String dataUrl) {
+        return decodeImage(dataUrl);
+    }
+
+    ZoneId parseTimeZone(String value) {
+        return timeZone(value);
+    }
+
+    List<AiUpstream.Message> buildMealParseMessages(UUID user, String text, AiUpstream.ImagePart image,
+                                                    MealType mealTypeHint, LocalDate date, ZoneId zone) {
+        var context = nutrition.dailyContext(user, date, zone.getId());
         var input = new LinkedHashMap<String, Object>();
-        input.put("date", request.date());
+        input.put("date", date);
         input.put("timeZone", zone.getId());
-        input.put("mealTypeHint", request.mealTypeHint());
+        input.put("mealTypeHint", mealTypeHint);
         input.put("description", text);
         input.put("today", context);
-        var messages = List.of(
+        return List.of(
             new AiUpstream.Message("system", AiInlinePrompts.MEAL_PARSE),
             new AiUpstream.Message("user", json.writeValueAsString(input),
                 image == null ? List.of() : List.of(image)));
-        long deadline = System.nanoTime() + MEAL_DEADLINE_NANOS;
-        return ai.generateFast(user, target, messages, deadline, this::decodeMealParse);
+    }
+
+    MealParseResponse decodeMealParseResponse(String content) {
+        return decodeMealParse(content);
     }
 
     public MealRefineResponse mealRefine(UUID user, MealRefineRequest request) {

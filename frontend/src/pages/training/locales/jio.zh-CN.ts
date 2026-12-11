@@ -704,6 +704,13 @@ export default {
     quotaFailedSummary: '积分或额度不足，未能生成《{{name}}》练后报告',
     failedSummary: '《{{name}}》练后报告未能生成，请前往训练详情重试',
   },
+  mealLogNotice: {
+    completedTitle: '小迹已记入一餐',
+    failedTitle: '小迹饮食记录失败',
+    completedSummary: '已记入「{{title}}」（约 {{calories}} kcal），点击前往饮食页查看或调整',
+    quotaFailedSummary: '积分或额度不足，未能完成 {{date}} 的饮食记录',
+    failedSummary: '{{date}} 的小迹识餐未能完成，请前往饮食页重试',
+  },
   quota: {
     title: '渠道额度',
     open: '查看渠道额度',

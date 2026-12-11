@@ -4,7 +4,9 @@ import { useSearchParams } from 'react-router'
 import { ApiError, describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { getLocale } from '@/shared/i18n/i18n'
+import type { ChatEvent } from '@/shared/jio/chatApi'
 import { useJio } from '@/shared/jio/context'
+import { registerActiveNoticeHandler } from '@/shared/jio/unread'
 import { Shell } from '@/shared/layout/Shell'
 import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { useIsMobile } from '@/shared/layout/useMobileViewport'
@@ -14,6 +16,7 @@ import type {
   MealCalendarDay,
   MealType,
   NutritionProfile,
+  PendingMealLogItem,
   Targets,
   Template,
 } from '@/shared/nutrition/api'
@@ -27,11 +30,11 @@ import {
   deleteWeightEntry,
   fetchCalendar,
   fetchDaily,
+  fetchPendingMealLogs,
   fetchProfile,
   fetchTemplates,
   localDateString,
   logTemplate,
-  parseMeal,
   readCachedDaily,
   readCachedProfile,
   readCachedTemplates,
@@ -39,6 +42,7 @@ import {
   saveProfile,
   saveWeightEntry,
   shiftDate,
+  submitAiMealLog,
   updateMeal,
 } from '@/shared/nutrition/api'
 import { CalorieRing } from '@/shared/nutrition/CalorieRing'
@@ -54,6 +58,7 @@ import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { EditIconButton } from '@/shared/ui/EditIconButton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { LoadingState } from '@/shared/ui/LoadingState'
 import { NumberField } from '@/shared/ui/NumberField'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { ServiceIconButton } from '@/shared/ui/ServiceList'
@@ -76,7 +81,6 @@ import {
   emptyDraft,
   draftInput,
   mealDraft,
-  parsedDraft,
   templateDraft,
   toRefineInput,
   type MealDraft,
@@ -98,25 +102,6 @@ type ProfileForm = {
 
 const GOALS: NutritionProfile['goal'][] = ['CUT', 'MAINTAIN', 'BULK']
 const MEAL_TYPES: MealType[] = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK', 'POST_WORKOUT']
-const AUTO_LOG_STORAGE_KEY = 'ji.nutrition.autoLog'
-
-function readAutoLogPreference() {
-  try {
-    return typeof localStorage !== 'undefined' && localStorage.getItem(AUTO_LOG_STORAGE_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
-function writeAutoLogPreference(next: boolean) {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(AUTO_LOG_STORAGE_KEY, next ? '1' : '0')
-    }
-  } catch {
-    // Ignore storage errors in restricted browsing contexts.
-  }
-}
 
 function validDateParam(value: string | null) {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
@@ -188,9 +173,9 @@ export function NutritionPage() {
   const [actionError, setActionError] = useState<ErrorDescription>()
   const [draft, setDraft] = useState<MealDraft>()
   const [hoveredTemplate, setHoveredTemplate] = useState<Template | null>(null)
-  const [autoLog, setAutoLog] = useState(readAutoLogPreference)
   const [composerKey, setComposerKey] = useState(0)
-  const [parseStage, setParseStage] = useState<'idle' | 'parsing' | 'saving'>('idle')
+  const [submittingAiMeal, setSubmittingAiMeal] = useState(false)
+  const [pendingMealLogs, setPendingMealLogs] = useState<PendingMealLogItem[]>([])
   const [refining, setRefining] = useState(false)
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -235,8 +220,10 @@ export function NutritionPage() {
   const profileDialog = useRef<HTMLDialogElement>(null)
   const captureDialog = useRef<HTMLDialogElement>(null)
   const captureCloseTimer = useRef<number | undefined>(undefined)
-  const parseController = useRef<AbortController | null>(null)
   const refineController = useRef<AbortController | null>(null)
+  const toastRef = useRef(toast)
+  const jioRef = useRef(jio)
+  const pendingMealLogsRef = useRef(pendingMealLogs)
   const captureSection = useRef<HTMLDivElement>(null)
   const profileTitleId = useId()
   const profileDescId = useId()
@@ -407,9 +394,98 @@ export function NutritionPage() {
 
   const sheetActive = isMobile && captureSheetOpen
 
+  useEffect(() => {
+    toastRef.current = toast
+  }, [toast])
+
+  useEffect(() => {
+    jioRef.current = jio
+  }, [jio])
+
+  useEffect(() => {
+    pendingMealLogsRef.current = pendingMealLogs
+  }, [pendingMealLogs])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void fetchPendingMealLogs(date, controller.signal)
+      .then((res) => {
+        if (!controller.signal.aborted) setPendingMealLogs(res.items)
+      })
+      .catch(() => undefined)
+    return () => controller.abort()
+  }, [date])
+
+  useEffect(() => {
+    const unregister = registerActiveNoticeHandler(
+      (event) =>
+        event.kind === 'NOTIFICATION' &&
+        !event.data.read &&
+        event.data.kind === 'MEAL_LOG' &&
+        event.data.mealDate === date,
+    )
+    const onStream = (rawEvent: Event) => {
+      const event = (rawEvent as CustomEvent<ChatEvent>).detail
+      if (!event || event.kind !== 'NOTIFICATION' || event.data.kind !== 'MEAL_LOG') return
+      if (event.operationId) {
+        setPendingMealLogs((current) => current.filter((item) => item.jobId !== event.operationId))
+      }
+      jioRef.current.refreshPlan?.()
+      if (event.data.outcome === 'COMPLETED') {
+        toastRef.current.show({
+          id: 'nutrition-saved',
+          tone: 'success',
+          title: t(($) => $.composer.directSaved, {
+            title: event.data.mealTitle ?? '',
+            calories: Math.round(event.data.caloriesKcal ?? 0),
+          }),
+        })
+      } else if (event.data.outcome === 'FAILED') {
+        if (event.data.failureCode === 'AI_QUOTA_EXCEEDED') {
+          jioRef.current.openUpgradeDialog?.('quota_exceeded')
+        } else {
+          toastRef.current.show({
+            id: 'nutrition-ai-failed',
+            tone: 'warning',
+            title: t(($) => $.composer.backgroundFailed),
+          })
+        }
+      }
+    }
+    window.addEventListener('ji:jio-stream', onStream)
+    return () => {
+      unregister()
+      window.removeEventListener('ji:jio-stream', onStream)
+    }
+  }, [date, t])
+
+  useEffect(() => {
+    if (pendingMealLogs.length === 0) return
+    let cancelled = false
+    const timerId = window.setInterval(() => {
+      if (cancelled) return
+      void fetchPendingMealLogs(date)
+        .then((res) => {
+          if (cancelled) return
+          const previousCount = pendingMealLogsRef.current.length
+          if (res.items.length !== previousCount) {
+            setPendingMealLogs(res.items)
+          }
+          if (res.items.length < previousCount) {
+            announceNutritionUpdated()
+            jioRef.current.refreshPlan?.()
+          }
+        })
+        .catch(() => undefined)
+    }, 4000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timerId)
+    }
+  }, [date, pendingMealLogs.length])
+
   useEffect(
     () => () => {
-      parseController.current?.abort()
       refineController.current?.abort()
       if (captureCloseTimer.current !== undefined) {
         window.clearTimeout(captureCloseTimer.current)
@@ -458,7 +534,7 @@ export function NutritionPage() {
   }
 
   function closeCaptureSheet(clearDraftAfter = true) {
-    if (parseStage !== 'idle' || saving || refining) return
+    if (submittingAiMeal || saving || refining) return
     clearCaptureCloseTimer()
     setCaptureSheetOpen(false)
     if (clearDraftAfter) {
@@ -502,17 +578,6 @@ export function NutritionPage() {
     setDraft({ ...next, operationId: undefined, occurredAt: undefined })
   }
 
-  function handleAutoLogChange(next: boolean) {
-    setAutoLog(next)
-    writeAutoLogPreference(next)
-  }
-
-  function cancelParse() {
-    parseController.current?.abort()
-    parseController.current = null
-    setParseStage('idle')
-  }
-
   function cancelRefine() {
     refineController.current?.abort()
     refineController.current = null
@@ -529,6 +594,7 @@ export function NutritionPage() {
   }
 
   async function parse(text: string, imageDataUrl?: string, mealTypeHint?: MealType) {
+    if (submittingAiMeal) return
     const fastAiEnabled = jio.fastAiEnabled ?? jio.aiEnabled
     if (!fastAiEnabled) {
       toast.show({
@@ -538,68 +604,30 @@ export function NutritionPage() {
       })
       return
     }
-    parseController.current?.abort()
-    const controller = new AbortController()
-    parseController.current = controller
-    setParseStage('parsing')
+    setSubmittingAiMeal(true)
     try {
-      const parsed = await parseMeal(
-        { text, imageDataUrl, mealTypeHint, date, timeZone },
-        controller.signal,
+      const accepted = await submitAiMealLog({ text, imageDataUrl, mealTypeHint, date, timeZone })
+      setPendingMealLogs((current) =>
+        current.some((item) => item.jobId === accepted.jobId)
+          ? current
+          : [
+              ...current,
+              { jobId: accepted.jobId, date: accepted.date, submittedAt: accepted.submittedAt },
+            ],
       )
-      if (controller.signal.aborted) return
-      jio.refreshPlan?.()
-      const nextDraft = parsedDraft(parsed, date, {
-        source: imageDataUrl ? 'AI_IMAGE' : 'AI_TEXT',
-        previewImageDataUrl: imageDataUrl,
-        rawInputSnapshot: text.slice(0, 2000) || null,
-        mealType: mealTypeHint ?? parsed.mealType,
+      setComposerKey((value) => value + 1)
+      setActionError(undefined)
+      if (isMobile) {
+        clearCaptureCloseTimer()
+        setCaptureSheetOpen(false)
+        setMobileTab('timeline')
+      }
+      toast.show({
+        id: 'nutrition-ai-queued',
+        tone: 'info',
+        title: t(($) => $.composer.queuedToast),
       })
-      if (!autoLog) {
-        focusCapture(nextDraft, 'composer')
-        setActionError(undefined)
-        return
-      }
-      setParseStage('saving')
-      const attempt = {
-        ...nextDraft,
-        operationId: crypto.randomUUID(),
-        occurredAt: new Date().toISOString(),
-      }
-      try {
-        await createMeal({ ...draftInput(attempt), version: 0 })
-        const estimatedCalories = Math.round(sumItems(nextDraft.items).caloriesKcal)
-        setComposerKey((value) => value + 1)
-        setActionError(undefined)
-        if (isMobile) {
-          clearCaptureCloseTimer()
-          setCaptureSheetOpen(false)
-          setMobileTab('timeline')
-        }
-        toast.show({
-          id: 'nutrition-saved',
-          tone: 'success',
-          title: t(($) => $.composer.directSaved, {
-            title: nextDraft.title,
-            calories: estimatedCalories,
-          }),
-        })
-        refresh()
-      } catch (saveError: unknown) {
-        // Keep the parsed result in the review card so points and recognition work are never lost.
-        focusCapture(
-          saveError instanceof ApiError &&
-            !saveError.outcomeUnknown &&
-            saveError.status >= 400 &&
-            saveError.status < 500
-            ? nextDraft
-            : attempt,
-          'composer',
-        )
-        setActionError(describeError(saveError))
-      }
     } catch (error: unknown) {
-      if (controller.signal.aborted) return
       if (error instanceof ApiError && error.code === 'AI_QUOTA_EXCEEDED') {
         jio.refreshPlan?.()
         jio.openUpgradeDialog?.('quota_exceeded')
@@ -607,10 +635,7 @@ export function NutritionPage() {
       }
       setActionError(describeError(error))
     } finally {
-      if (parseController.current === controller) {
-        parseController.current = null
-        setParseStage('idle')
-      }
+      setSubmittingAiMeal(false)
     }
   }
 
@@ -1070,7 +1095,7 @@ export function NutritionPage() {
 
   const showTimeline = !isMobile || mobileTab === 'timeline'
   const showFavorites = !isMobile || mobileTab === 'favorites'
-  const captureBusy = parseStage !== 'idle' || saving || refining
+  const captureBusy = submittingAiMeal || saving || refining
 
   const todayJumpNode = todayJumpPresence.mounted ? (
     <div className={styles.todayJumpSlot} data-closing={todayJumpPresence.closing || undefined}>
@@ -1105,16 +1130,10 @@ export function NutritionPage() {
     <MealComposer
       key={composerKey}
       aiEnabled={jio.fastAiEnabled ?? jio.aiEnabled}
-      busy={parseStage !== 'idle'}
-      parseStage={parseStage}
-      autoLog={autoLog}
-      onAutoLogChange={handleAutoLogChange}
-      date={date}
-      today={today}
+      busy={submittingAiMeal}
       templates={templateList}
       loggingTemplateId={loggingTemplateId}
       onParse={(text, image, mealHint) => void parse(text, image, mealHint)}
-      onCancelParse={cancelParse}
       onManual={(mealHint) =>
         focusCapture(emptyDraft(date, mealHint ?? inferDefaultMealType()), 'composer')
       }
@@ -1687,6 +1706,16 @@ export function NutritionPage() {
                     </div>
                   )}
                 </div>
+
+                {pendingMealLogs.length > 0 && (
+                  <div className={styles.pendingLogBanner}>
+                    <LoadingState
+                      label={t(($) => $.composer.backgroundPending, {
+                        count: pendingMealLogs.length,
+                      })}
+                    />
+                  </div>
+                )}
 
                 {daily === undefined && !dailyError ? (
                   <ul className={styles.mealList} aria-hidden="true">

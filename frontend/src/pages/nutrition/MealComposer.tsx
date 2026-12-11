@@ -1,6 +1,5 @@
 import {
   useEffect,
-  useId,
   useRef,
   useState,
   type ClipboardEvent,
@@ -18,7 +17,6 @@ import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { ImageViewer } from '@/shared/ui/ImageViewer'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
-import { Switch } from '@/shared/ui/Switch'
 import { TextButton } from '@/shared/ui/TextButton'
 import { inferDefaultMealType } from './dateStrip'
 import styles from './NutritionPage.module.css'
@@ -72,29 +70,17 @@ function CameraIcon({ className }: { className?: string }) {
 export function MealComposer({
   aiEnabled,
   busy,
-  parseStage,
-  autoLog,
-  onAutoLogChange,
-  date,
-  today,
   templates,
   loggingTemplateId,
   onParse,
-  onCancelParse,
   onManual,
   onQuickLogTemplate,
 }: {
   aiEnabled: boolean
   busy: boolean
-  parseStage: 'idle' | 'parsing' | 'saving'
-  autoLog: boolean
-  onAutoLogChange: (next: boolean) => void
-  date: string
-  today: string
   templates: readonly Template[]
   loggingTemplateId: string | null
   onParse: (text: string, imageDataUrl?: string, mealTypeHint?: MealType) => void
-  onCancelParse: () => void
   onManual: (mealTypeHint?: MealType) => void
   onQuickLogTemplate: (template: Template, mealType: MealType) => void
 }) {
@@ -116,8 +102,6 @@ export function MealComposer({
   const imageViewerRef = useRef<HTMLDialogElement>(null)
   const dragDepth = useRef(0)
   const imageClearTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const autoLogSwitchId = useId()
-  const autoLogDescId = useId()
 
   useEffect(
     () => () => {
@@ -275,12 +259,8 @@ export function MealComposer({
     .sort((a, b) => b.useCount - a.useCount)
     .slice(0, 4)
   const actionDisabled = busy || loggingTemplateId !== null
-  const primaryActionLabel = autoLog
-    ? t(($) => $.composer.parsePhotoDirect)
-    : t(($) => $.composer.parsePhotoReview)
-  const textActionLabel = autoLog
-    ? t(($) => $.composer.parseTextDirect)
-    : t(($) => $.composer.parseTextReview)
+  const primaryActionLabel = t(($) => $.composer.parsePhotoDirect)
+  const textActionLabel = t(($) => $.composer.parseTextDirect)
   const photoTipItems = [
     { short: t(($) => $.composer.tipLightingShort), full: t(($) => $.composer.tipLighting) },
     { short: t(($) => $.composer.tipAngleShort), full: t(($) => $.composer.tipAngle) },
@@ -499,11 +479,7 @@ export function MealComposer({
                       type="button"
                       width="full"
                       busy={busy}
-                      busyLabel={
-                        parseStage === 'saving'
-                          ? t(($) => $.composer.savingDirect)
-                          : t(($) => $.composer.parsing)
-                      }
+                      busyLabel={t(($) => $.composer.submitting)}
                       disabled={actionDisabled}
                       onClick={parsePhoto}
                     >
@@ -556,28 +532,8 @@ export function MealComposer({
             )}
           </div>
 
-          <div className={styles.composerControlsBar}>
-            <div className={styles.composerModeSwitch}>
-              <Switch
-                id={autoLogSwitchId}
-                aria-describedby={autoLogDescId}
-                checked={autoLog}
-                disabled={actionDisabled}
-                onCheckedChange={onAutoLogChange}
-              />
-              <div className={styles.composerModeCopy}>
-                <label htmlFor={autoLogSwitchId}>{t(($) => $.composer.autoLogLabel)}</label>
-                <p id={autoLogDescId} className={styles.composerModeHint}>
-                  {autoLog
-                    ? date !== today
-                      ? t(($) => $.composer.autoLogOnDateHint, { date })
-                      : t(($) => $.composer.autoLogOnHint)
-                    : t(($) => $.composer.autoLogOffHint)}
-                </p>
-              </div>
-            </div>
-
-            {!image && (
+          {!image && (
+            <div className={styles.composerControlsBar}>
               <Button
                 type="button"
                 variant={textModeOpen ? 'accent' : 'secondary'}
@@ -610,8 +566,8 @@ export function MealComposer({
                     : t(($) => $.composer.useTextFallback)}
                 </span>
               </Button>
-            )}
-          </div>
+            </div>
+          )}
 
           {!image && (
             <div
@@ -651,11 +607,7 @@ export function MealComposer({
                       type="button"
                       width="auto"
                       busy={busy}
-                      busyLabel={
-                        parseStage === 'saving'
-                          ? t(($) => $.composer.savingDirect)
-                          : t(($) => $.composer.parsing)
-                      }
+                      busyLabel={t(($) => $.composer.submitting)}
                       disabled={actionDisabled || !textModeOpen}
                       onClick={parseText}
                     >
@@ -666,31 +618,6 @@ export function MealComposer({
               </div>
             </div>
           )}
-
-          <div
-            className={styles.collapsibleSlot}
-            data-open={busy ? 'true' : undefined}
-            aria-hidden={!busy || undefined}
-            inert={!busy || undefined}
-          >
-            <div className={styles.collapsibleInner}>
-              <div className={styles.parsingStatus}>
-                <span className={styles.parsingTrack} aria-hidden="true" />
-                <div className={styles.parsingBar}>
-                  <span className={styles.parsingCopy}>
-                    {parseStage === 'saving'
-                      ? t(($) => $.composer.savingDirect)
-                      : t(($) => $.composer.parsing)}
-                  </span>
-                  {parseStage === 'parsing' && (
-                    <TextButton onClick={onCancelParse}>
-                      {t(($) => $.composer.cancelParse)}
-                    </TextButton>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
 
           {error && (
             <p className={styles.composerError} role="alert">

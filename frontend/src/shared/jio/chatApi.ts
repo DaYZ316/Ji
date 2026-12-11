@@ -20,6 +20,11 @@ export type ChatEvent = {
     read?: boolean
     kind?: string
     workoutId?: string
+    mealId?: string
+    mealDate?: string
+    mealTitle?: string
+    caloriesKcal?: number
+    failureCode?: string
     outcome?: 'COMPLETED' | 'FAILED' | 'PARTIAL'
   }
 }
@@ -29,9 +34,13 @@ export type JioNotice = {
   operationId: string
   outcome: 'COMPLETED' | 'FAILED' | 'PARTIAL'
   content: {
-    kind?: 'WORKOUT_REPORT'
+    kind?: 'WORKOUT_REPORT' | 'MEAL_LOG'
     workoutId?: string
     workoutName?: string
+    mealId?: string
+    mealDate?: string
+    mealTitle?: string
+    caloriesKcal?: number
     failureCode?: string
     title: string
     summary: string

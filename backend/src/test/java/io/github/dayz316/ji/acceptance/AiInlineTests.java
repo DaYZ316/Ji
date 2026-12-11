@@ -117,6 +117,17 @@ class AiInlineTests extends InfrastructureTestSupport {
         return training.start(user, new StartInput(UUID.randomUUID(), startedAt, plan.id(), plan.version()));
     }
 
+    private HttpResponse<String> get(UUID user, String path) throws Exception {
+        var http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+        var builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/v1" + path))
+            .timeout(Duration.ofSeconds(15))
+            .GET();
+        if (user != null) {
+            builder.header("Authorization", "Bearer " + identity.issueSession(user, false).accessToken());
+        }
+        return http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
     private HttpResponse<String> post(UUID user, String path, Object body) throws Exception {
         var cookie = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
         var http = HttpClient.newBuilder().cookieHandler(cookie).connectTimeout(Duration.ofSeconds(5)).build();
@@ -827,5 +838,53 @@ class AiInlineTests extends InfrastructureTestSupport {
         assertEquals(bench.id().toString(), body.get("plans").get(0).get("exercises").get(0).get("exerciseId").asString());
         assertEquals("平板卧推", body.get("plans").get(0).get("exercises").get(0).get("name").asString());
         assertEquals(7, body.get("days").size());
+    }
+
+    @Test
+    void mealLogsSubmitInBackgroundAndEmitNotificationsAndPersistMeal() throws Exception {
+        UUID goUser = createUser(MembershipTier.MEMBER);
+        var req = Map.of(
+            "text", "一份鸡胸肉沙拉配糙米饭",
+            "mealTypeHint", "LUNCH",
+            "date", LocalDate.of(2026, 12, 11).toString(),
+            "timeZone", "Asia/Shanghai");
+
+        assertEquals(401, post(null, "/ai/inline/meal-logs", req).statusCode());
+        assertEquals(401, get(null, "/ai/inline/meal-logs/pending?date=2026-12-11").statusCode());
+
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"mealType":"DINNER","oilLevel":"LIGHT","confidence":"HIGH","title":"鸡胸肉糙米沙拉","description":"鸡胸肉 150g 配糙米饭 150g 和蔬菜沙拉","items":[{"name":"鸡胸肉","grams":150,"portion":"1 份","calories":240,"protein":36,"carbs":0,"fat":8}],"note":"少油健康餐"}
+                """, 60L, 40L));
+
+        var acceptedResp = post(goUser, "/ai/inline/meal-logs", req);
+        assertEquals(202, acceptedResp.statusCode(), acceptedResp.body());
+        var accepted = json(acceptedResp);
+        assertEquals("PENDING", accepted.get("status").asString());
+        String jobId = accepted.get("jobId").asString();
+
+        long deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos();
+        boolean done = false;
+        while (System.nanoTime() < deadline) {
+            var daily = json(get(goUser, "/nutrition/daily?date=2026-12-11&timeZone=Asia/Shanghai"));
+            var pending = json(get(goUser, "/ai/inline/meal-logs/pending?date=2026-12-11"));
+            var notices = json(get(goUser, "/ai/notifications?page=0"));
+            if (daily.get("meals").size() == 1
+                && pending.get("items").isEmpty()
+                && notices.get("items").size() >= 1) {
+                var meal = daily.get("meals").get(0);
+                assertEquals("鸡胸肉糙米沙拉", meal.get("title").asString());
+                assertEquals("LUNCH", meal.get("mealType").asString());
+                assertEquals("AI_TEXT", meal.get("source").asString());
+                var notice = notices.get("items").get(0);
+                assertEquals("COMPLETED", notice.get("outcome").asString());
+                assertEquals("MEAL_LOG", notice.get("content").get("kind").asString());
+                assertEquals(jobId, notice.get("operationId").asString());
+                done = true;
+                break;
+            }
+            Thread.sleep(50);
+        }
+        assertTrue(done, "Timed out waiting for background meal log completion");
     }
 }

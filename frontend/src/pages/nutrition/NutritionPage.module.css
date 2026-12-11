@@ -1487,35 +1487,17 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: var(--space-3);
   margin-top: var(--space-3);
 }
 
-.composerModeSwitch {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2-5);
-  min-width: 0;
-}
-
-.composerModeCopy {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.composerModeCopy label {
-  color: var(--ink);
-  font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
-}
-
-.composerModeHint {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--font-id);
-  line-height: 1.4;
+.pendingLogBanner {
+  margin-bottom: var(--space-3);
+  padding: var(--space-2-5) var(--space-3);
+  border: var(--stroke-width) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
 }
 
 .textFallbackPanel {

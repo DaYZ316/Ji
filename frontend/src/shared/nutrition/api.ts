@@ -157,6 +157,24 @@ export type MealParseInput = {
   timeZone: string
 }
 
+export type AiMealLogAccepted = {
+  jobId: string
+  date: string
+  status: 'PENDING'
+  submittedAt: string
+}
+
+export type PendingMealLogItem = {
+  jobId: string
+  date: string
+  submittedAt: string
+}
+
+export type PendingMealLogsResponse = {
+  date: string | null
+  items: PendingMealLogItem[]
+}
+
 export type MealRefineTurn = {
   instruction: string
   summary: string
@@ -586,7 +604,23 @@ export function parseMeal(input: MealParseInput, signal?: AbortSignal) {
     method: 'POST',
     body: JSON.stringify(input),
     signal,
-    timeoutMs: 28000,
+    timeoutMs: 65000,
+  })
+}
+
+export function submitAiMealLog(input: MealParseInput, signal?: AbortSignal) {
+  return requestJson<AiMealLogAccepted>('/api/v1/ai/inline/meal-logs', {
+    method: 'POST',
+    body: JSON.stringify(input),
+    signal,
+    timeoutMs: 15000,
+  })
+}
+
+export function fetchPendingMealLogs(date?: string, signal?: AbortSignal) {
+  const query = date ? '?date=' + encodeURIComponent(date) : ''
+  return requestJson<PendingMealLogsResponse>('/api/v1/ai/inline/meal-logs/pending' + query, {
+    signal,
   })
 }
 
@@ -595,7 +629,7 @@ export function refineMeal(input: MealRefineInput, signal?: AbortSignal) {
     method: 'POST',
     body: JSON.stringify(input),
     signal,
-    timeoutMs: 28000,
+    timeoutMs: 65000,
   })
 }
 

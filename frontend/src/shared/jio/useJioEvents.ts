@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { ApiError } from '@/shared/api/client'
+import { announceNutritionUpdated } from '@/shared/nutrition/api'
 import { chatEvents, readNotice } from './chatApi'
 import { setUnread, setUnreadOwner, shouldSuppressNotificationUnread } from './unread'
 
@@ -70,6 +71,9 @@ export function useJioEvents(userId: string) {
                 })
               } else if (typeof event.data.unread === 'number') {
                 setUnread(event.data.unread)
+              }
+              if (event.data.kind === 'MEAL_LOG' && event.data.outcome === 'COMPLETED') {
+                announceNutritionUpdated()
               }
               window.dispatchEvent(new CustomEvent('ji:jio-notifications'))
             } else if (event.kind === 'RESET') {

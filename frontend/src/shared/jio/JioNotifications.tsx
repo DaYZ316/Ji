@@ -393,6 +393,15 @@ export function JioNotifications() {
         void navigate(`${workoutRoute(notice.content.workoutId)}#ai-report`)
         return
       }
+      if (notice.content.kind === 'MEAL_LOG') {
+        if (!notice.readAt) void markAsRead(notice)
+        closePanel()
+        const target = notice.content.mealDate
+          ? '/nutrition?date=' + encodeURIComponent(notice.content.mealDate)
+          : '/nutrition'
+        void navigate(target)
+        return
+      }
       if (!notice.taskId) return
       if (!notice.readAt) void markAsRead(notice)
       jio.openTask(notice.taskId)
@@ -523,34 +532,51 @@ export function JioNotifications() {
                 const completedTooltip = completedList.join(separator)
                 const isWorkoutReport =
                   notice.content.kind === 'WORKOUT_REPORT' && Boolean(notice.content.workoutId)
-                const canOpen = Boolean(notice.taskId || isWorkoutReport)
+                const isMealLog = notice.content.kind === 'MEAL_LOG'
+                const canOpen = Boolean(notice.taskId || isWorkoutReport || isMealLog)
                 const knownOutcome =
                   notice.outcome === 'COMPLETED' ||
                   notice.outcome === 'PARTIAL' ||
                   notice.outcome === 'FAILED'
                 const reportName = notice.content.workoutName ?? ''
+                const mealTitle = notice.content.mealTitle ?? ''
+                const mealCalories = notice.content.caloriesKcal ?? 0
+                const mealDate = notice.content.mealDate ?? ''
                 const title = isWorkoutReport
                   ? notice.outcome === 'COMPLETED'
                     ? t(($) => $.workoutReportNotice.completedTitle)
                     : t(($) => $.workoutReportNotice.failedTitle)
-                  : knownOutcome
-                    ? t(($) => $.noticeTitles[notice.outcome])
-                    : notice.content.title
+                  : isMealLog
+                    ? notice.outcome === 'COMPLETED'
+                      ? t(($) => $.mealLogNotice.completedTitle)
+                      : t(($) => $.mealLogNotice.failedTitle)
+                    : knownOutcome
+                      ? t(($) => $.noticeTitles[notice.outcome])
+                      : notice.content.title
                 const summary = isWorkoutReport
                   ? notice.outcome === 'COMPLETED'
                     ? t(($) => $.workoutReportNotice.completedSummary, { name: reportName })
                     : notice.content.failureCode === 'AI_QUOTA_EXCEEDED'
                       ? t(($) => $.workoutReportNotice.quotaFailedSummary, { name: reportName })
                       : t(($) => $.workoutReportNotice.failedSummary, { name: reportName })
-                  : !knownOutcome
-                    ? notice.content.summary
-                    : notice.outcome === 'COMPLETED'
-                      ? t(($) => $.noticeSummaries.completed)
-                      : notice.content.completed.length === 0
-                        ? t(($) => $.noticeSummaries.noneCompleted)
-                        : notice.content.remaining.length === 0
-                          ? t(($) => $.noticeSummaries.replyIncomplete)
-                          : t(($) => $.noticeSummaries.partial)
+                  : isMealLog
+                    ? notice.outcome === 'COMPLETED'
+                      ? t(($) => $.mealLogNotice.completedSummary, {
+                          title: mealTitle,
+                          calories: mealCalories,
+                        })
+                      : notice.content.failureCode === 'AI_QUOTA_EXCEEDED'
+                        ? t(($) => $.mealLogNotice.quotaFailedSummary, { date: mealDate })
+                        : t(($) => $.mealLogNotice.failedSummary, { date: mealDate })
+                    : !knownOutcome
+                      ? notice.content.summary
+                      : notice.outcome === 'COMPLETED'
+                        ? t(($) => $.noticeSummaries.completed)
+                        : notice.content.completed.length === 0
+                          ? t(($) => $.noticeSummaries.noneCompleted)
+                          : notice.content.remaining.length === 0
+                            ? t(($) => $.noticeSummaries.replyIncomplete)
+                            : t(($) => $.noticeSummaries.partial)
                 const isReading = readingIds.includes(notice.id)
                 const titleId = 'jio-notice-title-' + notice.id
                 const summaryId = 'jio-notice-summary-' + notice.id

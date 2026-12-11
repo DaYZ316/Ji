@@ -79,6 +79,20 @@ class RequestBodySizeFilterTests {
         var rejectedResponse = new MockHttpServletResponse();
         filter.doFilter(rejectedRequest, rejectedResponse, new MockFilterChain());
         assertEquals(413, rejectedResponse.getStatus());
+
+        var allowedLogRequest = new MockHttpServletRequest("POST", "/api/v1/ai/inline/meal-logs");
+        allowedLogRequest.setContent(new byte[2048]);
+        var allowedLogResponse = new MockHttpServletResponse();
+        filter.doFilter(allowedLogRequest, allowedLogResponse, (req, res) -> {
+            assertEquals(2048, req.getInputStream().readAllBytes().length);
+        });
+        assertEquals(200, allowedLogResponse.getStatus());
+
+        var rejectedLogRequest = new MockHttpServletRequest("POST", "/api/v1/ai/inline/meal-logs");
+        rejectedLogRequest.setContent(new byte[4097]);
+        var rejectedLogResponse = new MockHttpServletResponse();
+        filter.doFilter(rejectedLogRequest, rejectedLogResponse, new MockFilterChain());
+        assertEquals(413, rejectedLogResponse.getStatus());
     }
 
     @Test

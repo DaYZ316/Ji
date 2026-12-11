@@ -805,6 +805,13 @@ export default {
     quotaFailedSummary: 'Insufficient credits or quota to generate the report for "{{name}}"',
     failedSummary: 'Failed to generate the report for "{{name}}". Open the workout to try again',
   },
+  mealLogNotice: {
+    completedTitle: 'Jio logged a meal',
+    failedTitle: 'Jio meal log failed',
+    completedSummary: 'Logged "{{title}}" (~{{calories}} kcal). Open Nutrition to review or edit',
+    quotaFailedSummary: 'Insufficient credits or quota to log your meal for {{date}}',
+    failedSummary: 'Could not finish logging your meal for {{date}}. Open Nutrition to try again',
+  },
   quota: {
     title: 'Channel quota',
     open: 'View channel quota',
