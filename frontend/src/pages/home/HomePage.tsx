@@ -14,13 +14,29 @@ import { ExerciseShowcase } from './ExerciseShowcase'
 import { FinishPulseCanvas } from './FinishPulseCanvas'
 import { HeroCadenceCanvas } from './HeroCadenceCanvas'
 import { HomeMarquee } from './HomeMarquee'
-import { SplitHeading } from './HomeMotion'
+import { type HeadingSegment, SplitHeading } from './HomeMotion'
 import styles from './HomePage.module.css'
 import { HomeTempoRail } from './HomeTempoRail'
 import { JioAiSection } from './JioAiSection'
 import { NutritionProgressSection } from './NutritionProgressSection'
 import { TrainingLiveStage } from './TrainingLiveStage'
 import { useHomeReveal } from './useHomeReveal'
+
+function parseKeywordSegments(text: string, keywordClassName: string): HeadingSegment[] {
+  const segments: HeadingSegment[] = []
+  for (const part of text.split(/(<keyword>.*?<\/keyword>)/g)) {
+    if (!part) continue
+    const match = /^<keyword>(.*)<\/keyword>$/.exec(part)
+    if (match) {
+      if (match[1]) {
+        segments.push({ text: match[1], className: keywordClassName, emphasis: true })
+      }
+    } else {
+      segments.push({ text: part })
+    }
+  }
+  return segments
+}
 
 export function HomePage() {
   const { t } = useTranslation('home')
@@ -110,13 +126,7 @@ export function HomePage() {
               maxSpanMs={540}
               segments={[
                 { text: t(($) => $.hero.titleFirst), breakAfter: true },
-                { text: t(($) => $.hero.titleSecondBefore) },
-                {
-                  text: t(($) => $.hero.titleKeyword),
-                  className: styles.titleKeyword,
-                  emphasis: true,
-                },
-                { text: t(($) => $.hero.titleSecondAfter) },
+                ...parseKeywordSegments(t(($) => $.hero.titleSecond), styles.titleKeyword),
               ]}
             />
             <p className={styles.heroDescription}>

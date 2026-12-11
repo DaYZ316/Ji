@@ -13,9 +13,7 @@ export default {
   createAccount: '创建账号',
   hero: {
     titleFirst: '让每一次进步，',
-    titleSecondBefore: '都有',
-    titleKeyword: '迹',
-    titleSecondAfter: '可循',
+    titleSecond: '都有<keyword>迹</keyword>可循',
     description:
       '自建周课表与 4–8 周训练周期，顺畅记录每一组，在进步中枢看见真实力量增长与代谢校准',
     primaryCta: '进入工作台',

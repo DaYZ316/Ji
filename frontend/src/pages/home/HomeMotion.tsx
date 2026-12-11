@@ -160,7 +160,16 @@ function buildHeadingLayout(
   })
 
   return {
-    plainText: segments.map((segment) => segment.text).join(''),
+    plainText: segments.reduce((acc, segment, idx) => {
+      const prev = segments[idx - 1]
+      const needSpace =
+        prev?.breakAfter &&
+        acc.length > 0 &&
+        segment.text.length > 0 &&
+        /[A-Za-z0-9,;:—–-]$/.test(acc) &&
+        /^[A-Za-z0-9]/.test(segment.text)
+      return acc + (needSpace ? ' ' : '') + segment.text
+    }, ''),
     planned,
     delaysCsv: delays.join(','),
   }

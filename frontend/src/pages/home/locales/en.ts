@@ -1,5 +1,5 @@
 export default {
-  tagline: 'Leave a trace of every step forward.',
+  tagline: 'Leave a trace of every step forward',
   previewLabel: 'Interactive preview · Sample data',
   pageNavigation: 'On this page',
   trainingLink: 'Training & logging',
@@ -12,10 +12,8 @@ export default {
   getStarted: 'Enter workspace',
   createAccount: 'Create account',
   hero: {
-    titleFirst: 'Every step forward,',
-    titleSecondBefore: 'leaves a ',
-    titleKeyword: 'trace',
-    titleSecondAfter: '.',
+    titleFirst: 'Every step forward',
+    titleSecond: 'leaves a <keyword>trace</keyword>',
     description:
       'Build weekly schedules and 4–8 week training cycles, log every set smoothly, and track real strength gains alongside adaptive TDEE.',
     primaryCta: 'Open workspace',
@@ -45,7 +43,7 @@ export default {
   training: {
     eyebrow: 'Planning, set logging & recap',
     titleFirst: 'From weekly cadence,',
-    titleSecond: 'to every recorded set.',
+    titleSecond: 'to every recorded set',
     description:
       'Pair single-session templates with a 7-day weekly schedule, warmup/drop/failure tags, and RPE tracking—stays responsive even on weak gym signal.',
     tags: {
@@ -225,7 +223,7 @@ export default {
   },
   nutrition: {
     eyebrow: 'Nutrition, oil conversion & progress hub',
-    title: 'Match daily fuel to training load and real metabolic feedback.',
+    title: 'Match daily fuel to training load and real metabolic feedback',
     description:
       'Add training-day calorie and carb bonuses automatically from your session load, switch dining-out oil tiers effortlessly, and calibrate with 28-day adaptive TDEE.',
     calorieTitle: 'Today’s energy ring & training bonus',
@@ -295,7 +293,7 @@ export default {
   },
   jio: {
     eyebrow: 'Jio AI assistant',
-    title: 'Jio never trains for you — it removes friction when it matters.',
+    title: 'Jio never trains for you — it removes friction when it matters',
     description:
       'Embedded into cycle planning, mid-workout swaps, photo meal logging, and post-session recaps to remove friction when it matters.',
     scenariosLabel: 'Switch Jio assistant scenarios',
@@ -493,7 +491,7 @@ export default {
   cta: {
     eyebrow: 'START YOUR TRACE',
     titleFirst: 'Give your next step',
-    titleSecond: 'a starting point.',
+    titleSecond: 'a starting point',
     description:
       'Create an account to plan workouts, log sets, and track meals, or jump straight into your workspace.',
     primaryCta: 'Open workspace',
