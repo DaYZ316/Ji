@@ -19,20 +19,23 @@ export function Protected({
   const { user, error } = useCurrentUser()
   const sessionLoading = useSessionLoading()
   const location = useLocation()
+  const awaitingSession = auth.status === 'loading'
   const onboardingLoading =
-    allowOnboarding && (auth.status === 'loading' || (auth.status === 'ready' && !user && !error))
+    allowOnboarding && (awaitingSession || (auth.status === 'ready' && !user && !error))
   useEffect(() => {
-    if (onboardingLoading && !document.documentElement.hasAttribute('data-startup')) {
-      // Session recovery can also be triggered by another tab while welcome is open.
+    if (
+      (awaitingSession || onboardingLoading) &&
+      !document.documentElement.hasAttribute('data-startup')
+    ) {
+      // Session recovery can also be triggered by another tab; show the startup logo screen, not a text page.
       void transitionNavigation(() => {})
     }
-  }, [onboardingLoading])
+  }, [awaitingSession, onboardingLoading])
   if (onboardingLoading) return null
-  if (auth.status === 'loading')
+  if (awaitingSession)
     return (
       <Shell contentLang={getLocale()} sessionLoadingInContent disablePullToRefresh>
-        <h1>{sessionLoading.title}</h1>
-        <LoadingState label={sessionLoading.description} layout="block" />
+        {null}
       </Shell>
     )
   if (auth.status === 'anonymous' || auth.status === 'error')
