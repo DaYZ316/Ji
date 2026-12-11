@@ -104,6 +104,7 @@ const simFragmentShader = `
   uniform float uRingWidth2;
   uniform float uRingDisplacement;
   uniform float uSpreadScale;
+  uniform float uAmbientScale;
 
   ${SIMPLEX_GLSL}
 
@@ -145,7 +146,7 @@ const simFragmentShader = `
     t += snoise(vec3(curentPos.xy * 30.0 + vec2(11.4924, 12.9744), time * 0.5)) * t3 * 0.5;
 
     float nS = snoise(vec3(curentPos.xy * 2.0 + vec2(18.4924, 72.9744), time * 0.5));
-    t += pow((nS + 1.5) * 0.5, 2.0) * (0.6 * uSpreadScale);
+    t += pow((nS + 1.5) * 0.5, 2.0) * (0.6 * uAmbientScale);
 
     float noise1 = snoise(vec3(curentPos.xy * 4.0 + vec2(88.494, 32.4397), time * 0.35));
     float noise2 = snoise(vec3(curentPos.xy * 4.0 + vec2(50.904, 120.947), time * 0.35));
@@ -326,17 +327,24 @@ const remap = (value: number, inMin: number, inMax: number, outMin: number, outM
 
 const clampDt = (dt: number) => (!Number.isFinite(dt) || dt <= 0 ? 0 : Math.min(dt, 0.1))
 
+type SamplingMode = 'desktop' | 'mobile' | 'reducedDesktop' | 'reducedMobile'
+
+const SAMPLING_PROFILES: Record<SamplingMode, { density: number; tries: number; span: number }> =
+  {
+    desktop: { density: DEFAULT_DENSITY, tries: 20, span: 500 },
+    mobile: { density: 250, tries: 18, span: 380 },
+    reducedDesktop: { density: 110, tries: 12, span: 500 },
+    reducedMobile: { density: 210, tries: 16, span: 380 },
+  }
+
 /**
- * Bridson Poisson-disk sampling over [500, 500] centered into [-1, 1] normalized coordinates,
+ * Bridson Poisson-disk sampling over [size, size] centered into [-size / 2, size / 2],
  * matching the Antigravity particle field density and spacing.
  */
-function sampleAntigravityPoints(density: number, compact: boolean): number[] {
-  const effectiveDensity = compact ? Math.min(density, 110) : density
-  const minDistance = remap(effectiveDensity, 0, 300, 10, 2)
-  const maxDistance = remap(effectiveDensity, 0, 300, 11, 3)
-  const tries = compact ? 12 : 20
+function sampleAntigravityPoints(density: number, tries: number, size: number): number[] {
+  const minDistance = remap(density, 0, 300, 10, 2)
+  const maxDistance = remap(density, 0, 300, 11, 3)
 
-  const size = 500
   const minDistSq = minDistance * minDistance
   const cellSize = minDistance / Math.SQRT2
   const gridDim = Math.max(1, Math.ceil(size / cellSize))
@@ -410,9 +418,10 @@ function sampleAntigravityPoints(density: number, compact: boolean): number[] {
     }
   }
 
+  const halfSize = size / 2
   const points: number[] = []
   for (let i = 0; i < xs.length; i++) {
-    points.push(xs[i] - 250, ys[i] - 250)
+    points.push(xs[i] - halfSize, ys[i] - halfSize)
   }
   return points
 }
@@ -512,8 +521,16 @@ export function HeroCadenceCanvas({
     let rt1 = new THREE.WebGLRenderTarget(SIM_SIZE, SIM_SIZE, rtOptions)
     let rt2 = new THREE.WebGLRenderTarget(SIM_SIZE, SIM_SIZE, rtOptions)
 
-    const buildPosTexture = (compact: boolean) => {
-      const sampled = sampleAntigravityPoints(DEFAULT_DENSITY, compact)
+    const getSamplingMode = (): SamplingMode => {
+      if (motionQuery.matches) {
+        return narrowQuery.matches ? 'reducedMobile' : 'reducedDesktop'
+      }
+      return narrowQuery.matches ? 'mobile' : 'desktop'
+    }
+
+    const buildPosTexture = (mode: SamplingMode) => {
+      const profile = SAMPLING_PROFILES[mode]
+      const sampled = sampleAntigravityPoints(profile.density, profile.tries, profile.span)
       const count = sampled.length / 2
       const posData = new Float32Array(TEXEL_COUNT * 4)
       for (let i = 0; i < TEXEL_COUNT; i++) {
@@ -543,8 +560,8 @@ export function HeroCadenceCanvas({
       return texture
     }
 
-    let currentCompact = motionQuery.matches || narrowQuery.matches
-    let posTex = buildPosTexture(currentCompact)
+    let currentSamplingMode = getSamplingMode()
+    let posTex = buildPosTexture(currentSamplingMode)
 
     const geometry = new THREE.BufferGeometry()
     const positions = new Float32Array(TEXEL_COUNT * 3)
@@ -580,6 +597,7 @@ export function HeroCadenceCanvas({
       uRingWidth2: { value: DEFAULT_RING_WIDTH2 },
       uRingDisplacement: { value: DEFAULT_RING_DISPLACEMENT },
       uSpreadScale: { value: 1 },
+      uAmbientScale: { value: 1 },
     }
 
     const simMaterial = new THREE.ShaderMaterial({
@@ -686,13 +704,15 @@ export function HeroCadenceCanvas({
     }
 
     const stepSimulation = (dt: number, timeVal: number) => {
-      const effectiveWidth = Math.max(960, renderer.domElement.width / Math.max(1, pixelRatio))
-      const particleScale = (effectiveWidth / 2000) * DEFAULT_PARTICLES_SCALE
       const isNarrow = narrowQuery.matches
-      const ringScale = isNarrow ? Math.max(0.52, Math.min(0.76, camera.aspect * 0.95)) : 1
-      const widthScale = isNarrow ? Math.max(0.62, ringScale) : 1
-      const dispScale = isNarrow ? 0.62 : 1
-      const spreadScale = isNarrow ? 0.65 : 1
+      const cssWidth = renderer.domElement.width / Math.max(1, pixelRatio)
+      const effectiveWidth = Math.max(isNarrow ? 1240 : 960, cssWidth)
+      const particleScale = (effectiveWidth / 2000) * DEFAULT_PARTICLES_SCALE
+      const ringScale = isNarrow ? Math.max(0.68, Math.min(0.86, camera.aspect * 1.15)) : 1
+      const widthScale = isNarrow ? Math.max(0.86, ringScale) : 1
+      const dispScale = isNarrow ? 0.72 : 1
+      const spreadScale = isNarrow ? 0.78 : 1
+      const ambientScale = isNarrow ? 1.12 : 1
 
       const n = (noise1D.getVal(timeVal * 0.66 + 94.234) - 0.5) * 2
       const r = (noise1D.getVal(timeVal * 0.75 + 21.028) - 0.5) * 2
@@ -712,8 +732,8 @@ export function HeroCadenceCanvas({
           ringPos.y + (cursorPos.y - ringPos.y) * lerpRate,
         )
       } else {
-        const idleDriftX = isNarrow ? 0.085 : 0.2
-        const idleDriftY = isNarrow ? 0.065 : 0.1
+        const idleDriftX = isNarrow ? 0.055 : 0.2
+        const idleDriftY = isNarrow ? 0.075 : 0.1
         cursorPos.set(n * idleDriftX, r * idleDriftY)
         const lerpRate = 1 - Math.pow(1 - 0.01, Math.max(0.25, dt * 60))
         ringPos.set(
@@ -734,6 +754,7 @@ export function HeroCadenceCanvas({
       simUniforms.uRingDisplacement.value =
         (DEFAULT_RING_DISPLACEMENT + currentBoost * 0.1) * dispScale
       simUniforms.uSpreadScale.value = spreadScale
+      simUniforms.uAmbientScale.value = ambientScale
 
       renderer.setRenderTarget(rt2)
       renderer.render(simScene, simCamera)
@@ -794,11 +815,11 @@ export function HeroCadenceCanvas({
       if (glCtx.isContextLost()) return
       if (!syncViewportSize()) return
 
-      const compact = motionQuery.matches || narrowQuery.matches
-      if (compact !== currentCompact) {
-        currentCompact = compact
+      const samplingMode = getSamplingMode()
+      if (samplingMode !== currentSamplingMode) {
+        currentSamplingMode = samplingMode
         posTex.dispose()
-        posTex = buildPosTexture(compact)
+        posTex = buildPosTexture(samplingMode)
         everRendered = false
       }
 
