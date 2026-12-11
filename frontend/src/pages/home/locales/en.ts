@@ -20,12 +20,6 @@ export default {
       'Build weekly schedules and 4–8 week training cycles, log every set smoothly, and track real strength gains alongside adaptive TDEE.',
     primaryCta: 'Open workspace',
     secondaryCta: 'Try live demos',
-    kpiExercises: 'Dual-frame exercises',
-    kpiMesocycle: 'Training mesocycles',
-    kpiTdee: 'Adaptive TDEE',
-    unitExercises: 'items',
-    unitMesocycle: 'wks',
-    unitTdee: 'days',
   },
   marquee: {
     ariaLabel: 'Core capabilities cadence ticker',

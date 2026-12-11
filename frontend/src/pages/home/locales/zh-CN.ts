@@ -20,12 +20,6 @@ export default {
       '自建周课表与 4–8 周训练周期，顺畅记录每一组，在进步中枢看见真实力量增长与代谢校准',
     primaryCta: '进入工作台',
     secondaryCta: '体验交互功能',
-    kpiExercises: '双帧动作示范',
-    kpiMesocycle: '训练小周期',
-    kpiTdee: '自适应 TDEE',
-    unitExercises: '条',
-    unitMesocycle: '周',
-    unitTdee: '天',
   },
   marquee: {
     ariaLabel: '核心能力节拍速览',

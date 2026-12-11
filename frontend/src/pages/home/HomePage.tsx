@@ -14,7 +14,7 @@ import { ExerciseShowcase } from './ExerciseShowcase'
 import { FinishPulseCanvas } from './FinishPulseCanvas'
 import { HeroCadenceCanvas } from './HeroCadenceCanvas'
 import { HomeMarquee } from './HomeMarquee'
-import { RollingNumber, SplitHeading } from './HomeMotion'
+import { SplitHeading } from './HomeMotion'
 import styles from './HomePage.module.css'
 import { HomeTempoRail } from './HomeTempoRail'
 import { JioAiSection } from './JioAiSection'
@@ -35,11 +35,7 @@ export function HomePage() {
   const heroStageRef = useRef<HTMLElement>(null)
   const finishStageRef = useRef<HTMLElement>(null)
   const [heroCtaBoosted, setHeroCtaBoosted] = useState(false)
-  const [hoveredMetric, setHoveredMetric] = useState<number | null>(null)
-  const [pinnedMetric, setPinnedMetric] = useState<number | null>(null)
   const [finishCtaBoosted, setFinishCtaBoosted] = useState(false)
-  const metricAnchorRefs = useRef<(HTMLButtonElement | null)[]>([])
-  const activeMetric = hoveredMetric ?? pinnedMetric ?? -1
 
   const faqItems = [
     {
@@ -99,12 +95,7 @@ export function HomePage() {
   return (
     <Shell contentLang={getLocale()} fullWidth footer={footer} sessionLoadingInContent>
       <section ref={heroStageRef} className={styles.hero} aria-labelledby="home-title">
-        <HeroCadenceCanvas
-          stageRef={heroStageRef}
-          boosted={heroCtaBoosted}
-          activeMetric={activeMetric}
-          metricAnchorRefs={metricAnchorRefs}
-        />
+        <HeroCadenceCanvas stageRef={heroStageRef} boosted={heroCtaBoosted} />
         <div
           ref={heroRevealRef}
           className={styles.heroInner}
@@ -147,79 +138,6 @@ export function HomePage() {
                 <ArrowIcon direction="down" />
               </TextButtonAnchor>
             </div>
-          </div>
-
-          <div className={styles.kpiStrip} data-has-active={activeMetric >= 0 || undefined}>
-            {[
-              {
-                value: (
-                  <RollingNumber value={876} active={heroRevealed} delay={560} duration={980} />
-                ),
-                unit: t(($) => $.hero.unitExercises),
-                label: t(($) => $.hero.kpiExercises),
-              },
-              {
-                value: (
-                  <span className={styles.kpiRange}>
-                    <RollingNumber
-                      value={4}
-                      active={heroRevealed}
-                      delay={650}
-                      duration={760}
-                      spin={false}
-                    />
-                    <span className={styles.kpiRangeSep}>–</span>
-                    <RollingNumber
-                      value={8}
-                      active={heroRevealed}
-                      delay={730}
-                      duration={860}
-                      spin={false}
-                    />
-                  </span>
-                ),
-                unit: t(($) => $.hero.unitMesocycle),
-                label: t(($) => $.hero.kpiMesocycle),
-              },
-              {
-                value: (
-                  <RollingNumber value={28} active={heroRevealed} delay={740} duration={920} />
-                ),
-                unit: t(($) => $.hero.unitTdee),
-                label: t(($) => $.hero.kpiTdee),
-              },
-            ].map((metric, index) => (
-              <button
-                key={metric.label}
-                ref={(el) => {
-                  metricAnchorRefs.current[index] = el
-                }}
-                type="button"
-                className={styles.kpiAnchor}
-                aria-pressed={pinnedMetric === index}
-                data-active={activeMetric === index || undefined}
-                onPointerEnter={(e) => {
-                  if (e.pointerType !== 'touch') setHoveredMetric(index)
-                }}
-                onPointerLeave={(e) => {
-                  if (e.pointerType !== 'touch') {
-                    setHoveredMetric((prev) => (prev === index ? null : prev))
-                  }
-                }}
-                onFocus={() => setHoveredMetric(index)}
-                onBlur={() => setHoveredMetric((prev) => (prev === index ? null : prev))}
-                onClick={() => setPinnedMetric((prev) => (prev === index ? null : index))}
-              >
-                <span className={styles.kpiValueRow}>
-                  <span className={styles.kpiFigure}>{metric.value}</span>
-                  <span className={styles.kpiUnit}>{metric.unit}</span>
-                </span>
-                <span className={styles.kpiLabel}>{metric.label}</span>
-                <span className={styles.kpiMarker} aria-hidden="true">
-                  <span className={styles.kpiMarkerCore} />
-                </span>
-              </button>
-            ))}
           </div>
         </div>
       </section>

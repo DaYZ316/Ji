@@ -10,7 +10,6 @@ const DEFAULT_PARTICLES_SCALE = 0.59
 const DEFAULT_RING_WIDTH = 0.011
 const DEFAULT_RING_WIDTH2 = 0.107
 const DEFAULT_RING_DISPLACEMENT = 0.53
-const DEFAULT_ANCHOR_X = [-0.42, 0, 0.42]
 
 const SIMPLEX_GLSL = `
   vec3 permute(vec3 x) { return mod(((x * 34.0) + 1.0) * x, 289.0); }
@@ -454,28 +453,17 @@ const PALETTE_DARK: Palette = {
 export function HeroCadenceCanvas({
   stageRef,
   boosted,
-  activeMetric,
-  metricAnchorRefs,
 }: {
   stageRef: RefObject<HTMLElement | null>
   boosted: boolean
-  activeMetric: number
-  metricAnchorRefs: RefObject<(HTMLElement | null)[]>
 }) {
   const backdropRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boostTargetRef = useRef(0)
-  const activeMetricRef = useRef(activeMetric)
-  const redrawRef = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     boostTargetRef.current = boosted ? 1 : 0
   }, [boosted])
-
-  useEffect(() => {
-    activeMetricRef.current = activeMetric
-    redrawRef.current?.()
-  }, [activeMetric])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -669,28 +657,13 @@ export function HeroCadenceCanvas({
       return touches[0]
     }
 
-    const anchors = [...DEFAULT_ANCHOR_X]
     let frame = 0
     let visible = true
     let previousTs = 0
     let simTime = 0
     let currentBoost = 0
-    let anchorBias = 0
     let everRendered = false
     let pixelRatio = 1
-
-    const syncAnchors = () => {
-      const stageRect = stage.getBoundingClientRect()
-      if (stageRect.width === 0) return
-      const elements = metricAnchorRefs.current
-      for (let i = 0; i < 3; i++) {
-        const element = elements?.[i]
-        if (!element) continue
-        const rect = element.getBoundingClientRect()
-        const nx = ((rect.left + rect.width * 0.5 - stageRect.left) / stageRect.width) * 2 - 1
-        anchors[i] = Math.max(-0.9, Math.min(0.9, nx))
-      }
-    }
 
     const syncViewportSize = () => {
       const rect = canvas.getBoundingClientRect()
@@ -721,11 +694,6 @@ export function HeroCadenceCanvas({
       const dispScale = isNarrow ? 0.62 : 1
       const spreadScale = isNarrow ? 0.65 : 1
 
-      const activeIdx = activeMetricRef.current
-      const metricActive = activeIdx >= 0 && activeIdx <= 2
-      const targetAnchorBias = metricActive ? 1 : 0
-      anchorBias += (targetAnchorBias - anchorBias) * (1 - Math.exp(-5 * dt))
-
       const n = (noise1D.getVal(timeVal * 0.66 + 94.234) - 0.5) * 2
       const r = (noise1D.getVal(timeVal * 0.75 + 21.028) - 0.5) * 2
 
@@ -744,13 +712,9 @@ export function HeroCadenceCanvas({
           ringPos.y + (cursorPos.y - ringPos.y) * lerpRate,
         )
       } else {
-        const anchorLocalX = metricActive ? anchors[activeIdx] * 0.22 * camera.aspect : 0
         const idleDriftX = isNarrow ? 0.085 : 0.2
         const idleDriftY = isNarrow ? 0.065 : 0.1
-        cursorPos.set(
-          n * idleDriftX * (1 - anchorBias * 0.55) + anchorLocalX * anchorBias,
-          r * idleDriftY - anchorBias * 0.05,
-        )
+        cursorPos.set(n * idleDriftX, r * idleDriftY)
         const lerpRate = 1 - Math.pow(1 - 0.01, Math.max(0.25, dt * 60))
         ringPos.set(
           ringPos.x + (cursorPos.x - ringPos.x) * lerpRate,
@@ -763,11 +727,10 @@ export function HeroCadenceCanvas({
       simUniforms.uTime.value = timeVal
       simUniforms.uDeltaTime.value = dt
       simUniforms.uRingRadius.value =
-        (0.175 + Math.sin(timeVal) * 0.03 + Math.cos(timeVal * 3) * 0.02 + anchorBias * 0.025) *
-        ringScale
+        (0.175 + Math.sin(timeVal) * 0.03 + Math.cos(timeVal * 3) * 0.02) * ringScale
       simUniforms.uRingPos.value.copy(ringPos)
-      simUniforms.uRingWidth.value = (DEFAULT_RING_WIDTH + anchorBias * 0.004) * widthScale
-      simUniforms.uRingWidth2.value = (DEFAULT_RING_WIDTH2 + anchorBias * 0.012) * widthScale
+      simUniforms.uRingWidth.value = DEFAULT_RING_WIDTH * widthScale
+      simUniforms.uRingWidth2.value = DEFAULT_RING_WIDTH2 * widthScale
       simUniforms.uRingDisplacement.value =
         (DEFAULT_RING_DISPLACEMENT + currentBoost * 0.1) * dispScale
       simUniforms.uSpreadScale.value = spreadScale
@@ -819,7 +782,6 @@ export function HeroCadenceCanvas({
     const warmUpStaticRing = () => {
       everRendered = false
       ringPos.set(0, 0)
-      anchorBias = activeMetricRef.current >= 0 ? 1 : 0
       for (let i = 0; i < 16; i++) {
         stepSimulation(0.016, 1.8 + i * 0.016)
       }
@@ -981,7 +943,6 @@ export function HeroCadenceCanvas({
     }
 
     const onResize = () => {
-      syncAnchors()
       schedule()
     }
 
@@ -1036,19 +997,9 @@ export function HeroCadenceCanvas({
     motionQuery.addEventListener('change', onMotionChange)
     narrowQuery.addEventListener('change', onMotionChange)
 
-    redrawRef.current = () => {
-      syncAnchors()
-      if (motionQuery.matches) {
-        warmUpStaticRing()
-        draw(performance.now())
-      }
-    }
-
-    syncAnchors()
     syncTheme()
 
     return () => {
-      redrawRef.current = null
       cancelAnimationFrame(frame)
       themeObserver.disconnect()
       resizeObserver.disconnect()
@@ -1077,7 +1028,7 @@ export function HeroCadenceCanvas({
       rt2.dispose()
       renderer.dispose()
     }
-  }, [stageRef, metricAnchorRefs])
+  }, [stageRef])
 
   return (
     <div ref={backdropRef} className={styles.backdrop} aria-hidden="true">
