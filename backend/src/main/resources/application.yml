@@ -207,6 +207,15 @@ app:
       avatar-write:
         max-requests: ${RATE_LIMIT_AVATAR_WRITE_MAX:10}
         window: ${RATE_LIMIT_AVATAR_WRITE_WINDOW:5m}
+      account-export:
+        max-requests: ${RATE_LIMIT_ACCOUNT_EXPORT_MAX:5}
+        window: ${RATE_LIMIT_ACCOUNT_EXPORT_WINDOW:5m}
+      account-delete:
+        max-requests: ${RATE_LIMIT_ACCOUNT_DELETE_MAX:5}
+        window: ${RATE_LIMIT_ACCOUNT_DELETE_WINDOW:15m}
+      membership-redeem:
+        max-requests: ${RATE_LIMIT_MEMBERSHIP_REDEEM_MAX:10}
+        window: ${RATE_LIMIT_MEMBERSHIP_REDEEM_WINDOW:15m}
     body-limit:
       enabled: ${BODY_LIMIT_ENABLED:true}
       default-max-bytes: ${BODY_LIMIT_DEFAULT_BYTES:262144}

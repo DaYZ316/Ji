@@ -325,6 +325,128 @@ export async function changePassword(currentPassword: string, newPassword: strin
   })
 }
 
+function parseDownloadFilename(header: string | null, fallback: string) {
+  if (!header) return fallback
+  const utf8Match = /filename\*=UTF-8''([^;]+)/i.exec(header)
+  if (utf8Match?.[1]) {
+    try {
+      return decodeURIComponent(utf8Match[1].trim())
+    } catch {
+      return fallback
+    }
+  }
+  const plainMatch = /filename="([^"]+)"|filename=([^;\s]+)/i.exec(header)
+  return (plainMatch?.[1] || plainMatch?.[2] || fallback).trim()
+}
+
+async function fetchDownload(
+  path: string,
+  retry: boolean,
+): Promise<{ blob: Blob; filename: string }> {
+  if (retry) {
+    try {
+      await waitForPendingRefresh()
+    } catch (refreshError) {
+      if (refreshError instanceof ApiError && refreshError.status === 401) clear()
+      throw refreshError
+    }
+  }
+  const usedToken = accessToken
+  const headers = new Headers()
+  const locale = getLocale()
+  headers.set('Accept-Language', locale)
+  headers.set('Accept', 'application/json, application/problem+json')
+  if (usedToken) headers.set('Authorization', 'Bearer ' + usedToken)
+
+  let response: Response
+  try {
+    response = await fetch(apiBaseUrl + path, {
+      method: 'GET',
+      headers,
+      credentials: 'same-origin',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(30000),
+    })
+  } catch (error) {
+    throw new RequestFailure(
+      error instanceof DOMException && error.name === 'TimeoutError'
+        ? 'timeout'
+        : error instanceof TypeError
+          ? 'network'
+          : 'request',
+      false,
+    )
+  }
+
+  if (!response.ok) {
+    if (response.status === 401 && retry) {
+      try {
+        if (!accessToken || accessToken === usedToken) await refreshAccess()
+      } catch (refreshError) {
+        if (refreshError instanceof ApiError && refreshError.status === 401) clear()
+        throw refreshError
+      }
+      return fetchDownload(path, false)
+    }
+    if (response.status === 401 && !retry) clear()
+    let body: unknown
+    try {
+      body = await response.json()
+    } catch {
+      body = undefined
+    }
+    const mediaType = response.headers.get('Content-Type')?.split(';')[0].trim()
+    const problem =
+      mediaType === 'application/problem+json' ? parseProblem(body, response.status) : undefined
+    const retryAfter = Number(response.headers.get('Retry-After'))
+    throw new ApiError(
+      response.status,
+      problem || {},
+      response.headers.get('Content-Language') || locale,
+      false,
+      Number.isFinite(retryAfter) ? retryAfter : undefined,
+    )
+  }
+
+  const blob = await response.blob()
+  const filename = parseDownloadFilename(
+    response.headers.get('Content-Disposition'),
+    'ji-account-export.json',
+  )
+  return { blob, filename }
+}
+
+export async function exportAccountData(): Promise<string> {
+  const { blob, filename } = await fetchDownload('/api/v1/users/me/export', true)
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = filename
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  return filename
+}
+
+export async function deleteAccount(confirmUsername: string, password?: string) {
+  await authLock(async () => {
+    await authorized<void>(
+      '/api/v1/users/me',
+      {
+        method: 'DELETE',
+        body: JSON.stringify({
+          confirmUsername,
+          ...(password ? { password } : {}),
+        }),
+      },
+      true,
+    )
+    clear()
+    channel?.postMessage('logout')
+  })
+}
+
 async function waitForPendingRefresh(signal?: AbortSignal | null) {
   const pending = refreshing
   if (!pending || pending.epoch !== epoch || pending.signal?.aborted) return

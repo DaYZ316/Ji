@@ -80,6 +80,38 @@ export default {
     passwordTitle: 'Login password',
     sessionTitle: 'Login status',
     logoutNote: 'Log in again or switch accounts after logging out',
+    exportTitle: 'Export my data',
+    exportNote:
+      'Download a JSON backup of your profile, training plans and history, nutrition and weight logs, Jio chats and memories, and membership history (password hashes and API keys are excluded)',
+    exportAction: 'Export JSON backup',
+    exporting: 'Preparing export…',
+    deleteTitle: 'Delete account permanently',
+    deleteNote:
+      'Permanently erase your account and all data. This cannot be undone — export your data first',
+    deleteAdminNote: 'Administrator accounts cannot be self-deleted',
+    deleteAction: 'Delete account',
+    deleteDialog: {
+      badge: 'Irreversible',
+      title: 'Permanently delete this account?',
+      close: 'Close delete account dialog',
+      description:
+        'Deleting your account immediately and irreversibly erases all of the following:',
+      items: [
+        'Login credentials, connected accounts, profile, and body measurements',
+        'All training plans, workout logs, personal exercises, and weekly schedules',
+        'All meal entries, favorite templates, body weight records, and weekly reports',
+        'Jio conversations, memories, workout reports, and model connection settings',
+        'Your current membership subscription and remaining AI credits',
+      ],
+      exportHint: 'Download a full backup of your data before continuing:',
+      usernameLabel: 'Type your username “{{username}}” to confirm',
+      usernamePlaceholder: 'Enter {{username}}',
+      passwordLabel: 'Enter your current password',
+      passwordPlaceholder: 'Current password',
+      cancel: 'Cancel',
+      confirm: 'Delete permanently',
+      deleting: 'Deleting account…',
+    },
   },
   trainingSound: {
     intro:

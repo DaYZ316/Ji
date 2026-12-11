@@ -433,6 +433,11 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                                 {(text) => text(($) => $.login.recoveryUnavailable)}
                               </LocalizedText>
                             ),
+                            description: (
+                              <LocalizedText ns="auth">
+                                {(text) => text(($) => $.login.recoveryUnavailableDetail)}
+                              </LocalizedText>
+                            ),
                             tone: 'info',
                           })
                         }

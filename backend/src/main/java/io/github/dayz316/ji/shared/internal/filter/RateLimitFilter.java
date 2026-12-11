@@ -111,6 +111,15 @@ public class RateLimitFilter extends OncePerRequestFilter {
             && "/api/v1/users/me/avatar".equals(path)) {
             return new Match("avatar_write", resolveSubject(request), settings.avatarWrite());
         }
+        if ("GET".equalsIgnoreCase(method) && "/api/v1/users/me/export".equals(path)) {
+            return new Match("account_export", resolveSubject(request), settings.accountExport());
+        }
+        if ("DELETE".equalsIgnoreCase(method) && "/api/v1/users/me".equals(path)) {
+            return new Match("account_delete", resolveSubject(request), settings.accountDelete());
+        }
+        if ("POST".equalsIgnoreCase(method) && "/api/v1/membership/redeem".equals(path)) {
+            return new Match("membership_redeem", resolveSubject(request), settings.membershipRedeem());
+        }
         return null;
     }
 

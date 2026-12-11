@@ -33,8 +33,17 @@ public record SecurityHardeningProperties(
         Rule oauthStart,
         Rule refresh,
         Rule aiWrite,
-        Rule avatarWrite
+        Rule avatarWrite,
+        Rule accountExport,
+        Rule accountDelete,
+        Rule membershipRedeem
     ) {
+        public RateLimit(boolean enabled, int trustProxyHops, int maxKeys, Rule register, Rule login,
+                         Rule oauthStart, Rule refresh, Rule aiWrite, Rule avatarWrite) {
+            this(enabled, trustProxyHops, maxKeys, register, login, oauthStart, refresh, aiWrite,
+                avatarWrite, null, null, null);
+        }
+
         public RateLimit {
             register = register == null ? new Rule(5, Duration.ofMinutes(10)) : register;
             login = login == null ? new Rule(20, Duration.ofMinutes(5)) : login;
@@ -42,6 +51,9 @@ public record SecurityHardeningProperties(
             refresh = refresh == null ? new Rule(30, Duration.ofMinutes(1)) : refresh;
             aiWrite = aiWrite == null ? new Rule(30, Duration.ofMinutes(1)) : aiWrite;
             avatarWrite = avatarWrite == null ? new Rule(10, Duration.ofMinutes(5)) : avatarWrite;
+            accountExport = accountExport == null ? new Rule(5, Duration.ofMinutes(5)) : accountExport;
+            accountDelete = accountDelete == null ? new Rule(5, Duration.ofMinutes(15)) : accountDelete;
+            membershipRedeem = membershipRedeem == null ? new Rule(10, Duration.ofMinutes(15)) : membershipRedeem;
         }
 
         public static RateLimit defaults() {
@@ -54,7 +66,10 @@ public record SecurityHardeningProperties(
                 new Rule(20, Duration.ofMinutes(5)),
                 new Rule(30, Duration.ofMinutes(1)),
                 new Rule(30, Duration.ofMinutes(1)),
-                new Rule(10, Duration.ofMinutes(5))
+                new Rule(10, Duration.ofMinutes(5)),
+                new Rule(5, Duration.ofMinutes(5)),
+                new Rule(5, Duration.ofMinutes(15)),
+                new Rule(10, Duration.ofMinutes(15))
             );
         }
 
@@ -71,6 +86,9 @@ public record SecurityHardeningProperties(
             refresh.validate("RATE_LIMIT_REFRESH");
             aiWrite.validate("RATE_LIMIT_AI_WRITE");
             avatarWrite.validate("RATE_LIMIT_AVATAR_WRITE");
+            accountExport.validate("RATE_LIMIT_ACCOUNT_EXPORT");
+            accountDelete.validate("RATE_LIMIT_ACCOUNT_DELETE");
+            membershipRedeem.validate("RATE_LIMIT_MEMBERSHIP_REDEEM");
         }
     }
 

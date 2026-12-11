@@ -12,7 +12,9 @@ export default {
     switchPrompt: 'New to Ji?',
     switchAction: 'Create an account',
     recovery: 'Forgot your password?',
-    recoveryUnavailable: 'Password reset isn’t available yet',
+    recoveryUnavailable: 'Self-service password reset isn’t available',
+    recoveryUnavailableDetail:
+      'If you linked GitHub or Google, log in with that provider instead. Otherwise, contact an administrator for help.',
     passwordChanged: 'Password changed. Log in with your new password',
   },
   register: {

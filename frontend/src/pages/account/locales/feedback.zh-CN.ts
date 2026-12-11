@@ -13,4 +13,6 @@ export default {
   loginFailed: '暂时无法使用 {{provider}} 登录，请稍后重试',
   disabled: '此账号已停用，请联系管理员',
   passwordUnavailable: '请使用已绑定的平台登录后设置密码',
+  accountExported: '已开始下载账号数据备份（{{filename}}）',
+  accountDeleted: '账号及所有个人数据已永久注销',
 } as const

@@ -12,7 +12,9 @@ export default {
     switchPrompt: '还没有账号？',
     switchAction: '注册账号',
     recovery: '找回密码',
-    recoveryUnavailable: '找回密码暂未开放',
+    recoveryUnavailable: '暂未开通邮件找回密码',
+    recoveryUnavailableDetail:
+      '如已绑定 GitHub 或 Google，可直接使用第三方登录；仅使用本地密码且彻底遗忘时请联系管理员协助。',
     passwordChanged: '密码已修改，请使用新密码登录',
   },
   register: {

@@ -8,8 +8,9 @@ import { useFieldErrors } from '@/shared/ui/useFieldErrors'
 import { type ComponentProps, type FormEvent, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { changePassword, describeError, logout } from '@/shared/api/client'
+import { changePassword, describeError, exportAccountData, logout } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
+import { DeleteAccountDialog } from './DeleteAccountDialog'
 import { Shell } from '@/shared/layout/Shell'
 import { useCircleHover } from '@/shared/layout/useCircleHover'
 import shellStyles from '@/shared/layout/Shell.module.css'
@@ -47,6 +48,7 @@ export function AccountPage() {
   const { t: accountText } = useTranslation('account')
   const { t: authText } = useTranslation('auth')
   const { t: aiText } = useTranslation('ai')
+  const { t: feedbackText } = useTranslation('accountFeedback')
   const { data, error } = useAccountData()
   const navigate = useNavigate()
   const location = useLocation()
@@ -54,8 +56,9 @@ export function AccountPage() {
   const locale = getLocale()
   const toast = useToast()
   const [operation, setOperation] = useState<
-    'password' | 'logout' | 'oauth' | 'ai' | 'training-sound' | null
+    'password' | 'logout' | 'export' | 'oauth' | 'ai' | 'training-sound' | null
   >(null)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const busy = operation !== null
   const sections = [
     'appearance-title',
@@ -196,8 +199,10 @@ export function AccountPage() {
   const [formError, setFormError] = useState<ErrorDescription>()
   const passwordFields = useFieldErrors(['currentPassword', 'newPassword', 'confirmPassword'])
   const [logoutError, setLogoutError] = useState<ErrorDescription>()
+  const [exportError, setExportError] = useState<ErrorDescription>()
   useErrorNotification('password', formError)
   useErrorNotification('logout', logoutError)
+  useErrorNotification('export', exportError)
 
   function resetPassword() {
     passwordForm.current?.reset()
@@ -242,6 +247,25 @@ export function AccountPage() {
       await navigate('/login', { replace: true, state: { loggedOut: true } })
     } catch (error) {
       setLogoutError(describeError(error))
+    } finally {
+      setOperation(null)
+    }
+  }
+
+  async function handleExportData() {
+    if (busy) return
+    toast.dismiss('export')
+    setOperation('export')
+    setExportError(undefined)
+    try {
+      const filename = await exportAccountData()
+      toast.show({
+        id: 'account-exported',
+        title: feedbackText(($) => $.accountExported, { filename }),
+        tone: 'success',
+      })
+    } catch (error) {
+      setExportError(describeError(error))
     } finally {
       setOperation(null)
     }
@@ -591,6 +615,43 @@ export function AccountPage() {
                       {t(($) => $.actions.logout)}
                     </LoadingButton>
                   </div>
+                  <div className={styles.exit}>
+                    <div className={styles.sessionCopy}>
+                      <h2>{accountText(($) => $.settings.exportTitle)}</h2>
+                      <p>{accountText(($) => $.settings.exportNote)}</p>
+                    </div>
+                    <LoadingButton
+                      variant="secondary"
+                      width="auto"
+                      motion="rise"
+                      busy={operation === 'export'}
+                      disabled={busy || !data}
+                      busyLabel={accountText(($) => $.settings.exporting)}
+                      onClick={() => void handleExportData()}
+                    >
+                      {accountText(($) => $.settings.exportAction)}
+                    </LoadingButton>
+                  </div>
+                  <div className={styles.exit}>
+                    <div className={styles.sessionCopy}>
+                      <h2>{accountText(($) => $.settings.deleteTitle)}</h2>
+                      <p>
+                        {data?.user.role === 'ADMIN'
+                          ? accountText(($) => $.settings.deleteAdminNote)
+                          : accountText(($) => $.settings.deleteNote)}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="danger-soft"
+                      width="auto"
+                      motion="rise"
+                      disabled={busy || !data || data.user.role === 'ADMIN'}
+                      onClick={() => setDeleteDialogOpen(true)}
+                    >
+                      {accountText(($) => $.settings.deleteAction)}
+                    </Button>
+                  </div>
                 </>
               )}
             </section>
@@ -639,6 +700,23 @@ export function AccountPage() {
           </div>
         </div>
       </div>
+      {data && (
+        <DeleteAccountDialog
+          open={deleteDialogOpen}
+          username={data.user.username}
+          passwordEnabled={data.user.passwordEnabled}
+          onClose={() => setDeleteDialogOpen(false)}
+          onDeleted={() => {
+            setDeleteDialogOpen(false)
+            toast.show({
+              id: 'account-deleted',
+              title: feedbackText(($) => $.accountDeleted),
+              tone: 'info',
+            })
+            void navigate('/login', { replace: true, state: { loggedOut: true } })
+          }}
+        />
+      )}
     </Shell>
   )
 }

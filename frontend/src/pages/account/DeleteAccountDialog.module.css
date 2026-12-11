@@ -1,0 +1,231 @@
+.dialog {
+  width: min(34rem, calc(100vw - var(--space-8)));
+  max-height: calc(100svh - var(--space-8));
+  margin: auto;
+  padding: var(--space-6);
+  overflow-y: auto;
+  border: var(--stroke-width) solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: start;
+  transform-origin: center;
+  animation: deleteDialogIn var(--motion-move) var(--ease-out) both;
+}
+
+.dialog::backdrop {
+  background: var(--backdrop);
+  animation: deleteBackdropIn var(--motion-move) var(--ease-out) both;
+}
+
+.dialog[data-closing] {
+  animation: deleteDialogOut var(--motion-press) var(--ease-out) both;
+}
+
+.dialog[data-closing]::backdrop {
+  animation: deleteBackdropOut var(--motion-press) var(--ease-out) both;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-2-5);
+  border-radius: var(--radius-label);
+  background: var(--negative);
+  color: var(--button-hover-foreground);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
+}
+
+.close {
+  display: inline-grid;
+  place-items: center;
+  width: var(--space-8);
+  height: var(--space-8);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-circle);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.close:hover,
+.close:focus-visible {
+  background: transparent;
+  color: var(--ink);
+}
+
+.close:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--focus-offset);
+}
+
+.close svg {
+  width: var(--space-4);
+  height: var(--space-4);
+}
+
+.title {
+  margin: 0 0 var(--space-3);
+  color: var(--ink);
+  font-size: var(--font-lead);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
+}
+
+.description {
+  margin: 0 0 var(--space-3);
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
+}
+
+.scopeList {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-5);
+  padding: var(--space-4);
+  padding-inline-start: var(--space-7);
+  border: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--raised);
+  color: var(--ink);
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
+}
+
+.exportBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--raised);
+}
+
+.exportBox p {
+  margin: 0;
+  flex: 1 1 12rem;
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.field input {
+  width: 100%;
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+@keyframes deleteDialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-2)) scale(0.98);
+  }
+}
+
+@keyframes deleteDialogOut {
+  to {
+    opacity: 0;
+    transform: translateY(var(--space-1)) scale(0.98);
+  }
+}
+
+@keyframes deleteBackdropIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes deleteBackdropOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog,
+  .dialog::backdrop,
+  .dialog[data-closing],
+  .dialog[data-closing]::backdrop {
+    animation: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .dialog {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - var(--space-6));
+    margin: auto 0 0;
+    border-inline: 0;
+    border-bottom: 0;
+    border-radius: var(--radius-large) var(--radius-large) 0 0;
+  }
+
+  .dialog[open] {
+    animation-name: deleteSheetIn;
+  }
+
+  .dialog[data-closing] {
+    animation-name: deleteSheetOut;
+  }
+
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .actions > button {
+    width: 100%;
+  }
+}
+
+@keyframes deleteSheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+@keyframes deleteSheetOut {
+  to {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}

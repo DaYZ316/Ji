@@ -13,4 +13,6 @@ export default {
   loginFailed: 'Couldn’t log in with {{provider}}. Try again later',
   disabled: 'This account is disabled. Contact an administrator',
   passwordUnavailable: 'Log in with a connected account to set a password',
+  accountExported: 'Account data backup download started ({{filename}})',
+  accountDeleted: 'Your account and all personal data have been permanently deleted',
 } as const
