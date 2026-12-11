@@ -483,19 +483,20 @@
   gap: var(--space-3);
 }
 
-.modelModes {
-  display: flex;
-  width: fit-content;
-  max-width: 100%;
-  gap: var(--space-1);
-  padding: var(--space-1);
-  border-radius: var(--radius-button);
-  background: var(--raised);
+.modelModesFieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
-.modeButton {
-  padding-inline: var(--space-4);
-  font-size: var(--font-small);
+.modelModes {
+  max-width: 100%;
+}
+
+/* Inline segmented control inside form editor drops the page-level bottom margin. */
+.modelModes > div[class] {
+  margin-bottom: 0;
 }
 
 .footer {

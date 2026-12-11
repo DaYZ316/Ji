@@ -14,6 +14,7 @@ import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
+import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
 import { tierName } from '@/shared/account/labels'
@@ -910,41 +911,30 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                             : text(($) => $.emptyModels))}
                       </div>
                       <div className={styles.modelEditor}>
-                        <div
-                          className={styles.modelModes}
-                          role="group"
-                          aria-label={text(($) => $.modelModes)}
-                        >
-                          <Button
-                            className={styles.modeButton}
-                            variant={!manual ? 'primary' : 'secondary'}
-                            width="compact"
-                            aria-pressed={!manual}
-                            disabled={busy}
-                            onClick={() => {
-                              fields.clear('model')
-                              setManual(false)
-                            }}
-                          >
-                            {text(($) => $.listMode)}
-                          </Button>
-                          <Button
-                            className={styles.modeButton}
-                            variant={manual ? 'primary' : 'secondary'}
-                            width="compact"
-                            aria-pressed={manual}
-                            disabled={busy}
-                            onClick={() => {
-                              fields.clear('model')
-                              setManual(true)
-                              focusFrame.current = requestAnimationFrame(() =>
-                                modelInput.current?.focus(),
-                              )
-                            }}
-                          >
-                            {text(($) => $.manualMode)}
-                          </Button>
-                        </div>
+                        <fieldset className={styles.modelModesFieldset} disabled={busy}>
+                          <div className={styles.modelModes}>
+                            <SegmentedControl
+                              label={text(($) => $.modelModes)}
+                              value={manual ? 'manual' : 'list'}
+                              options={[
+                                { value: 'list', label: text(($) => $.listMode) },
+                                { value: 'manual', label: text(($) => $.manualMode) },
+                              ]}
+                              onChange={(nextMode) => {
+                                if (busy) return
+                                fields.clear('model')
+                                const nextManual = nextMode === 'manual'
+                                setManual(nextManual)
+                                if (nextManual) {
+                                  focusFrame.current = requestAnimationFrame(() =>
+                                    modelInput.current?.focus(),
+                                  )
+                                }
+                              }}
+                              variant="option"
+                            />
+                          </div>
+                        </fieldset>
                         <div className={styles.field}>
                           <FloatingField label={t(($) => $.model)}>
                             {!manual ? (
