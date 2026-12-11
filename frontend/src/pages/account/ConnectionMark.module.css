@@ -9,7 +9,7 @@
   border-radius: var(--radius-control);
 }
 
-/* 非图片标识使用与头像一致的 raised 底片；系统渠道另用 on-primary 覆盖。 */
+/* 非图片标识使用与头像一致的 raised 底片。 */
 .mark:where([data-kind='builtin'], [data-kind='letter'], [data-kind='local']) {
   background: var(--raised);
 }

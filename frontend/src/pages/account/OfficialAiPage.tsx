@@ -162,7 +162,6 @@ export function OfficialAiPage() {
         key={item.id}
         mark={
           <ConnectionMark
-            className={styles.channelMark}
             name={item.name}
             baseUrl={item.baseUrl}
             icon={icons[item.id]}
