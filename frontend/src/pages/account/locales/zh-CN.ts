@@ -464,11 +464,28 @@ export default {
     selectPlus: '升级至 Plus',
     selectDirect: '买断 Direct 永久版',
     configureChannels: '前往配置模型渠道',
-    unavailableTitle: '在线付费开通暂未开放',
-    unavailableDescription: '当前价格与权益为参考方案，账号会员等级以服务端生效状态为准',
-    referenceNote: '在线付费开通暂未开放，以上定价与权益供参考，实际权限以服务端实时生效状态为准',
+    redeemAction: '兑换码开通 / 续期',
+    redeemSuccessTitle: '已生效：{{tier}} 方案',
+    redeemSuccessExpires: '当前订阅有效期至 {{date}}，官方积分已即时到账',
+    redeemSuccessPermanent: '已生效为永久直连方案，现在可配置自定义模型渠道',
+    referenceNote:
+      '当前支持通过兑换码自助开通或续期 Go / Plus / Direct，在线支付暂未开放，实际权限以服务端实时生效状态为准',
     account: '个人主页',
     manageAi: '管理小迹与渠道',
+    redeemDialog: {
+      badge: '兑换码',
+      close: '关闭兑换弹窗',
+      title: '兑换会员方案',
+      description: '输入 16 位兑换码（格式 XXXX-XXXX-XXXX-XXXX）即可开通或续期会员并同步更新额度',
+      codeLabel: '会员兑换码',
+      codePlaceholder: 'XXXX-XXXX-XXXX-XXXX',
+      switchWarning:
+        '切换到或切出 Direct 永久直连模式会变更官方积分与自有渠道路由规则，请确认后继续',
+      switchConfirmLabel: '我了解模式切换规则，确认兑换并应用该方案',
+      cancel: '取消',
+      submitting: '正在兑换…',
+      confirm: '立即兑换',
+    },
     tiers: {
       FREE: {
         tag: '零门槛体验',
@@ -628,7 +645,7 @@ export default {
         {
           question: '现在可以如何开通或调整会员等级',
           answer:
-            '在线支付开通暂未开放，页面展示的价格与积分额度为参考方案；登录账号后即可免费使用 500 体验积分与每日赠分，实际会员等级与双池积分余额以服务端实时生效状态为准',
+            '目前支持输入会员兑换码自助开通或续期 Go / Plus / Direct，也可由管理员在后台调整；在线支付暂未开放。账号会员等级与双池积分余额始终以服务端实时生效状态为准',
         },
       ],
     },

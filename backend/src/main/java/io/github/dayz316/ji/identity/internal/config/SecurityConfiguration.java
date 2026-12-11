@@ -76,6 +76,9 @@ public class SecurityConfiguration {
                 a.requestMatchers(HttpMethod.GET, "/api/v1/admin/flyway", "/api/v1/admin/flyway/{id}").hasRole("ADMIN");
                 a.requestMatchers(HttpMethod.PUT, "/api/v1/admin/users/{id}/status",
                     "/api/v1/admin/users/{id}/membership").hasRole("ADMIN");
+                a.requestMatchers(HttpMethod.GET, "/api/v1/admin/membership/codes").hasRole("ADMIN");
+                a.requestMatchers(HttpMethod.POST, "/api/v1/admin/membership/codes").hasRole("ADMIN");
+                a.requestMatchers(HttpMethod.DELETE, "/api/v1/admin/membership/codes/{id}").hasRole("ADMIN");
                 a.requestMatchers(HttpMethod.GET, "/api/v1/users/me/profile", "/api/v1/users/me/export").authenticated();
                 a.requestMatchers(HttpMethod.POST, "/api/v1/users/me/avatar").authenticated();
                 a.requestMatchers(HttpMethod.DELETE, "/api/v1/users/me/avatar", "/api/v1/users/me").authenticated();
@@ -92,6 +95,7 @@ public class SecurityConfiguration {
                 a.requestMatchers(HttpMethod.PUT, "/api/v1/users/me/onboarding/identity", "/api/v1/users/me/onboarding/body").authenticated();
                 a.requestMatchers(HttpMethod.POST, "/api/v1/users/me/onboarding/skip").authenticated();
                 a.requestMatchers("/api/v1/users/me", "/api/v1/membership/me", "/api/v1/auth/change-password").authenticated();
+                a.requestMatchers(HttpMethod.POST, "/api/v1/membership/redeem").authenticated();
                 if (environment.acceptsProfiles(Profiles.of("dev"))) {
                     a.requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll();
                 }

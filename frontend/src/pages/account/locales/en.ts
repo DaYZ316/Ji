@@ -338,13 +338,29 @@ export default {
     selectPlus: 'Upgrade to Plus',
     selectDirect: 'Unlock Direct pass',
     configureChannels: 'Configure AI channels',
-    unavailableTitle: 'Online checkout is not open yet',
-    unavailableDescription:
-      'Pricing and quotas shown here are for reference; active permissions always follow server status',
+    redeemAction: 'Redeem code',
+    redeemSuccessTitle: '{{tier}} plan activated',
+    redeemSuccessExpires: 'Subscription active until {{date}}; official credits updated',
+    redeemSuccessPermanent: 'Permanent Direct pass active; configure your BYOK channels anytime',
     referenceNote:
-      'Online checkout is not open yet; pricing and quotas are for reference and actual access follows server state',
+      'Self-service Go / Plus / Direct activation via redemption codes is available now; online checkout is not yet open and server state governs actual access',
     account: 'Profile',
     manageAi: 'Manage Jio & channels',
+    redeemDialog: {
+      badge: 'Redeem code',
+      close: 'Close redemption dialog',
+      title: 'Redeem membership code',
+      description:
+        'Enter a 16-character redemption code (XXXX-XXXX-XXXX-XXXX) to activate or extend your membership',
+      codeLabel: 'Membership code',
+      codePlaceholder: 'XXXX-XXXX-XXXX-XXXX',
+      switchWarning:
+        'Switching into or out of permanent Direct changes official credit eligibility and BYOK channel routing',
+      switchConfirmLabel: 'I understand the routing rules and want to apply this membership switch',
+      cancel: 'Cancel',
+      submitting: 'Redeeming…',
+      confirm: 'Redeem now',
+    },
     tiers: {
       FREE: {
         tag: 'Zero barrier',
@@ -527,7 +543,7 @@ export default {
         {
           question: 'How can a membership tier be activated or changed right now',
           answer:
-            'Online checkout is not yet open and prices shown are for reference; sign in to claim 500 free welcome credits and daily bonus credits, while active tier access and credit balances always follow live server state',
+            'You can redeem a membership code directly on this page to activate or extend Go, Plus, or Direct, or have an administrator update your tier; online checkout is not yet open and active access follows live server state',
         },
       ],
     },

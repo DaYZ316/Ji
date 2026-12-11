@@ -1,7 +1,9 @@
 package io.github.dayz316.ji.identity.api;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -9,6 +11,8 @@ import java.util.UUID;
  */
 public interface UserDirectory {
     UserPage search(String query, int page, int size, UserStatus status);
+
+    Map<UUID, String> usernamesFor(Collection<UUID> userIds);
 
     /**
      * The account's saved interface language, or null when the user has never chosen one.

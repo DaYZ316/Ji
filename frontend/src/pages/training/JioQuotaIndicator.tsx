@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+import { announceAiPlanRefresh, type AiPlan, claimDailyBonus } from '@/shared/account/aiPlan'
+import { describeError } from '@/shared/api/client'
+import type { ErrorDescription } from '@/shared/api/errors'
 import { formatNumber } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import { date } from '@/shared/lib/date'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { RefreshButton } from '@/shared/ui/RefreshButton'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
+import { useToast } from '@/shared/ui/toast/toastContext'
+import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { JioActionIcon } from '@/shared/jio/JioActionIcon'
 import { useJio } from '@/shared/jio/context'
@@ -108,17 +115,204 @@ function OfficialPointsBadge({ userId }: { userId: string }) {
         days: plan.dailyTtlDays,
       })
 
+  if (exhausted) {
+    return (
+      <ExhaustedPointsPopover
+        plan={plan}
+        formattedRemaining={formattedRemaining}
+        refreshPlan={refreshPlan}
+      />
+    )
+  }
+
   return (
     <Tooltip content={tooltip}>
-      <span
-        className={styles.points}
-        data-low={low || undefined}
-        data-exhausted={exhausted || undefined}
-        tabIndex={0}
-      >
+      <span className={styles.points} data-low={low || undefined} tabIndex={0}>
         {t(($) => $.quota.pointsCompact, { remaining: formattedRemaining })}
       </span>
     </Tooltip>
+  )
+}
+
+function ExhaustedPointsPopover({
+  plan,
+  formattedRemaining,
+  refreshPlan,
+}: {
+  plan: AiPlan
+  formattedRemaining: string
+  refreshPlan?: () => void
+}) {
+  const { t } = useTranslation('jio')
+  const locale = getLocale()
+  const toast = useToast()
+  const panelId = useId()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  const [claiming, setClaiming] = useState(false)
+  const [claimError, setClaimError] = useState<ErrorDescription>()
+  useErrorNotification('jio-daily-bonus-claim', claimError)
+
+  const position = useCallback(() => {
+    const button = trigger.current
+    const menu = panel.current
+    if (!button || !menu || !menu.matches(':popover-open')) return
+    const rect = button.getBoundingClientRect()
+    if (!rect.width || !rect.height) {
+      menu.hidePopover()
+      return
+    }
+    const width = Math.min(296, window.innerWidth - 24)
+    const above = rect.top - 16
+    const below = window.innerHeight - rect.bottom - 16
+    const top = above >= Math.min(220, below)
+    menu.dataset.side = top ? 'top' : 'bottom'
+    menu.style.setProperty('--quota-width', width + 'px')
+    menu.style.setProperty(
+      '--quota-height',
+      Math.max(80, Math.min(340, top ? above : below)) + 'px',
+    )
+    const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12))
+    menu.style.setProperty('--quota-left', left + 'px')
+    const height = menu.getBoundingClientRect().height
+    const topOffset = top
+      ? Math.max(12, rect.top - height - 8)
+      : Math.min(window.innerHeight - height - 12, rect.bottom + 8)
+    menu.style.setProperty('--quota-top', Math.max(12, topOffset) + 'px')
+  }, [])
+
+  useLayoutEffect(() => {
+    const menu = panel.current
+    if (!menu) return
+    if (!open) {
+      if (menu.hidePopover && menu.matches(':popover-open')) menu.hidePopover()
+      return
+    }
+    if (menu.showPopover && !menu.matches(':popover-open')) menu.showPopover()
+    position()
+    const observer = new ResizeObserver(position)
+    if (trigger.current) observer.observe(trigger.current)
+    observer.observe(menu)
+    window.addEventListener('resize', position)
+    window.addEventListener('scroll', position, true)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', position)
+      window.removeEventListener('scroll', position, true)
+    }
+  }, [open, position, plan.dailyClaimable])
+
+  useEffect(() => {
+    if (!open) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !trigger.current?.contains(event.target) &&
+        !panel.current?.contains(event.target)
+      ) {
+        setOpen(false)
+      }
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      setOpen(false)
+      trigger.current?.focus({ preventScroll: true })
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open])
+
+  async function handleClaimDaily() {
+    if (claiming) return
+    setClaimError(undefined)
+    setClaiming(true)
+    try {
+      const result = await claimDailyBonus()
+      announceAiPlanRefresh()
+      refreshPlan?.()
+      setOpen(false)
+      toast.show({
+        id: 'daily-bonus-claimed',
+        tone: 'success',
+        title: t(($) => $.quota.claimedToastTitle, {
+          grant: formatNumber(result.grantedPoints, locale),
+        }),
+      })
+    } catch (error) {
+      setClaimError(describeError(error))
+    } finally {
+      setClaiming(false)
+    }
+  }
+
+  return (
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        className={`${styles.points} ${styles.pointsButton}`}
+        data-exhausted="true"
+        data-open={open || undefined}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((current) => !current)}
+      >
+        {t(($) => $.quota.pointsCompact, { remaining: formattedRemaining })}
+      </button>
+
+      <div
+        ref={panel}
+        id={panelId}
+        popover="manual"
+        role="dialog"
+        aria-label={t(($) => $.quota.exhaustedTitle)}
+        aria-hidden={!open}
+        className={styles.popover}
+      >
+        <div className={styles.popoverTitleGroup}>
+          <span className={styles.popoverTitle}>{t(($) => $.quota.exhaustedTitle)}</span>
+          <p className={styles.hint}>{t(($) => $.quota.exhaustedDescription)}</p>
+        </div>
+
+        <div className={styles.exhaustedActions}>
+          {plan.dailyClaimable && (
+            <LoadingButton
+              type="button"
+              variant="primary"
+              width="full"
+              busy={claiming}
+              busyLabel={t(($) => $.quota.claimingDaily)}
+              onClick={() => void handleClaimDaily()}
+            >
+              {t(($) => $.quota.claimDaily, {
+                grant: formatNumber(plan.dailyGrantPoints, locale),
+              })}
+            </LoadingButton>
+          )}
+          <Link className={styles.exhaustedLink} to="/membership" onClick={() => setOpen(false)}>
+            {t(($) => $.quota.redeemUpgrade)}
+          </Link>
+          <Link className={styles.exhaustedLink} to="/account#ai" onClick={() => setOpen(false)}>
+            {t(($) => $.quota.configureByok)}
+          </Link>
+          <Link
+            className={styles.exhaustedLink}
+            to="/account/ai/points"
+            onClick={() => setOpen(false)}
+          >
+            {t(($) => $.quota.viewPoints)}
+          </Link>
+        </div>
+      </div>
+    </>
   )
 }
 

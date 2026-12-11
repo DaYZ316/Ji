@@ -264,5 +264,12 @@ export default {
       official: '暂无官方额度发放记录',
       usage: '近 30 天还没有官方渠道消耗记录',
     },
+    exhausted: {
+      title: '当前可用官方积分为 0',
+      description:
+        '可立即领取今日签到积分（若尚未领取）、前往会员页兑换方案码，或配置自有 API Key 渠道继续使用 AI 能力。',
+      redeem: '兑换会员 / 升级方案',
+      configureByok: '配置自定义模型渠道',
+    },
   },
 } as const

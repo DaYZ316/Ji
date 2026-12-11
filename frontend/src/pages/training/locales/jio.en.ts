@@ -831,5 +831,14 @@ export default {
     resetHours: 'Resets in {{hours}}h {{minutes}}m',
     resetMinutes: 'Resets in {{minutes}}m',
     resetPending: 'Waiting for quota update',
+    exhaustedTitle: 'Official credits exhausted',
+    exhaustedDescription:
+      'Claim daily bonus credits, redeem a membership code, or switch to a custom BYOK channel',
+    claimDaily: 'Claim +{{grant}} daily credits',
+    claimingDaily: 'Claiming…',
+    claimedToastTitle: 'Claimed +{{grant}} daily credits',
+    redeemUpgrade: 'Redeem membership / upgrade',
+    configureByok: 'Configure custom model channel',
+    viewPoints: 'View credit details',
   },
 } as const

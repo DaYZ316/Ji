@@ -3,7 +3,9 @@ package io.github.dayz316.ji.membership.internal.service;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import io.github.dayz316.ji.identity.api.AccountDataExporter;
 import io.github.dayz316.ji.identity.api.AccountDataPurger;
+import io.github.dayz316.ji.membership.internal.entity.RedemptionCode;
 import io.github.dayz316.ji.membership.internal.entity.Subscription;
+import io.github.dayz316.ji.membership.internal.mapper.RedemptionCodeMapper;
 import io.github.dayz316.ji.membership.internal.mapper.SubscriptionMapper;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -19,10 +21,14 @@ import java.util.UUID;
 public class MembershipAccountDataContributor implements AccountDataExporter, AccountDataPurger {
     private final MembershipService memberships;
     private final SubscriptionMapper subscriptions;
+    private final RedemptionCodeMapper redemptionCodes;
 
-    public MembershipAccountDataContributor(MembershipService memberships, SubscriptionMapper subscriptions) {
+    public MembershipAccountDataContributor(MembershipService memberships,
+                                            SubscriptionMapper subscriptions,
+                                            RedemptionCodeMapper redemptionCodes) {
         this.memberships = memberships;
         this.subscriptions = subscriptions;
+        this.redemptionCodes = redemptionCodes;
     }
 
     @Override
@@ -63,6 +69,12 @@ public class MembershipAccountDataContributor implements AccountDataExporter, Ac
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void purgeUserData(UUID userId) {
+        redemptionCodes.update(null, Wrappers.lambdaUpdate(RedemptionCode.class)
+            .eq(RedemptionCode::getRedeemedBy, userId)
+            .set(RedemptionCode::getRedeemedBy, null));
+        redemptionCodes.update(null, Wrappers.lambdaUpdate(RedemptionCode.class)
+            .eq(RedemptionCode::getCreatedBy, userId)
+            .set(RedemptionCode::getCreatedBy, null));
         subscriptions.delete(Wrappers.lambdaQuery(Subscription.class).eq(Subscription::getUserId, userId));
     }
 }

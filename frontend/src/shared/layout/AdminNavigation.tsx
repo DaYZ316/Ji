@@ -12,6 +12,9 @@ export function AdminNavigation() {
       <NavLink to="/admin/exercises">{t(($) => $.adminTitle)}</NavLink>
       <NavLink to="/admin/flyway">{t(($) => $.migrations)}</NavLink>
       <NavLink to="/admin/ai">{commonText(($) => $.navigation.officialAi)}</NavLink>
+      <NavLink to="/admin/redemption-codes">
+        {commonText(($) => $.navigation.redemptionCodes)}
+      </NavLink>
       <NavLink className={styles.libraryLink} to="/exercises">
         {t(($) => $.title)}
         <ArrowIcon direction="up-right" strokeWidth="1.8">

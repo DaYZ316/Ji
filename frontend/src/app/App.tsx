@@ -15,6 +15,7 @@ import { AccountHomePage } from '@/pages/account/AccountHomePage'
 import { MembershipPage } from '@/pages/account/MembershipPage'
 import { UsersPage } from '@/pages/users/UsersPage'
 import { UserDetailPage } from '@/pages/users/UserDetailPage'
+import { AdminRedemptionCodesPage } from '@/pages/users/AdminRedemptionCodesPage'
 import { FlywayPage } from '@/pages/users/FlywayPage'
 import { FlywayDetailPage } from '@/pages/users/FlywayDetailPage'
 import { NotFoundPage } from '@/pages/not-found/NotFoundPage'
@@ -492,11 +493,31 @@ export function App() {
             }
           />
           <Route
+            path="/admin/redemption-codes"
+            element={
+              <Protected>
+                <AdminOnly>
+                  <AdminRedemptionCodesPage />
+                </AdminOnly>
+              </Protected>
+            }
+          />
+          <Route
             path="/admin/ai/connections/:id"
             element={
               <Protected>
                 <AdminOnly>
                   <AiConnectionPage official />
+                </AdminOnly>
+              </Protected>
+            }
+          />
+          <Route
+            path="/admin/redemption-codes"
+            element={
+              <Protected>
+                <AdminOnly>
+                  <AdminRedemptionCodesPage />
                 </AdminOnly>
               </Protected>
             }

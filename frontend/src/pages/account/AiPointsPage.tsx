@@ -598,6 +598,41 @@ export function AiPointsPage() {
                 )}
               </div>
 
+              {plan.usesPoints && totalAvailable <= 0 && (
+                <div className={styles.exhaustedNotice} role="region" aria-live="polite">
+                  <div className={styles.exhaustedCopy}>
+                    <p className={styles.exhaustedTitle}>
+                      {t(($) => $.pointsPage.exhausted.title)}
+                    </p>
+                    <p className={styles.exhaustedBody}>
+                      {t(($) => $.pointsPage.exhausted.description)}
+                    </p>
+                  </div>
+                  <div className={styles.exhaustedActions}>
+                    {plan.dailyClaimable && (
+                      <LoadingButton
+                        type="button"
+                        variant="primary"
+                        width="auto"
+                        busy={claiming}
+                        busyLabel={t(($) => $.plan.claimingDailyBonus)}
+                        onClick={() => void handleClaimDaily()}
+                      >
+                        {t(($) => $.plan.claimDailyBonus, {
+                          grant: formatNumber(plan.dailyGrantPoints, locale),
+                        })}
+                      </LoadingButton>
+                    )}
+                    <ButtonLink variant="secondary" width="auto" to="/membership">
+                      {t(($) => $.pointsPage.exhausted.redeem)}
+                    </ButtonLink>
+                    <ButtonLink variant="secondary" width="auto" to="/account#ai">
+                      {t(($) => $.pointsPage.exhausted.configureByok)}
+                    </ButtonLink>
+                  </div>
+                </div>
+              )}
+
               {plan.usesPoints && (
                 <div className={styles.pools}>
                   <PoolProgressCard

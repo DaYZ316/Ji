@@ -1,9 +1,10 @@
 import { type KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { useAiPlan } from '@/shared/account/aiPlan'
+import { announceAiPlanRefresh, useAiPlan } from '@/shared/account/aiPlan'
 import { statusName, tierName } from '@/shared/account/labels'
 import type { Tier } from '@/shared/api/account'
+import { invalidateTags } from '@/shared/api/queryCache'
 import { useAuth } from '@/shared/auth/useAuth'
 import { formatNumber } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
@@ -18,6 +19,7 @@ import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { useReveal, useRevealState } from '@/shared/ui/reveal/useReveal'
 import { TextButton } from '@/shared/ui/TextButton'
 import { useToast } from '@/shared/ui/toast/toastContext'
+import { RedeemCodeDialog } from './RedeemCodeDialog'
 import { useAccountData } from './useAccountData'
 import styles from './MembershipPage.module.css'
 
@@ -234,6 +236,10 @@ export function MembershipPage() {
   const { data } = useAccountData(signedIn)
   const plan = useAiPlan(signedIn ? data?.user.id : undefined)
   const [directDialogOpen, setDirectDialogOpen] = useState(false)
+  const [redeemState, setRedeemState] = useState<{
+    suggestedTier?: Tier
+    initialConfirmSwitch?: boolean
+  } | null>(null)
   const [selectedCompareTier, setSelectedCompareTier] = useState<Tier | null>(null)
   const compareTabIdPrefix = useId()
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -242,13 +248,8 @@ export function MembershipPage() {
   const comparisonReveal = useReveal<HTMLElement>()
   const faqReveal = useReveal<HTMLElement>()
 
-  function notifyUnavailable() {
-    toast.show({
-      id: 'membership-unavailable',
-      tone: 'info',
-      title: t(($) => $.membership.unavailableTitle),
-      description: t(($) => $.membership.unavailableDescription),
-    })
+  function openRedeem(suggestedTier?: Tier, initialConfirmSwitch = false) {
+    setRedeemState({ suggestedTier, initialConfirmSwitch })
   }
 
   const officialTiers = [
@@ -390,7 +391,7 @@ export function MembershipPage() {
       )
     }
     return (
-      <Button variant={variant} width="full" onClick={notifyUnavailable}>
+      <Button variant={variant} width="full" onClick={() => openRedeem(tier)}>
         <ArrowButtonContent direction="right" label={label} />
       </Button>
     )
@@ -489,9 +490,14 @@ export function MembershipPage() {
           description={t(($) => $.membership.description)}
           actions={
             signedIn ? (
-              <ButtonLink variant="secondary" width="auto" to="/account#ai">
-                <ArrowButtonContent direction="right" label={t(($) => $.membership.manageAi)} />
-              </ButtonLink>
+              <div className={styles.headerActions}>
+                <Button variant="primary" width="auto" onClick={() => openRedeem()}>
+                  {t(($) => $.membership.redeemAction)}
+                </Button>
+                <ButtonLink variant="secondary" width="auto" to="/account#ai">
+                  <ArrowButtonContent direction="right" label={t(($) => $.membership.manageAi)} />
+                </ButtonLink>
+              </div>
             ) : (
               <ButtonLink variant="secondary" width="auto" to="/login?returnTo=%2Fmembership">
                 <ArrowButtonContent direction="right" label={t(($) => $.membership.signInToView)} />
@@ -809,8 +815,35 @@ export function MembershipPage() {
       <DirectConfirmDialog
         open={directDialogOpen}
         onClose={() => setDirectDialogOpen(false)}
-        onConfirm={notifyUnavailable}
+        onConfirm={() => openRedeem('DIRECT', true)}
       />
+
+      {redeemState && (
+        <RedeemCodeDialog
+          open
+          suggestedTier={redeemState.suggestedTier}
+          initialConfirmSwitch={redeemState.initialConfirmSwitch}
+          onClose={() => setRedeemState(null)}
+          onRedeemed={(membership) => {
+            invalidateTags(['account', 'account:membership'])
+            window.dispatchEvent(new CustomEvent('ji:agent-data-updated'))
+            announceAiPlanRefresh()
+            setRedeemState(null)
+            toast.show({
+              id: 'membership-redeemed',
+              tone: 'success',
+              title: t(($) => $.membership.redeemSuccessTitle, {
+                tier: tierName(membership.tier),
+              }),
+              description: membership.expiresAt
+                ? t(($) => $.membership.redeemSuccessExpires, {
+                    date: date(membership.expiresAt),
+                  })
+                : t(($) => $.membership.redeemSuccessPermanent),
+            })
+          }}
+        />
+      )}
     </Shell>
   )
 }

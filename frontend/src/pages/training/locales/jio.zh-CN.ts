@@ -730,5 +730,13 @@ export default {
     resetHours: '{{hours}} 小时 {{minutes}} 分钟后重置',
     resetMinutes: '{{minutes}} 分钟后重置',
     resetPending: '等待额度更新',
+    exhaustedTitle: '官方积分已用完',
+    exhaustedDescription: '可通过每日签到、兑换会员或配置自定义渠道恢复 AI 使用',
+    claimDaily: '领取今日 +{{grant}} 积分',
+    claimingDaily: '正在领取…',
+    claimedToastTitle: '已领取 +{{grant}} 每日积分',
+    redeemUpgrade: '兑换会员 / 升级额度',
+    configureByok: '配置自定义模型渠道',
+    viewPoints: '查看积分明细',
   },
 } as const

@@ -25,3 +25,8 @@ export type Membership = {
 export const getUser = (signal?: AbortSignal) => requestJson<User>('/api/v1/users/me', { signal })
 export const getMembership = (signal?: AbortSignal) =>
   requestJson<Membership>('/api/v1/membership/me', { signal })
+export const redeemMembershipCode = (code: string, confirmSwitch = false) =>
+  requestJson<Membership>('/api/v1/membership/redeem', {
+    method: 'POST',
+    body: JSON.stringify({ code, confirmSwitch }),
+  })

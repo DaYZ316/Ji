@@ -271,5 +271,12 @@ export default {
       official: 'No official allowance grants yet',
       usage: 'No official credit consumption in the last 30 days',
     },
+    exhausted: {
+      title: 'Official credits are currently exhausted',
+      description:
+        'Claim today’s check-in credits (if available), redeem a membership code, or configure your own BYOK channel to keep using AI.',
+      redeem: 'Redeem membership / upgrade',
+      configureByok: 'Configure BYOK channel',
+    },
   },
 } as const

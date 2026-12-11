@@ -12,7 +12,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -38,6 +41,22 @@ public class DefaultUserDirectory implements UserDirectory {
         var found = users.selectPage(new Page<>((long) page + 1, size), filter);
         var items = found.getRecords().stream().map(u -> new UserSummary(u.id, u.username, u.role, u.createdAt, u.nickname, u.avatarUrl, u.status)).toList();
         return new UserPage(items, page, size, found.getTotal(), Math.toIntExact(found.getPages()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, String> usernamesFor(Collection<UUID> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return Map.of();
+        }
+        var rows = users.selectList(Wrappers.lambdaQuery(UserAccount.class)
+            .select(UserAccount::getId, UserAccount::getUsername)
+            .in(UserAccount::getId, userIds));
+        Map<UUID, String> map = new HashMap<>(rows.size());
+        for (var row : rows) {
+            map.put(row.id, row.username);
+        }
+        return Map.copyOf(map);
     }
 
     @Override

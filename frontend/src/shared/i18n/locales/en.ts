@@ -53,6 +53,7 @@ export default {
     exerciseManagement: 'Manage exercises',
     flyway: 'Flyway migrations',
     officialAi: 'System model services',
+    redemptionCodes: 'Redemption codes',
     membership: 'Membership',
     users: 'Users',
     skip: 'Skip to main content',

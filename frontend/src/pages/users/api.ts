@@ -111,3 +111,87 @@ export function getFlywayMigration(id: string, signal?: AbortSignal) {
     timeoutMs: 20000,
   })
 }
+
+export type RedemptionCodeStatus = 'ACTIVE' | 'REDEEMED' | 'REVOKED'
+
+export type CreatedRedemptionCode = {
+  id: string
+  code: string
+  codeMask: string
+  tier: Tier
+  durationDays: number | null
+  expiresAt: string | null
+  batchNote: string | null
+  createdAt: string
+}
+
+export type CreateRedemptionBatchInput = {
+  tier: Exclude<Tier, 'FREE'>
+  durationDays: number | null
+  count: number
+  batchNote?: string
+}
+
+export type CreateRedemptionBatchResult = {
+  items: CreatedRedemptionCode[]
+}
+
+export type RedemptionCodeView = {
+  id: string
+  codeMask: string
+  tier: Tier
+  durationDays: number | null
+  status: RedemptionCodeStatus
+  batchNote: string | null
+  expiresAt: string | null
+  createdBy: string
+  createdByUsername: string | null
+  createdAt: string
+  redeemedBy: string | null
+  redeemedByUsername: string | null
+  redeemedAt: string | null
+  revokedAt: string | null
+}
+
+export type RedemptionCodePage = {
+  items: RedemptionCodeView[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+}
+
+export function createRedemptionCodes(input: CreateRedemptionBatchInput, signal?: AbortSignal) {
+  return requestJson<CreateRedemptionBatchResult>('/api/v1/admin/membership/codes', {
+    method: 'POST',
+    body: JSON.stringify(input),
+    signal,
+  })
+}
+
+export function getRedemptionCodes(
+  params: {
+    status: RedemptionCodeStatus | ''
+    tier: Exclude<Tier, 'FREE'> | ''
+    page: number
+    size?: number
+  },
+  signal?: AbortSignal,
+) {
+  const search = new URLSearchParams({
+    page: String(params.page),
+    size: String(params.size ?? 20),
+  })
+  if (params.status) search.set('status', params.status)
+  if (params.tier) search.set('tier', params.tier)
+  return requestJson<RedemptionCodePage>('/api/v1/admin/membership/codes?' + search.toString(), {
+    signal,
+  })
+}
+
+export function revokeRedemptionCode(id: string, signal?: AbortSignal) {
+  return requestJson<void>('/api/v1/admin/membership/codes/' + encodeURIComponent(id), {
+    method: 'DELETE',
+    signal,
+  })
+}
