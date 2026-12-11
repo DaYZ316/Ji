@@ -160,13 +160,7 @@ export function OfficialAiPage() {
     return (
       <ServiceListItem
         key={item.id}
-        mark={
-          <ConnectionMark
-            name={item.name}
-            baseUrl={item.baseUrl}
-            icon={icons[item.id]}
-          />
-        }
+        mark={<ConnectionMark name={item.name} baseUrl={item.baseUrl} icon={icons[item.id]} />}
         name={item.name}
         model={item.model}
         address={item.baseUrl}
