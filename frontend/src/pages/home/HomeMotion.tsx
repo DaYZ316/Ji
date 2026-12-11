@@ -198,6 +198,33 @@ export function SplitHeading({
     stepMs,
     maxSpanMs,
   )
+  const contentKey = segments
+    .map(
+      (segment) =>
+        `${segment.text}\u0001${segment.className ?? ''}\u0001${segment.emphasis ? '1' : '0'}\u0001${segment.breakAfter ? '1' : '0'}`,
+    )
+    .join('\u0000')
+
+  const [revealPhase, setRevealPhase] = useState<{
+    status: 'idle' | 'animating' | 'settled'
+    contentKey: string | null
+  }>(() => ({
+    status: active ? 'animating' : 'idle',
+    contentKey: active ? contentKey : null,
+  }))
+
+  if (active && revealPhase.status === 'idle') {
+    setRevealPhase({ status: 'animating', contentKey })
+  } else if (revealPhase.status === 'animating' && revealPhase.contentKey !== contentKey) {
+    setRevealPhase({ status: 'settled', contentKey: null })
+  }
+
+  const revealState =
+    !active || revealPhase.status === 'idle'
+      ? undefined
+      : revealPhase.status === 'animating'
+        ? 'true'
+        : 'settled'
 
   useLayoutEffect(() => {
     const root = rootRef.current
@@ -207,7 +234,7 @@ export function SplitHeading({
     for (let i = 0; i < nodes.length; i += 1) {
       nodes[i].style.setProperty('--char-delay', `${delays[i] ?? '0'}ms`)
     }
-  }, [delaysCsv])
+  }, [delaysCsv, contentKey])
 
   const Tag = as
 
@@ -216,7 +243,7 @@ export function SplitHeading({
       <span
         ref={rootRef}
         className={styles.splitRoot}
-        data-revealed={active ? 'true' : undefined}
+        data-revealed={revealState}
         aria-hidden="true"
       >
         {planned.map((segment, segIdx) => {
