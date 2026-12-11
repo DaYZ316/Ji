@@ -58,7 +58,7 @@ export default {
         description: '查看你的记录，并直接帮你记餐、排课与更新训练',
       },
       readOnly: {
-        title: '仅看建议',
+        title: '只读建议',
         description: '只查看数据给出分析建议，不会新增、修改或删除记录',
       },
       none: {

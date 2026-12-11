@@ -204,7 +204,7 @@ V35 新增独立的 `ai_official_channel` 与单行 `ai_official_selection`，�
 - **单源权限注册表与黑名单存储（V50）**：`ai_agent_preference` 新增 `disabled_tools TEXT NOT NULL DEFAULT '[]'`，只记录用户显式关闭的能力 ID；新老用户默认全开，后续新增业务工具自动继承默认开启。`AgentTools` 统一维护 8 个业务域（`NUTRITION`、`BODY_METRICS`、`PROFILE`、`TRAINING_PLANS`、`EXERCISES`、`WORKOUTS`、`MEMORY`、`RESEARCH`）的读/写工具目录，`navigate` 作为基础站内跳转常开不参与禁用。
 - **全量业务 API 补齐**：`nutrition::api` 新增 `NutritionAgentAccess` 暴露营养目标、每日摄入与餐食、月度日历、常吃模板、体重与围度 EMA 趋势/TDEE 及每周代谢校准报告的全部读写能力；`training::api` 补充月度训练日历、肌群分布统计、动作 e1RM 趋势、今日训练简报、单次训练总结、当前训练小周期与周度负荷递进建议等只读查询。前端提交消息自动携带浏览器 `timeZone`，后端在上下文注入当日日期与时区，避免查询「今天」数据时跨时区偏差。
 - **双重强制拦截**：`AgentRuntime.process` 仅向模型下发用户允许的工具 schema 并在系统上下文告知被关闭的能力；`AgentRuntime.processCall` 执行前再次实时校验，未授权工具返回 `DENIED`（`AI_TOOL_PERMISSION_DENIED`）。
-- **设置页化与前后端同步**：`GET/PUT /api/v1/ai/agent-preferences` 扩展 `permissions: { disabledTools, catalog }` 并支持按版本提交 `disabledTools`。小迹侧栏顶部齿轮按钮改为与「历史会话」同款的侧栏内置设置页（`JioSettingsView`，移除旧 `JioOutputSettingsMenu` 下拉面板），并与账号设置 `/account#ai` 共用 `AiPermissionsPanel`。面板采用三层渐进式交互：首层提供「完整协助 / 仅看建议 / 全部关闭」三档快捷模式（标准模式默认收起明细、自定义时自动展开），二层按 8 个业务域提供「关闭 / 仅读 / 读写」三态分段批量控制（仅读域为「关闭 / 开启」），三层展开具体 API 能力并提供域内读/写全开全关与单项开关；交互采用乐观更新 + 280ms 防抖合并 + 基于版本链的串行保存队列。
+- **设置页化与前后端同步**：`GET/PUT /api/v1/ai/agent-preferences` 扩展 `permissions: { disabledTools, catalog }` 并支持按版本提交 `disabledTools`。小迹侧栏顶部齿轮按钮改为与「历史会话」同款的侧栏内置设置页（`JioSettingsView`，移除旧 `JioOutputSettingsMenu` 下拉面板），并与账号设置 `/account#ai` 共用 `AiPermissionsPanel`。面板采用三层渐进式交互：首层提供「完整协助 / 只读建议 / 全部关闭」三档快捷模式（标准模式默认收起明细、自定义时自动展开），二层按 8 个业务域提供「关闭 / 仅读 / 读写」三态分段批量控制（仅读域为「关闭 / 开启」），三层展开具体 API 能力并提供域内读/写全开全关与单项开关；交互采用乐观更新 + 280ms 防抖合并 + 基于版本链的串行保存队列。
 
 ---
 
