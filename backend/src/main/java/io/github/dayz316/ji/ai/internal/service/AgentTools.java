@@ -709,6 +709,20 @@ public class AgentTools {
         return memories.list(user).stream().filter(m -> m.id().equals(id) && m.version() == version).findFirst().orElseThrow(() -> problem(409, "AI_PLANNING_CONFLICT"));
     }
 
+    List<String> memoryContents(UUID user, Set<String> disabledTools) {
+        if (memories == null || !isAllowed("memory_list", disabledTools)) {
+            return List.of();
+        }
+        var list = memories.list(user);
+        if (list == null || list.isEmpty()) {
+            return List.of();
+        }
+        return list.stream()
+            .map(TaskModels.Memory::content)
+            .filter(content -> content != null && !content.isBlank())
+            .toList();
+    }
+
     private Command command(WorkoutWrite p, UUID operation, Instant at) {
         return new Command(operation, at, p.version(), p.action(), p.setId(), p.exerciseId(), p.values(), p.exercise(), p.target(), p.notes());
     }

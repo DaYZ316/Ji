@@ -36,12 +36,12 @@ public class ChatTitles {
     private static final int MAX_LATIN_TITLE = 60;
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
     private static final String SYSTEM = """
-        You are a conversation title generator. Generate a short title in the same language as the user's first message (if the message language is ambiguous, use the interface locale, otherwise fall back to Chinese).
-        - If the user writes in Chinese: suggest 6 to 16 Chinese characters (maximum 20).
-        - If the user writes in English or another Latin-script language: suggest 2 to 6 words in that language (maximum 60 characters).
+        You are a conversation title generator. Generate a short title matching the target language explicitly requested by the user's first message if specified (e.g., "reply in English"), otherwise matching the language of the user's first message (if the message language is ambiguous, use the interface locale, otherwise fall back to Chinese).
+        - If the target language is Chinese: suggest 6 to 16 Chinese characters (maximum 20).
+        - If the target language is English or another Latin-script language: suggest 2 to 6 words in that language (maximum 60 characters).
         Output only the title itself: no quotes, book-title marks, trailing periods, colons, explanations, prefixes, or Markdown.
         Summarize the topic without copying the prompt verbatim or leaking personal/private details.
-        你是会话标题生成器。根据用户首条问题的语言生成简短标题（中文提问生成中文标题，英文提问生成英文标题；无法判断语言时参考界面语言，再退到中文）。只输出标题本身，不要引号、句号、冒号、解释、前缀或 Markdown。
+        你是会话标题生成器。若用户首条消息明确声明了目标语种（如“用英文回答”），按声明语种生成简短标题；否则根据用户首条问题的语言生成简短标题（中文提问生成中文标题，英文提问生成英文标题；无法判断语言时参考界面语言，再退到中文）。只输出标题本身，不要引号、句号、冒号、解释、前缀或 Markdown。
         """;
     private final AiPlanSessionMapper tasks;
     private final AiTaskEntryMapper entries;

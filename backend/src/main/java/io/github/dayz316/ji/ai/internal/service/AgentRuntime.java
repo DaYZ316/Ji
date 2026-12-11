@@ -40,12 +40,8 @@ public class AgentRuntime {
     private static final int MAX_REQUESTS = 32;
     private static final int MAX_TOOL_CALLS = 128;
     static final int MAX_TOOL_RESULT_CHARS = 32000;
-    private static final String OUTPUT_LANGUAGE = """
-        请始终使用与用户当前消息相同的语言回答（若用户持续使用某种语言则延续该语言；无法判断时参考系统界面语言，否则使用中文）。
-        Always match the language of the user's message across the reply body, visible reasoning, and any generated plan/exercise text.
-        """;
     private static final String SYSTEM = """
-        你是迹的个人健身与饮食助手小迹。请使用与用户相同的语言自然沟通。
+        你是迹的个人健身与饮食助手小迹。对话语言以用户当前请求语言为准；若用户明确声明了目标语种，则遵循其声明；当请求简短或语种不明确时，结合本对话上下文与用户长期记忆中的常用语种自然沟通。
         通过当前开放的 tools 按需查询用户的身体资料、饮食与营养摄入、体重与围度趋势、记忆、动作库、训练计划、周课表、训练周期和训练记录，并在用户明确要求或合理推进任务时调用写入工具完成操作。
         严禁自主替用户开启训练：除非用户明确要求开始某次训练，否则不要调用 workout_start 开始任何计划的训练（包括刚创建、修改训练计划或周课表，或讨论今日训练安排之后）。
         不要编造不存在的数据、动作 ID 或工具执行结果。动作 ID 与 recordType 必须来自真实查询结果。
@@ -261,10 +257,6 @@ public class AgentRuntime {
                 }
             }
             messagesList.add(message("system", "当前页面上下文：" + json.writeValueAsString(pageContext(row, input.timeZone()))));
-            var language = users.language(user);
-            if (language != null && !language.isBlank()) {
-                messagesList.add(message("system", "当前系统界面语言：" + language));
-            }
             messagesList.add(message("user", input.message()));
             trim(messagesList);
             planning.claim(user, task, input, true, processingLease);
@@ -346,10 +338,6 @@ public class AgentRuntime {
             base = new ArrayList<>(base.subList(0, request));
             messagesList.addAll(base.stream().filter(m -> !"system".equals(m.get("role"))).toList());
             messagesList.add(message("system", "当前页面上下文：" + json.writeValueAsString(pageContext(row, null))));
-            var language = users.language(user);
-            if (language != null && !language.isBlank()) {
-                messagesList.add(message("system", "当前系统界面语言：" + language));
-            }
             messagesList.add(message("user", input.message()));
             trim(messagesList);
 
@@ -535,7 +523,7 @@ public class AgentRuntime {
         var previousLocale = LocaleContextHolder.getLocaleContext();
         try {
             String accountLocale = users.language(user);
-            LocaleContextHolder.setLocale(resolveLocale(List.of(), accountLocale));
+            LocaleContextHolder.setLocale(resolveLocale(List.of(), List.of(), accountLocale));
             var op = operations.selectById(operation);
             if (op == null || op.status == null || op.status != 0
                 || turn.stopRequested().get() || Thread.currentThread().isInterrupted()) {
@@ -547,7 +535,8 @@ public class AgentRuntime {
             requireActive(user, task, operation);
             runHub.startRun(user, task, operation);
             var state = read(op);
-            LocaleContextHolder.setLocale(resolveLocale(userMessages(state), accountLocale));
+            var initialMemories = userMemories(user, disabledToolSet(user));
+            LocaleContextHolder.setLocale(resolveLocale(userMessages(state), initialMemories, accountLocale));
             initialActive = state.activeMillis();
             long deadline = System.nanoTime() + Math.max(0, activeLimit.toMillis() - state.activeMillis()) * 1_000_000L;
             while (true) {
@@ -579,10 +568,12 @@ public class AgentRuntime {
                 var sink = new HubSink(task, operation, entryId);
                 var requestMessages = new ArrayList<>(state.messages());
                 var disabledTools = disabledToolSet(user);
+                var userMemories = userMemories(user, disabledTools);
+                LocaleContextHolder.setLocale(resolveLocale(userMessages(state), userMemories, accountLocale));
                 if (!disabledTools.isEmpty()) {
                     requestMessages.add(message("system", "当前用户已在权限设置中关闭以下能力（请勿调用或编造相关数据，若用户问及请提示前往「小迹设置 → AI 能力权限」开启）：" + String.join(", ", disabledTools)));
                 }
-                requestMessages.add(message("system", OUTPUT_LANGUAGE));
+                requestMessages.add(message("system", ConversationLanguage.outputInstruction(userMemories, accountLocale)));
                 AiUpstream.AgentCompletion reply = ai.agentGenerate(
                     user,
                     ai.selectedTarget(user),
@@ -822,8 +813,9 @@ public class AgentRuntime {
         var op = operations.selectById(operation);
         var state = op == null || op.agentState == null ? null : read(op);
         var messages = state == null ? List.<String>of() : userMessages(state);
+        var userMemories = userMemories(user, disabledToolSet(user));
         String timeZone = state == null ? "Asia/Shanghai" : extractTimeZone(state);
-        return new Context(user, task, operation, preferEnglish(messages, users.language(user)), timeZone);
+        return new Context(user, task, operation, preferEnglish(messages, userMemories, users.language(user)), timeZone);
     }
 
     private String extractTimeZone(RunState state) {
@@ -856,26 +848,25 @@ public class AgentRuntime {
             .toList();
     }
 
+    private List<String> userMemories(UUID user, Set<String> disabledTools) {
+        var list = tools.memoryContents(user, disabledTools);
+        return list == null ? List.of() : list;
+    }
+
     static Locale resolveLocale(List<String> userMessages, String accountLocale) {
-        return preferEnglish(userMessages, accountLocale) ? Locale.ENGLISH : Locale.SIMPLIFIED_CHINESE;
+        return resolveLocale(userMessages, List.of(), accountLocale);
+    }
+
+    static Locale resolveLocale(List<String> userMessages, List<String> memories, String accountLocale) {
+        return ConversationLanguage.resolveLocale(userMessages, memories, accountLocale);
     }
 
     static boolean preferEnglish(List<String> userMessages, String accountLocale) {
-        if (userMessages != null) {
-            for (int i = userMessages.size() - 1; i >= 0; i--) {
-                String text = userMessages.get(i);
-                if (text == null || text.isBlank()) {
-                    continue;
-                }
-                if (text.codePoints().anyMatch(c -> Character.UnicodeScript.of(c) == Character.UnicodeScript.HAN)) {
-                    return false;
-                }
-                if (text.codePoints().anyMatch(c -> (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))) {
-                    return true;
-                }
-            }
-        }
-        return accountLocale != null && accountLocale.strip().toLowerCase(Locale.ROOT).startsWith("en");
+        return preferEnglish(userMessages, List.of(), accountLocale);
+    }
+
+    static boolean preferEnglish(List<String> userMessages, List<String> memories, String accountLocale) {
+        return ConversationLanguage.preferEnglish(userMessages, memories, accountLocale);
     }
 
     private void checkpoint(UUID user, UUID task, AiPlanOperation op, RunState state, long started) {

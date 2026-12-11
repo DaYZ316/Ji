@@ -27,7 +27,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -75,6 +77,60 @@ class AgentRuntimeLocaleTests {
 
         assertEquals(Locale.ENGLISH, observedToolLocale.get());
         assertNull(LocaleContextHolder.getLocaleContext());
+    }
+
+    @Test
+    void processRespectsExplicitLanguageDeclarationsDuringToolExecution() {
+        var observedEnglish = new AtomicReference<Locale>();
+        runWithToolCall("请用英文帮我找胸部动作", "zh-CN", observedEnglish);
+        assertEquals(Locale.ENGLISH, observedEnglish.get());
+
+        var observedChinese = new AtomicReference<Locale>();
+        runWithToolCall("Please reply in Chinese, find chest exercises", "en-US", observedChinese);
+        assertEquals(Locale.SIMPLIFIED_CHINESE, observedChinese.get());
+    }
+
+    @Test
+    void processUsesAllowedMemoriesForAmbiguousMessageAndInjectsLanguageContext() {
+        var observedToolLocale = new AtomicReference<Locale>();
+        var observedMessages = new AtomicReference<List<Map<String, Object>>>();
+        runWithToolCall(
+            "RPE 8?",
+            "en-US",
+            List.of("平时请用中文沟通", "膝盖不舒服避免深蹲"),
+            null,
+            observedToolLocale,
+            observedMessages
+        );
+
+        assertEquals(Locale.SIMPLIFIED_CHINESE, observedToolLocale.get());
+        List<Map<String, Object>> sent = observedMessages.get();
+        String lastSystem = String.valueOf(sent.getLast().get("content"));
+        assertEquals("system", sent.getLast().get("role"));
+        assertTrue(lastSystem.contains("平时请用中文沟通"));
+        assertTrue(lastSystem.contains("Inferred habitual language from memories (use when current request is short/ambiguous): zh-CN"));
+        assertTrue(lastSystem.contains("Account interface locale (lowest-priority fallback only"));
+        assertTrue(lastSystem.contains("en-US"));
+    }
+
+    @Test
+    void processIgnoresMemoriesWhenMemoryListIsDisabled() {
+        var observedToolLocale = new AtomicReference<Locale>();
+        var observedMessages = new AtomicReference<List<Map<String, Object>>>();
+        runWithToolCall(
+            "RPE 8?",
+            "en-US",
+            List.of("平时请用中文沟通"),
+            "[\"memory_list\"]",
+            observedToolLocale,
+            observedMessages
+        );
+
+        assertEquals(Locale.ENGLISH, observedToolLocale.get());
+        List<Map<String, Object>> sent = observedMessages.get();
+        String lastSystem = String.valueOf(sent.getLast().get("content"));
+        assertFalse(lastSystem.contains("平时请用中文沟通"));
+        assertFalse(lastSystem.contains("Inferred habitual language from memories"));
     }
 
     @Test
@@ -265,6 +321,12 @@ class AgentRuntimeLocaleTests {
     }
 
     private void runWithToolCall(String userMessage, String accountLocale, AtomicReference<Locale> observedToolLocale) {
+        runWithToolCall(userMessage, accountLocale, List.of(), null, observedToolLocale, new AtomicReference<>());
+    }
+
+    private void runWithToolCall(String userMessage, String accountLocale, List<String> userMemories,
+                                 String disabledToolsJson, AtomicReference<Locale> observedToolLocale,
+                                 AtomicReference<List<Map<String, Object>>> observedMessages) {
         UUID user = UUID.randomUUID();
         UUID task = UUID.randomUUID();
         UUID operation = UUID.randomUUID();
@@ -287,6 +349,23 @@ class AgentRuntimeLocaleTests {
         var messages = mock(MessageSource.class);
 
         when(users.language(user)).thenReturn(accountLocale);
+        if (disabledToolsJson != null) {
+            var pref = new io.github.dayz316.ji.ai.internal.entity.AiAgentPreference();
+            pref.userId = user;
+            pref.disabledTools = disabledToolsJson;
+            when(preferences.selectById(user)).thenReturn(pref);
+        }
+        when(tools.isAllowed(eq("memory_list"), any())).thenAnswer(inv -> {
+            java.util.Set<String> disabled = inv.getArgument(1);
+            return disabled == null || !disabled.contains("memory_list");
+        });
+        when(tools.memoryContents(eq(user), any())).thenAnswer(inv -> {
+            java.util.Set<String> disabled = inv.getArgument(1);
+            if (disabled != null && disabled.contains("memory_list")) {
+                return List.of();
+            }
+            return userMemories;
+        });
 
         var session = activeSession(user, task, operation);
         when(planning.owned(user, task)).thenReturn(session);
@@ -326,7 +405,10 @@ class AgentRuntimeLocaleTests {
         });
 
         when(ai.agentGenerate(eq(user), any(), any(), any(), anyLong(), any(), eq(task)))
-            .thenReturn(new AiUpstream.AgentCompletion("已完成搜索", List.of(), 10L, 5L));
+            .thenAnswer(inv -> {
+                observedMessages.set(inv.getArgument(2));
+                return new AiUpstream.AgentCompletion("已完成搜索", List.of(), 10L, 5L);
+            });
 
         var runtime = new AgentRuntime(
             planning, history, ai, tools, operations, calls, preferences, users,
