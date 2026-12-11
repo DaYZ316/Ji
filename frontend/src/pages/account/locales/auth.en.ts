@@ -1,8 +1,8 @@
 export default {
   backHome: 'Back',
   story: {
-    titleFirst: 'Small steps.',
-    titleSecond: 'Lasting progress.',
+    titleFirst: 'Small steps',
+    titleSecond: 'Lasting progress',
     description: 'Make time for yourself. Build a routine that moves you forward',
   },
   login: {
