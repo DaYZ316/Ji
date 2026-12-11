@@ -500,7 +500,9 @@ export function JioPanel() {
               inert={!settingsOpen}
               aria-hidden={!settingsOpen}
             >
-              {settingsVisit > 0 && <JioSettingsView key={settingsVisit} active={open && settingsOpen} />}
+              {settingsVisit > 0 && (
+                <JioSettingsView key={settingsVisit} active={open && settingsOpen} />
+              )}
             </div>
             <div
               className={styles.chatHost}
@@ -509,12 +511,7 @@ export function JioPanel() {
               aria-hidden={!chatOpen}
             >
               {taskId ? (
-                <JioChat
-                  key={taskId}
-                  id={taskId}
-                  active={open && chatOpen}
-                  onTitle={showTitle}
-                />
+                <JioChat key={taskId} id={taskId} active={open && chatOpen} onTitle={showTitle} />
               ) : (
                 <JioStart
                   key={JSON.stringify(jio.context) + ':' + (jio.prompt?.request ?? '')}

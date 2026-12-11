@@ -329,13 +329,12 @@ const clampDt = (dt: number) => (!Number.isFinite(dt) || dt <= 0 ? 0 : Math.min(
 
 type SamplingMode = 'desktop' | 'mobile' | 'reducedDesktop' | 'reducedMobile'
 
-const SAMPLING_PROFILES: Record<SamplingMode, { density: number; tries: number; span: number }> =
-  {
-    desktop: { density: DEFAULT_DENSITY, tries: 20, span: 500 },
-    mobile: { density: 250, tries: 18, span: 380 },
-    reducedDesktop: { density: 110, tries: 12, span: 500 },
-    reducedMobile: { density: 210, tries: 16, span: 380 },
-  }
+const SAMPLING_PROFILES: Record<SamplingMode, { density: number; tries: number; span: number }> = {
+  desktop: { density: DEFAULT_DENSITY, tries: 20, span: 500 },
+  mobile: { density: 250, tries: 18, span: 380 },
+  reducedDesktop: { density: 110, tries: 12, span: 500 },
+  reducedMobile: { density: 210, tries: 16, span: 380 },
+}
 
 /**
  * Bridson Poisson-disk sampling over [size, size] centered into [-size / 2, size / 2],

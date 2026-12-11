@@ -55,7 +55,8 @@ export default {
   settingsTitle: 'Jio settings',
   permissions: {
     title: 'AI permissions',
-    intro: 'Control which domains and APIs Jio can read or write. Disabled capabilities cannot be called.',
+    intro:
+      'Control which domains and APIs Jio can read or write. Disabled capabilities cannot be called.',
     summary: '{{enabled}} of {{total}} capabilities enabled',
     presetAll: 'Enable all',
     presetReadOnly: 'Read-only',
@@ -68,7 +69,8 @@ export default {
     domains: {
       NUTRITION: {
         name: 'Nutrition & meals',
-        description: 'Daily intake, meal logs, nutrition targets, saved templates, and weekly metabolism reports',
+        description:
+          'Daily intake, meal logs, nutrition targets, saved templates, and weekly metabolism reports',
       },
       BODY_METRICS: {
         name: 'Weight & body metrics',
@@ -100,62 +102,206 @@ export default {
       },
     },
     tools: {
-      nutrition_daily: { name: 'Read daily nutrition', description: 'Fetch targets, training bonus, intake, and meal logs for a date' },
-      nutrition_profile_get: { name: 'Read nutrition targets', description: 'Fetch calorie/macro targets and adaptive TDEE overview' },
-      nutrition_calendar: { name: 'Read nutrition calendar', description: 'Fetch monthly meal counts and daily calories' },
-      nutrition_templates_list: { name: 'List meal templates', description: 'Read saved frequently eaten meal templates' },
-      nutrition_weekly_reports: { name: 'Read weekly metabolism reports', description: 'Fetch latest or historical weekly calibration reports' },
-      nutrition_profile_update: { name: 'Update nutrition targets', description: 'Update calorie/macro targets and training-day bonus' },
-      nutrition_meal_create: { name: 'Log a meal', description: 'Create a new meal entry with food items' },
-      nutrition_meal_update: { name: 'Update a meal', description: 'Edit an existing meal entry by version' },
-      nutrition_meal_delete: { name: 'Delete a meal', description: 'Delete a meal entry by version' },
-      nutrition_template_create: { name: 'Create meal template', description: 'Save a new meal template' },
-      nutrition_template_update: { name: 'Update meal template', description: 'Edit an existing meal template by version' },
-      nutrition_template_delete: { name: 'Delete meal template', description: 'Delete a meal template by version' },
-      nutrition_template_log: { name: 'Log from template', description: 'Log a saved template as a meal for a date' },
-      nutrition_weekly_report_action: { name: 'Apply or dismiss report', description: 'Apply recommended targets or dismiss the weekly report' },
-      weight_trend_get: { name: 'Read weight & metrics trend', description: 'Fetch EMA weight trend, measurements, and adaptive TDEE' },
-      weight_save: { name: 'Save weight & metrics', description: 'Log or update weight, body fat, or measurements for a date' },
-      weight_delete: { name: 'Delete weight entry', description: 'Delete a body metrics entry by date and version' },
-      profile_get: { name: 'Read training profile', description: 'Fetch height, weight, gender, and training profile' },
-      profile_update: { name: 'Update training profile', description: 'Update or clear a profile field' },
+      nutrition_daily: {
+        name: 'Read daily nutrition',
+        description: 'Fetch targets, training bonus, intake, and meal logs for a date',
+      },
+      nutrition_profile_get: {
+        name: 'Read nutrition targets',
+        description: 'Fetch calorie/macro targets and adaptive TDEE overview',
+      },
+      nutrition_calendar: {
+        name: 'Read nutrition calendar',
+        description: 'Fetch monthly meal counts and daily calories',
+      },
+      nutrition_templates_list: {
+        name: 'List meal templates',
+        description: 'Read saved frequently eaten meal templates',
+      },
+      nutrition_weekly_reports: {
+        name: 'Read weekly metabolism reports',
+        description: 'Fetch latest or historical weekly calibration reports',
+      },
+      nutrition_profile_update: {
+        name: 'Update nutrition targets',
+        description: 'Update calorie/macro targets and training-day bonus',
+      },
+      nutrition_meal_create: {
+        name: 'Log a meal',
+        description: 'Create a new meal entry with food items',
+      },
+      nutrition_meal_update: {
+        name: 'Update a meal',
+        description: 'Edit an existing meal entry by version',
+      },
+      nutrition_meal_delete: {
+        name: 'Delete a meal',
+        description: 'Delete a meal entry by version',
+      },
+      nutrition_template_create: {
+        name: 'Create meal template',
+        description: 'Save a new meal template',
+      },
+      nutrition_template_update: {
+        name: 'Update meal template',
+        description: 'Edit an existing meal template by version',
+      },
+      nutrition_template_delete: {
+        name: 'Delete meal template',
+        description: 'Delete a meal template by version',
+      },
+      nutrition_template_log: {
+        name: 'Log from template',
+        description: 'Log a saved template as a meal for a date',
+      },
+      nutrition_weekly_report_action: {
+        name: 'Apply or dismiss report',
+        description: 'Apply recommended targets or dismiss the weekly report',
+      },
+      weight_trend_get: {
+        name: 'Read weight & metrics trend',
+        description: 'Fetch EMA weight trend, measurements, and adaptive TDEE',
+      },
+      weight_save: {
+        name: 'Save weight & metrics',
+        description: 'Log or update weight, body fat, or measurements for a date',
+      },
+      weight_delete: {
+        name: 'Delete weight entry',
+        description: 'Delete a body metrics entry by date and version',
+      },
+      profile_get: {
+        name: 'Read training profile',
+        description: 'Fetch height, weight, gender, and training profile',
+      },
+      profile_update: {
+        name: 'Update training profile',
+        description: 'Update or clear a profile field',
+      },
       plan_list: { name: 'List training plans', description: 'List saved training plan summaries' },
-      plan_get: { name: 'Read plan details', description: 'Read exercises, sets, and version of a plan' },
-      weekly_schedule_get: { name: 'Read weekly schedule', description: 'Read Mon–Sun schedule and weekly completion' },
-      mesocycle_active_get: { name: 'Read active mesocycle', description: 'Read current training cycle and deload status' },
-      weekly_progression_get: { name: 'Read weekly progression', description: 'Read latest weekly load progression recommendations' },
+      plan_get: {
+        name: 'Read plan details',
+        description: 'Read exercises, sets, and version of a plan',
+      },
+      weekly_schedule_get: {
+        name: 'Read weekly schedule',
+        description: 'Read Mon–Sun schedule and weekly completion',
+      },
+      mesocycle_active_get: {
+        name: 'Read active mesocycle',
+        description: 'Read current training cycle and deload status',
+      },
+      weekly_progression_get: {
+        name: 'Read weekly progression',
+        description: 'Read latest weekly load progression recommendations',
+      },
       plan_create: { name: 'Create training plan', description: 'Create a single workout plan' },
-      plan_update: { name: 'Update training plan', description: 'Edit an existing training plan by version' },
+      plan_update: {
+        name: 'Update training plan',
+        description: 'Edit an existing training plan by version',
+      },
       plan_copy: { name: 'Copy training plan', description: 'Duplicate an existing plan' },
-      plan_delete: { name: 'Delete training plan', description: 'Delete a plan while keeping workout history' },
-      weekly_plan_apply: { name: 'Generate & schedule week', description: 'Create plans and assign them to the weekly schedule' },
-      weekly_schedule_update: { name: 'Update weekly schedule', description: 'Assign existing plans or rest days to the week' },
-      exercise_search: { name: 'Search exercises', description: 'Search exercises by keyword, muscle, equipment, or category' },
-      exercise_get: { name: 'Read exercise details', description: 'Read exercise record type, muscles, and instructions' },
-      exercise_source: { name: 'Read exercise source', description: 'Check the original source of a copied custom exercise' },
-      exercise_stats_get: { name: 'Read exercise e1RM trend', description: 'Read recent e1RM, max weight, and volume trends' },
-      exercise_create: { name: 'Create custom exercise', description: 'Create a new personal exercise' },
+      plan_delete: {
+        name: 'Delete training plan',
+        description: 'Delete a plan while keeping workout history',
+      },
+      weekly_plan_apply: {
+        name: 'Generate & schedule week',
+        description: 'Create plans and assign them to the weekly schedule',
+      },
+      weekly_schedule_update: {
+        name: 'Update weekly schedule',
+        description: 'Assign existing plans or rest days to the week',
+      },
+      exercise_search: {
+        name: 'Search exercises',
+        description: 'Search exercises by keyword, muscle, equipment, or category',
+      },
+      exercise_get: {
+        name: 'Read exercise details',
+        description: 'Read exercise record type, muscles, and instructions',
+      },
+      exercise_source: {
+        name: 'Read exercise source',
+        description: 'Check the original source of a copied custom exercise',
+      },
+      exercise_stats_get: {
+        name: 'Read exercise e1RM trend',
+        description: 'Read recent e1RM, max weight, and volume trends',
+      },
+      exercise_create: {
+        name: 'Create custom exercise',
+        description: 'Create a new personal exercise',
+      },
       exercise_update: { name: 'Update custom exercise', description: 'Edit a personal exercise' },
-      exercise_status: { name: 'Update exercise status', description: 'Publish or archive a personal exercise' },
-      exercise_favorite: { name: 'Favorite exercise', description: 'Add or remove an exercise favorite' },
-      workout_current: { name: 'Check active workout', description: 'Read the currently active workout summary' },
-      workout_history: { name: 'List workout history', description: 'Read paginated completed workout history' },
-      workout_reference: { name: 'Read recent workout reference', description: 'Read up to 10 recent completed workouts' },
-      workout_get: { name: 'Read workout details', description: 'Read sets, actuals, and timers for a workout' },
-      workout_calendar_get: { name: 'Read workout calendar', description: 'Read monthly workout completion calendar' },
-      workout_muscle_stats_get: { name: 'Read muscle distribution', description: 'Read effective sets per muscle group over 7 or 30 days' },
-      workout_daily_brief_get: { name: 'Read daily training brief', description: 'Read recovery status and today schedule brief' },
-      workout_summary_get: { name: 'Read workout summary', description: 'Read workout volume, PRs, and muscle breakdown' },
-      workout_start: { name: 'Start workout', description: 'Start a live workout session from a plan' },
-      workout_command: { name: 'Update workout progress', description: 'Log sets, skip, pause, or finish the active workout' },
-      workout_adjust: { name: 'Adjust active workout', description: 'Modify remaining unstarted exercises and sets' },
+      exercise_status: {
+        name: 'Update exercise status',
+        description: 'Publish or archive a personal exercise',
+      },
+      exercise_favorite: {
+        name: 'Favorite exercise',
+        description: 'Add or remove an exercise favorite',
+      },
+      workout_current: {
+        name: 'Check active workout',
+        description: 'Read the currently active workout summary',
+      },
+      workout_history: {
+        name: 'List workout history',
+        description: 'Read paginated completed workout history',
+      },
+      workout_reference: {
+        name: 'Read recent workout reference',
+        description: 'Read up to 10 recent completed workouts',
+      },
+      workout_get: {
+        name: 'Read workout details',
+        description: 'Read sets, actuals, and timers for a workout',
+      },
+      workout_calendar_get: {
+        name: 'Read workout calendar',
+        description: 'Read monthly workout completion calendar',
+      },
+      workout_muscle_stats_get: {
+        name: 'Read muscle distribution',
+        description: 'Read effective sets per muscle group over 7 or 30 days',
+      },
+      workout_daily_brief_get: {
+        name: 'Read daily training brief',
+        description: 'Read recovery status and today schedule brief',
+      },
+      workout_summary_get: {
+        name: 'Read workout summary',
+        description: 'Read workout volume, PRs, and muscle breakdown',
+      },
+      workout_start: {
+        name: 'Start workout',
+        description: 'Start a live workout session from a plan',
+      },
+      workout_command: {
+        name: 'Update workout progress',
+        description: 'Log sets, skip, pause, or finish the active workout',
+      },
+      workout_adjust: {
+        name: 'Adjust active workout',
+        description: 'Modify remaining unstarted exercises and sets',
+      },
       memory_list: { name: 'Read memories', description: 'List saved long-term preferences' },
       memory_create: { name: 'Create memory', description: 'Save a new long-term preference' },
       memory_update: { name: 'Update memory', description: 'Edit an existing memory by version' },
       memory_delete: { name: 'Delete memory', description: 'Delete a memory by version' },
-      research_search: { name: 'Search public references', description: 'Search public training and nutrition sources' },
-      research_read: { name: 'Read reference content', description: 'Read full excerpts from search results' },
-      research_advice: { name: 'Compile evidence notes', description: 'Validate cited claims against read sources' },
+      research_search: {
+        name: 'Search public references',
+        description: 'Search public training and nutrition sources',
+      },
+      research_read: {
+        name: 'Read reference content',
+        description: 'Read full excerpts from search results',
+      },
+      research_advice: {
+        name: 'Compile evidence notes',
+        description: 'Validate cited claims against read sources',
+      },
     },
   },
   name: 'Jio',

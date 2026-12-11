@@ -708,8 +708,8 @@ export function useChatSession(id: string, active: boolean, locale?: string) {
       const message = text.trim()
       if (!message || message.length > 4000) return false
       dispatch({ type: 'busy', busy: true })
+      const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
       try {
-        const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
         const next = await taskWrite<JioTask>(
           taskPath(id, 'turns'),
           'POST',

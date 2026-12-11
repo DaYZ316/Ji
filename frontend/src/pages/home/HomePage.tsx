@@ -126,7 +126,10 @@ export function HomePage() {
               maxSpanMs={540}
               segments={[
                 { text: t(($) => $.hero.titleFirst), breakAfter: true },
-                ...parseKeywordSegments(t(($) => $.hero.titleSecond), styles.titleKeyword),
+                ...parseKeywordSegments(
+                  t(($) => $.hero.titleSecond),
+                  styles.titleKeyword,
+                ),
               ]}
             />
             <p className={styles.heroDescription}>

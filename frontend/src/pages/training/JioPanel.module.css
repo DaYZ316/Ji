@@ -190,7 +190,7 @@
     transform: rotate(90deg);
   }
 
-  .settingsButton:not([aria-pressed='true']):not([aria-expanded='true']):hover .settingsGear {
+  .settingsButton:not([aria-pressed='true'], [aria-expanded='true']):hover .settingsGear {
     transform: rotate(30deg);
   }
 

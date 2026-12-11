@@ -91,7 +91,9 @@
   flex-shrink: 0;
   margin-top: 0.18rem;
   color: var(--muted);
-  transition: transform var(--motion-resize) var(--ease-out), color var(--motion-feedback) var(--ease-out);
+  transition:
+    transform var(--motion-resize) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .expandButton:hover .chevron {

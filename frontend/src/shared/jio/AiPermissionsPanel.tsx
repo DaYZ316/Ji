@@ -53,6 +53,11 @@ export function AiPermissionsPanel({
   const [expanded, setExpanded] = useState<Partial<Record<PermissionDomain, boolean>>>({})
   const controller = useRef<AbortController>(undefined)
   const pending = useRef(false)
+  const savedRef = useRef(saved)
+
+  useEffect(() => {
+    savedRef.current = saved
+  }, [saved])
 
   usePageExitWarning(
     busy,
@@ -64,7 +69,7 @@ export function AiPermissionsPanel({
     controller.current = abort
     void refreshAgentPreferences(abort.signal)
       .catch((failure: unknown) => {
-        if (!abort.signal.aborted && !saved) {
+        if (!abort.signal.aborted && !savedRef.current) {
           toast.showError({ id: 'ai-permissions-load', error: describeError(failure) })
         }
       })
@@ -74,9 +79,11 @@ export function AiPermissionsPanel({
     return () => abort.abort()
   }, [toast])
 
-  const catalog = saved?.permissions.catalog ?? []
-  const disabledList = optimisticDisabled ?? saved?.permissions.disabledTools ?? []
-  const disabledSet = useMemo(() => new Set(disabledList), [disabledList])
+  const catalog = useMemo(() => saved?.permissions.catalog ?? [], [saved])
+  const disabledSet = useMemo(
+    () => new Set(optimisticDisabled ?? saved?.permissions.disabledTools ?? []),
+    [optimisticDisabled, saved],
+  )
 
   const allItems = useMemo(() => catalog.flatMap((group) => group.items), [catalog])
   const totalCount = allItems.length
@@ -214,7 +221,10 @@ export function AiPermissionsPanel({
                   aria-expanded={isOpen}
                   aria-controls={detailId}
                   onClick={() =>
-                    setExpanded((current) => ({ ...current, [group.domain]: !current[group.domain] }))
+                    setExpanded((current) => ({
+                      ...current,
+                      [group.domain]: !current[group.domain],
+                    }))
                   }
                 >
                   <ChevronIcon open={isOpen} />
@@ -283,15 +293,21 @@ export function AiPermissionsPanel({
                   <div className={styles.detailInner}>
                     {readItems.length > 0 && (
                       <div className={styles.accessSection}>
-                        <h4 className={styles.accessHeading}>{t(($) => $.permissions.readCapabilities)}</h4>
+                        <h4 className={styles.accessHeading}>
+                          {t(($) => $.permissions.readCapabilities)}
+                        </h4>
                         <ul className={styles.itemList}>
                           {readItems.map((item) => {
                             const itemChecked = !disabledSet.has(item.id)
                             const switchId = `${detailId}-item-${item.id}`
-                            const itemMeta = t(($) => $.permissions.tools[item.id as keyof typeof $.permissions.tools], {
-                              returnObjects: true,
-                              defaultValue: { name: item.id, description: '' },
-                            }) as { name: string; description: string }
+                            const itemMeta = t(
+                              ($) =>
+                                $.permissions.tools[item.id as keyof typeof $.permissions.tools],
+                              {
+                                returnObjects: true,
+                                defaultValue: { name: item.id, description: '' },
+                              },
+                            ) as { name: string; description: string }
                             return (
                               <li key={item.id} className={styles.itemRow}>
                                 <label htmlFor={switchId} className={styles.itemCopy}>
@@ -315,15 +331,21 @@ export function AiPermissionsPanel({
 
                     {writeItems.length > 0 && (
                       <div className={styles.accessSection}>
-                        <h4 className={styles.accessHeading}>{t(($) => $.permissions.writeCapabilities)}</h4>
+                        <h4 className={styles.accessHeading}>
+                          {t(($) => $.permissions.writeCapabilities)}
+                        </h4>
                         <ul className={styles.itemList}>
                           {writeItems.map((item) => {
                             const itemChecked = !disabledSet.has(item.id)
                             const switchId = `${detailId}-item-${item.id}`
-                            const itemMeta = t(($) => $.permissions.tools[item.id as keyof typeof $.permissions.tools], {
-                              returnObjects: true,
-                              defaultValue: { name: item.id, description: '' },
-                            }) as { name: string; description: string }
+                            const itemMeta = t(
+                              ($) =>
+                                $.permissions.tools[item.id as keyof typeof $.permissions.tools],
+                              {
+                                returnObjects: true,
+                                defaultValue: { name: item.id, description: '' },
+                              },
+                            ) as { name: string; description: string }
                             return (
                               <li key={item.id} className={styles.itemRow}>
                                 <label htmlFor={switchId} className={styles.itemCopy}>
