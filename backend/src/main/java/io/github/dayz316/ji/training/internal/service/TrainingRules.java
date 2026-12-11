@@ -44,20 +44,29 @@ final class TrainingRules {
         boolean weight = Set.of(RecordType.WEIGHT_REPS, RecordType.ASSISTED_REPS, RecordType.WEIGHT_DURATION).contains(type);
         boolean duration = Set.of(RecordType.DURATION, RecordType.WEIGHT_DURATION, RecordType.DISTANCE_DURATION).contains(type);
         boolean distance = type == RecordType.DISTANCE_DURATION;
-        if ((!reps && v.reps() != null) || (!weight && v.weight() != null) || (!duration && v.durationSeconds() != null) || (!distance && v.distanceMeters() != null)) {
-            throw invalid();
+        if (!reps && v.reps() != null) {
+            throw invalid("当前动作记录类型为 " + type + "，不支持填写 reps（次数）");
+        }
+        if (!weight && v.weight() != null) {
+            throw invalid("当前动作记录类型为 " + type + "，不支持填写 weight（重量）");
+        }
+        if (!duration && v.durationSeconds() != null) {
+            throw invalid("当前动作记录类型为 " + type + "，不支持填写 durationSeconds（时长）");
+        }
+        if (!distance && v.distanceMeters() != null) {
+            throw invalid("当前动作记录类型为 " + type + "，不支持填写 distanceMeters（距离）");
         }
         if (v.reps() != null && (v.reps() < 1 || v.reps() > 100000)) {
-            throw invalid();
+            throw invalid("reps（次数）必须在 1 到 100000 之间");
         }
         if (v.weight() != null && (v.weight().signum() < 0 || v.weight().compareTo(new BigDecimal("100000")) > 0 || v.weight().scale() > 3)) {
-            throw invalid();
+            throw invalid("weight（重量）必须在 0 到 100000 之间且最多保留 3 位小数");
         }
         if (v.durationSeconds() != null && (v.durationSeconds().signum() <= 0 || v.durationSeconds().compareTo(new BigDecimal("604800")) > 0 || v.durationSeconds().scale() > 3)) {
-            throw invalid();
+            throw invalid("durationSeconds（时长）必须大于 0 且不超过 604800 秒，最多保留 3 位小数");
         }
         if (v.distanceMeters() != null && (v.distanceMeters().signum() <= 0 || v.distanceMeters().compareTo(new BigDecimal("10000000")) > 0 || v.distanceMeters().scale() > 3)) {
-            throw invalid();
+            throw invalid("distanceMeters（距离）必须大于 0 且不超过 10000000 米，最多保留 3 位小数");
         }
     }
 
@@ -115,6 +124,10 @@ final class TrainingRules {
 
     static ApiProblem invalid() {
         return new ApiProblem(400, "TRAINING_INVALID", "problem.trainingInvalid");
+    }
+
+    static ApiProblem invalid(String detail) {
+        return new ApiProblem(400, "TRAINING_INVALID", "problem.trainingInvalid").withDetail(detail);
     }
 
     static ApiProblem conflict(String code, String key) {

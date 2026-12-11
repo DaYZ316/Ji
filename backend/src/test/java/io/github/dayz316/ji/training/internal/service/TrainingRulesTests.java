@@ -38,6 +38,11 @@ class TrainingRulesTests {
         assertThrows(RuntimeException.class, () -> TrainingService.validateValues(DURATION, new Values(null, null, BigDecimal.ZERO, null)));
         assertThrows(RuntimeException.class, () -> TrainingService.validateValues(WEIGHT_REPS, new Values(0, BigDecimal.ONE, null, null)));
         assertThrows(RuntimeException.class, () -> TrainingService.validateValues(WEIGHT_REPS, new Values(8, new BigDecimal("0.0001"), null, null)));
+        var badWeight = assertThrows(io.github.dayz316.ji.shared.api.ApiProblem.class,
+            () -> TrainingService.validateValues(BODYWEIGHT_REPS, new Values(8, BigDecimal.ONE, null, null)));
+        assertEquals("TRAINING_INVALID", badWeight.code);
+        assertNotNull(badWeight.detail);
+        assertTrue(badWeight.detail.contains("weight"));
         for (var type : io.github.dayz316.ji.training.api.ExerciseModels.RecordType.values()) {
             assertDoesNotThrow(() -> TrainingService.validateValues(type, null));
             assertDoesNotThrow(() -> TrainingService.validateValues(type, new Values(null, null, null, null)));

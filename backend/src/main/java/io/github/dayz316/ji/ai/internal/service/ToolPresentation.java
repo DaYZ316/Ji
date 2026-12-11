@@ -157,9 +157,27 @@ final class ToolPresentation {
                 putText(projected, "notes", root.get("notes"), 100);
             }
             case "workout_adjust" -> {
-                var exercises = root.path("adjustment").path("exercises");
-                if (exercises.isArray()) {
-                    projected.put("exerciseCount", exercises.size());
+                putText(projected, "notes", root.get("workoutNotes"), 120);
+                int count = 0;
+                var updates = root.get("updates");
+                if (updates != null && updates.isArray()) {
+                    count += updates.size();
+                }
+                var added = root.get("addExercises");
+                if (added != null && added.isArray()) {
+                    count += added.size();
+                }
+                var removed = root.get("removeExerciseIds");
+                if (removed != null && removed.isArray()) {
+                    count += removed.size();
+                }
+                if (count > 0) {
+                    projected.put("exerciseCount", count);
+                } else {
+                    var legacyExercises = root.path("adjustment").path("exercises");
+                    if (legacyExercises.isArray()) {
+                        projected.put("exerciseCount", legacyExercises.size());
+                    }
                 }
             }
             case "memory_create", "memory_update" -> putText(projected, "content", root.get("content"), 120);
@@ -213,6 +231,10 @@ final class ToolPresentation {
             case "plan_get" -> collectIds(data.path("plan").path("exercises"), "exerciseId", 6, target);
             case "plan_create", "plan_update", "plan_copy" -> collectIds(data.path("exercises"), "exerciseId", 6, target);
             case "workout_get" -> collectIds(data.path("workout").path("exercises"), "exerciseId", 6, target);
+            case "workout_adjust" -> {
+                var w = data.has("workout") ? data.path("workout") : data;
+                collectIds(w.path("exercises"), "exerciseId", 6, target);
+            }
             default -> {
             }
         }
@@ -516,11 +538,19 @@ final class ToolPresentation {
                 }
             }
             case "workout_start", "workout_command", "workout_adjust" -> {
-                if (data.isObject()) {
-                    putText(projected, "name", data.get("name"), 80);
-                    putText(projected, "status", data.get("status"), 40);
-                    if (data.path("exercises").isArray()) {
-                        projected.put("exerciseCount", data.path("exercises").size());
+                var workout = "workout_adjust".equals(name) && data.has("workout") ? data.path("workout") : data;
+                if (workout.isObject()) {
+                    putText(projected, "name", workout.get("name"), 80);
+                    putText(projected, "status", workout.get("status"), 40);
+                    var exercises = workout.path("exercises");
+                    if (exercises.isArray()) {
+                        projected.put("exerciseCount", exercises.size());
+                        if ("workout_adjust".equals(name)) {
+                            var names = collectLocalizedExerciseNames(exercises, "exerciseId", "name", localizedExerciseNames, 6, 80);
+                            if (!names.isEmpty()) {
+                                projected.put("exercises", names);
+                            }
+                        }
                     }
                 }
             }

@@ -126,8 +126,8 @@ public class AgentTools {
         add("workout_daily_brief_get", PermissionDomain.WORKOUTS, "查询今日训练状态简报、各肌群恢复状态与今日周课表推荐", false, TimeZoneArg.class);
         add("workout_summary_get", PermissionDomain.WORKOUTS, "查询指定训练场次的完整总结报告（有效组、总容量、PR 与肌群统计）", false, Id.class);
         add("workout_start", PermissionDomain.WORKOUTS, "仅在用户明确要求立即开始训练时调用：从指定版本的本人计划开始训练；严禁在制定/修改计划或日常沟通后自主替用户开启训练", true, VersionedId.class);
-        add("workout_command", PermissionDomain.WORKOUTS, "操作真实训练进度，复用训练页命令", true, WorkoutWrite.class);
-        add("workout_adjust", PermissionDomain.WORKOUTS, "调整当前训练未开始部分的完整布局，已开始部分必须原样保留", true, Adjust.class);
+        add("workout_command", PermissionDomain.WORKOUTS, "操作真实训练进度（开始/完成/跳过组、跳过动作、暂停/恢复、改组类型/RPE、批量调重或替换已开始动作、结束/放弃训练等），需传当前最新 version", true, WorkoutWrite.class);
+        add("workout_adjust", PermissionDomain.WORKOUTS, "按增量 Patch 调整进行中/暂停中训练的未开始部分及备注（可同时调整已开始动作的 notes/默认 restSeconds 与剩余 PENDING 组）。仅传需修改的字段和动作，未提及的动作及已开始/已完成的组自动原样保留；支持与用户训练页打卡并发安全合入", true, Adjust.class);
         // 长期记忆
         add("memory_list", PermissionDomain.MEMORY, "分页读取用户长期记忆", false, Page.class);
         add("memory_create", PermissionDomain.MEMORY, "保存用户希望长期记住的偏好；资料字段使用 profile_update", true, MemoryWrite.class);
@@ -138,7 +138,7 @@ public class AgentTools {
         add("research_read", PermissionDomain.RESEARCH, "读取本会话 research_search 返回的来源编号；每轮最多6篇", false, ResearchModels.Read.class);
         add("research_advice", PermissionDomain.RESEARCH, "提交带依据的建议；引用已读来源编号、快照哈希与原文短摘录", false, ResearchModels.Advice.class);
         // 基础交互（常开）
-        addAlwaysEnabled("navigate", "向前端输出一个站内页面跳转按钮，供用户点击打开；详情页须提供资源 ID，可用 label 指定按钮文字", Navigation.class);
+        addAlwaysEnabled("navigate", "向前端输出一个站内页面跳转按钮，供用户点击打开；具体训练场次使用 WORKOUT+id，计划详情使用 PLAN+id，动作详情使用 EXERCISE+id，训练列表使用 TRAINING/PLANS，可用 label 指定按钮文字", Navigation.class);
     }
 
     private void add(String name, PermissionDomain domain, String description, boolean write, Class<?> input) {
@@ -527,12 +527,31 @@ public class AgentTools {
             }
             case "workout_command" -> {
                 var p = (WorkoutWrite) a;
-                yield compactSession(training.command(ctx.user(), p.id(), command(p, operation, at)));
+                try {
+                    yield compactSession(training.command(ctx.user(), p.id(), command(p, operation, at)));
+                } catch (ApiProblem ex) {
+                    if ("TRAINING_VERSION_CONFLICT".equals(ex.code)) {
+                        try {
+                            var latest = training.session(ctx.user(), p.id());
+                            ex.withDetail("当前训练版本已更新（最新 version=" + latest.version() + "），请先调用 workout_get 读取最新进度后再操作");
+                        } catch (RuntimeException ignored) {
+                            // keep original conflict
+                        }
+                    }
+                    throw ex;
+                }
             }
             case "workout_adjust" -> {
                 var p = (Adjust) a;
-                validateAdjustmentExercises(ctx.user(), p.adjustment());
-                yield compactSession(adjustments.applyAdjustment(ctx.user(), p.id(), operation, at, p.adjustment()));
+                validatePatchExercises(ctx.user(), p);
+                var patch = new TrainingAdjustments.Patch(p.workoutNotes(), p.updates(), p.addExercises(), p.removeExerciseIds());
+                var outcome = adjustments.applyPatch(ctx.user(), p.id(), operation, at, patch);
+                var result = new LinkedHashMap<String, Object>();
+                result.put("workout", compactSession(outcome.session()));
+                if (outcome.skippedSets() != null && !outcome.skippedSets().isEmpty()) {
+                    result.put("skippedSets", outcome.skippedSets());
+                }
+                yield result;
             }
             case "memory_create" -> {
                 var p = (MemoryWrite) a;
@@ -724,24 +743,33 @@ public class AgentTools {
     }
 
     private Command command(WorkoutWrite p, UUID operation, Instant at) {
-        return new Command(operation, at, p.version(), p.action(), p.setId(), p.exerciseId(), p.values(), p.exercise(), p.target(), p.notes());
+        return new Command(operation, at, p.version(), p.action(), p.setId(), p.exerciseId(), p.values(), p.exercise(), p.target(), p.notes(), p.setType(), p.rpe());
     }
 
     private void validateExercises(UUID user, List<PlanItemInput> items) {
         for (var item : items) {
             var exercise = exercises.detail(user, item.exerciseId());
             if (exercise.status() != Status.ACTIVE || exercise.recordType() != item.recordType()) {
-                throw problem(400, "AI_TOOL_ARGUMENTS_INVALID");
+                throw problem(400, "AI_TOOL_ARGUMENTS_INVALID")
+                    .withDetail("动作「" + exercise.name() + "」当前不可用或 recordType 不匹配（实际为 " + exercise.recordType() + "）");
             }
         }
     }
 
-    private void validateAdjustmentExercises(UUID user, TrainingAdjustments.Adjustment adjustment) {
-        for (var item : adjustment.exercises()) {
-            var exercise = exercises.detail(user, item.exerciseId());
-            if (exercise.status() != Status.ACTIVE || exercise.recordType() != item.recordType()) {
-                throw problem(400, "AI_TOOL_ARGUMENTS_INVALID");
+    private void validatePatchExercises(UUID user, Adjust adjust) {
+        var toCheck = new ArrayList<PlanItemInput>();
+        if (adjust.addExercises() != null) {
+            toCheck.addAll(adjust.addExercises());
+        }
+        if (adjust.updates() != null) {
+            for (var patch : adjust.updates()) {
+                if (patch != null && patch.replaceWith() != null) {
+                    toCheck.add(patch.replaceWith());
+                }
             }
+        }
+        if (!toCheck.isEmpty()) {
+            validateExercises(user, toCheck);
         }
     }
 
@@ -1065,10 +1093,17 @@ public class AgentTools {
 
     public record WorkoutWrite(@NotNull UUID id, @Min(0) long version, @NotNull Action action, UUID setId,
                                UUID exerciseId, @Valid Values values, @Valid PlanItemInput exercise,
-                               @Valid Target target, @Size(max = 2000) String notes) {
+                               @Valid Target target, @Size(max = 2000) String notes,
+                               SetType setType,
+                               @DecimalMin("5.0") @DecimalMax("10.0") @Digits(integer = 2, fraction = 1) BigDecimal rpe) {
     }
 
-    public record Adjust(@NotNull UUID id, @NotNull @Valid TrainingAdjustments.Adjustment adjustment) {
+    public record Adjust(
+        @NotNull UUID id,
+        @Size(max = 2000) String workoutNotes,
+        @Size(max = 50) List<TrainingAdjustments.@NotNull @Valid ExercisePatch> updates,
+        @Size(max = 50) List<@NotNull @Valid PlanItemInput> addExercises,
+        @Size(max = 50) List<@NotNull UUID> removeExerciseIds) {
     }
 
     public record MemoryWrite(UUID id, @Min(0) long version, @NotBlank @Size(max = 1000) String content) {

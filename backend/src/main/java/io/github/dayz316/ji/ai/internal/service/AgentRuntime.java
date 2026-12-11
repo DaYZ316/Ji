@@ -48,7 +48,7 @@ public class AgentRuntime {
         如果某个数据或操作对应的能力已被用户在权限设置中关闭（当前工具列表中没有提供，或返回权限拒绝），请如实告知用户该权限未开启，并提示其前往「小迹设置 → AI 能力权限」中打开，绝不要编造或猜测数据。
         在回复正文、训练计划备注（notes）和动作说明中提及具体动作时，优先使用动作库工具返回的完整标准名称，避免随意缩写或调换字序。
         当信息缺失或有多种方案时，请直接在回复文本中自然询问或给出建议，不要提及内部工具名称。
-        每当你刚创建或修改了训练计划、周课表、训练、动作或饮食/体重记录，或用户明确要求打开某个页面时，请按需调用 navigate 工具输出一个清晰的跳转按钮，方便用户直接点击前往对应页面。
+        每当你刚创建或修改了训练计划、周课表、训练、动作或饮食/体重记录，或用户明确要求打开某个页面时，请按需调用 navigate 工具输出一个清晰的跳转按钮，方便用户直接点击前往对应页面；若同一轮已写出完整回答正文并附带调用 navigate，系统会直接展示跳转按钮并结束本轮，无需在之后重复总结。
         如果某个工具调用失败，请根据返回原因修正参数或如实说明情况，保留已完成的内容。
         """;
 
@@ -656,6 +656,45 @@ public class AgentRuntime {
                     runHub.finishRun(task, operation, "turn_done", donePayload);
                     return;
                 }
+                boolean terminalNavigateBatch = reply.content() != null && !reply.content().isBlank()
+                    && reply.toolCalls().stream().allMatch(c -> "navigate".equals(c.function().name()));
+                if (terminalNavigateBatch) {
+                    for (var call : operationCalls(operation)) {
+                        if (turn.stopRequested().get() || Thread.currentThread().isInterrupted()) {
+                            return;
+                        }
+                        if (call.state == NEW && entryId.equals(call.assistantEntryId)) {
+                            processCall(user, task, operation, call, turn);
+                        }
+                    }
+                    appendResults(state.messages(), operation);
+                    var batchCalls = operationCalls(operation).stream()
+                        .filter(c -> entryId.equals(c.assistantEntryId))
+                        .toList();
+                    if (!batchCalls.isEmpty() && batchCalls.stream().allMatch(c -> c.state == SUCCEEDED)) {
+                        var finalState = state;
+                        var completedNavRow = tx.execute(s -> {
+                            users.lockExisting(user);
+                            var row = requireActive(user, task, operation);
+                            save(op, elapsed(finalState, started));
+                            operations.update(null, new UpdateWrapper<AiPlanOperation>().eq("id", operation)
+                                .set("status", 1).set("stage", "DONE").set("completed_at", clock.instant()));
+                            planning.clearProcessing(row);
+                            planning.touch(row);
+                            chat.changed(row, operation);
+                            return row;
+                        });
+                        var finalRow = completedNavRow != null ? completedNavRow : completedRow;
+                        var donePayload = new LinkedHashMap<String, Object>();
+                        donePayload.put("operationId", operation.toString());
+                        if (finalRow != null) {
+                            donePayload.put("version", finalRow.version);
+                            donePayload.put("updatedAt", finalRow.updatedAt == null ? "" : finalRow.updatedAt.toString());
+                        }
+                        runHub.finishRun(task, operation, "turn_done", donePayload);
+                        return;
+                    }
+                }
             }
         } catch (RuntimeException ex) {
             boolean interrupted = Thread.interrupted() || turn.stopRequested().get();
@@ -806,6 +845,9 @@ public class AgentRuntime {
         result.put("status", "ERROR");
         result.put("code", code);
         result.put("message", message == null ? code : message);
+        if (ex instanceof ApiProblem p && p.detail != null && !p.detail.isBlank()) {
+            result.put("detail", p.detail);
+        }
         return result;
     }
 

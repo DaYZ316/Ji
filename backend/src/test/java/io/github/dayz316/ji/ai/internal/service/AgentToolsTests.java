@@ -4,6 +4,7 @@ import io.github.dayz316.ji.nutrition.api.NutritionAgentAccess;
 import io.github.dayz316.ji.nutrition.api.NutritionModels;
 import io.github.dayz316.ji.shared.api.ApiProblem;
 import io.github.dayz316.ji.training.api.ExerciseModels;
+import io.github.dayz316.ji.training.api.TrainingAdjustments;
 import io.github.dayz316.ji.training.api.TrainingAgentAccess;
 import io.github.dayz316.ji.training.api.TrainingModels;
 import jakarta.validation.Validation;
@@ -225,6 +226,88 @@ class AgentToolsTests {
 
             assertSame(createdMeal, tools.execute(ctx, "nutrition_meal_create", mealArg, op, Instant.now()));
             verify(nutrition).createMeal(eq(user), any(NutritionModels.MealInput.class));
+        }
+    }
+
+    @Test
+    void workoutAdjustDecodesPatchDelegatesToApplyPatchAndReturnsSkippedSets() {
+        try (var factory = Validation.buildDefaultValidatorFactory()) {
+            UUID user = UUID.randomUUID();
+            UUID workoutId = UUID.randomUUID();
+            UUID weId = UUID.randomUUID();
+            UUID s1 = UUID.randomUUID();
+            UUID s2 = UUID.randomUUID();
+            UUID exId = UUID.randomUUID();
+            UUID op = UUID.randomUUID();
+            var adjustments = mock(TrainingAdjustments.class);
+            var tools = new AgentTools(null, null, null, adjustments, null, null, null, factory.getValidator(), json);
+            var ctx = new AgentModels.Context(user, UUID.randomUUID(), op, false, "Asia/Shanghai");
+
+            var payload = Map.of(
+                "id", workoutId,
+                "updates", List.of(Map.of(
+                    "workoutExerciseId", weId,
+                    "notes", "只用 20kg 和 25kg 哑铃",
+                    "restSeconds", 120,
+                    "setUpdates", List.of(
+                        Map.of("setId", s1, "values", Map.of("reps", 6, "weight", 25)),
+                        Map.of("setId", s2, "values", Map.of("reps", 10, "weight", 20))))));
+            var arg = tools.decode("workout_adjust", json.writeValueAsString(payload));
+            var adjustArg = assertInstanceOf(AgentTools.Adjust.class, arg);
+            assertEquals(workoutId, adjustArg.id());
+            assertEquals(1, adjustArg.updates().size());
+
+            var session = new TrainingModels.Session(
+                workoutId, UUID.randomUUID(), "肩部力量", "", TrainingModels.WorkoutStatus.IN_PROGRESS, 6L,
+                Instant.now(), null, Instant.now(),
+                List.of(new TrainingModels.WorkoutItem(
+                    weId, exId, "哑铃肩上推举", ExerciseModels.RecordType.WEIGHT_REPS, 120, "只用 20kg 和 25kg 哑铃",
+                    null, List.of())),
+                List.of(), List.of());
+            var skipped = List.of(new TrainingAdjustments.SkippedSet(
+                weId, s1, TrainingModels.SetStatus.RUNNING, "该组已开始或已完成，已原样保留"));
+            when(adjustments.applyPatch(eq(user), eq(workoutId), eq(op), any(Instant.class), any(TrainingAdjustments.Patch.class)))
+                .thenReturn(new TrainingAdjustments.PatchResult(session, skipped));
+
+            var res = assertInstanceOf(Map.class, tools.execute(ctx, "workout_adjust", arg, op, Instant.now()));
+            var tree = json.valueToTree(res);
+            assertEquals("肩部力量", tree.path("workout").path("name").asString());
+            assertEquals(1, tree.path("skippedSets").size());
+            assertEquals("RUNNING", tree.path("skippedSets").get(0).path("status").asString());
+        }
+    }
+
+    @Test
+    void workoutCommandForwardsSetTypeRpeAndEnrichesVersionConflictDetail() {
+        try (var factory = Validation.buildDefaultValidatorFactory()) {
+            UUID user = UUID.randomUUID();
+            UUID workoutId = UUID.randomUUID();
+            UUID setId = UUID.randomUUID();
+            UUID op = UUID.randomUUID();
+            var training = mock(TrainingAgentAccess.class);
+            var tools = new AgentTools(null, training, null, null, null, null, null, factory.getValidator(), json);
+            var ctx = new AgentModels.Context(user, UUID.randomUUID(), op, false, "Asia/Shanghai");
+
+            var setRpePayload = Map.of(
+                "id", workoutId,
+                "version", 4,
+                "action", "SET_RPE",
+                "setId", setId,
+                "rpe", new BigDecimal("8.5"));
+            var arg = tools.decode("workout_command", json.writeValueAsString(setRpePayload));
+            var cmd = assertInstanceOf(AgentTools.WorkoutWrite.class, arg);
+            assertEquals(new BigDecimal("8.5"), cmd.rpe());
+
+            when(training.command(eq(user), eq(workoutId), any(TrainingModels.Command.class)))
+                .thenThrow(new ApiProblem(409, "TRAINING_VERSION_CONFLICT", "problem.trainingVersionConflict"));
+            when(training.session(user, workoutId)).thenReturn(new TrainingModels.Session(
+                workoutId, UUID.randomUUID(), "肩部力量", "", TrainingModels.WorkoutStatus.IN_PROGRESS, 14L,
+                Instant.now(), null, Instant.now(), List.of(), List.of(), List.of()));
+
+            var ex = assertThrows(ApiProblem.class, () -> tools.execute(ctx, "workout_command", arg, op, Instant.now()));
+            assertEquals("TRAINING_VERSION_CONFLICT", ex.code);
+            assertNotNull(ex.detail);
+            assertTrue(ex.detail.contains("version=14"));
         }
     }
 }

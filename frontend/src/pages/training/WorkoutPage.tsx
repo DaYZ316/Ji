@@ -643,6 +643,9 @@ function Workout({ initial }: { initial: Session }) {
   const mobileRailListRef = useRef<HTMLDivElement>(null)
   const mobileRailRefs = useRef(new Map<string, HTMLButtonElement>())
   const queueRef = useRef<WorkoutCommandQueue | null>(null)
+  const initialRef = useRef(initial)
+  const pendingSyncRef = useRef(false)
+  const synchronizeRef = useRef<(() => void) | null>(null)
   const deferSnapshotSyncRef = useRef(false)
   const lastOccurredRef = useRef<number>(
     (() => {
@@ -758,7 +761,7 @@ function Workout({ initial }: { initial: Session }) {
   useEffect(() => {
     const queue = new WorkoutCommandQueue({
       workoutId: initial.id,
-      initialSession: initial,
+      initialSession: initialRef.current,
       onSessionConfirm(confirmed, command, remappedIds) {
         syncServerClock(confirmed)
         if (confirmed.status !== serverStatusRef.current) {
@@ -909,6 +912,20 @@ function Workout({ initial }: { initial: Session }) {
       queue.dispose()
       if (queueRef.current === queue) queueRef.current = null
     }
+  }, [initial.id, syncServerClock])
+
+  useEffect(() => {
+    const queue = queueRef.current
+    if (!queue || queue.getSnapshot().serverSession === initial) return
+    let cancelled = false
+    queueMicrotask(() => {
+      if (cancelled || queueRef.current !== queue) return
+      syncServerClock(initial)
+      queue.updateServerSession(initial)
+    })
+    return () => {
+      cancelled = true
+    }
   }, [initial, syncServerClock])
 
   const effectiveNow = Date.parse(syncClock.serverNow) + now - syncClock.receivedAt
@@ -998,7 +1015,10 @@ function Workout({ initial }: { initial: Session }) {
     const synchronize = () => {
       if (document.visibilityState === 'hidden') return
       const queue = queueRef.current
-      if (queue && queue.getSnapshot().inFlight) return
+      if (queue && queue.getSnapshot().inFlight) {
+        pendingSyncRef.current = true
+        return
+      }
       requestJson<Session>(workoutPath(initial.id), { signal: controller.signal })
         .then((next) => {
           if (controller.signal.aborted) return
@@ -1010,16 +1030,25 @@ function Workout({ initial }: { initial: Session }) {
             toast.showError({ id: 'training-sync', error: describeError(error) })
         })
     }
+    synchronizeRef.current = synchronize
     window.addEventListener('focus', synchronize)
     window.addEventListener('ji:workout-updated', synchronize)
     document.addEventListener('visibilitychange', synchronize)
     return () => {
       controller.abort()
+      if (synchronizeRef.current === synchronize) synchronizeRef.current = null
       window.removeEventListener('focus', synchronize)
       window.removeEventListener('ji:workout-updated', synchronize)
       document.removeEventListener('visibilitychange', synchronize)
     }
   }, [initial.id, open, syncServerClock, toast])
+
+  useEffect(() => {
+    if (!snapshot.inFlight && pendingSyncRef.current) {
+      pendingSyncRef.current = false
+      synchronizeRef.current?.()
+    }
+  }, [snapshot.inFlight])
 
   // 组件卸载清理
   useEffect(

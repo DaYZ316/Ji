@@ -585,7 +585,7 @@ public class WorkoutService {
     @Transactional(readOnly = true)
     public Preview previewAdjustment(UUID user, UUID workout, Adjustment input) {
         if (input == null || input.exercises() == null || input.exercises().size() > 50) {
-            throw invalid();
+            throw invalid("训练动作列表不能为空且不能超过 50 项");
         }
         var before = session(user, workout);
         operations.version(before.version(), input.workoutVersion());
@@ -601,25 +601,25 @@ public class WorkoutService {
         for (var item : input.exercises()) {
             if (item == null || item.exerciseId() == null || item.recordType() == null
                 || item.sets() == null || item.sets().isEmpty() || item.sets().size() > 30 || item.notes() != null && item.notes().length() > 1000) {
-                throw invalid();
+                throw invalid("动作项参数无效：请检查 exerciseId、recordType、sets（1–30组）和 notes（不超过1000字）");
             }
             var old = item.workoutExerciseId() == null ? null : original.get(item.workoutExerciseId());
             if (item.workoutExerciseId() != null && (old == null || !seenItems.add(item.workoutExerciseId()))) {
-                throw invalid();
+                throw invalid("训练动作项 workoutExerciseId 不存在或重复：" + item.workoutExerciseId());
             }
             if (old == null) {
                 added = true;
             } else {
                 int position = before.exercises().indexOf(old);
                 if (added || position <= previousPosition) {
-                    throw invalid();
+                    throw invalid("已有动作必须保持原有相对顺序，新增动作只能追加在末尾");
                 }
                 previousPosition = position;
             }
             boolean protectedItem = old != null && old.sets().stream().anyMatch(s -> s.status() != SetStatus.PENDING);
             boolean same = old != null && old.exerciseId().equals(item.exerciseId()) && old.recordType() == item.recordType();
-            if (protectedItem && (!same || old.restSeconds() != item.restSeconds() || !Objects.equals(old.notes(), clean(item.notes())))) {
-                throw invalid();
+            if (protectedItem && !same) {
+                throw invalid("已开始或有完成组的动作「" + old.name() + "」不能更换动作或记录类型");
             }
             var detail = same ? old.snapshot() : exercises.resolve(user, new PlanItemInput(item.exerciseId(), item.recordType(), item.restSeconds(), item.notes(),
                 item.sets().stream().map(AdjustedSet::target).toList()), null);
@@ -628,29 +628,30 @@ public class WorkoutService {
             boolean newSet = false;
             for (var proposed : item.sets()) {
                 if (proposed == null || proposed.target() == null) {
-                    throw invalid();
+                    throw invalid("组目标 target 不能为空");
                 }
-                var existing = old == null || proposed.setId() == null ? null : old.sets().stream().filter(s -> s.id().equals(proposed.setId())).findFirst().orElseThrow(TrainingRules::invalid);
+                var existing = old == null || proposed.setId() == null ? null : old.sets().stream().filter(s -> s.id().equals(proposed.setId())).findFirst()
+                    .orElseThrow(() -> invalid("未找到对应的组 setId=" + proposed.setId()));
                 if (proposed.setId() != null && (existing == null || !seenSets.add(proposed.setId()))) {
-                    throw invalid();
+                    throw invalid("组 setId 不存在或重复：" + proposed.setId());
                 }
                 if (existing == null) {
                     newSet = true;
                 } else {
                     if (newSet || existing.position() <= previousSet) {
-                        throw invalid();
+                        throw invalid("已有组必须保持原有相对顺序，新增组只能追加在动作末尾");
                     }
                     previousSet = existing.position();
                 }
                 var v = values(proposed.target().values());
                 int rest = proposed.target().restSeconds() == null ? item.restSeconds() : proposed.target().restSeconds();
                 if (rest < 0 || rest > 3600) {
-                    throw invalid();
+                    throw invalid("组间休息时间必须在 0 到 3600 秒之间");
                 }
                 validateValues(item.recordType(), v);
                 if (existing != null && existing.status() != SetStatus.PENDING) {
                     if (!sameValues(v, existing.target()) || rest != existing.restSeconds()) {
-                        throw invalid();
+                        throw invalid("已开始或已完成的组（setId=" + existing.id() + "）必须保留原有目标值和休息时间");
                     }
                     sets.add(new SetView(existing.id(), sets.size(), existing.status(), existing.target(), existing.actual(),
                         existing.restSeconds(), existing.startedAt(), existing.completedAt(),
@@ -661,12 +662,12 @@ public class WorkoutService {
                 }
             }
             if (old != null && old.sets().stream().anyMatch(s -> s.status() != SetStatus.PENDING && !seenSets.contains(s.id()))) {
-                throw invalid();
+                throw invalid("动作「" + old.name() + "」包含已开始或已完成的组，提交布局时不能省略这些组");
             }
             after.add(new WorkoutItem(item.workoutExerciseId(), item.exerciseId(), exercises.localizedName(detail.name(), detail), item.recordType(), item.restSeconds(), clean(item.notes()), detail, List.copyOf(sets)));
         }
         if (before.exercises().stream().anyMatch(e -> !seenItems.contains(e.id()) && e.sets().stream().anyMatch(s -> s.status() != SetStatus.PENDING))) {
-            throw invalid();
+            throw invalid("已有开始或完成组的动作不能被省略或移除");
         }
         return new Preview(before, new Session(before.id(), before.planId(), before.name(), before.notes(), before.status(), before.version(), before.startedAt(),
             before.endedAt(), before.serverNow(), List.copyOf(after), before.rests(), before.pauses()));
@@ -685,7 +686,8 @@ public class WorkoutService {
             exercises.requireActive(user, item.exerciseId(), item.recordType());
         }
         var w = ownedWorkout(user, workout);
-        operations.eventTime(at, w.lastEventAt);
+        Instant effectiveAt = clampEventTime(at, w.lastEventAt);
+        operations.eventTime(effectiveAt, w.lastEventAt);
         var items = workoutItems(workout);
         var grouped = actualSets(items);
         var keptItems = input.exercises().stream().map(AdjustedItem::workoutExerciseId).filter(Objects::nonNull).collect(Collectors.toSet());
@@ -742,14 +744,409 @@ public class WorkoutService {
             }
         }
         if (preview.after().exercises().stream().flatMap(e -> e.sets().stream()).noneMatch(s -> s.status() == SetStatus.PENDING || s.status() == SetStatus.RUNNING)) {
-            closeRest(w, at, null);
+            closeRest(w, effectiveAt, null);
         }
         w.version++;
-        w.lastEventAt = at;
+        w.lastEventAt = effectiveAt;
         w.receivedAt = clock.instant();
         workouts.updateById(w);
-        operations.remember(user, operation, kind, input, workout, at);
+        operations.remember(user, operation, kind, input, workout, effectiveAt);
         return session(user, workout);
+    }
+
+    @Transactional
+    public PatchResult applyPatch(UUID user, UUID workout, UUID operation, Instant at, Patch input) {
+        operations.lockUser(user);
+        String kind = "ADJUST_PATCH:" + workout;
+        if (operations.replay(user, operation, kind, input) != null) {
+            return new PatchResult(session(user, workout), List.of());
+        }
+        if (input == null) {
+            throw invalid("调整请求不能为空");
+        }
+        var updates = input.updates() == null ? List.<ExercisePatch>of() : input.updates();
+        var addExercises = input.addExercises() == null ? List.<PlanItemInput>of() : input.addExercises();
+        var removeExerciseIds = input.removeExerciseIds() == null ? List.<UUID>of() : input.removeExerciseIds();
+        if (input.workoutNotes() == null && updates.isEmpty() && addExercises.isEmpty() && removeExerciseIds.isEmpty()) {
+            throw invalid("请至少提供一项调整内容（workoutNotes / updates / addExercises / removeExerciseIds）");
+        }
+        if (input.workoutNotes() != null && input.workoutNotes().length() > 2000) {
+            throw invalid("训练备注不能超过 2000 个字符");
+        }
+        var w = ownedWorkout(user, workout);
+        if (!w.status.open()) {
+            throw conflict("TRAINING_FINISHED", "problem.trainingFinished");
+        }
+        Instant effectiveAt = clampEventTime(at, w.lastEventAt);
+        operations.eventTime(effectiveAt, w.lastEventAt);
+
+        var items = workoutItems(workout);
+        var grouped = actualSets(items);
+        var byId = items.stream().collect(Collectors.toMap(e -> e.id, Function.identity(), (a, b) -> a, LinkedHashMap::new));
+
+        var removeExSet = new LinkedHashSet<UUID>();
+        for (var exId : removeExerciseIds) {
+            if (exId == null) {
+                throw invalid("removeExerciseIds 不能包含空值");
+            }
+            if (!removeExSet.add(exId)) {
+                throw invalid("removeExerciseIds 包含重复动作 ID：" + exId);
+            }
+            var ex = byId.get(exId);
+            if (ex == null) {
+                throw invalid("未找到要移除的训练动作 workoutExerciseId=" + exId + "，请先调用 workout_get 读取最新动作列表");
+            }
+            if (grouped.getOrDefault(ex.id, List.of()).stream().anyMatch(s -> s.status != SetStatus.PENDING)) {
+                throw invalid("动作「" + ex.name + "」已有开始或完成的组，不能移除；如需跳过剩余组请使用 workout_command(action=SKIP_EXERCISE)");
+            }
+        }
+
+        var seenUpdateIds = new HashSet<UUID>();
+        var itemsToResolve = new ArrayList<PlanItemInput>();
+        var resolvedDetails = new IdentityHashMap<PlanItemInput, io.github.dayz316.ji.training.api.ExerciseModels.Detail>();
+        for (var patch : updates) {
+            if (patch == null || patch.workoutExerciseId() == null) {
+                throw invalid("updates 中的动作项和 workoutExerciseId 不能为空");
+            }
+            UUID exId = patch.workoutExerciseId();
+            if (!seenUpdateIds.add(exId)) {
+                throw invalid("updates 中存在重复的动作 workoutExerciseId=" + exId);
+            }
+            if (removeExSet.contains(exId)) {
+                throw invalid("动作 workoutExerciseId=" + exId + " 不能同时出现在 updates 和 removeExerciseIds 中");
+            }
+            var ex = byId.get(exId);
+            if (ex == null) {
+                throw invalid("未找到训练动作 workoutExerciseId=" + exId + "，请先调用 workout_get 读取最新动作列表");
+            }
+            var exSets = grouped.getOrDefault(ex.id, List.of());
+            var setUpdates = patch.setUpdates() == null ? List.<SetPatch>of() : patch.setUpdates();
+            var addSets = patch.addSets() == null ? List.<Target>of() : patch.addSets();
+            var removeSetIds = patch.removeSetIds() == null ? List.<UUID>of() : patch.removeSetIds();
+            if (patch.notes() == null && patch.restSeconds() == null && patch.replaceWith() == null
+                && patch.remainingSetsTarget() == null && setUpdates.isEmpty() && addSets.isEmpty() && removeSetIds.isEmpty()) {
+                throw invalid("动作「" + ex.name + "」的更新项未包含任何修改字段");
+            }
+            if (patch.notes() != null && patch.notes().length() > 1000) {
+                throw invalid("动作「" + ex.name + "」备注不能超过 1000 个字符");
+            }
+            if (patch.restSeconds() != null && (patch.restSeconds() < 0 || patch.restSeconds() > 3600)) {
+                throw invalid("动作「" + ex.name + "」默认组间休息时间必须在 0 到 3600 秒之间");
+            }
+            if (patch.replaceWith() != null) {
+                if (patch.remainingSetsTarget() != null || !setUpdates.isEmpty() || !addSets.isEmpty() || !removeSetIds.isEmpty()) {
+                    throw invalid("动作「" + ex.name + "」使用 replaceWith 整项替换时，不能同时传入 remainingSetsTarget / setUpdates / addSets / removeSetIds");
+                }
+                if (exSets.stream().anyMatch(s -> s.status != SetStatus.PENDING)) {
+                    throw invalid("动作「" + ex.name + "」已有开始或完成的组，不能直接替换；请改为调整其未开始组，或使用 workout_command(action=REPLACE_EXERCISE) 跳过剩余组并在其后插入新动作");
+                }
+                validatePlanItemBounds(patch.replaceWith());
+                itemsToResolve.add(patch.replaceWith());
+                continue;
+            }
+            var setById = exSets.stream().collect(Collectors.toMap(s -> s.id, Function.identity()));
+            var removeSetIdSet = new HashSet<UUID>();
+            for (var setId : removeSetIds) {
+                if (setId == null) {
+                    throw invalid("动作「" + ex.name + "」的 removeSetIds 不能包含空值");
+                }
+                if (!removeSetIdSet.add(setId)) {
+                    throw invalid("动作「" + ex.name + "」的 removeSetIds 包含重复组 ID：" + setId);
+                }
+                if (!setById.containsKey(setId)) {
+                    throw invalid("未找到属于动作「" + ex.name + "」的组 setId=" + setId + "，请先调用 workout_get 核对");
+                }
+            }
+            var seenSetUpdateIds = new HashSet<UUID>();
+            for (var sp : setUpdates) {
+                if (sp == null || sp.setId() == null) {
+                    throw invalid("动作「" + ex.name + "」的 setUpdates 中的组项和 setId 不能为空");
+                }
+                if (!seenSetUpdateIds.add(sp.setId())) {
+                    throw invalid("动作「" + ex.name + "」的 setUpdates 包含重复组 ID：" + sp.setId());
+                }
+                if (removeSetIdSet.contains(sp.setId())) {
+                    throw invalid("组 setId=" + sp.setId() + " 不能同时出现在 setUpdates 和 removeSetIds 中");
+                }
+                if (!setById.containsKey(sp.setId())) {
+                    throw invalid("未找到属于动作「" + ex.name + "」的组 setId=" + sp.setId() + "，请先调用 workout_get 核对");
+                }
+                if (sp.values() == null && sp.restSeconds() == null && sp.setType() == null) {
+                    throw invalid("组 setId=" + sp.setId() + " 的更新项至少需要提供 values、restSeconds 或 setType 之一");
+                }
+                if (sp.restSeconds() != null && (sp.restSeconds() < 0 || sp.restSeconds() > 3600)) {
+                    throw invalid("组 setId=" + sp.setId() + " 的休息时间必须在 0 到 3600 秒之间");
+                }
+                if (sp.values() != null) {
+                    validateValues(ex.recordType, sp.values());
+                }
+            }
+            if (patch.remainingSetsTarget() != null) {
+                var t = patch.remainingSetsTarget();
+                if (t.values() == null && t.restSeconds() == null && t.setType() == null) {
+                    throw invalid("动作「" + ex.name + "」的 remainingSetsTarget 至少需要提供 values、restSeconds 或 setType 之一");
+                }
+                if (t.restSeconds() != null && (t.restSeconds() < 0 || t.restSeconds() > 3600)) {
+                    throw invalid("动作「" + ex.name + "」的 remainingSetsTarget 休息时间必须在 0 到 3600 秒之间");
+                }
+                if (t.values() != null) {
+                    validateValues(ex.recordType, t.values());
+                }
+            }
+            for (var t : addSets) {
+                if (t == null) {
+                    throw invalid("动作「" + ex.name + "」的 addSets 不能包含空值");
+                }
+                if (t.restSeconds() != null && (t.restSeconds() < 0 || t.restSeconds() > 3600)) {
+                    throw invalid("动作「" + ex.name + "」的新增组休息时间必须在 0 到 3600 秒之间");
+                }
+                validateValues(ex.recordType, t.values());
+            }
+        }
+        for (var addItem : addExercises) {
+            if (addItem == null) {
+                throw invalid("addExercises 不能包含空动作项");
+            }
+            validatePlanItemBounds(addItem);
+            itemsToResolve.add(addItem);
+        }
+        int finalExerciseCount = items.size() - removeExSet.size() + addExercises.size();
+        if (finalExerciseCount > 50) {
+            throw invalid("单次训练最多包含 50 个动作，当前调整后为 " + finalExerciseCount + " 个");
+        }
+        if (!itemsToResolve.isEmpty()) {
+            exercises.lockExercises(itemsToResolve.stream().map(PlanItemInput::exerciseId).toList());
+            for (var item : itemsToResolve) {
+                exercises.requireActive(user, item.exerciseId(), item.recordType());
+                resolvedDetails.put(item, exercises.resolve(user, item, null));
+            }
+        }
+
+        boolean changed = false;
+        var skippedSets = new ArrayList<SkippedSet>();
+
+        if (input.workoutNotes() != null) {
+            w.notes = clean(input.workoutNotes());
+            changed = true;
+        }
+
+        var remainingExercises = new ArrayList<WorkoutExercise>(items.size());
+        for (var ex : items) {
+            if (removeExSet.contains(ex.id)) {
+                workoutExercises.deleteById(ex.id);
+                changed = true;
+            } else {
+                remainingExercises.add(ex);
+            }
+        }
+        if (!removeExSet.isEmpty()) {
+            for (int i = 0; i < remainingExercises.size(); i++) {
+                var ex = remainingExercises.get(i);
+                if (!Objects.equals(ex.position, i)) {
+                    ex.position = i;
+                    workoutExercises.updateById(ex);
+                }
+            }
+        }
+
+        for (var patch : updates) {
+            var ex = byId.get(patch.workoutExerciseId());
+            if (patch.replaceWith() != null) {
+                var r = patch.replaceWith();
+                var detail = resolvedDetails.get(r);
+                workoutSets.delete(Wrappers.lambdaQuery(WorkoutSet.class).eq(WorkoutSet::getWorkoutExerciseId, ex.id));
+                ex.exerciseId = detail.id();
+                ex.name = detail.name();
+                ex.recordType = detail.recordType();
+                ex.snapshot = exercises.toSnapshot(detail);
+                ex.restSeconds = r.restSeconds();
+                ex.notes = clean(r.notes());
+                workoutExercises.updateById(ex);
+                for (int i = 0; i < r.sets().size(); i++) {
+                    addWorkoutSet(ex, i, r.sets().get(i));
+                }
+                changed = true;
+                continue;
+            }
+
+            if (patch.restSeconds() != null || patch.notes() != null) {
+                if (patch.restSeconds() != null) {
+                    ex.restSeconds = patch.restSeconds();
+                }
+                if (patch.notes() != null) {
+                    ex.notes = clean(patch.notes());
+                }
+                workoutExercises.updateById(ex);
+                changed = true;
+            }
+
+            var exSets = new ArrayList<>(grouped.getOrDefault(ex.id, List.of()));
+            var setById = exSets.stream().collect(Collectors.toMap(s -> s.id, Function.identity()));
+            var setUpdates = patch.setUpdates() == null ? List.<SetPatch>of() : patch.setUpdates();
+            var addSets = patch.addSets() == null ? List.<Target>of() : patch.addSets();
+            var removeSetIds = patch.removeSetIds() == null ? List.<UUID>of() : patch.removeSetIds();
+
+            if (!removeSetIds.isEmpty()) {
+                var toRemovePending = new ArrayList<WorkoutSet>();
+                var toRemoveSetIds = new HashSet<UUID>();
+                for (var setId : removeSetIds) {
+                    var s = setById.get(setId);
+                    if (s.status != SetStatus.PENDING) {
+                        skippedSets.add(new SkippedSet(ex.id, s.id, s.status, "该组已开始或已完成，不能移除，已原样保留"));
+                    } else {
+                        toRemovePending.add(s);
+                        toRemoveSetIds.add(s.id);
+                    }
+                }
+                int projectedCount = exSets.size() - toRemovePending.size() + addSets.size();
+                if (projectedCount < 1) {
+                    throw invalid("动作「" + ex.name + "」至少需要保留 1 组，不能删空；如需移除整个未开始动作请使用 removeExerciseIds");
+                }
+                if (projectedCount > 30) {
+                    throw invalid("动作「" + ex.name + "」最多包含 30 组，当前调整后为 " + projectedCount + " 组");
+                }
+                if (!toRemovePending.isEmpty()) {
+                    for (var s : toRemovePending) {
+                        workoutSets.deleteById(s.id);
+                    }
+                    exSets.removeIf(s -> toRemoveSetIds.contains(s.id));
+                    for (int i = 0; i < exSets.size(); i++) {
+                        var s = exSets.get(i);
+                        if (!Objects.equals(s.position, i)) {
+                            s.position = i;
+                            workoutSets.update(null, Wrappers.lambdaUpdate(WorkoutSet.class)
+                                .eq(WorkoutSet::getId, s.id)
+                                .set(WorkoutSet::getPosition, i));
+                        }
+                    }
+                    changed = true;
+                }
+            } else if (exSets.size() + addSets.size() > 30) {
+                throw invalid("动作「" + ex.name + "」最多包含 30 组，当前调整后为 " + (exSets.size() + addSets.size()) + " 组");
+            }
+
+            if (patch.remainingSetsTarget() != null) {
+                var t = patch.remainingSetsTarget();
+                for (var s : exSets) {
+                    if (s.status == SetStatus.PENDING) {
+                        updatePendingSetTarget(s.id, t.values(), t.restSeconds(), t.setType());
+                        changed = true;
+                    }
+                }
+            }
+
+            for (var sp : setUpdates) {
+                var s = setById.get(sp.setId());
+                if (s.status != SetStatus.PENDING) {
+                    skippedSets.add(new SkippedSet(ex.id, s.id, s.status, "该组已开始或已完成，已原样保留"));
+                    continue;
+                }
+                updatePendingSetTarget(s.id, sp.values(), sp.restSeconds(), sp.setType());
+                changed = true;
+            }
+
+            if (!addSets.isEmpty()) {
+                int nextPos = exSets.size();
+                for (var t : addSets) {
+                    addWorkoutSet(ex, nextPos++, t);
+                }
+                changed = true;
+            }
+        }
+
+        if (!addExercises.isEmpty()) {
+            int nextExPos = remainingExercises.size();
+            for (var addItem : addExercises) {
+                var detail = resolvedDetails.get(addItem);
+                var ex = new WorkoutExercise();
+                ex.id = UUID.randomUUID();
+                ex.workoutId = workout;
+                ex.exerciseId = detail.id();
+                ex.position = nextExPos++;
+                ex.name = detail.name();
+                ex.recordType = detail.recordType();
+                ex.snapshot = exercises.toSnapshot(detail);
+                ex.restSeconds = addItem.restSeconds();
+                ex.notes = clean(addItem.notes());
+                workoutExercises.insert(ex);
+                for (int i = 0; i < addItem.sets().size(); i++) {
+                    addWorkoutSet(ex, i, addItem.sets().get(i));
+                }
+            }
+            changed = true;
+        }
+
+        if (!changed) {
+            if (!skippedSets.isEmpty()) {
+                throw invalid("目标组均已开始或已完成，没有可修改的未开始组；已开始或已完成的组必须保持原样");
+            }
+            throw invalid("本次调整未命中任何未开始（PENDING）组或有效变更，请先调用 workout_get 核对最新训练进度");
+        }
+
+        var latestItems = workoutItems(workout);
+        var latestSets = actualSets(latestItems);
+        boolean hasOpenSets = latestItems.stream()
+            .flatMap(item -> latestSets.getOrDefault(item.id, List.of()).stream())
+            .anyMatch(s -> s.status == SetStatus.PENDING || s.status == SetStatus.RUNNING);
+        if (!hasOpenSets) {
+            closeRest(w, effectiveAt, null);
+        }
+        w.version++;
+        w.lastEventAt = effectiveAt;
+        w.receivedAt = clock.instant();
+        workouts.updateById(w);
+        operations.remember(user, operation, kind, input, workout, effectiveAt);
+        return new PatchResult(session(user, workout), List.copyOf(skippedSets));
+    }
+
+    private Instant clampEventTime(Instant at, Instant previous) {
+        Instant now = clock.instant();
+        Instant effective = at == null ? now : at;
+        if (previous != null && effective.isBefore(previous) && !previous.isAfter(now.plusSeconds(5))) {
+            return previous;
+        }
+        return effective;
+    }
+
+    private void validatePlanItemBounds(PlanItemInput item) {
+        if (item.exerciseId() == null || item.recordType() == null
+            || item.restSeconds() < 0 || item.restSeconds() > 3600
+            || item.notes() != null && item.notes().length() > 1000
+            || item.sets() == null || item.sets().isEmpty() || item.sets().size() > 30) {
+            throw invalid("动作参数无效：请检查 exerciseId、recordType、restSeconds（0–3600）、notes（不超过1000字）和 sets（1–30组）");
+        }
+        for (var target : item.sets()) {
+            if (target == null) {
+                throw invalid("动作组的 target 不能为空");
+            }
+            if (target.restSeconds() != null && (target.restSeconds() < 0 || target.restSeconds() > 3600)) {
+                throw invalid("组间休息时间必须在 0 到 3600 秒之间");
+            }
+        }
+    }
+
+    private void updatePendingSetTarget(UUID setId, Values values, Integer restSeconds, SetType setType) {
+        var update = Wrappers.lambdaUpdate(WorkoutSet.class).eq(WorkoutSet::getId, setId);
+        boolean any = false;
+        if (values != null) {
+            var v = values(values);
+            update.set(WorkoutSet::getTargetReps, v.reps())
+                .set(WorkoutSet::getTargetWeight, v.weight())
+                .set(WorkoutSet::getTargetDurationSeconds, v.durationSeconds())
+                .set(WorkoutSet::getTargetDistanceMeters, v.distanceMeters());
+            any = true;
+        }
+        if (restSeconds != null) {
+            update.set(WorkoutSet::getRestSeconds, restSeconds);
+            any = true;
+        }
+        if (setType != null) {
+            update.set(WorkoutSet::getSetType, setType);
+            any = true;
+        }
+        if (any) {
+            workoutSets.update(null, update);
+        }
     }
 
     private Workout ownedWorkout(UUID user, UUID id) {

@@ -395,4 +395,224 @@ class JioTaskTests extends InfrastructureTestSupport {
         assertEquals("ANSWERED", next.displayState());
         assertFalse(next.processing());
     }
+
+    @Test
+    void workoutPatchAllowsStartedExerciseNotesAndConcurrentPendingAdjustments() {
+        UUID owner = user();
+        var press = exercises.save(owner, null, new Input("哑铃肩上推举", null, List.of(), List.of(Muscle.SHOULDERS), List.of(), List.of(Equipment.DUMBBELL),
+            Category.STRENGTH, RecordType.WEIGHT_REPS, "", "", "", null));
+        var raise = exercises.save(owner, null, new Input("站姿侧平举", null, List.of(), List.of(Muscle.SHOULDERS), List.of(), List.of(Equipment.DUMBBELL),
+            Category.STRENGTH, RecordType.WEIGHT_REPS, "", "", "", null));
+        var shrug = exercises.save(owner, null, new Input("杠铃耸肩", null, List.of(), List.of(Muscle.SHOULDERS), List.of(), List.of(Equipment.BARBELL),
+            Category.STRENGTH, RecordType.WEIGHT_REPS, "", "", "", null));
+        var extra = exercises.save(owner, null, new Input("绳索面拉", null, List.of(), List.of(Muscle.SHOULDERS), List.of(), List.of(Equipment.CABLE),
+            Category.STRENGTH, RecordType.WEIGHT_REPS, "", "", "", null));
+
+        var d = new TrainingPlanning.Draft("肩部力量", "初始备注", List.of(
+            new PlanItemInput(press.id(), RecordType.WEIGHT_REPS, 120, "旧推举说明：22.5kg", List.of(
+                new Target(new Values(10, new java.math.BigDecimal("10"), null, null), 60, SetType.WARMUP, null),
+                new Target(new Values(10, new java.math.BigDecimal("20"), null, null), 120, SetType.NORMAL, null),
+                new Target(new Values(8, new java.math.BigDecimal("22.5"), null, null), 120, SetType.NORMAL, null),
+                new Target(new Values(8, new java.math.BigDecimal("22.5"), null, null), 120, SetType.NORMAL, null),
+                new Target(new Values(8, new java.math.BigDecimal("22.5"), null, null), 120, SetType.NORMAL, null))),
+            new PlanItemInput(raise.id(), RecordType.WEIGHT_REPS, 60, "旧侧平举", List.of(
+                new Target(new Values(12, new java.math.BigDecimal("5"), null, null), 60, SetType.NORMAL, null),
+                new Target(new Values(12, new java.math.BigDecimal("5"), null, null), 60, SetType.NORMAL, null))),
+            new PlanItemInput(shrug.id(), RecordType.WEIGHT_REPS, 60, "", List.of(
+                new Target(new Values(15, new java.math.BigDecimal("40"), null, null), 60, SetType.NORMAL, null)))));
+        var plan = training.createPlan(owner, new PlanInput(UUID.randomUUID(), Instant.now(), 0, d.name(), d.notes(), d.exercises()));
+        var w = training.start(owner, new StartInput(UUID.randomUUID(), Instant.now(), plan.id(), plan.version()));
+
+        var ex1 = w.exercises().get(0);
+        var ex2 = w.exercises().get(1);
+        var ex3 = w.exercises().get(2);
+        UUID s0 = ex1.sets().get(0).id();
+        UUID s1 = ex1.sets().get(1).id();
+        UUID s2 = ex1.sets().get(2).id();
+        UUID s3 = ex1.sets().get(3).id();
+        UUID s4 = ex1.sets().get(4).id();
+
+        // Warmup completed, set 1 running
+        w = training.command(owner, w.id(), new Command(UUID.randomUUID(), Instant.now(), w.version(), Action.START_SET, s0, null, null, null, null, null));
+        w = training.command(owner, w.id(), new Command(UUID.randomUUID(), Instant.now(), w.version(), Action.COMPLETE_SET, s0, null, new Values(10, new java.math.BigDecimal("15"), null, null), null, null, null));
+        w = training.command(owner, w.id(), new Command(UUID.randomUUID(), Instant.now(), w.version(), Action.START_SET, s1, null, null, null, null, null));
+
+        // Scenario A: patch started exercise's notes + default restSeconds + remaining 3 pending sets
+        var patch1 = new Patch(
+            "只用 20kg 和 25kg 哑铃",
+            List.of(new ExercisePatch(
+                ex1.id(), 150, "无 22.5kg，改用 25×6、25×6、20×10", null, null,
+                List.of(
+                    new SetPatch(s2, new Values(6, new java.math.BigDecimal("25"), null, null), 150, null),
+                    new SetPatch(s3, new Values(6, new java.math.BigDecimal("25"), null, null), 150, null),
+                    new SetPatch(s4, new Values(10, new java.math.BigDecimal("20"), null, null), 150, null)),
+                null, null)),
+            null, null);
+        var res1 = training.applyPatch(owner, w.id(), UUID.randomUUID(), Instant.now(), patch1);
+        assertTrue(res1.skippedSets().isEmpty());
+        var updatedEx1 = res1.session().exercises().get(0);
+        assertEquals("只用 20kg 和 25kg 哑铃", res1.session().notes());
+        assertEquals("无 22.5kg，改用 25×6、25×6、20×10", updatedEx1.notes());
+        assertEquals(150, updatedEx1.restSeconds());
+        assertEquals(SetStatus.COMPLETED, updatedEx1.sets().get(0).status());
+        assertEquals(0, new java.math.BigDecimal("15").compareTo(updatedEx1.sets().get(0).actual().weight()));
+        assertEquals(SetStatus.RUNNING, updatedEx1.sets().get(1).status());
+        assertEquals(0, new java.math.BigDecimal("25").compareTo(updatedEx1.sets().get(2).target().weight()));
+        assertEquals(6, updatedEx1.sets().get(2).target().reps());
+        assertEquals(0, new java.math.BigDecimal("20").compareTo(updatedEx1.sets().get(4).target().weight()));
+        assertEquals(10, updatedEx1.sets().get(4).target().reps());
+        // Original plan template stays unchanged
+        assertEquals("旧推举说明：22.5kg", training.plan(owner, w.planId()).exercises().get(0).notes());
+
+        // Scenario B: user keeps logging on ex1 while AI patches ex2 + adds ex4 + removes unstarted ex3
+        w = res1.session();
+        w = training.command(owner, w.id(), new Command(UUID.randomUUID(), Instant.now(), w.version(), Action.COMPLETE_SET, s1, null, new Values(10, new java.math.BigDecimal("20"), null, null), null, null, null));
+        w = training.command(owner, w.id(), new Command(UUID.randomUUID(), Instant.now(), w.version(), Action.START_SET, s2, null, null, null, null, null));
+
+        var patch2 = new Patch(
+            null,
+            List.of(new ExercisePatch(
+                ex2.id(), null, "改用 7.5–10kg", null,
+                new Target(new Values(10, new java.math.BigDecimal("10"), null, null), 60, SetType.NORMAL, null),
+                List.of(new SetPatch(ex2.sets().get(0).id(), new Values(12, new java.math.BigDecimal("7.5"), null, null), null, null)),
+                List.of(new Target(new Values(10, new java.math.BigDecimal("10"), null, null), 60, SetType.NORMAL, null)),
+                null)),
+            List.of(new PlanItemInput(extra.id(), RecordType.WEIGHT_REPS, 60, "面拉收尾",
+                List.of(new Target(new Values(15, new java.math.BigDecimal("30"), null, null), 60)))),
+            List.of(ex3.id()));
+        var res2 = training.applyPatch(owner, w.id(), UUID.randomUUID(), Instant.now(), patch2);
+        assertEquals(3, res2.session().exercises().size());
+        assertEquals(SetStatus.RUNNING, res2.session().exercises().get(0).sets().get(2).status());
+        var updatedEx2 = res2.session().exercises().get(1);
+        assertEquals(3, updatedEx2.sets().size());
+        assertEquals(0, new java.math.BigDecimal("7.5").compareTo(updatedEx2.sets().get(0).target().weight()));
+        assertEquals(0, new java.math.BigDecimal("10").compareTo(updatedEx2.sets().get(1).target().weight()));
+        assertEquals(0, new java.math.BigDecimal("10").compareTo(updatedEx2.sets().get(2).target().weight()));
+        assertEquals(extra.id(), res2.session().exercises().get(2).exerciseId());
+
+        // Scenario C: partial overlap skips running set and returns skippedSets; all-started target rejects cleanly
+        var partialPatch = new Patch(
+            null,
+            List.of(new ExercisePatch(
+                ex1.id(), null, null, null, null,
+                List.of(
+                    new SetPatch(s2, new Values(8, new java.math.BigDecimal("30"), null, null), null, null),
+                    new SetPatch(s3, new Values(8, new java.math.BigDecimal("22.5"), null, null), null, null)),
+                null, null)),
+            null, null);
+        var res3 = training.applyPatch(owner, w.id(), UUID.randomUUID(), Instant.now(), partialPatch);
+        assertEquals(1, res3.skippedSets().size());
+        assertEquals(s2, res3.skippedSets().getFirst().setId());
+        assertEquals(0, new java.math.BigDecimal("25").compareTo(res3.session().exercises().get(0).sets().get(2).target().weight()));
+        assertEquals(0, new java.math.BigDecimal("22.5").compareTo(res3.session().exercises().get(0).sets().get(3).target().weight()));
+
+        UUID workoutId = w.id();
+        long versionBeforeNoop = res3.session().version();
+        var noopPatch = new Patch(
+            null,
+            List.of(new ExercisePatch(
+                ex1.id(), null, null, null, null,
+                List.of(new SetPatch(s2, new Values(8, new java.math.BigDecimal("30"), null, null), null, null)),
+                null, null)),
+            null, null);
+        var noopEx = assertThrows(ApiProblem.class,
+            () -> training.applyPatch(owner, workoutId, UUID.randomUUID(), Instant.now(), noopPatch));
+        assertEquals("TRAINING_INVALID", noopEx.code);
+        assertNotNull(noopEx.detail);
+        assertEquals(versionBeforeNoop, training.session(owner, workoutId).version());
+
+        // Started exercise cannot be replaced directly via replaceWith or removed via removeExerciseIds
+        var startedReplaceEx = assertThrows(ApiProblem.class, () -> training.applyPatch(owner, workoutId, UUID.randomUUID(), Instant.now(),
+            new Patch(null, List.of(new ExercisePatch(ex1.id(), null, null,
+                new PlanItemInput(extra.id(), RecordType.WEIGHT_REPS, 60, "", List.of(new Target(new Values(10, new java.math.BigDecimal("20"), null, null), 60))),
+                null, null, null, null)), null, null)));
+        assertNotNull(startedReplaceEx.detail);
+
+        var startedRemoveEx = assertThrows(ApiProblem.class, () -> training.applyPatch(owner, workoutId, UUID.randomUUID(), Instant.now(),
+            new Patch(null, null, null, List.of(ex1.id()))));
+        assertNotNull(startedRemoveEx.detail);
+
+        // Unstarted exercise CAN be replaced via replaceWith, and PAUSED workout remains patchable
+        w = training.command(owner, w.id(), new Command(UUID.randomUUID(), Instant.now(), versionBeforeNoop, Action.PAUSE, null, null, null, null, null, null));
+        var pausedRes = training.applyPatch(owner, w.id(), UUID.randomUUID(), Instant.now().minusSeconds(2),
+            new Patch(null, List.of(new ExercisePatch(updatedEx2.id(), null, null,
+                new PlanItemInput(shrug.id(), RecordType.WEIGHT_REPS, 90, "替换未开始动作",
+                    List.of(new Target(new Values(12, new java.math.BigDecimal("60"), null, null), 90))),
+                null, null, null, null)), null, null));
+        assertEquals(shrug.id(), pausedRes.session().exercises().get(1).exerciseId());
+
+        // Finished workout rejects patch with TRAINING_FINISHED
+        var ended = training.command(owner, w.id(), new Command(UUID.randomUUID(), Instant.now(), pausedRes.session().version(), Action.END_EARLY, null, null, null, null, null, null));
+        var finishedEx = assertThrows(ApiProblem.class, () -> training.applyPatch(owner, ended.id(), UUID.randomUUID(), Instant.now(),
+            new Patch("已结束", null, null, null)));
+        assertEquals("TRAINING_FINISHED", finishedEx.code);
+    }
+
+    @Test
+    void nonEmptyReplyWithNavigateShortCircuitsWithoutDuplicateModelTurn() {
+        UUID owner = user();
+        var task = create(owner);
+        var e = exercise(owner);
+        var w = workout(owner, e.id());
+
+        respond(new AiUpstream.AgentCompletion(
+            "已经为你调整好本场训练，点下方按钮直接返回训练页。",
+            List.of(new AiUpstream.ToolCall(
+                "call_nav_1",
+                "function",
+                new AiUpstream.FunctionCall("navigate", jsonMapper.writeValueAsString(Map.of(
+                    "page", "WORKOUT",
+                    "id", w.id(),
+                    "label", "回到当前训练"))))),
+            10L,
+            5L));
+
+        var done = turn(owner, task, "改好了给我一个返回训练页的按钮");
+        assertFalse(done.processing());
+        assertEquals("ANSWERED", done.displayState());
+        verify(upstream, times(1)).agentStream(anyString(), anyString(), anyString(), anyList(), anyList(), anyLong(), any());
+
+        var navTool = latest(owner, done);
+        assertEquals("navigate", navTool.name());
+        assertEquals("SUCCEEDED", navTool.state());
+        assertEquals("/training/workouts/" + w.id(), jsonMapper.valueToTree(navTool.result()).path("data").path("destination").asString());
+
+        long assistantCount = tasks.entries(owner, done.id(), 0).items().stream()
+            .filter(entry -> "ASSISTANT".equals(entry.kind()))
+            .count();
+        assertEquals(1, assistantCount);
+
+        // Next turn keeps valid tool_calls/tool pairing and completes normally
+        reset(upstream);
+        respond(answer());
+        var followUp = turn(owner, done, "好的，继续");
+        assertEquals("ANSWERED", followUp.displayState());
+        assertFalse(followUp.processing());
+    }
+
+    @Test
+    void failingNavigateStillContinuesToNextModelTurnToRecover() {
+        UUID owner = user();
+        var task = create(owner);
+        UUID missingWorkoutId = UUID.randomUUID();
+
+        respond(
+            new AiUpstream.AgentCompletion(
+                "点击按钮前往训练页。",
+                List.of(new AiUpstream.ToolCall(
+                    "call_nav_bad",
+                    "function",
+                    new AiUpstream.FunctionCall("navigate", jsonMapper.writeValueAsString(Map.of(
+                        "page", "WORKOUT",
+                        "id", missingWorkoutId))))),
+                10L,
+                5L),
+            answer());
+
+        var done = turn(owner, task, "打开训练");
+        assertFalse(done.processing());
+        assertEquals("ANSWERED", done.displayState());
+        verify(upstream, times(2)).agentStream(anyString(), anyString(), anyString(), anyList(), anyList(), anyLong(), any());
+        assertEquals("FAILED", latest(owner, done).state());
+    }
 }

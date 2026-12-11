@@ -310,4 +310,57 @@ class ToolPresentationTests {
         var planListData = (Map<String, Object>) ((Map<String, Object>) presentation.result("plan_list", AgentModels.SUCCEEDED, false, planListRaw, Map.of(planId, "Wrong"))).get("data");
         assertEquals(List.of("Plan Name"), planListData.get("items"));
     }
+
+    @Test
+    void projectsBothPatchAndLegacyWorkoutAdjustArgumentsAndResults() {
+        UUID official = UUID.randomUUID();
+        UUID weId = UUID.randomUUID();
+        Map<UUID, String> localized = Map.of(official, "哑铃肩上推举");
+
+        String patchArgs = json.writeValueAsString(Map.of(
+            "id", UUID.randomUUID().toString(),
+            "workoutNotes", "本次调整后只用 20/25kg",
+            "updates", List.of(Map.of("workoutExerciseId", weId.toString())),
+            "addExercises", List.of(Map.of("exerciseId", official.toString()))));
+        @SuppressWarnings("unchecked")
+        var projectedPatchArgs = (Map<String, Object>) presentation.arguments("workout_adjust", AgentModels.SUCCEEDED, patchArgs);
+        assertEquals(2, projectedPatchArgs.get("exerciseCount"));
+        assertEquals("本次调整后只用 20/25kg", projectedPatchArgs.get("notes"));
+
+        String patchResultRaw = json.writeValueAsString(Map.of(
+            "status", "SUCCEEDED",
+            "data", Map.of(
+                "workout", Map.of(
+                    "name", "肩部力量",
+                    "status", "IN_PROGRESS",
+                    "exercises", List.of(Map.of("exerciseId", official.toString(), "name", "Dumbbell Shoulder Press"))),
+                "skippedSets", List.of(Map.of("setId", UUID.randomUUID().toString(), "status", "RUNNING")))));
+        var collected = new LinkedHashSet<UUID>();
+        presentation.collectExerciseIds("workout_adjust", AgentModels.SUCCEEDED, patchResultRaw, collected);
+        assertTrue(collected.contains(official));
+
+        @SuppressWarnings("unchecked")
+        var patchData = (Map<String, Object>) ((Map<String, Object>) presentation.result("workout_adjust", AgentModels.SUCCEEDED, true, patchResultRaw, localized)).get("data");
+        assertEquals("肩部力量", patchData.get("name"));
+        assertEquals(1, patchData.get("exerciseCount"));
+        assertEquals(List.of("哑铃肩上推举"), patchData.get("exercises"));
+
+        String legacyArgs = json.writeValueAsString(Map.of(
+            "id", UUID.randomUUID().toString(),
+            "adjustment", Map.of("workoutVersion", 0, "exercises", List.of(Map.of("exerciseId", official.toString()), Map.of("exerciseId", UUID.randomUUID().toString())))));
+        @SuppressWarnings("unchecked")
+        var projectedLegacyArgs = (Map<String, Object>) presentation.arguments("workout_adjust", AgentModels.SUCCEEDED, legacyArgs);
+        assertEquals(2, projectedLegacyArgs.get("exerciseCount"));
+
+        String legacyResultRaw = json.writeValueAsString(Map.of(
+            "status", "SUCCEEDED",
+            "data", Map.of(
+                "name", "肩部力量",
+                "status", "IN_PROGRESS",
+                "exercises", List.of(Map.of("exerciseId", official.toString(), "name", "Dumbbell Shoulder Press")))));
+        @SuppressWarnings("unchecked")
+        var legacyData = (Map<String, Object>) ((Map<String, Object>) presentation.result("workout_adjust", AgentModels.SUCCEEDED, true, legacyResultRaw, localized)).get("data");
+        assertEquals("肩部力量", legacyData.get("name"));
+        assertEquals(List.of("哑铃肩上推举"), legacyData.get("exercises"));
+    }
 }

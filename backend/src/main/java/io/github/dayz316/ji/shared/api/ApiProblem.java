@@ -6,6 +6,7 @@ public class ApiProblem extends RuntimeException {
     public final String messageKey;
     public final Object[] arguments;
     public int retryAfterSeconds;
+    public String detail;
 
     public ApiProblem(int status, String code, String messageKey, Object... arguments) {
         super(messageKey);
@@ -21,6 +22,11 @@ public class ApiProblem extends RuntimeException {
 
     public ApiProblem retryAfter(int seconds) {
         this.retryAfterSeconds = seconds;
+        return this;
+    }
+
+    public ApiProblem withDetail(String detail) {
+        this.detail = detail;
         return this;
     }
 }

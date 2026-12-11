@@ -158,6 +158,11 @@ public class TrainingService implements TrainingPlanning, TrainingAdjustments, T
     }
 
     @Override
+    public PatchResult applyPatch(UUID user, UUID workout, UUID operation, Instant at, Patch input) {
+        return workoutService.applyPatch(user, workout, operation, at, input);
+    }
+
+    @Override
     public WeeklyPlanPreview previewWeeklyPlan(UUID user, WeeklyPlanDraft draft) {
         return scheduleService.previewWeeklyPlan(user, draft);
     }
