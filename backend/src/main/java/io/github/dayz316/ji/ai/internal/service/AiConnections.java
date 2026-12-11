@@ -200,9 +200,7 @@ public class AiConnections {
                     }
                 }
             } else {
-                connections.update(c, new UpdateWrapper<AiConnection>().eq("user_id", user).eq("id", id)
-                    .set(changed, "checked_at", null).set(changed, "checked_model", null).set(changed, "check_duration_ms", null)
-                    .set(addressChanged, "icon_data", null).set("model_catalog_url", catalog));
+                connections.update(c, new UpdateWrapper<AiConnection>().eq("user_id", user).eq("id", id));
             }
             return new Saved(c, addressChanged);
         });

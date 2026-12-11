@@ -1,7 +1,9 @@
 package io.github.dayz316.ji.ai.internal.entity;
 
-import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 
 import java.time.Instant;
@@ -16,11 +18,14 @@ public class AiOfficialChannel {
     public String model;
     public String provider;
     public Integer protocol;
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
     public String modelCatalogUrl;
     public Integer keyVersion;
     public byte[] keyNonce;
     public byte[] keyCiphertext;
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
     public Instant checkedAt;
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
     public Long checkDurationMs;
     public Instant createdAt;
     public Instant updatedAt;

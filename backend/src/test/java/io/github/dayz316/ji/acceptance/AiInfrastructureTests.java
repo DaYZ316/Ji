@@ -303,6 +303,40 @@ class AiInfrastructureTests extends InfrastructureTestSupport {
     }
 
     @Test
+    void updatesPersonalConnectionWithExplicitCatalogUrlAndClearsItToNull() {
+        UUID user = user();
+        String base = "https://opencode.ai/inference/go/openai/v1";
+        String catalog = "https://opencode.ai/inference/go/v1/models";
+        var saved = ai.save(user, null, new Input("OpenCode Go（套餐）", base, "deepseek-v4.1-flash",
+            "first-personal-key", "opencode", Protocol.CHAT_COMPLETIONS, catalog));
+        when(upstream.call(eq(base), eq("first-personal-key"), eq("deepseek-v4.1-flash"),
+            eq(Protocol.CHAT_COMPLETIONS), eq(true), anyLong(), anyString()))
+            .thenReturn(new AiUpstream.Result(List.of(), 2L, 1L));
+        ai.check(user, new Target(Source.BYOK, saved.id()));
+        assertNotNull(connections.selectById(saved.id()).checkedAt);
+
+        ai.save(user, saved.id(), new Input("OpenCode Go（套餐）", base, "deepseek-v4.1-flash",
+            "second-personal-key", "opencode", Protocol.CHAT_COMPLETIONS, catalog));
+        var updatedRow = connections.selectById(saved.id());
+        assertEquals(catalog, updatedRow.modelCatalogUrl);
+        assertNull(updatedRow.checkedAt);
+        assertNull(updatedRow.checkedModel);
+        assertNull(updatedRow.checkDurationMs);
+        when(upstream.call(eq(base), eq("second-personal-key"), eq("deepseek-v4.1-flash"),
+            eq(Protocol.CHAT_COMPLETIONS), eq(true), anyLong(), anyString()))
+            .thenReturn(new AiUpstream.Result(List.of(), 2L, 1L));
+        ai.check(user, new Target(Source.BYOK, saved.id()));
+        verify(upstream).call(eq(base), eq("second-personal-key"), eq("deepseek-v4.1-flash"),
+            eq(Protocol.CHAT_COMPLETIONS), eq(true), anyLong(), anyString());
+
+        ai.save(user, saved.id(), new Input("OpenCode Go（套餐）", base, "deepseek-v4.1-flash",
+            "", "opencode", Protocol.CHAT_COMPLETIONS, null));
+        var cleared = ai.settings(user).connections().stream()
+            .filter(item -> item.id().equals(saved.id())).findFirst().orElseThrow();
+        assertNull(cleared.modelCatalogUrl());
+    }
+
+    @Test
     void summarizesConnectionUsageAndKeepsDeletedSnapshots() {
         UUID user = user();
         var c = connection(user);

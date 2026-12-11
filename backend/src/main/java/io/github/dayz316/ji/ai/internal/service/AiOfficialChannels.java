@@ -137,9 +137,7 @@ public class AiOfficialChannels {
             if (id == null) {
                 channels.insert(row);
             } else {
-                channels.update(row, new UpdateWrapper<AiOfficialChannel>().eq("id", id)
-                    .set("model_catalog_url", catalog).set(changed, "checked_at", null)
-                    .set(changed, "check_duration_ms", null));
+                channels.update(row, new UpdateWrapper<AiOfficialChannel>().eq("id", id));
             }
             return view(row);
         });

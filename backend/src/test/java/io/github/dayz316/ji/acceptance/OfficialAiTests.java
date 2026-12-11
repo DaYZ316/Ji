@@ -201,6 +201,34 @@ class OfficialAiTests extends InfrastructureTestSupport {
         assertEquals(404, assertThrows(ApiProblem.class, () -> quotas.viewOfficial(official, saved.id(), false)).status);
     }
 
+    @Test
+    void updatesApiKeyAndClearsCatalogOnChannelWithExplicitCatalogUrl() {
+        UUID admin = user();
+        String base = "https://opencode.ai/inference/go/openai/v1";
+        String catalog = "https://opencode.ai/inference/go/v1/models";
+        var saved = official.save(null, new Input("OpenCode Go（套餐）", base, "deepseek-v4.1-flash",
+            "first-opencode-key", "opencode", Protocol.CHAT_COMPLETIONS, catalog));
+        when(upstream.call(eq(base), eq("first-opencode-key"), eq("deepseek-v4.1-flash"),
+            eq(Protocol.CHAT_COMPLETIONS), eq(true), anyLong(), anyString()))
+            .thenReturn(new AiUpstream.Result(List.of(), 2L, 1L));
+        ai.checkOfficial(admin, saved.id());
+        assertNotNull(rows.selectById(saved.id()).checkedAt);
+
+        official.save(saved.id(), new Input("OpenCode Go（套餐）", base, "deepseek-v4.1-flash",
+            "second-opencode-key", "opencode", Protocol.CHAT_COMPLETIONS, catalog));
+        var updated = rows.selectById(saved.id());
+        assertEquals(catalog, updated.modelCatalogUrl);
+        assertNull(updated.checkedAt);
+        assertNull(updated.checkDurationMs);
+        assertEquals("second-opencode-key", official.resolve(saved.id()).key());
+
+        official.save(saved.id(), new Input("OpenCode Go（套餐）", base, "deepseek-v4.1-flash",
+            "", "opencode", Protocol.CHAT_COMPLETIONS, null));
+        var cleared = rows.selectById(saved.id());
+        assertNull(cleared.modelCatalogUrl);
+        assertEquals("second-opencode-key", official.resolve(saved.id()).key());
+    }
+
     private HttpResponse<String> request(HttpClient http, String token, String method, String path,
                                          String body, JsonNode csrf) throws Exception {
         var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/v1/admin/ai" + path))
