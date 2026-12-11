@@ -88,7 +88,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .splitRoot:not([data-revealed]) .char {
+  .splitRoot:not([data-revealed='true']) .char {
     opacity: 0;
   }
 

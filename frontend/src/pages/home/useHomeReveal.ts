@@ -1,4 +1,6 @@
 import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { getLocale } from '@/shared/i18n/i18n'
 
 const maskedSelector = '[data-startup], [data-route-transition], [data-theme-transition]'
 const defaultMargin = '0px 0px -8% 0px'
@@ -92,21 +94,36 @@ function observeHomeReveal(node: HTMLElement, rootMargin: string, onReveal: () =
 
 /**
  * Observes a landing-page block once as it enters the comfortable reading zone after startup and
- * page transitions finish, while falling back immediately under reduced motion or keyboard focus.
+ * page transitions finish (resetting on locale changes), while falling back immediately under
+ * reduced motion or keyboard focus.
  */
 export function useHomeReveal<T extends HTMLElement>(options?: { margin?: string }) {
   const margin = options?.margin ?? defaultMargin
-  const [revealed, setRevealed] = useState(
-    () => prefersReducedMotion() || typeof IntersectionObserver === 'undefined',
-  )
+  useTranslation('home')
+  const locale = getLocale()
+  const [state, setState] = useState(() => ({
+    locale,
+    revealed: prefersReducedMotion() || typeof IntersectionObserver === 'undefined',
+  }))
+
+  if (state.locale !== locale) {
+    setState({
+      locale,
+      revealed: prefersReducedMotion() || typeof IntersectionObserver === 'undefined',
+    })
+  }
 
   const ref = useCallback(
     (node: T | null) => {
       if (!node) return
-      return observeHomeReveal(node, margin, () => setRevealed(true))
+      return observeHomeReveal(node, margin, () =>
+        setState((current) =>
+          current.locale === locale && !current.revealed ? { locale, revealed: true } : current,
+        ),
+      )
     },
-    [margin],
+    [margin, locale],
   )
 
-  return { ref, revealed }
+  return { ref, revealed: state.locale === locale && state.revealed }
 }

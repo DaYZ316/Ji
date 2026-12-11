@@ -205,27 +205,6 @@ export function SplitHeading({
     )
     .join('\u0000')
 
-  const [revealPhase, setRevealPhase] = useState<{
-    status: 'idle' | 'animating' | 'settled'
-    contentKey: string | null
-  }>(() => ({
-    status: active ? 'animating' : 'idle',
-    contentKey: active ? contentKey : null,
-  }))
-
-  if (active && revealPhase.status === 'idle') {
-    setRevealPhase({ status: 'animating', contentKey })
-  } else if (revealPhase.status === 'animating' && revealPhase.contentKey !== contentKey) {
-    setRevealPhase({ status: 'settled', contentKey: null })
-  }
-
-  const revealState =
-    !active || revealPhase.status === 'idle'
-      ? undefined
-      : revealPhase.status === 'animating'
-        ? 'true'
-        : 'settled'
-
   useLayoutEffect(() => {
     const root = rootRef.current
     if (!root) return
@@ -241,9 +220,10 @@ export function SplitHeading({
   return (
     <Tag id={id} className={className} aria-label={plainText}>
       <span
+        key={contentKey}
         ref={rootRef}
         className={styles.splitRoot}
-        data-revealed={revealState}
+        data-revealed={active ? 'true' : undefined}
         aria-hidden="true"
       >
         {planned.map((segment, segIdx) => {
@@ -367,6 +347,7 @@ function DigitReel({
     }
 
     if (!active) {
+      enteredRef.current = false
       node.style.setProperty('--digit-delay', '0ms')
       node.style.setProperty('--digit-duration', '0ms')
       node.style.setProperty('--digit-slot', '0')
