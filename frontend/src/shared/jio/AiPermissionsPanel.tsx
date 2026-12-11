@@ -65,12 +65,7 @@ function sameIdSet(current: ReadonlySet<string>, next: readonly string[]): boole
 function ChevronIcon({ open }: { open: boolean }) {
   return (
     <span className={styles.chevronBox} aria-hidden="true">
-      <svg
-        className={styles.chevron}
-        data-open={open || undefined}
-        viewBox="0 0 16 16"
-        fill="none"
-      >
+      <svg className={styles.chevron} data-open={open || undefined} viewBox="0 0 16 16" fill="none">
         <path
           d="M4.5 6.25 8 9.75l3.5-3.5"
           stroke="currentColor"
@@ -100,21 +95,13 @@ export function AiPermissionsPanel({
   const [pendingSync, setPendingSync] = useState(false)
   const [loaded, setLoaded] = useState(() => saved !== undefined)
   const [expanded, setExpanded] = useState<Partial<Record<PermissionDomain, boolean>>>({})
-  const [customizeOpen, setCustomizeOpen] = useState(() => {
-    const initialItems = (saved?.permissions.catalog ?? []).flatMap((group) => group.items)
-    const initialWriteIds = initialItems
-      .filter((item) => item.access === 'WRITE')
-      .map((item) => item.id)
-    const initialDisabled = new Set(saved?.permissions.disabledTools ?? [])
-    return deriveGlobalMode(initialItems.length, initialWriteIds, initialDisabled) === 'custom'
-  })
+  const [customizeOpenOverride, setCustomizeOpen] = useState<boolean | undefined>(undefined)
 
   const controllerRef = useRef<AbortController>(undefined)
   const savedRef = useRef(saved)
   const debounceTimerRef = useRef<number | undefined>(undefined)
   const inFlightRef = useRef(false)
   const queuedTargetRef = useRef<string[] | undefined>(undefined)
-  const initializedCustomRef = useRef((saved?.permissions.catalog ?? []).some((g) => g.items.length > 0))
 
   useEffect(() => {
     savedRef.current = saved
@@ -158,10 +145,7 @@ export function AiPermissionsPanel({
     () => allItems.filter((item) => item.access === 'WRITE').map((item) => item.id),
     [allItems],
   )
-  const readItemsAll = useMemo(
-    () => allItems.filter((item) => item.access === 'READ'),
-    [allItems],
-  )
+  const readItemsAll = useMemo(() => allItems.filter((item) => item.access === 'READ'), [allItems])
   const writeItemsAll = useMemo(
     () => allItems.filter((item) => item.access === 'WRITE'),
     [allItems],
@@ -179,13 +163,7 @@ export function AiPermissionsPanel({
     [totalCount, allWriteIds, disabledSet],
   )
 
-  useEffect(() => {
-    if (initializedCustomRef.current || totalCount === 0) return
-    initializedCustomRef.current = true
-    if (globalMode === 'custom') {
-      setCustomizeOpen(true)
-    }
-  }, [globalMode, totalCount])
+  const customizeOpen = customizeOpenOverride ?? (totalCount > 0 && globalMode === 'custom')
 
   const flushQueue = useCallback(async () => {
     const signal = controllerRef.current?.signal
@@ -273,8 +251,7 @@ export function AiPermissionsPanel({
   function applyDomainLevel(group: PermissionGroup, level: SelectableDomainLevel) {
     const next = new Set(disabledSet)
     for (const item of group.items) {
-      const enable =
-        level === 'all' || (level === 'read' && item.access === 'READ')
+      const enable = level === 'all' || (level === 'read' && item.access === 'READ')
       if (enable) next.delete(item.id)
       else next.add(item.id)
     }
@@ -379,7 +356,9 @@ export function AiPermissionsPanel({
                 <span className={styles.modeCardHead}>
                   <span className={styles.modeCardTitle}>{mode.title}</span>
                   {active && (
-                    <span className={styles.activeBadge}>{t(($) => $.permissions.currentBadge)}</span>
+                    <span className={styles.activeBadge}>
+                      {t(($) => $.permissions.currentBadge)}
+                    </span>
                   )}
                 </span>
                 <span className={styles.modeCardDesc}>{mode.description}</span>
@@ -406,7 +385,9 @@ export function AiPermissionsPanel({
                 </span>
               </>
             ) : (
-              activeModeMeta && <p className={styles.compactModeDesc}>{activeModeMeta.description}</p>
+              activeModeMeta && (
+                <p className={styles.compactModeDesc}>{activeModeMeta.description}</p>
+              )
             )}
           </div>
           {pendingSync && (
