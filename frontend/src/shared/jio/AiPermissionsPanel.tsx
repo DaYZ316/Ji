@@ -64,21 +64,22 @@ function sameIdSet(current: ReadonlySet<string>, next: readonly string[]): boole
 
 function ChevronIcon({ open }: { open: boolean }) {
   return (
-    <svg
-      className={styles.chevron}
-      data-open={open || undefined}
-      viewBox="0 0 16 16"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M4.5 6.25 8 9.75l3.5-3.5"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <span className={styles.chevronBox} aria-hidden="true">
+      <svg
+        className={styles.chevron}
+        data-open={open || undefined}
+        viewBox="0 0 16 16"
+        fill="none"
+      >
+        <path
+          d="M4.5 6.25 8 9.75l3.5-3.5"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
   )
 }
 
