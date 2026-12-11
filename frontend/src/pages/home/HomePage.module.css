@@ -1,13 +1,21 @@
 .hero {
+  --hero-header-offset: var(--header-height);
+
   position: relative;
   overflow: hidden;
-  padding: clamp(40px, 6vw, 84px) var(--page-gutter) clamp(56px, 7vw, 96px);
+  display: grid;
+  align-items: center;
+  min-height: 100svh;
+  margin-top: calc(-1 * var(--hero-header-offset));
+  padding: calc(var(--hero-header-offset) + clamp(32px, 4vw, 56px)) var(--page-gutter)
+    clamp(72px, 9vw, 120px);
   background: var(--ground);
 }
 
 .heroInner {
   position: relative;
   z-index: 1;
+  width: 100%;
   max-width: var(--layout-wide);
   margin-inline: auto;
   display: grid;
@@ -361,6 +369,10 @@
 }
 
 @media (max-width: 767px) {
+  .hero {
+    --hero-header-offset: calc(64px + var(--safe-top));
+  }
+
   .heading h1 {
     font-size: clamp(30px, 9vw, 40px);
   }
