@@ -2,7 +2,7 @@
 .exerciseTerm {
   display: inline;
   min-height: 0;
-  margin-inline: -0.04em;
+  margin-inline: 0.1em 0.18em;
   border: 0;
   border-radius: 5px;
   background-color: transparent;
@@ -17,7 +17,7 @@
 }
 
 .term {
-  padding: 0.02em 0.06em 0.08em 0.02em;
+  padding: 0.02em 0.08em 0.08em 0.02em;
   background-color: transparent;
   background-image: repeating-linear-gradient(
     to right,
@@ -36,7 +36,7 @@
 }
 
 .exerciseTerm {
-  padding: 0.04em 0.06em 0.04em 0.02em;
+  padding: 0.04em 0.08em 0.04em 0.02em;
   color: var(--brand-ink);
   font-weight: var(--weight-semibold);
   letter-spacing: inherit;
@@ -113,7 +113,13 @@
 @media (pointer: coarse) {
   .term,
   .exerciseTerm {
-    padding-inline: 0.22em;
+    margin-inline: 0.02em 0.08em;
+    padding-inline: 0.1em 0.18em;
+  }
+
+  .term {
+    background-position: 0.08em calc(100% - 1px);
+    background-size: calc(100% - 0.18em) 1.5px;
   }
 }
 
