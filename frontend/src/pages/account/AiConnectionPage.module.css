@@ -127,10 +127,6 @@
   transform: none;
 }
 
-.stepButton[aria-current]::before {
-  display: none;
-}
-
 .stepButton:focus-visible {
   outline: var(--focus-width) solid var(--primary);
   outline-offset: var(--focus-offset);
