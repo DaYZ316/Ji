@@ -156,6 +156,15 @@ public final class TrainingModels {
     public record Mutation(@NotNull UUID operationId, @NotNull Instant occurredAt, @Min(0) long version) {
     }
 
+    public record SetCorrection(@NotNull UUID setId, @Valid Values values, SetType setType,
+                                @DecimalMin("5.0") @DecimalMax("10.0") @Digits(integer = 2, fraction = 1) BigDecimal rpe) {
+    }
+
+    public record RecordCorrection(@NotNull UUID operationId, @NotNull Instant occurredAt, @Min(0) long version,
+                                   @Size(max = 2000) String notes,
+                                   @Size(max = 300) List<@NotNull @Valid SetCorrection> sets) {
+    }
+
     public record StartInput(@NotNull UUID operationId, @NotNull Instant occurredAt, @NotNull UUID planId,
                              @Min(0) long planVersion) {
     }

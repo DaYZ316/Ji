@@ -2799,28 +2799,102 @@
   padding: 0 var(--space-4) var(--space-3);
 }
 
-.workspace:not([data-open]) .setHeader,
-.workspace:not([data-open]) .setRow {
+.correctionBar {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: var(--stroke-width) solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  background: var(--raised);
+}
+
+.correctionBarHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+}
+
+.correctionBarCopy {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 58ch;
+}
+
+.correctionBarCopy h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-body);
+  font-weight: var(--weight-semibold);
+}
+
+.correctionBarCopy p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
+}
+
+.correctionBarActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.correctionNotes {
+  display: grid;
+  gap: var(--space-1-5);
+}
+
+.correctionNotes label {
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-weight: var(--weight-medium);
+}
+
+.correctionTextarea {
+  width: 100%;
+  min-height: 4.5rem;
+  padding: var(--space-2-5) var(--space-3);
+  border: var(--stroke-width) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
+  resize: vertical;
+}
+
+.correctionTextarea:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: 2px;
+}
+
+.workspace:not([data-open], [data-correcting]) .setHeader,
+.workspace:not([data-open], [data-correcting]) .setRow {
   grid-template-columns: 4.75rem minmax(0, 1fr) 2.75rem;
   gap: var(--space-2);
 }
 
-.workspace:not([data-open]) .setHeader[data-text-status],
-.workspace:not([data-open]) .setRow[data-text-status] {
+.workspace:not([data-open], [data-correcting]) .setHeader[data-text-status],
+.workspace:not([data-open], [data-correcting]) .setRow[data-text-status] {
   grid-template-columns: 4.75rem minmax(0, 1fr) 3.75rem;
 }
 
-.workspace:not([data-open]) .setHeader[data-has-rpe],
-.workspace:not([data-open]) .setRow[data-has-rpe] {
+.workspace:not([data-open], [data-correcting]) .setHeader[data-has-rpe],
+.workspace:not([data-open], [data-correcting]) .setRow[data-has-rpe] {
   grid-template-columns: 4.75rem minmax(0, 1fr) 3.5rem 2.75rem;
 }
 
-.workspace:not([data-open]) .setHeader[data-has-rpe][data-text-status],
-.workspace:not([data-open]) .setRow[data-has-rpe][data-text-status] {
+.workspace:not([data-open], [data-correcting]) .setHeader[data-has-rpe][data-text-status],
+.workspace:not([data-open], [data-correcting]) .setRow[data-has-rpe][data-text-status] {
   grid-template-columns: 4.75rem minmax(0, 1fr) 3.5rem 3.75rem;
 }
 
-.workspace:not([data-open]) .setHeader {
+.workspace:not([data-open], [data-correcting]) .setHeader {
   min-height: 30px;
   margin-top: 0;
   padding: var(--space-1) var(--space-2);
@@ -2828,11 +2902,11 @@
   font-size: var(--font-id);
 }
 
-.workspace:not([data-open]) .setHeader > :first-child {
+.workspace:not([data-open], [data-correcting]) .setHeader > :first-child {
   text-align: start;
 }
 
-.workspace:not([data-open]) .setHeader > :last-child {
+.workspace:not([data-open], [data-correcting]) .setHeader > :last-child {
   text-align: end;
 }
 
@@ -2847,7 +2921,7 @@
   justify-self: center;
 }
 
-.workspace:not([data-open]) .setRow {
+.workspace:not([data-open], [data-correcting]) .setRow {
   min-height: 36px;
   padding: 6px var(--space-2);
 }
@@ -3544,23 +3618,23 @@
     font-size: 1.25rem;
   }
 
-  .workspace:not([data-open]) .setHeader,
-  .workspace:not([data-open]) .setRow {
+  .workspace:not([data-open], [data-correcting]) .setHeader,
+  .workspace:not([data-open], [data-correcting]) .setRow {
     grid-template-columns: 3.25rem minmax(0, 1fr) 2rem;
   }
 
-  .workspace:not([data-open]) .setHeader[data-text-status],
-  .workspace:not([data-open]) .setRow[data-text-status] {
+  .workspace:not([data-open], [data-correcting]) .setHeader[data-text-status],
+  .workspace:not([data-open], [data-correcting]) .setRow[data-text-status] {
     grid-template-columns: 3.25rem minmax(0, 1fr) 3rem;
   }
 
-  .workspace:not([data-open]) .setHeader[data-has-rpe],
-  .workspace:not([data-open]) .setRow[data-has-rpe] {
+  .workspace:not([data-open], [data-correcting]) .setHeader[data-has-rpe],
+  .workspace:not([data-open], [data-correcting]) .setRow[data-has-rpe] {
     grid-template-columns: 3.25rem minmax(0, 1fr) 2.5rem 2rem;
   }
 
-  .workspace:not([data-open]) .setHeader[data-has-rpe][data-text-status],
-  .workspace:not([data-open]) .setRow[data-has-rpe][data-text-status] {
+  .workspace:not([data-open], [data-correcting]) .setHeader[data-has-rpe][data-text-status],
+  .workspace:not([data-open], [data-correcting]) .setRow[data-has-rpe][data-text-status] {
     grid-template-columns: 3.25rem minmax(0, 1fr) 2.5rem 3rem;
   }
 

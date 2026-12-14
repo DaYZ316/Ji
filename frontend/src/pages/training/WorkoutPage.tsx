@@ -61,6 +61,7 @@ import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { usePresence } from '@/shared/ui/reveal/usePresence'
 import {
   type Command,
+  correctWorkoutRecord,
   defaultTarget,
   emptyValues,
   fetchExerciseSubstitutes,
@@ -69,6 +70,7 @@ import {
   type PreviousSet,
   type Session,
   type SetAdjustmentSuggestion,
+  type SetCorrectionInput,
   type SetType,
   stamp,
   type SubstituteOption,
@@ -103,6 +105,7 @@ import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { TextButton, TextButtonLink } from '@/shared/ui/TextButton'
 import styles from './WorkoutPage.module.css'
 import { Button, ButtonLink } from '@/shared/ui/Button'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { JioIcon } from '@/shared/jio/JioIcon'
 import { useJio } from '@/shared/jio/context'
 import { useCurrentWorkout } from '@/shared/training/currentWorkout'
@@ -110,6 +113,33 @@ import { useCurrentWorkout } from '@/shared/training/currentWorkout'
 const nowMs = () => Date.now()
 const SET_TYPE_CYCLE: readonly SetType[] = ['NORMAL', 'WARMUP', 'DROP', 'FAILURE']
 const RPE_OPTIONS = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10] as const
+
+type SetCorrectionDraft = {
+  values: Values
+  setType: SetType
+  rpe: number | null
+}
+
+type RecordCorrectionDraft = {
+  notes: string
+  sets: Record<string, SetCorrectionDraft>
+}
+
+function buildCorrectionDraft(source: Session): RecordCorrectionDraft {
+  const sets: Record<string, SetCorrectionDraft> = {}
+  for (const exercise of source.exercises) {
+    for (const item of exercise.sets) {
+      if (item.status === 'COMPLETED') {
+        sets[item.id] = {
+          values: { ...item.actual },
+          setType: item.setType ?? 'NORMAL',
+          rpe: item.rpe ?? null,
+        }
+      }
+    }
+  }
+  return { notes: source.notes ?? '', sets }
+}
 
 const PHASE_CHANGING_ACTIONS = new Set<Command['action']>([
   'START_SET',
@@ -570,6 +600,16 @@ function Workout({ initial }: { initial: Session }) {
   const session = snapshot.projectedSession
   const open = isOpenWorkoutStatus(session.status)
   const paused = session.status === 'PAUSED'
+  const canCorrect =
+    !open &&
+    snapshot.queue.length === 0 &&
+    (session.status === 'COMPLETED' || session.status === 'ENDED_EARLY')
+  const [correctionDraft, setCorrectionDraft] = useState<RecordCorrectionDraft | null>(() =>
+    canCorrect && params.get('edit') === '1' ? buildCorrectionDraft(session) : null,
+  )
+  const [correctingSaving, setCorrectingSaving] = useState(false)
+  const correcting = canCorrect && correctionDraft !== null
+  const correctionNotesId = useId()
 
   const [now, setNow] = useState(() => nowMs())
   const [offline, setOffline] = useState(() => !navigator.onLine)
@@ -973,7 +1013,7 @@ function Workout({ initial }: { initial: Session }) {
         (set.status === 'PENDING' || set.status === 'RUNNING') && drafts[set.id] !== undefined,
     )
   usePageExitWarning(
-    snapshot.queue.length > 0 || unsavedInput,
+    snapshot.queue.length > 0 || unsavedInput || correcting,
     t(($) => $.notSavedWarning),
   )
   const workoutNotes = session.notes.trim()
@@ -1851,12 +1891,113 @@ function Workout({ initial }: { initial: Session }) {
     ? Math.min(1, Math.max(0, restSeconds) / rest.targetSeconds)
     : progressRatio
 
+  function enterCorrection() {
+    if (!canCorrect) return
+    setCorrectionDraft(buildCorrectionDraft(session))
+    setExpandedRpeSetId(null)
+  }
+
+  function cancelCorrection() {
+    if (correctingSaving) return
+    setCorrectionDraft(null)
+    setExpandedRpeSetId(null)
+    if (params.get('edit') === '1') {
+      setParams(
+        (old) => {
+          const next = new URLSearchParams(old)
+          next.delete('edit')
+          return next
+        },
+        { replace: true },
+      )
+    }
+  }
+
+  function updateCorrectionSet(setId: string, patch: Partial<SetCorrectionDraft>) {
+    setCorrectionDraft((old) => {
+      if (!old) return old
+      const currentDraft = old.sets[setId]
+      if (!currentDraft) return old
+      const nextType = patch.setType ?? currentDraft.setType
+      const nextRpe =
+        nextType === 'WARMUP' ? null : patch.rpe !== undefined ? patch.rpe : currentDraft.rpe
+      return {
+        ...old,
+        sets: {
+          ...old.sets,
+          [setId]: {
+            values: patch.values ?? currentDraft.values,
+            setType: nextType,
+            rpe: nextRpe,
+          },
+        },
+      }
+    })
+    if (patch.setType === 'WARMUP') {
+      setExpandedRpeSetId((old) => (old === setId ? null : old))
+    }
+  }
+
+  async function saveCorrection() {
+    if (!canCorrect || !correctionDraft || correctingSaving) return
+    setCorrectingSaving(true)
+    try {
+      const sets: SetCorrectionInput[] = Object.entries(correctionDraft.sets).map(
+        ([setId, item]) => ({
+          setId,
+          values: item.values,
+          setType: item.setType,
+          rpe: item.setType === 'WARMUP' ? null : item.rpe,
+        }),
+      )
+      const updated = await correctWorkoutRecord(session.id, {
+        ...stamp(session.version),
+        notes: correctionDraft.notes,
+        sets,
+      })
+      syncServerClock(updated)
+      queueRef.current?.updateServerSession(updated)
+      window.dispatchEvent(new CustomEvent('ji:agent-data-updated'))
+      setCorrectionDraft(null)
+      setExpandedRpeSetId(null)
+      if (params.get('edit') === '1') {
+        setParams(
+          (old) => {
+            const next = new URLSearchParams(old)
+            next.delete('edit')
+            return next
+          },
+          { replace: true },
+        )
+      }
+      toastRef.current.show({
+        id: 'training-correction-saved',
+        tone: 'success',
+        title: t(($) => $.correction.savedTitle),
+        description: t(($) => $.correction.savedDescription),
+      })
+    } catch (error) {
+      toastRef.current.showError({
+        id: 'training-correction',
+        error: describeError(error),
+        context: 'save',
+      })
+    } finally {
+      setCorrectingSaving(false)
+    }
+  }
+
   const numberSheetTarget =
-    open && !paused && numberSheet
+    (open && !paused) || correcting
       ? (() => {
+          if (!numberSheet) return null
           const sheetExercise = session.exercises.find((item) => item.id === numberSheet.exerciseId)
           const sheetSet = sheetExercise?.sets.find((item) => item.id === numberSheet.setId)
           if (!sheetExercise || !sheetSet) return null
+          if (correcting) {
+            if (sheetSet.status !== 'COMPLETED') return null
+            return { exercise: sheetExercise, set: sheetSet, field: numberSheet.field }
+          }
           if (sheetSet.status !== 'PENDING' && sheetSet.status !== 'RUNNING') return null
           return { exercise: sheetExercise, set: sheetSet, field: numberSheet.field }
         })()
@@ -1875,8 +2016,7 @@ function Workout({ initial }: { initial: Session }) {
         title={session.name}
         description={t(($) => $.statuses[session.status])}
         actions={
-          open &&
-          jio.aiEnabled && (
+          open && jio.aiEnabled ? (
             <Button
               className={styles.headerAdjustButton}
               variant="secondary"
@@ -1885,11 +2025,19 @@ function Workout({ initial }: { initial: Session }) {
             >
               {jioText(($) => $.adjust)}
             </Button>
-          )
+          ) : canCorrect && !correcting ? (
+            <Button variant="secondary" motion="rise" onClick={enterCorrection}>
+              {t(($) => $.correction.enter)}
+            </Button>
+          ) : undefined
         }
       />
 
-      <div className={styles.workspace} data-open={open || undefined}>
+      <div
+        className={styles.workspace}
+        data-open={open || undefined}
+        data-correcting={correcting || undefined}
+      >
         <aside className={styles.telemetryAside} aria-labelledby="workout-focus-title">
           <section
             ref={setFocusPanel}
@@ -1949,6 +2097,7 @@ function Workout({ initial }: { initial: Session }) {
                   </Button>
                 </div>
               ) : (
+                !correcting &&
                 workoutNotes && (
                   <Tooltip
                     content={
@@ -2023,7 +2172,7 @@ function Workout({ initial }: { initial: Session }) {
               </span>
             </div>
 
-            {!open && workoutNotes && (
+            {!open && !correcting && workoutNotes && (
               <div
                 id={notesBodyId}
                 className={styles.telemetryNotesCollapse}
@@ -2276,6 +2425,53 @@ function Workout({ initial }: { initial: Session }) {
             </p>
           )}
 
+          {correcting && correctionDraft && (
+            <section className={styles.correctionBar} aria-labelledby="workout-correction-title">
+              <div className={styles.correctionBarHeader}>
+                <div className={styles.correctionBarCopy}>
+                  <h2 id="workout-correction-title">{t(($) => $.correction.title)}</h2>
+                  <p>{t(($) => $.correction.hint)}</p>
+                </div>
+                <div className={styles.correctionBarActions}>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    width="compact"
+                    disabled={correctingSaving}
+                    onClick={cancelCorrection}
+                  >
+                    {t(($) => $.correction.cancel)}
+                  </Button>
+                  <LoadingButton
+                    type="button"
+                    variant="primary"
+                    width="compact"
+                    busy={correctingSaving}
+                    busyLabel={t(($) => $.correction.saving)}
+                    onClick={() => void saveCorrection()}
+                  >
+                    {t(($) => $.correction.save)}
+                  </LoadingButton>
+                </div>
+              </div>
+              <div className={styles.correctionNotes}>
+                <label htmlFor={correctionNotesId}>{t(($) => $.workoutNotes)}</label>
+                <textarea
+                  id={correctionNotesId}
+                  className={styles.correctionTextarea}
+                  maxLength={2000}
+                  rows={2}
+                  disabled={correctingSaving}
+                  placeholder={t(($) => $.correction.notesPlaceholder)}
+                  value={correctionDraft.notes}
+                  onChange={(event) =>
+                    setCorrectionDraft((old) => (old ? { ...old, notes: event.target.value } : old))
+                  }
+                />
+              </div>
+            </section>
+          )}
+
           {!open && snapshot.queue.length === 0 && (reportLoading || reportState.report) && (
             <WorkoutBattleReport
               exercises={session.exercises}
@@ -2412,7 +2608,8 @@ function Workout({ initial }: { initial: Session }) {
                 }
                 const guideSummary = guideSummarySegments.join(' · ')
                 const exerciseAllDone = exercise.sets.length > 0 && handled === exercise.sets.length
-                const exerciseHasRpe = !open && exercise.sets.some((set) => set.rpe != null)
+                const exerciseHasRpe =
+                  !open && !correcting && exercise.sets.some((set) => set.rpe != null)
                 const exerciseHasTextStatus =
                   !open &&
                   exercise.sets.some(
@@ -2626,18 +2823,32 @@ function Workout({ initial }: { initial: Session }) {
                     </div>
                     <ol className={styles.setRows}>
                       {exercise.sets.map((set) => {
+                        const isCorrectingSet = correcting && set.status === 'COMPLETED'
+                        const activeCorrection = isCorrectingSet
+                          ? correctionDraft?.sets[set.id]
+                          : undefined
                         const editable =
-                          open && (set.status === 'PENDING' || set.status === 'RUNNING')
+                          (open && (set.status === 'PENDING' || set.status === 'RUNNING')) ||
+                          isCorrectingSet
                         const isCurrent = open && current?.set.id === set.id
                         const isRestRow = restSet?.id === set.id
-                        const setType: SetType = set.setType ?? 'NORMAL'
+                        const setType: SetType =
+                          activeCorrection?.setType ?? set.setType ?? 'NORMAL'
+                        const setRpe = isCorrectingSet
+                          ? (activeCorrection?.rpe ?? null)
+                          : (set.rpe ?? null)
                         const canSwitchType =
-                          open &&
-                          !paused &&
-                          (set.status === 'PENDING' ||
-                            set.status === 'RUNNING' ||
-                            set.status === 'COMPLETED')
-                        const value = editable ? (drafts[set.id] ?? set.target) : set.actual
+                          (open &&
+                            !paused &&
+                            (set.status === 'PENDING' ||
+                              set.status === 'RUNNING' ||
+                              set.status === 'COMPLETED')) ||
+                          isCorrectingSet
+                        const value = isCorrectingSet
+                          ? (activeCorrection?.values ?? set.actual)
+                          : editable
+                            ? (drafts[set.id] ?? set.target)
+                            : set.actual
                         const prevHint = open
                           ? formatPreviousHint(exercise.recordType, set.previous, valueUnits)
                           : ''
@@ -2648,10 +2859,11 @@ function Workout({ initial }: { initial: Session }) {
                           !!set.previous &&
                           hasUsablePrevious(exercise.recordType, set.previous)
                         const canEditRpe =
-                          open &&
-                          !paused &&
                           setType !== 'WARMUP' &&
-                          (set.status === 'RUNNING' || set.status === 'COMPLETED')
+                          ((open &&
+                            !paused &&
+                            (set.status === 'RUNNING' || set.status === 'COMPLETED')) ||
+                            isCorrectingSet)
                         const showQuickAdjust =
                           isCurrent &&
                           !paused &&
@@ -2659,7 +2871,9 @@ function Workout({ initial }: { initial: Session }) {
                           (fields.includes('weight') || fields.includes('reps'))
                         const rpeExpanded = canEditRpe && expandedRpeSetId === set.id
                         const hasRowMenu =
-                          editable && (set.status === 'PENDING' || (isCurrent && !paused))
+                          !isCorrectingSet &&
+                          editable &&
+                          (set.status === 'PENDING' || (isCurrent && !paused))
                         const hasExtras =
                           canEditRpe || (!canEditRpe && open && set.rpe != null) || showQuickAdjust
                         return (
@@ -2676,21 +2890,27 @@ function Workout({ initial }: { initial: Session }) {
                               aria-label={t(($) => $.set, { number: set.position + 1 })}
                               onSubmit={(event) => {
                                 event.preventDefault()
-                                if (event.currentTarget.reportValidity()) complete(set)
+                                if (!isCorrectingSet && event.currentTarget.reportValidity()) {
+                                  complete(set)
+                                }
                               }}
                             >
                               {canSwitchType ? (
                                 <SetTypePicker
                                   setNumber={set.position + 1}
                                   setType={setType}
-                                  disabled={frozen}
-                                  onSelect={(nextType) =>
-                                    act({
-                                      action: 'SET_TYPE',
-                                      setId: set.id,
-                                      setType: nextType,
-                                    })
-                                  }
+                                  disabled={frozen || correctingSaving}
+                                  onSelect={(nextType) => {
+                                    if (isCorrectingSet) {
+                                      updateCorrectionSet(set.id, { setType: nextType })
+                                    } else {
+                                      act({
+                                        action: 'SET_TYPE',
+                                        setId: set.id,
+                                        setType: nextType,
+                                      })
+                                    }
+                                  }}
                                 />
                               ) : (
                                 <span className={styles.setTypeStatic} data-set-type={setType}>
@@ -2732,7 +2952,7 @@ function Workout({ initial }: { initial: Session }) {
                                             min={limits.min}
                                             max={limits.max}
                                             step={limits.step}
-                                            disabled={frozen}
+                                            disabled={frozen || correctingSaving}
                                             onMobileEdit={() =>
                                               setNumberSheet({
                                                 exerciseId: exercise.id,
@@ -2740,9 +2960,15 @@ function Workout({ initial }: { initial: Session }) {
                                                 field,
                                               })
                                             }
-                                            onChange={(next) =>
-                                              setValue(set.id, { ...value, [field]: next })
-                                            }
+                                            onChange={(next) => {
+                                              if (isCorrectingSet) {
+                                                updateCorrectionSet(set.id, {
+                                                  values: { ...value, [field]: next },
+                                                })
+                                              } else {
+                                                setValue(set.id, { ...value, [field]: next })
+                                              }
+                                            }}
                                           />
                                         ) : (
                                           <div
@@ -2944,13 +3170,14 @@ function Workout({ initial }: { initial: Session }) {
                                           type="button"
                                           className={styles.rpeToggle}
                                           aria-expanded={rpeExpanded}
-                                          data-has-value={set.rpe != null || undefined}
+                                          disabled={frozen || correctingSaving}
+                                          data-has-value={setRpe != null || undefined}
                                           onClick={() =>
                                             setExpandedRpeSetId(rpeExpanded ? null : set.id)
                                           }
                                         >
-                                          {set.rpe != null
-                                            ? t(($) => $.rpeValue, { value: set.rpe })
+                                          {setRpe != null
+                                            ? t(($) => $.rpeValue, { value: setRpe })
                                             : `+ ${t(($) => $.rpeLabel)}`}
                                         </button>
                                       </div>
@@ -2976,13 +3203,21 @@ function Workout({ initial }: { initial: Session }) {
                                                 key={option}
                                                 type="button"
                                                 className={styles.rpeOption}
-                                                aria-pressed={set.rpe === option}
+                                                aria-pressed={setRpe === option}
+                                                disabled={frozen || correctingSaving}
                                                 onClick={() => {
-                                                  act({
-                                                    action: 'SET_RPE',
-                                                    setId: set.id,
-                                                    rpe: set.rpe === option ? null : option,
-                                                  })
+                                                  const nextRpe = setRpe === option ? null : option
+                                                  if (isCorrectingSet) {
+                                                    updateCorrectionSet(set.id, {
+                                                      rpe: nextRpe,
+                                                    })
+                                                  } else {
+                                                    act({
+                                                      action: 'SET_RPE',
+                                                      setId: set.id,
+                                                      rpe: nextRpe,
+                                                    })
+                                                  }
                                                   setExpandedRpeSetId(null)
                                                 }}
                                               >
@@ -3493,13 +3728,25 @@ function Workout({ initial }: { initial: Session }) {
         fieldUnits={currentUnits}
         values={
           numberSheetTarget
-            ? (drafts[numberSheetTarget.set.id] ?? numberSheetTarget.set.target)
+            ? correcting
+              ? (correctionDraft?.sets[numberSheetTarget.set.id]?.values ??
+                numberSheetTarget.set.actual)
+              : (drafts[numberSheetTarget.set.id] ?? numberSheetTarget.set.target)
             : emptyValues()
         }
         previousValues={numberSheetTarget?.set.previous?.values}
         onSelectField={(field) => setNumberSheet((old) => (old ? { ...old, field } : null))}
         onChangeField={(field, nextValue) => {
           if (!numberSheetTarget) return
+          if (correcting) {
+            const base =
+              correctionDraft?.sets[numberSheetTarget.set.id]?.values ??
+              numberSheetTarget.set.actual
+            updateCorrectionSet(numberSheetTarget.set.id, {
+              values: { ...base, [field]: nextValue },
+            })
+            return
+          }
           const base = drafts[numberSheetTarget.set.id] ?? numberSheetTarget.set.target
           setValue(numberSheetTarget.set.id, { ...base, [field]: nextValue })
         }}

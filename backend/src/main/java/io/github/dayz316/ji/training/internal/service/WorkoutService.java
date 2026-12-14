@@ -156,6 +156,72 @@ public class WorkoutService {
     }
 
     @Transactional
+    public Session correctRecord(UUID user, UUID id, RecordCorrection input) {
+        operations.lockUser(user);
+        String kind = "CORRECT_WORKOUT:" + id;
+        if (operations.replay(user, input.operationId(), kind, input) != null) {
+            return session(user, id);
+        }
+        var w = ownedWorkout(user, id);
+        operations.version(w.version, input.version());
+        if (w.status.open()) {
+            throw conflict("TRAINING_STILL_ACTIVE", "problem.trainingStillActive");
+        }
+        if (w.status == WorkoutStatus.ABANDONED) {
+            throw conflict("TRAINING_ABANDONED_READONLY", "problem.trainingAbandonedReadonly");
+        }
+        operations.eventTime(input.occurredAt(), null);
+        var items = workoutItems(id);
+        var grouped = actualSets(items);
+        var exerciseById = items.stream().collect(Collectors.toMap(item -> item.id, Function.identity()));
+        var setById = items.stream()
+            .flatMap(item -> grouped.getOrDefault(item.id, List.of()).stream())
+            .collect(Collectors.toMap(set -> set.id, Function.identity()));
+
+        if (input.sets() != null) {
+            var seenSetIds = new HashSet<UUID>();
+            for (var sc : input.sets()) {
+                if (!seenSetIds.add(sc.setId())) {
+                    throw invalid();
+                }
+                var s = setById.get(sc.setId());
+                if (s == null || s.status != SetStatus.COMPLETED) {
+                    throw invalid();
+                }
+                var ex = exerciseById.get(s.workoutExerciseId);
+                if (ex == null) {
+                    throw invalid();
+                }
+                SetType nextType = sc.setType() != null ? sc.setType() : setType(s.setType);
+                Values nextValues = sc.values() != null
+                    ? values(sc.values())
+                    : new Values(s.reps, s.weight, s.durationSeconds, s.distanceMeters);
+                validateValues(ex.recordType, nextValues);
+                BigDecimal nextRpe = nextType == SetType.WARMUP ? null : sc.rpe();
+                workoutSets.update(null, Wrappers.lambdaUpdate(WorkoutSet.class)
+                    .eq(WorkoutSet::getId, s.id)
+                    .set(WorkoutSet::getReps, nextValues.reps())
+                    .set(WorkoutSet::getWeight, nextValues.weight())
+                    .set(WorkoutSet::getDurationSeconds, nextValues.durationSeconds())
+                    .set(WorkoutSet::getDistanceMeters, nextValues.distanceMeters())
+                    .set(WorkoutSet::getSetType, nextType)
+                    .set(WorkoutSet::getRpe, nextRpe));
+            }
+        }
+
+        var workoutUpdate = Wrappers.lambdaUpdate(Workout.class)
+            .eq(Workout::getId, w.id)
+            .set(Workout::getVersion, w.version + 1)
+            .set(Workout::getReceivedAt, clock.instant());
+        if (input.notes() != null) {
+            workoutUpdate.set(Workout::getNotes, clean(input.notes()));
+        }
+        workouts.update(null, workoutUpdate);
+        operations.remember(user, input.operationId(), kind, input, id, input.occurredAt());
+        return session(user, id);
+    }
+
+    @Transactional
     public Session command(UUID user, UUID id, Command input) {
         operations.lockUser(user);
         String kind = "WORKOUT:" + id;

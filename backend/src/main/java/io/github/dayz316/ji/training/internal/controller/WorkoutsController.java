@@ -82,4 +82,10 @@ public class WorkoutsController {
     public Session command(@AuthenticationPrincipal UUID user, @PathVariable UUID id, @Valid @RequestBody Command input) {
         return training.command(user, id, input);
     }
+
+    @PatchMapping("/{id}/record")
+    public Session correctRecord(@AuthenticationPrincipal UUID user, @PathVariable UUID id,
+                                 @Valid @RequestBody RecordCorrection input) {
+        return training.correctWorkoutRecord(user, id, input);
+    }
 }

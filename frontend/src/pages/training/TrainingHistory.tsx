@@ -20,6 +20,7 @@ import { getLocale } from '@/shared/i18n/i18n'
 import { formatDate } from '@/shared/i18n/format'
 import { workoutRoute } from '@/shared/training/currentWorkout'
 import { Button, ButtonLink } from '@/shared/ui/Button'
+import { EditIconButton } from '@/shared/ui/EditIconButton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
@@ -733,6 +734,7 @@ function DayRecords({
   onPageChange: (page: number, replace?: boolean) => void
 }) {
   const { t } = useTranslation('training')
+  const navigate = useNavigate()
   const formatDuration = useFormatDuration()
   const dayHeadingReveal = useReveal<HTMLElement>()
   const viewKey = date + ':' + String(page).padStart(7, '0')
@@ -1063,6 +1065,21 @@ function DayRecords({
                       <HistoryIcon kind="expand" />
                     </button>
                     <div className={styles.recordActions}>
+                      {(item.status === 'COMPLETED' || item.status === 'ENDED_EARLY') && (
+                        <Tooltip content={t(($) => $.correction.enter)}>
+                          <EditIconButton
+                            size="sm"
+                            variant="secondary"
+                            motion="rise"
+                            className={styles.detailLink}
+                            aria-label={t(($) => $.correction.editHistoryLabel, {
+                              name: item.name,
+                            })}
+                            disabled={deleting || !!removingId}
+                            onClick={() => void navigate(recordUrl + '&edit=1')}
+                          />
+                        </Tooltip>
+                      )}
                       <Tooltip content={t(($) => $.historyDetail)}>
                         <ButtonLink
                           variant="secondary"

@@ -250,6 +250,31 @@ export async function sendWorkoutCommand(id: string, command: Command, signal?: 
   return result
 }
 
+export type SetCorrectionInput = {
+  setId: string
+  values?: Values
+  setType?: SetType
+  rpe?: number | null
+}
+
+export type RecordCorrectionInput = Stamp & {
+  notes?: string
+  sets?: SetCorrectionInput[]
+}
+
+export function correctWorkoutRecord(
+  id: string,
+  input: RecordCorrectionInput,
+  signal?: AbortSignal,
+) {
+  return write<Session>(
+    '/api/v1/workouts/' + encodeURIComponent(id) + '/record',
+    'PATCH',
+    input,
+    signal,
+  )
+}
+
 export function fetchWorkoutSummary(id: string, signal?: AbortSignal) {
   return requestJson<WorkoutReport>('/api/v1/workouts/' + encodeURIComponent(id) + '/summary', {
     signal,
