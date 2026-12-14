@@ -5,9 +5,9 @@ import { JioActionIcon } from '@/shared/jio/JioActionIcon'
 import { Button } from '@/shared/ui/Button'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { useToast } from '@/shared/ui/toast/toastContext'
-import { JioCopyButton } from './JioCopyButton'
+import { JioCopyButton } from '@/shared/jio/JioCopyButton'
 import { type Entry, type Feedback, updateReplyFeedback } from './jioApi'
-import styles from './JioReply.module.css'
+import styles from '@/shared/jio/JioReply.module.css'
 
 export function JioMessageActions({
   taskId,

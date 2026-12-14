@@ -40,8 +40,8 @@ mock.module('react-i18next', {
     initReactI18next: { type: '3rdParty', init: () => {} },
   },
 })
-mock.module('../src/pages/training/JioCopyButton.tsx', { exports: { JioCopyButton: () => null } })
-const { MarkdownImage } = await import('../src/pages/training/JioMarkdown.tsx')
+mock.module('../src/shared/jio/JioCopyButton.tsx', { exports: { JioCopyButton: () => null } })
+const { MarkdownImage } = await import('../src/shared/jio/JioMarkdown.tsx')
 const render = (props) => {
   cursor = 0
   return MarkdownImage(props)

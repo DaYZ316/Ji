@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { createMarkdownBuffer, prepareMarkdown } from '../src/pages/training/markdownStream.ts'
+import { createMarkdownBuffer, prepareMarkdown } from '../src/shared/jio/markdownStream.ts'
 
 const kinds = (result) => [...result.pending.values()].map(({ kind, inline }) => [kind, inline])
 

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/Button'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { useToast } from '@/shared/ui/toast/toastContext'
-import { JioActionIcon } from '@/shared/jio/JioActionIcon'
+import { JioActionIcon } from './JioActionIcon'
 import styles from './JioReply.module.css'
 
 export function JioCopyButton({ text, code = false }: { text: string; code?: boolean }) {

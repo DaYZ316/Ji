@@ -24,7 +24,7 @@ mock.module('react-i18next', {
   },
 })
 
-mock.module('../src/pages/training/JioCopyButton.tsx', {
+mock.module('../src/shared/jio/JioCopyButton.tsx', {
   namedExports: {
     JioCopyButton: () => null,
   },
@@ -37,7 +37,7 @@ const { createExerciseNameMatcher, createScopedExerciseMatcher } =
 const { ExerciseIndexContext, ExerciseIndexItemsContext } =
   await import('../src/shared/ui/glossary/ExerciseIndexContext.ts')
 const { GlossaryText } = await import('../src/shared/ui/glossary/GlossaryText.tsx')
-const { JioMarkdown } = await import('../src/pages/training/JioMarkdown.tsx')
+const { JioMarkdown } = await import('../src/shared/jio/JioMarkdown.tsx')
 
 test('tokenizeGlossaryTerms matches all 11 terms with longest-match precedence', () => {
   const cases = [

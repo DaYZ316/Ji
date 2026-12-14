@@ -24,7 +24,7 @@ mock.module('react-i18next', {
   },
 })
 const copies = []
-mock.module('../src/pages/training/JioCopyButton.tsx', {
+mock.module('../src/shared/jio/JioCopyButton.tsx', {
   namedExports: {
     JioCopyButton({ text }) {
       copies.push(text)
@@ -32,7 +32,7 @@ mock.module('../src/pages/training/JioCopyButton.tsx', {
     },
   },
 })
-const { JioMarkdown } = await import('../src/pages/training/JioMarkdown.tsx')
+const { JioMarkdown } = await import('../src/shared/jio/JioMarkdown.tsx')
 const render = (text, streaming = false) =>
   renderToStaticMarkup(createElement(JioMarkdown, { text, streaming }))
 
@@ -164,7 +164,7 @@ test(
   'actual code plugin emits Ji syntax tokens, preserves copy text and handles unknown languages',
   { timeout: 10000 },
   async () => {
-    const { codeHighlighter } = await import('../src/pages/training/markdownCode.ts')
+    const { codeHighlighter } = await import('../src/shared/jio/markdownCode.ts')
     const source = '// 注释\nconst sum = (a, b) => "text" + 3;'
     await new Promise((resolve) => {
       const result = codeHighlighter.highlight(

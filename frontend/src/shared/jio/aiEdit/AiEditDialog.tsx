@@ -1,5 +1,6 @@
 import {
   type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
   useCallback,
   useEffect,
   useId,
@@ -12,13 +13,13 @@ import { useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useIsMobile } from '@/shared/layout/useMobileViewport'
 import { JioActionIcon } from '@/shared/jio/JioActionIcon'
+import { JioMarkdown } from '../JioMarkdown'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { BottomSheet } from '@/shared/ui/BottomSheet'
 import { Button } from '@/shared/ui/Button'
 import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { ErrorText } from '@/shared/ui/ErrorText'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
-import { LoadingState } from '@/shared/ui/LoadingState'
 import { TextButton } from '@/shared/ui/TextButton'
 import { useAiEdit } from './context'
 import { AiEditDiffView } from './AiEditDiffView'
@@ -27,6 +28,7 @@ import styles from './AiEditDialog.module.css'
 const VIEWPORT_MARGIN = 12
 const ANCHOR_GAP = 10
 const COMPOSE_MAX_WIDTH = 356
+const CHAT_MAX_WIDTH = 420
 const REVIEW_MAX_WIDTH = 468
 const POPOVER_MAX_HEIGHT = 540
 
@@ -38,13 +40,17 @@ function clamp(value: number, min: number, max: number) {
 function applyAiEditPopoverPosition(
   panel: HTMLDivElement,
   anchor: HTMLElement | null,
+  hasConversation: boolean,
   hasDiff: boolean,
+  dragPosRef: { current: { left: number; top: number } | null },
+  lastHeightRef: { current: number },
 ): boolean {
   if (panel.matches && !panel.matches(':popover-open')) return true
 
   const vw = window.innerWidth
   const vh = window.innerHeight
-  const width = Math.min(hasDiff ? REVIEW_MAX_WIDTH : COMPOSE_MAX_WIDTH, vw - VIEWPORT_MARGIN * 2)
+  const targetWidth = hasDiff ? REVIEW_MAX_WIDTH : hasConversation ? CHAT_MAX_WIDTH : COMPOSE_MAX_WIDTH
+  const width = Math.min(targetWidth, vw - VIEWPORT_MARGIN * 2)
   const maxHeight = Math.max(240, Math.min(POPOVER_MAX_HEIGHT, vh - VIEWPORT_MARGIN * 2))
 
   panel.style.setProperty('--ai-edit-width', `${width}px`)
@@ -52,6 +58,21 @@ function applyAiEditPopoverPosition(
 
   const panelRect = panel.getBoundingClientRect()
   const panelH = Math.min(maxHeight, panelRect.height || 120)
+
+  if (dragPosRef.current) {
+    const prevHeight = lastHeightRef.current
+    const adjustedTop =
+      prevHeight > 0 && panelH > prevHeight
+        ? dragPosRef.current.top - (panelH - prevHeight)
+        : dragPosRef.current.top
+    const left = clamp(dragPosRef.current.left, VIEWPORT_MARGIN, vw - width - VIEWPORT_MARGIN)
+    const top = clamp(adjustedTop, VIEWPORT_MARGIN, vh - panelH - VIEWPORT_MARGIN)
+    dragPosRef.current = { left, top }
+    lastHeightRef.current = panelH
+    panel.style.setProperty('--ai-edit-left', `${Math.round(left)}px`)
+    panel.style.setProperty('--ai-edit-top', `${Math.round(top)}px`)
+    return true
+  }
 
   let side: 'left' | 'right' | 'top' | 'bottom' = 'bottom'
   let left = clamp(vw - width - 24, VIEWPORT_MARGIN, vw - width - VIEWPORT_MARGIN)
@@ -118,6 +139,7 @@ function applyAiEditPopoverPosition(
     }
   }
 
+  lastHeightRef.current = panelH
   panel.dataset.side = side
   panel.style.setProperty('--ai-edit-left', `${Math.round(left)}px`)
   panel.style.setProperty('--ai-edit-top', `${Math.round(top)}px`)
@@ -153,16 +175,25 @@ export function AiEditDialog() {
   const panelId = `${baseId}-ai-edit-popover`
   const panelRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const conversationRef = useRef<HTMLDivElement>(null)
+  const dragPosRef = useRef<{ left: number; top: number } | null>(null)
+  const lastHeightRef = useRef(0)
+  const prevAnchorRef = useRef<HTMLElement | null>(null)
+  const dragCleanupRef = useRef<(() => void) | null>(null)
   const prevPathnameRef = useRef(location.pathname)
   const [input, setInput] = useState('')
+  const [optimisticInstruction, setOptimisticInstruction] = useState<string | null>(null)
   const [composing, setComposing] = useState(false)
 
   const desktopOpen = open && !isMobile
-  const isMinimalCompose = !proposal && !loadingProposal
+  const hasConversation = Boolean(
+    loadingProposal || proposal || optimisticInstruction || error || staleConflict,
+  )
 
   const beginClose = useCallback(() => {
     if (confirming || discarding) return
     setInput('')
+    setOptimisticInstruction(null)
     closeDialog()
   }, [confirming, discarding, closeDialog])
 
@@ -173,6 +204,7 @@ export function AiEditDialog() {
       if (open) {
         const frame = requestAnimationFrame(() => {
           setInput('')
+          setOptimisticInstruction(null)
           closeDialog()
         })
         return () => cancelAnimationFrame(frame)
@@ -190,14 +222,25 @@ export function AiEditDialog() {
     return () => cancelAnimationFrame(frame)
   }, [open, proposal, loadingProposal])
 
+  useEffect(() => () => dragCleanupRef.current?.(), [])
+
   const hasDiffView = Boolean(proposal?.status === 'READY' && proposal.diffs.length > 0)
 
-  // Manage desktop top-layer popover lifecycle and smart viewport-clamped positioning.
+  // Manage desktop top-layer popover lifecycle, smart viewport-clamped positioning, and drag persistence.
   useLayoutEffect(() => {
     const panel = panelRef.current
     if (!panel) return
 
+    if (prevAnchorRef.current !== anchorEl) {
+      prevAnchorRef.current = anchorEl
+      dragPosRef.current = null
+      lastHeightRef.current = 0
+    }
+
     if (!desktopOpen) {
+      dragCleanupRef.current?.()
+      dragPosRef.current = null
+      lastHeightRef.current = 0
       if (panel.hidePopover && panel.matches?.(':popover-open')) {
         panel.hidePopover()
       }
@@ -209,7 +252,14 @@ export function AiEditDialog() {
     }
 
     const syncPosition = () => {
-      applyAiEditPopoverPosition(panel, anchorEl, hasDiffView)
+      applyAiEditPopoverPosition(
+        panel,
+        anchorEl,
+        hasConversation,
+        hasDiffView,
+        dragPosRef,
+        lastHeightRef,
+      )
     }
 
     syncPosition()
@@ -228,34 +278,18 @@ export function AiEditDialog() {
   }, [
     desktopOpen,
     anchorEl,
+    hasConversation,
     hasDiffView,
     proposal?.status,
     proposal?.turnCount,
+    optimisticInstruction,
     error,
     staleConflict,
   ])
 
-  // Dismiss desktop floating mini-window on outside click or Escape.
+  // Keep outside clicks open; only Escape dismisses the desktop floating mini-window.
   useEffect(() => {
     if (!desktopOpen) return
-
-    const onPointerDown = (event: PointerEvent) => {
-      if (confirming || discarding || submitting) return
-      const targetNode = event.target
-      if (!(targetNode instanceof Node)) return
-      if (panelRef.current?.contains(targetNode)) return
-      if (anchorEl?.isConnected && anchorEl.contains(targetNode)) return
-      if (targetNode instanceof Element) {
-        if (
-          targetNode.closest(
-            '[data-scrollbar-overlay], [data-radix-popper-content-wrapper], [data-edit-split-tray], [data-glossary-popover]',
-          )
-        ) {
-          return
-        }
-      }
-      beginClose()
-    }
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
@@ -268,13 +302,80 @@ export function AiEditDialog() {
       }
     }
 
-    document.addEventListener('pointerdown', onPointerDown)
     window.addEventListener('keydown', onKeyDown, true)
     return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('keydown', onKeyDown, true)
     }
-  }, [desktopOpen, anchorEl, confirming, discarding, submitting, beginClose])
+  }, [desktopOpen, anchorEl, confirming, discarding, beginClose])
+
+  const handleDragStart = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || !panelRef.current) return
+    event.preventDefault()
+    dragCleanupRef.current?.()
+
+    const handle = event.currentTarget
+    const panel = panelRef.current
+    const rect = panel.getBoundingClientRect()
+    const startX = event.clientX
+    const startY = event.clientY
+    const startLeft = rect.left
+    const startTop = rect.top
+    const width = rect.width
+    const height = rect.height
+    const pointerId = event.pointerId
+
+    panel.dataset.dragging = 'true'
+    dragPosRef.current = { left: startLeft, top: startTop }
+    lastHeightRef.current = height
+
+    try {
+      handle.setPointerCapture(pointerId)
+    } catch {
+      // Ignore synthetic events without an active pointer.
+    }
+
+    const onMove = (moveEvent: PointerEvent) => {
+      const nextLeft = Math.round(
+        clamp(
+          startLeft + (moveEvent.clientX - startX),
+          VIEWPORT_MARGIN,
+          window.innerWidth - width - VIEWPORT_MARGIN,
+        ),
+      )
+      const nextTop = Math.round(
+        clamp(
+          startTop + (moveEvent.clientY - startY),
+          VIEWPORT_MARGIN,
+          window.innerHeight - height - VIEWPORT_MARGIN,
+        ),
+      )
+      dragPosRef.current = { left: nextLeft, top: nextTop }
+      panel.style.setProperty('--ai-edit-left', `${nextLeft}px`)
+      panel.style.setProperty('--ai-edit-top', `${nextTop}px`)
+    }
+
+    const finish = () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', finish)
+      window.removeEventListener('pointercancel', finish)
+      delete panel.dataset.dragging
+      try {
+        if (handle.hasPointerCapture?.(pointerId)) {
+          handle.releasePointerCapture(pointerId)
+        }
+      } catch {
+        // Ignore if already released.
+      }
+      if (dragCleanupRef.current === finish) {
+        dragCleanupRef.current = null
+      }
+    }
+
+    dragCleanupRef.current = finish
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', finish)
+    window.addEventListener('pointercancel', finish)
+  }
 
   const currentLocationPath = location.pathname + location.search + location.hash
   const showJumpLink = Boolean(
@@ -286,8 +387,15 @@ export function AiEditDialog() {
   const handleSubmit = useCallback(async () => {
     const trimmed = input.trim()
     if (!trimmed || submitting || confirming || discarding) return
+    setOptimisticInstruction(trimmed)
+    setInput('')
     const ok = proposal ? await submitRefine(trimmed) : await submitInstruction(trimmed)
-    if (ok) setInput('')
+    if (ok) {
+      setOptimisticInstruction(null)
+    } else {
+      setOptimisticInstruction(null)
+      setInput(trimmed)
+    }
   }, [input, submitting, confirming, discarding, proposal, submitRefine, submitInstruction])
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
@@ -298,35 +406,34 @@ export function AiEditDialog() {
     void handleSubmit()
   }
 
-  const compactHeader = (
-    <div className={styles.compactHeader}>
-      {showJumpLink && proposal && (
-        <TextButton
-          size="sm"
-          tone="brand"
-          onClick={() => {
-            const route = proposal.routePath
-            setInput('')
-            closeDialog()
-            void navigate(route)
-          }}
-        >
-          <span>{t(($) => $.aiEdit.goToTarget)}</span>
-          <ArrowIcon direction="up-right" />
-        </TextButton>
-      )}
-      <Button
-        variant="ghost"
-        shape="circle"
-        size="sm"
-        aria-label={t(($) => $.close)}
-        disabled={confirming || discarding}
-        onClick={beginClose}
-      >
-        <CloseIcon />
-      </Button>
-    </div>
+  const turns = proposal?.turns ?? []
+  const appendOptimistic = Boolean(
+    optimisticInstruction && turns.at(-1)?.instruction !== optimisticInstruction,
   )
+  const displayTurns = appendOptimistic
+    ? [
+        ...turns.map((turn) => ({ ...turn, optimistic: false })),
+        {
+          turn: turns.length + 1,
+          instruction: optimisticInstruction ?? '',
+          summary: '',
+          optimistic: true,
+        },
+      ]
+    : turns.map((turn) => ({ ...turn, optimistic: false }))
+
+  useEffect(() => {
+    const node = conversationRef.current
+    if (!node || !hasConversation) return
+    node.scrollTop = node.scrollHeight
+  }, [
+    hasConversation,
+    displayTurns.length,
+    proposal?.status,
+    proposal?.summary,
+    error,
+    staleConflict,
+  ])
 
   const errorBanner =
     staleConflict || error ? (
@@ -352,211 +459,199 @@ export function AiEditDialog() {
       </div>
     ) : null
 
-  const bodyContent = isMinimalCompose ? (
-    <div className={styles.minimalBody}>
-      {errorBanner && <div className={styles.minimalErrorWrap}>{errorBanner}</div>}
-      <div className={styles.minimalComposer}>
-        <textarea
-          ref={textareaRef}
-          className={styles.minimalTextarea}
-          rows={2}
-          maxLength={500}
-          value={input}
-          disabled={submitting}
-          placeholder={t(($) => $.aiEdit.inputPlaceholder)}
-          aria-label={t(($) => $.aiEdit.inputPlaceholder)}
-          onChange={(event) => setInput(event.target.value)}
-          onCompositionStart={() => setComposing(true)}
-          onCompositionEnd={() => setComposing(false)}
-          onKeyDown={handleKeyDown}
+  const renderWorkingIndicator = (label: string) => (
+    <div className={styles.workingRow} role="status" aria-live="polite">
+      <svg className={styles.workingSpinner} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle
+          cx="8"
+          cy="8"
+          r="5.5"
+          stroke="currentColor"
+          strokeOpacity="0.22"
+          strokeWidth="1.6"
         />
-        <div className={styles.minimalActions}>
-          <Button
-            variant="ghost"
-            shape="circle"
-            size="sm"
-            aria-label={t(($) => $.close)}
-            disabled={confirming || discarding}
-            onClick={beginClose}
-          >
-            <CloseIcon />
-          </Button>
-          <LoadingButton
-            type="button"
-            variant="primary"
-            shape="circle"
-            size="sm"
-            busy={submitting}
-            busyLabel={t(($) => $.sending)}
-            disabled={!input.trim()}
-            aria-label={submitting ? t(($) => $.sending) : t(($) => $.send)}
-            onClick={() => void handleSubmit()}
-          >
-            <JioActionIcon name="send" />
-          </LoadingButton>
-        </div>
-      </div>
-    </div>
-  ) : (
-    <div className={styles.body}>
-      {errorBanner}
-
-      {loadingProposal && !proposal ? (
-        <div className={styles.centerState}>
-          <LoadingState label={t(($) => $.aiEdit.loading)} layout="block" />
-        </div>
-      ) : proposal?.status === 'GENERATING' ? (
-        <div className={styles.generatingBox}>
-          <LoadingState label={t(($) => $.aiEdit.generating)} layout="block" />
-          <p className={styles.generatingSub}>{t(($) => $.aiEdit.leaveHint)}</p>
-          <div className={styles.turnsList}>
-            {proposal.turns.map((turn) => (
-              <div className={styles.turnChip} key={turn.turn}>
-                <span className={styles.turnIndex}>#{turn.turn}</span>
-                <span className={styles.turnText}>{turn.instruction}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : proposal?.status === 'FAILED' ? (
-        <div className={styles.failedBox}>
-          <p className={styles.failedTitle}>{t(($) => $.aiEdit.failedTitle)}</p>
-          <p className={styles.failedReason}>{t(($) => $.aiEdit.failedFallback)}</p>
-          <div className={styles.turnsList}>
-            {proposal.turns.map((turn) => (
-              <div className={styles.turnChip} key={turn.turn}>
-                <span className={styles.turnIndex}>#{turn.turn}</span>
-                <span className={styles.turnText}>{turn.instruction}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : proposal ? (
-        <div className={styles.reviewSection}>
-          {proposal.summary && (
-            <div className={styles.summaryCard}>
-              <span className={styles.summaryLabel}>{t(($) => $.aiEdit.summaryLabel)}</span>
-              <p className={styles.summaryText}>{proposal.summary}</p>
-            </div>
-          )}
-
-          <AiEditDiffView diffs={proposal.diffs} />
-
-          {proposal.turns.length > 0 && (
-            <div className={styles.turnsSection}>
-              <div className={styles.turnsHeader}>
-                <span>
-                  {t(($) => $.aiEdit.turnsCounter, {
-                    current: proposal.turnCount,
-                    max: proposal.maxTurns,
-                  })}
-                </span>
-              </div>
-              <div className={styles.turnsList}>
-                {proposal.turns.map((turn) => (
-                  <div className={styles.turnChip} key={turn.turn}>
-                    <span className={styles.turnIndex}>#{turn.turn}</span>
-                    <span className={styles.turnText}>{turn.instruction}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {proposal.turnCount < proposal.maxTurns && (
-            <div className={styles.refineComposer}>
-              <textarea
-                className={styles.textarea}
-                rows={2}
-                maxLength={500}
-                value={input}
-                disabled={submitting || confirming || discarding}
-                placeholder={t(($) => $.aiEdit.refinePlaceholder)}
-                aria-label={t(($) => $.aiEdit.refinePlaceholder)}
-                onChange={(event) => setInput(event.target.value)}
-                onCompositionStart={() => setComposing(true)}
-                onCompositionEnd={() => setComposing(false)}
-                onKeyDown={handleKeyDown}
-              />
-              <LoadingButton
-                type="button"
-                variant="primary"
-                shape="circle"
-                size="sm"
-                busy={submitting}
-                busyLabel={t(($) => $.sending)}
-                disabled={!input.trim() || confirming || discarding}
-                aria-label={submitting ? t(($) => $.sending) : t(($) => $.send)}
-                onClick={() => void handleSubmit()}
-              >
-                <JioActionIcon name="send" />
-              </LoadingButton>
-            </div>
-          )}
-        </div>
-      ) : null}
+        <path
+          d="M8 2.5a5.5 5.5 0 0 1 5.5 5.5"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+      </svg>
+      <span className={styles.workingText}>{label}</span>
     </div>
   )
 
-  const footerContent =
-    isMinimalCompose || (loadingProposal && !proposal) ? null : proposal?.status === 'GENERATING' ? (
-      <div className={styles.footer}>
+  const conversationContent = hasConversation ? (
+    <div ref={conversationRef} className={styles.conversation}>
+      {loadingProposal && !proposal && renderWorkingIndicator(t(($) => $.aiEdit.loading))}
+
+      {displayTurns.map((turn, index) => {
+        const isLast = index === displayTurns.length - 1
+        const replyText =
+          turn.summary || (isLast && proposal?.status === 'READY' ? proposal.summary : '')
+        const isGeneratingTurn =
+          isLast && (turn.optimistic || submitting || proposal?.status === 'GENERATING')
+        const isFailedTurn = isLast && !turn.optimistic && proposal?.status === 'FAILED'
+        const isReadyTurn = isLast && !turn.optimistic && proposal?.status === 'READY'
+
+        return (
+          <div className={styles.turnGroup} key={`${turn.turn}-${turn.optimistic ? 'opt' : 'saved'}`}>
+            <div className={styles.userMessage}>
+              <p className={styles.userBubble}>{turn.instruction}</p>
+            </div>
+
+            <div className={styles.assistantTurn}>
+              {replyText && <JioMarkdown text={replyText} compact />}
+
+              {isGeneratingTurn && (
+                <>
+                  {renderWorkingIndicator(t(($) => $.aiEdit.generating))}
+                  {proposal && (
+                    <div className={styles.turnActions}>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={discarding}
+                        onClick={() => void discardCurrent()}
+                      >
+                        {t(($) => $.aiEdit.discard)}
+                      </Button>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {isFailedTurn && proposal && (
+                <div className={styles.failedTurn}>
+                  <p className={styles.failedTitle}>{t(($) => $.aiEdit.failedTitle)}</p>
+                  <p className={styles.failedReason}>{t(($) => $.aiEdit.failedFallback)}</p>
+                  <div className={styles.turnActions}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={discarding || submitting}
+                      onClick={() => void discardCurrent()}
+                    >
+                      {t(($) => $.aiEdit.discard)}
+                    </Button>
+                    <LoadingButton
+                      variant="primary"
+                      size="sm"
+                      busy={submitting}
+                      busyLabel={t(($) => $.aiEdit.regenerating)}
+                      onClick={() => void submitRebase()}
+                    >
+                      {t(($) => $.aiEdit.retry)}
+                    </LoadingButton>
+                  </div>
+                </div>
+              )}
+
+              {isReadyTurn && proposal && (
+                <>
+                  <AiEditDiffView diffs={proposal.diffs} />
+                  <div className={styles.turnActions}>
+                    {showJumpLink && (
+                      <TextButton
+                        size="sm"
+                        tone="brand"
+                        onClick={() => {
+                          const route = proposal.routePath
+                          setInput('')
+                          setOptimisticInstruction(null)
+                          closeDialog()
+                          void navigate(route)
+                        }}
+                      >
+                        <span>{t(($) => $.aiEdit.goToTarget)}</span>
+                        <ArrowIcon direction="up-right" />
+                      </TextButton>
+                    )}
+                    <LoadingButton
+                      variant="secondary"
+                      size="sm"
+                      busy={discarding}
+                      busyLabel={t(($) => $.aiEdit.discarding)}
+                      disabled={confirming || submitting}
+                      onClick={() => void discardCurrent()}
+                    >
+                      {t(($) => $.aiEdit.discard)}
+                    </LoadingButton>
+                    <LoadingButton
+                      variant="primary"
+                      size="sm"
+                      busy={confirming}
+                      busyLabel={t(($) => $.aiEdit.confirming)}
+                      disabled={submitting || discarding}
+                      onClick={() => void confirmCurrent()}
+                    >
+                      {t(($) => $.aiEdit.confirm)}
+                    </LoadingButton>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )
+      })}
+
+      {errorBanner}
+    </div>
+  ) : null
+
+  const composerDisabled =
+    submitting ||
+    confirming ||
+    discarding ||
+    proposal?.status === 'GENERATING' ||
+    Boolean(proposal && proposal.turnCount >= proposal.maxTurns)
+  const composerPlaceholder = proposal
+    ? t(($) => $.aiEdit.refinePlaceholder)
+    : t(($) => $.aiEdit.inputPlaceholder)
+
+  const composerContent = (
+    <div className={styles.minimalComposer}>
+      <textarea
+        ref={textareaRef}
+        className={styles.minimalTextarea}
+        rows={2}
+        maxLength={500}
+        value={input}
+        disabled={composerDisabled}
+        placeholder={composerPlaceholder}
+        aria-label={composerPlaceholder}
+        onChange={(event) => setInput(event.target.value)}
+        onCompositionStart={() => setComposing(true)}
+        onCompositionEnd={() => setComposing(false)}
+        onKeyDown={handleKeyDown}
+      />
+      <div className={styles.minimalActions}>
         <Button
-          variant="secondary"
+          variant="ghost"
+          shape="circle"
           size="sm"
-          disabled={discarding}
-          onClick={() => void discardCurrent()}
+          aria-label={t(($) => $.close)}
+          disabled={confirming || discarding}
+          onClick={beginClose}
         >
-          {t(($) => $.aiEdit.discard)}
-        </Button>
-        <Button variant="primary" size="sm" onClick={beginClose}>
-          {t(($) => $.aiEdit.hideToBackground)}
-        </Button>
-      </div>
-    ) : proposal?.status === 'FAILED' ? (
-      <div className={styles.footer}>
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={discarding || submitting}
-          onClick={() => void discardCurrent()}
-        >
-          {t(($) => $.aiEdit.discard)}
+          <CloseIcon />
         </Button>
         <LoadingButton
+          type="button"
           variant="primary"
+          shape="circle"
           size="sm"
           busy={submitting}
-          busyLabel={t(($) => $.aiEdit.regenerating)}
-          onClick={() => void submitRebase()}
+          busyLabel={t(($) => $.sending)}
+          disabled={composerDisabled || !input.trim()}
+          aria-label={submitting ? t(($) => $.sending) : t(($) => $.send)}
+          onClick={() => void handleSubmit()}
         >
-          {t(($) => $.aiEdit.retry)}
+          <JioActionIcon name="send" />
         </LoadingButton>
       </div>
-    ) : proposal ? (
-      <div className={styles.footer}>
-        <LoadingButton
-          variant="secondary"
-          size="sm"
-          busy={discarding}
-          busyLabel={t(($) => $.aiEdit.discarding)}
-          disabled={confirming || submitting}
-          onClick={() => void discardCurrent()}
-        >
-          {t(($) => $.aiEdit.discard)}
-        </LoadingButton>
-        <LoadingButton
-          variant="primary"
-          size="sm"
-          busy={confirming}
-          busyLabel={t(($) => $.aiEdit.confirming)}
-          disabled={submitting || discarding}
-          onClick={() => void confirmCurrent()}
-        >
-          {t(($) => $.aiEdit.confirm)}
-        </LoadingButton>
-      </div>
-    ) : null
+    </div>
+  )
 
   if (typeof document === 'undefined') return null
 
@@ -568,12 +663,11 @@ export function AiEditDialog() {
         onClose={beginClose}
         ariaLabel={t(($) => $.aiEdit.title)}
         returnFocusTo={anchorEl}
-        header={isMinimalCompose ? undefined : compactHeader}
         className={styles.mobileSheet}
         bodyClassName={styles.mobileSheetBody}
       >
-        {bodyContent}
-        {footerContent}
+        {conversationContent}
+        {composerContent}
       </BottomSheet>
     )
   }
@@ -587,15 +681,22 @@ export function AiEditDialog() {
       popover="manual"
       role="dialog"
       data-ai-edit-popover="true"
-      data-minimal={isMinimalCompose ? 'true' : undefined}
+      data-has-conversation={hasConversation ? 'true' : undefined}
       aria-label={t(($) => $.aiEdit.title)}
       aria-hidden={!desktopOpen}
       inert={!desktopOpen}
       className={styles.popover}
     >
-      {!isMinimalCompose && compactHeader}
-      {bodyContent}
-      {footerContent}
+      <div
+        className={styles.dragHandle}
+        data-ai-edit-drag="true"
+        aria-hidden="true"
+        onPointerDown={handleDragStart}
+      >
+        <span className={styles.dragPill} />
+      </div>
+      {conversationContent}
+      {composerContent}
     </div>,
     hostTarget,
   )

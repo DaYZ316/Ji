@@ -27,12 +27,49 @@
     overlay var(--motion-feedback) allow-discrete;
 }
 
-.popover[data-minimal='true']:has(textarea:focus) {
+.popover[data-dragging='true'] {
+  transition: none;
+  user-select: none;
+}
+
+.popover:has(.minimalTextarea:focus) {
   border-color: var(--primary);
   box-shadow:
     var(--shadow-lg),
     0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent),
-    0 6px 20px color-mix(in srgb, var(--primary) 20%, transparent);
+    0 6px 20px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+
+.dragHandle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 18px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.popover[data-dragging='true'] .dragHandle {
+  cursor: grabbing;
+}
+
+.dragPill {
+  width: 32px;
+  height: 4px;
+  border-radius: var(--radius-button);
+  background: var(--border-strong);
+  transition: background-color var(--motion-feedback) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .dragHandle:hover .dragPill {
+    background: var(--muted);
+  }
+}
+
+.popover[data-dragging='true'] .dragPill {
+  background: var(--muted);
 }
 
 .popover[data-side='left'] {
@@ -94,27 +131,134 @@
   padding: 0 var(--space-5) var(--space-5);
 }
 
-.compactHeader {
+.conversation {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
-  flex: none;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-3-5) var(--space-3);
+  border-block-end: var(--stroke-width) solid var(--border);
+}
+
+.mobileSheet .conversation {
+  padding: var(--space-2) 0 var(--space-3);
+}
+
+.turnGroup {
+  display: grid;
+  gap: var(--space-2-5);
+  min-width: 0;
+}
+
+.userMessage {
+  display: grid;
+  justify-items: end;
+  max-width: 88%;
+  margin-inline-start: auto;
+}
+
+.userBubble {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-medium);
+  background: var(--raised);
+  color: var(--ink);
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.assistantTurn {
+  display: grid;
+  gap: var(--space-2-5);
+  min-width: 0;
+}
+
+.turnActions {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-2-5);
-  border-block-end: var(--stroke-width) solid var(--border);
-  background: var(--surface);
+  gap: var(--space-2);
 }
 
-.mobileSheet .compactHeader {
-  padding: var(--space-1-5) 0 var(--space-2);
+.workingRow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 28px;
+  color: var(--muted);
+  font-size: var(--font-small);
 }
 
-.minimalBody {
+.workingSpinner {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--brand-ink);
+  animation: workingSpin 900ms linear infinite;
+}
+
+@keyframes workingSpin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.workingText {
+  font-weight: var(--weight-medium);
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .workingText {
+    color: var(--muted);
+    background-image: linear-gradient(110deg, var(--muted) 35%, var(--ink) 50%, var(--muted) 65%);
+    background-size: 240% 100%;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: workingSweep 2200ms ease-in-out infinite;
+  }
+}
+
+@keyframes workingSweep {
+  0%,
+  10% {
+    background-position: 100% 0;
+  }
+
+  70%,
+  100% {
+    background-position: 0 0;
+  }
+}
+
+.failedTurn {
   display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2-5) var(--space-3);
+  border: var(--stroke-width) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--raised);
 }
 
-.minimalErrorWrap {
-  padding: var(--space-2-5) var(--space-2-5) 0;
+.failedTitle {
+  margin: 0;
+  color: var(--negative);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+}
+
+.failedReason {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-id);
+  line-height: var(--leading-body);
 }
 
 .minimalComposer {
@@ -122,7 +266,11 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: stretch;
   gap: var(--space-2);
-  padding: var(--space-2-5) var(--space-2-5) var(--space-2-5) var(--space-3-5);
+  padding: var(--space-2) var(--space-2-5) var(--space-2-5) var(--space-3-5);
+}
+
+.popover[data-has-conversation='true'] .minimalComposer {
+  padding-top: var(--space-2-5);
 }
 
 .mobileSheet .minimalComposer {
@@ -179,36 +327,6 @@
   gap: var(--space-1-5);
 }
 
-.body {
-  flex: 1 1 auto;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-3-5) var(--space-4);
-}
-
-.mobileSheet .body {
-  padding: var(--space-3) 0 0;
-}
-
-.footer {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border-block-start: var(--stroke-width) solid var(--border);
-  background: var(--surface);
-}
-
-.mobileSheet .footer {
-  padding: var(--space-3) 0 0;
-  margin-top: var(--space-3);
-}
-
 .errorBanner {
   display: flex;
   flex-wrap: wrap;
@@ -226,90 +344,6 @@
 .errorBanner p {
   margin: 0;
   font-weight: var(--weight-medium);
-}
-
-.centerState {
-  padding-block: var(--space-6);
-  display: grid;
-  place-items: center;
-}
-
-.reviewSection {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.textarea {
-  width: 100%;
-  min-height: 4.25rem;
-  padding: var(--space-2-5) var(--space-3);
-  border: var(--stroke-width) solid var(--input-border);
-  border-radius: var(--radius-control);
-  background: var(--ground);
-  color: var(--ink);
-  font-family: inherit;
-  font-size: var(--font-small);
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-body);
-}
-
-.textarea::placeholder {
-  color: var(--muted);
-  font-weight: var(--weight-semibold);
-}
-
-.textarea:focus-visible {
-  outline: var(--focus-width) solid var(--primary);
-  outline-offset: 0;
-  border-color: var(--primary);
-}
-
-.generatingBox,
-.failedBox {
-  display: grid;
-  gap: var(--space-2-5);
-  padding: var(--space-3-5);
-  border: var(--stroke-width) solid var(--border-strong);
-  border-radius: var(--radius-control);
-  background: var(--raised);
-}
-
-.generatingSub,
-.failedReason {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--font-small);
-  line-height: var(--leading-body);
-}
-
-.failedTitle {
-  margin: 0;
-  color: var(--negative);
-  font-size: var(--font-body);
-  font-weight: var(--weight-semibold);
-}
-
-.summaryCard {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-3-5);
-  border: var(--stroke-width) solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--raised);
-}
-
-.summaryLabel {
-  color: var(--brand-ink);
-  font-size: var(--font-id);
-  font-weight: var(--weight-semibold);
-}
-
-.summaryText {
-  margin: 0;
-  color: var(--ink);
-  font-size: var(--font-small);
-  font-weight: var(--weight-medium);
-  line-height: var(--leading-body);
 }
 
 .diffGroups {
@@ -456,55 +490,6 @@
   font-size: var(--font-small);
 }
 
-.turnsSection {
-  display: grid;
-  gap: var(--space-1-5);
-}
-
-.turnsHeader {
-  color: var(--muted);
-  font-size: var(--font-id);
-  font-weight: var(--weight-medium);
-}
-
-.turnsList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1-5);
-}
-
-.turnChip {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-1-5);
-  max-width: 100%;
-  padding: var(--space-1) var(--space-2-5);
-  border-radius: var(--radius-label);
-  border: var(--stroke-width) solid var(--border);
-  background: var(--raised);
-  font-size: var(--font-id);
-}
-
-.turnIndex {
-  color: var(--brand-ink);
-  font-weight: var(--weight-bold);
-  font-variant-numeric: tabular-nums;
-}
-
-.turnText {
-  color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.refineComposer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: var(--space-2);
-}
-
 @media (max-width: 639px) {
   .diffCompare {
     grid-template-columns: minmax(0, 1fr);
@@ -513,7 +498,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .popover,
+  .dragPill,
   .mobileSheet .minimalComposer {
     transition: none;
+  }
+
+  .workingSpinner {
+    animation: none;
   }
 }

@@ -548,14 +548,13 @@ export function EditActionMenu({
     <CircleEditButton
       ref={triggerRef}
       size={size}
-      held={menuOpen || isAiActive}
+      held={menuOpen}
       disabled={disabled}
       aria-label={resolvedAriaLabel}
       aria-haspopup="menu"
       aria-expanded={menuOpen}
       aria-controls={trayId}
       data-edit-split-open={menuOpen || undefined}
-      data-ai-edit-active={isAiActive || undefined}
       className={className}
       onClick={toggleTray}
     />
@@ -575,7 +574,6 @@ export function EditActionMenu({
         aria-expanded={menuOpen}
         aria-controls={trayId}
         data-edit-split-open={menuOpen || undefined}
-        data-ai-edit-active={isAiActive || undefined}
         className={`${styles.trigger}${className ? ' ' + className : ''}`}
         onClick={toggleTray}
       >
@@ -586,10 +584,9 @@ export function EditActionMenu({
       <span
         className={styles.iconHost}
         data-edit-split-open={menuOpen || undefined}
-        data-ai-edit-active={isAiActive || undefined}
       >
         {tooltip ? (
-          <Tooltip content={tooltip} open={menuOpen || isAiActive ? false : undefined}>
+          <Tooltip content={tooltip} open={menuOpen ? false : undefined}>
             {iconButton}
           </Tooltip>
         ) : (

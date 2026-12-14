@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useOutputPreferences } from '@/shared/jio/outputPreferences'
 import type { Reasoning } from './jioApi'
 import { JioProcess } from './JioProcess'
-import { JioMarkdown } from './JioMarkdown'
+import { JioMarkdown } from '@/shared/jio/JioMarkdown'
 import styles from './JioProcess.module.css'
 
 export function JioReasoning({
