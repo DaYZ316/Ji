@@ -121,10 +121,12 @@ public class TrainingService implements TrainingPlanning, TrainingAdjustments, T
         workoutService.deleteWorkout(user, id, input);
     }
 
+    @Override
     public Session correctWorkoutRecord(UUID user, UUID id, RecordCorrection input) {
         return workoutService.correctRecord(user, id, input);
     }
 
+    @Override
     public Session updateWorkoutDate(UUID user, UUID id, WorkoutDateInput input) {
         return workoutService.updateDate(user, id, input);
     }

@@ -6,6 +6,7 @@ import { PageHeader } from '@/shared/layout/PageHeader'
 import { ButtonLink } from '@/shared/ui/Button'
 import { ContentSkeleton } from '@/shared/ui/Skeleton'
 import { useJio } from '@/shared/jio/context'
+import { AiEditButton } from '@/shared/jio/aiEdit/AiEditButton'
 import { useTrainingResource } from './useTrainingResource'
 import { type Plan, planPath } from './api'
 import { PlanEditor } from './PlanEditor'
@@ -57,9 +58,18 @@ function ExistingEditor({ id }: { id: string }) {
         back={<BackLink to="/training" label={t(($) => $.back)} />}
         title={t(($) => $.editPlan)}
         description={t(($) => $.editDescription)}
+        actions={
+          resource.data ? (
+            <AiEditButton
+              targetType="TRAINING_PLAN"
+              targetId={resource.data.id}
+              targetName={resource.data.name}
+            />
+          ) : undefined
+        }
       />
       {resource.data ? (
-        <PlanEditor key={id} initial={resource.data} />
+        <PlanEditor key={`${id}:${resource.data.version}`} initial={resource.data} />
       ) : !resource.loaded ? (
         <ContentSkeleton label={t(($) => $.loadingPlan)} variant="editor" />
       ) : null}

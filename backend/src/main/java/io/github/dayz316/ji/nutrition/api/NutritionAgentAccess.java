@@ -20,11 +20,15 @@ public interface NutritionAgentAccess {
 
     MealView createMeal(UUID user, MealInput input);
 
+    MealView meal(UUID user, UUID id);
+
     MealView updateMeal(UUID user, UUID id, MealInput input);
 
     void deleteMeal(UUID user, UUID id, Mutation input);
 
     List<TemplateView> templates(UUID user);
+
+    TemplateView template(UUID user, UUID id);
 
     TemplateView createTemplate(UUID user, TemplateInput input);
 

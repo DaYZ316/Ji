@@ -56,7 +56,7 @@ class ChatSignalsTests {
         try (var redisExecutor = Executors.newVirtualThreadPerTaskExecutor();
              var sseExecutor = Executors.newVirtualThreadPerTaskExecutor();
              var signals = new ChatSignals(TestConfig.properties(stream), redisExecutor); var listener = signals.subscribe(user);
-             var chat = new ChatUpdates(mapper, mock(AiNotificationMapper.class), mock(AiTaskEntryMapper.class), mock(AiPlanSessionMapper.class),
+             var chat = new ChatUpdates(mapper, mock(AiNotificationMapper.class), mock(io.github.dayz316.ji.ai.internal.mapper.AiEditProposalMapper.class), mock(AiTaskEntryMapper.class), mock(AiPlanSessionMapper.class),
                  mock(AiToolCallMapper.class), mock(AgentTools.class), mock(UserDirectory.class), JsonMapper.builder().build(), Clock.systemUTC(),
                  manager, signals, TestConfig.properties(stream), new io.github.dayz316.ji.ai.internal.config.AiSseLimits(TestConfig.properties(stream)), sseExecutor)) {
             var tx = new TransactionTemplate(manager);

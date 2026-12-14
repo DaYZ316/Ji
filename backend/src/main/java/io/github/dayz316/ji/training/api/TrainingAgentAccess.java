@@ -40,4 +40,8 @@ public interface TrainingAgentAccess {
     MesocycleView activeMesocycle(UUID user, String timeZone);
 
     WeeklyProgressionView latestWeeklyProgression(UUID user, String timeZone);
+
+    Session correctWorkoutRecord(UUID user, UUID id, RecordCorrection input);
+
+    Session updateWorkoutDate(UUID user, UUID id, WorkoutDateInput input);
 }

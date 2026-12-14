@@ -12,6 +12,7 @@ export function PlanActions({
   pending,
   atCapacity,
   onQuickLog,
+  onAiEdit,
   onCopy,
   onDelete,
 }: {
@@ -20,10 +21,12 @@ export function PlanActions({
   pending?: 'start' | 'copy' | 'delete'
   atCapacity: boolean
   onQuickLog?: () => void
+  onAiEdit?: () => void
   onCopy: () => Promise<void>
   onDelete: () => void
 }) {
   const { t } = useTranslation('training')
+  const { t: jioText } = useTranslation('jio')
   const trigger = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
   const openAtPress = useRef(false)
@@ -179,6 +182,23 @@ export function PlanActions({
             }}
           >
             {t(($) => $.quickLog.action)}
+          </Button>
+        )}
+        {onAiEdit && (
+          <Button
+            type="button"
+            width="full"
+            motion="fade"
+            role="menuitem"
+            className={styles.menuItem}
+            disabled={busy}
+            onClick={() => {
+              menu.current?.hidePopover()
+              trigger.current?.focus()
+              onAiEdit()
+            }}
+          >
+            {jioText(($) => $.aiEdit.button)}
           </Button>
         )}
         <ButtonLink

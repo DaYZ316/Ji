@@ -388,6 +388,16 @@ match；遵循当前用户可见性及请求语言。匹配缺失或存在歧义
 
 图片入口只接受 JPEG / PNG / WebP 的 base64 data URL，解码后不超过 2 MiB 并校验真实文件头魔数，非法返回 400 `AI_IMAGE_INVALID`。三个协议在存在图片时分别编码为 Chat Completions 的 `image_url`、Responses 的 `input_image` 与 Anthropic Messages 的 `image` 块；无图片消息保持原有纯文本格式。识别结果必须先进入前端确认卡，由用户核对与改油量后再调用饮食接口落库。
 
+### 轻量小迹编辑（2026-12-14）
+
+在单次训练计划（`TRAINING_PLAN`）、周计划（`WEEKLY_SCHEDULE`）、进行中训练（`ACTIVE_WORKOUT`，替代原进行中页头的自由对话调整入口）、已结束训练历史记录（`WORKOUT_RECORD`）、餐食记录（`MEAL`）、常吃模板（`MEAL_TEMPLATE`）与每日营养目标（`NUTRITION_PROFILE`）7 类对象上提供轻量级 **「小迹编辑」** 小窗（手机端复用 `BottomSheet`），保留所有原有手动编辑。
+
+- **轻量计费与零永久会话**：复用 `FAST_STRUCTURED` 路由（官方渠道每次生成/微调固定 1 积分，BYOK 不扣分；确认修改与放弃不扣分）及 `aiTaskExecutor` 异步执行，**不写入 `ai_task`、`ai_task_entry`、`ai_memory` 或 `ai_notification`**。
+- **修改前后对比与确认前临时微调**：V53 新增单张临时表 `ai_edit_proposal`（同一用户同一对象仅保留 1 份，全局最多 5 份），仅在未确认期间暂存 `before_json`、`after_json`、`diff_json`、`apply_payload` 与最多 6 轮的 `turns_json`；每次微调始终以原始 `before_json` 对比最新 `after_json` 输出结构化差异。
+- **立即物理销毁**：用户点击 **「确认修改」**（通过 `TrainingAgentAccess`、`TrainingAdjustments.applyPatch` 或 `NutritionAgentAccess` 写入成功后）或点击 **「放弃」** 时，后端**立即物理 `DELETE` 整行 `ai_edit_proposal`**，前端同步清空本地对话状态；超 24 小时未处理的遗弃提案由定时清理任务分批物理删除，注销账号同步清理。
+- **离页通知联动与版本冲突保护**：提交后尚未确认或放弃即关闭小窗 / 离开页面时，该待确认方案纳入 `ChatUpdates.unread` 并在顶栏通知面板顶部「待确认的小迹编辑」展示，点击通知**原地弹出对比小窗**（可跳转原页面、继续微调、确认或放弃）；确认时若目标版本号已被手动更新则返回 `409 AI_EDIT_STALE`，支持一键基于最新内容重新生成（进行中训练走 `applyPatch` 并发安全合入，已开始/完成组自动跳过并提示）。
+- **接口（前缀 `/api/v1/ai/edits`）**：`GET /pending`、`GET /{id}`、`POST ""`（202）、`POST /{id}/refine`（202）、`POST /{id}/rebase`（202）、`POST /{id}/confirm`（200）、`DELETE /{id}`（204）。
+
 ## 当前能力
 
 AI 使用范围按四档会员方案与 FEFO 双池积分账本控制：Free（500 永久体验积分 + 每日签到 +5）、Go（每月 3,000 官方积分 + 每日 +15）与 Plus（每月 10,000 官方积分 + 每日 +50，可切换多套 BYOK）均可使用小迹全部能力，Direct 永久买断并仅使用自带密钥（BYOK，无积分制）；连接管理与额度明细入口位于 `/account#ai` 与 `/account/ai/points`，积分耗尽时可在顶栏与积分页直接签到、兑换升级或切换 BYOK。提供配置管理、主渠道切换、模型列表及固定内容的非流式生成测试。当前小迹通过上文

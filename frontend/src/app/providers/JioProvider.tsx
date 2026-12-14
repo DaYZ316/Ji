@@ -3,6 +3,8 @@ import { useLocation } from 'react-router'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { announceAiPlanRefresh, useAiPlan } from '@/shared/account/aiPlan'
 import { AiUpgradeDialog } from '@/shared/jio/AiUpgradeDialog'
+import { AiEditProvider } from '@/shared/jio/aiEdit/AiEditContext'
+import { AiEditDialog } from '@/shared/jio/aiEdit/AiEditDialog'
 import {
   type AiUpgradeReason,
   JioContext,
@@ -164,25 +166,28 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
   )
   return (
     <JioContext.Provider value={value}>
-      <ExerciseIndexProvider userId={userId}>
-        <GlossaryProvider>
-          <div
-            className={styles.workspace}
-            data-jio-open={userId && open ? 'true' : undefined}
-            data-jio-mode={displayMode}
-          >
-            {children}
-          </div>
-          {userId && opened && (
-            <Suspense fallback={null}>
-              <JioPanel />
-            </Suspense>
-          )}
-          {userId && upgradeReason && (
-            <AiUpgradeDialog open reason={upgradeReason} onClose={() => setUpgradeReason(null)} />
-          )}
-        </GlossaryProvider>
-      </ExerciseIndexProvider>
+      <AiEditProvider userId={userId}>
+        <ExerciseIndexProvider userId={userId}>
+          <GlossaryProvider>
+            <div
+              className={styles.workspace}
+              data-jio-open={userId && open ? 'true' : undefined}
+              data-jio-mode={displayMode}
+            >
+              {children}
+            </div>
+            {userId && opened && (
+              <Suspense fallback={null}>
+                <JioPanel />
+              </Suspense>
+            )}
+            {userId && <AiEditDialog />}
+            {userId && upgradeReason && (
+              <AiUpgradeDialog open reason={upgradeReason} onClose={() => setUpgradeReason(null)} />
+            )}
+          </GlossaryProvider>
+        </ExerciseIndexProvider>
+      </AiEditProvider>
     </JioContext.Provider>
   )
 }

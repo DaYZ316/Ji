@@ -1,5 +1,6 @@
 package io.github.dayz316.ji.ai.internal.config;
 
+import io.github.dayz316.ji.ai.internal.service.AiEditService;
 import io.github.dayz316.ji.ai.internal.service.AiService;
 import io.github.dayz316.ji.ai.internal.service.PlanningService;
 import io.github.dayz316.ji.ai.internal.service.ResearchService;
@@ -17,12 +18,14 @@ import org.springframework.scheduling.annotation.Scheduled;
 @ConditionalOnProperty(name = "app.ai.cleanup.enabled", havingValue = "true", matchIfMissing = true)
 public class AiCleanupConfiguration {
     private final AiService ai;
+    private final AiEditService aiEdit;
     private final PlanningService planning;
     private final ResearchService research;
     private final MeterRegistry meters;
 
-    public AiCleanupConfiguration(AiService ai, PlanningService planning, ResearchService research, MeterRegistry meters) {
+    public AiCleanupConfiguration(AiService ai, AiEditService aiEdit, PlanningService planning, ResearchService research, MeterRegistry meters) {
         this.ai = ai;
+        this.aiEdit = aiEdit;
         this.planning = planning;
         this.research = research;
         this.meters = meters;
@@ -33,6 +36,7 @@ public class AiCleanupConfiguration {
         long start = System.nanoTime();
         try {
             ai.cleanup();
+            aiEdit.cleanup();
             planning.cleanup();
             research.cleanup();
         } finally {

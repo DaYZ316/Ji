@@ -2,11 +2,16 @@ import { useSyncExternalStore } from 'react'
 import type { ChatEvent } from './chatApi'
 
 let owner = ''
-let count = 0
+let serverUnread = 0
+let activeAiEditId: string | null = null
+let visibleCount = 0
 const listeners = new Set<() => void>()
 const activeNoticeHandlers = new Set<(event: ChatEvent) => boolean>()
 
-function publish() {
+function recompute() {
+  const next = Math.max(0, serverUnread - (activeAiEditId ? 1 : 0))
+  if (next === visibleCount) return
+  visibleCount = next
   listeners.forEach((listener) => listener())
 }
 
@@ -18,27 +23,37 @@ function subscribe(listener: () => void) {
 }
 
 function snapshot() {
-  return count
+  return visibleCount
 }
 
 export function setUnreadOwner(userId: string) {
   if (owner === userId) return
   owner = userId
-  if (count === 0) return
-  count = 0
-  publish()
+  activeAiEditId = null
+  serverUnread = 0
+  recompute()
 }
 
 export function setUnread(next: number) {
-  if (!Number.isSafeInteger(next) || next < 0 || next === count) return
-  count = next
-  publish()
+  if (!Number.isSafeInteger(next) || next < 0 || next === serverUnread) return
+  serverUnread = next
+  recompute()
 }
 
 export function decrementUnread() {
-  if (count === 0) return
-  count -= 1
-  publish()
+  if (serverUnread === 0) return
+  serverUnread -= 1
+  recompute()
+}
+
+export function setActiveAiEditId(id: string | null) {
+  if (activeAiEditId === id) return
+  activeAiEditId = id
+  recompute()
+}
+
+export function getActiveAiEditId() {
+  return activeAiEditId
 }
 
 export function useUnread() {

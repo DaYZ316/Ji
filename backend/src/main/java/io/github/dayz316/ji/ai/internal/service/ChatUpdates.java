@@ -40,6 +40,7 @@ public class ChatUpdates implements AutoCloseable {
 
     private final AiChatEventMapper events;
     private final AiNotificationMapper notifications;
+    private final AiEditProposalMapper editProposals;
     private final AiTaskEntryMapper entries;
     private final AiPlanSessionMapper tasks;
     private final AiToolCallMapper calls;
@@ -55,12 +56,14 @@ public class ChatUpdates implements AutoCloseable {
     private final Set<ActiveStream> active = ConcurrentHashMap.newKeySet();
     private final ConcurrentHashMap<UUID, ConcurrentLinkedDeque<ActiveStream>> userStreams = new ConcurrentHashMap<>();
 
-    public ChatUpdates(AiChatEventMapper events, AiNotificationMapper notifications, AiTaskEntryMapper entries, AiPlanSessionMapper tasks,
+    public ChatUpdates(AiChatEventMapper events, AiNotificationMapper notifications, AiEditProposalMapper editProposals,
+                       AiTaskEntryMapper entries, AiPlanSessionMapper tasks,
                        AiToolCallMapper calls, AgentTools tools, UserDirectory users, JsonMapper json, Clock clock, PlatformTransactionManager manager,
                        ChatSignals signals, AiProperties properties, AiSseLimits limits,
                        @Qualifier("aiSseExecutor") ExecutorService subscribers) {
         this.events = events;
         this.notifications = notifications;
+        this.editProposals = editProposals;
         this.entries = entries;
         this.tasks = tasks;
         this.calls = calls;
@@ -259,6 +262,24 @@ public class ChatUpdates implements AutoCloseable {
         });
     }
 
+    public void aiEditEventInTx(UUID user, UUID proposalId, String targetType, UUID targetId, String targetName,
+                                String status, String failureCode) {
+        var eventData = new LinkedHashMap<String, Object>();
+        eventData.put("kind", "AI_EDIT");
+        eventData.put("proposalId", proposalId);
+        eventData.put("targetType", targetType);
+        if (targetId != null) {
+            eventData.put("targetId", targetId);
+        }
+        eventData.put("targetName", targetName == null ? "" : targetName);
+        eventData.put("status", status);
+        if (failureCode != null && !failureCode.isBlank()) {
+            eventData.put("failureCode", failureCode);
+        }
+        eventData.put("unread", unread(user));
+        event(user, null, proposalId, "NOTIFICATION", eventData);
+    }
+
     public Notices notices(UUID user, int page) {
         var found = notifications.selectPage(new Page<>(page + 1, 20), new QueryWrapper<AiNotification>().eq("user_id", user).orderByDesc("created_at", "id"));
         return new Notices(found.getRecords().stream().map(n -> new Notice(n.id, n.taskId, n.operationId, List.of("COMPLETED", "FAILED", "PARTIAL").get(n.outcome), json.readTree(n.content), n.readAt, n.createdAt, n.updatedAt)).toList(),
@@ -266,7 +287,12 @@ public class ChatUpdates implements AutoCloseable {
     }
 
     public long unread(UUID user) {
-        return notifications.selectCount(new QueryWrapper<AiNotification>().eq("user_id", user).isNull("read_at"));
+        long noticeUnread = notifications.selectCount(new QueryWrapper<AiNotification>().eq("user_id", user).isNull("read_at"));
+        long pendingEditUnread = editProposals.selectCount(new QueryWrapper<AiEditProposal>()
+            .eq("user_id", user)
+            .in("status", 1, 2)
+            .gt("expires_at", clock.instant()));
+        return noticeUnread + pendingEditUnread;
     }
 
     public void read(UUID user, UUID id) {

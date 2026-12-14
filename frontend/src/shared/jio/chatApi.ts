@@ -26,6 +26,11 @@ export type ChatEvent = {
     caloriesKcal?: number
     failureCode?: string
     outcome?: 'COMPLETED' | 'FAILED' | 'PARTIAL'
+    proposalId?: string
+    targetType?: string
+    targetId?: string
+    targetName?: string
+    status?: string
   }
 }
 export type JioNotice = {

@@ -54,7 +54,9 @@ export function useJioEvents(userId: string) {
             nextAllowedAt = 0
             window.dispatchEvent(new CustomEvent('ji:jio-stream', { detail: event }))
             if (event.kind === 'NOTIFICATION') {
+              const isAiEdit = event.data.kind === 'AI_EDIT'
               const suppressUnread =
+                !isAiEdit &&
                 !event.data.read &&
                 typeof event.data.id === 'string' &&
                 event.data.id.length > 0 &&
@@ -74,6 +76,9 @@ export function useJioEvents(userId: string) {
               }
               if (event.data.kind === 'MEAL_LOG' && event.data.outcome === 'COMPLETED') {
                 announceNutritionUpdated()
+              }
+              if (isAiEdit) {
+                window.dispatchEvent(new CustomEvent('ji:ai-edit-updated', { detail: event.data }))
               }
               window.dispatchEvent(new CustomEvent('ji:jio-notifications'))
             } else if (event.kind === 'RESET') {

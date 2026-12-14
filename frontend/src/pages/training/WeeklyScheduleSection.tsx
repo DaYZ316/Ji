@@ -17,6 +17,7 @@ import type { ErrorDescription } from '@/shared/api/errors'
 import { formatDate } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import { useJio } from '@/shared/jio/context'
+import { AiEditButton } from '@/shared/jio/aiEdit/AiEditButton'
 import { workoutRoute } from '@/shared/training/currentWorkout'
 import {
   applyProgression,
@@ -974,6 +975,12 @@ export function WeeklyScheduleSection({
                   >
                     {t(($) => $.weekly.editSchedule)}
                   </Button>
+                  <AiEditButton
+                    targetType="WEEKLY_SCHEDULE"
+                    targetName={currentSchedule.name || t(($) => $.weekly.defaultName)}
+                    timeZone={timeZone}
+                    disabled={swapping}
+                  />
                   <ButtonLink
                     variant="brand-outline"
                     size="sm"

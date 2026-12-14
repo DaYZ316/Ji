@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useJio } from '@/shared/jio/context'
+import { useAiEdit } from '@/shared/jio/aiEdit/context'
 import { workoutRoute } from '@/shared/training/currentWorkout'
 import { Shell } from '@/shared/layout/Shell'
 import { useIsMobile } from '@/shared/layout/useMobileViewport'
@@ -82,6 +83,7 @@ function TrainingWorkspace() {
   const navigate = useNavigate()
   const toast = useToast()
   const jio = useJio()
+  const aiEdit = useAiEdit()
   const plans = useTrainingResource<PlanSummary[]>(planPath())
   const schedule = useTrainingResource<WeeklyScheduleView>(
     weeklySchedulePath(currentScheduleTimeZone()),
@@ -481,6 +483,16 @@ function TrainingWorkspace() {
                             atCapacity={atCapacity}
                             onQuickLog={() =>
                               setQuickLogState({ open: true, plan, stayInHistory: false })
+                            }
+                            onAiEdit={
+                              (jio.fastAiEnabled ?? jio.aiEnabled)
+                                ? () =>
+                                    aiEdit.openForTarget({
+                                      targetType: 'TRAINING_PLAN',
+                                      targetId: plan.id,
+                                      targetName: plan.name,
+                                    })
+                                : undefined
                             }
                             onCopy={() => copy(plan)}
                             onDelete={() => {

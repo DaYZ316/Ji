@@ -21,6 +21,7 @@ import { formatDate } from '@/shared/i18n/format'
 import { workoutRoute } from '@/shared/training/currentWorkout'
 import { Button, ButtonLink } from '@/shared/ui/Button'
 import { EditIconButton } from '@/shared/ui/EditIconButton'
+import { AiEditButton } from '@/shared/jio/aiEdit/AiEditButton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
@@ -1163,6 +1164,14 @@ function DayRecords({
                           />
                         </Tooltip>
                       )}
+                      <AiEditButton
+                        variant="icon"
+                        targetType="WORKOUT_RECORD"
+                        targetId={item.id}
+                        targetName={item.name}
+                        disabled={deleting || !!removingId}
+                        className={styles.detailLink}
+                      />
                       <Tooltip content={t(($) => $.historyDetail)}>
                         <ButtonLink
                           variant="secondary"

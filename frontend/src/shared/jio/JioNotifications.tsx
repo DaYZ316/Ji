@@ -22,6 +22,8 @@ import { formatDate } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useJio } from './context'
+import { useAiEdit } from './aiEdit/context'
+import { JioIcon } from './JioIcon'
 import { getNotices, type JioNotice, type NoticePage, readNotice } from './chatApi'
 import { decrementUnread, setUnread, useUnread } from './unread'
 import styles from './JioNotifications.module.css'
@@ -160,6 +162,7 @@ export function JioNotifications() {
   const { t } = useTranslation('jio')
   const navigate = useNavigate()
   const jio = useJio()
+  const aiEdit = useAiEdit()
   const toast = useToast()
   const [open, setOpen] = useState(false)
   if (jio.open && open) setOpen(false)
@@ -436,8 +439,9 @@ export function JioNotifications() {
 
   if (!user) return null
   const names = t(($) => $.toolNames, { returnObjects: true }) as Record<string, string>
+  const pendingEdits = aiEdit.pendingEdits
   const badgeText = unread > 99 ? '99+' : unread > 0 ? String(unread) : ''
-  const totalCount = currentData?.totalElements ?? 0
+  const totalCount = (currentData?.totalElements ?? 0) + pendingEdits.length
   const totalBadgeText = totalCount > 99 ? '99+' : String(totalCount)
 
   const panelNode = (
@@ -487,6 +491,109 @@ export function JioNotifications() {
         </div>
       </header>
       <div ref={body} className={styles.body}>
+        {pendingEdits.length > 0 && (
+          <section
+            className={styles.pendingEditsSection}
+            aria-label={t(($) => $.aiEdit.pendingSection)}
+          >
+            <div className={styles.pendingEditsHeader}>
+              <span>{t(($) => $.aiEdit.pendingSection)}</span>
+              <span className={styles.pendingEditsCount}>{pendingEdits.length}</span>
+            </div>
+            <ol className={styles.list}>
+              {pendingEdits.map((edit) => {
+                const editTitleId = 'jio-edit-notice-title-' + edit.id
+                const editSummaryId = 'jio-edit-notice-summary-' + edit.id
+                const targetTypeLabel = t(($) => $.aiEdit.targets[edit.targetType])
+                const editOutcome =
+                  edit.status === 'READY'
+                    ? 'COMPLETED'
+                    : edit.status === 'FAILED'
+                      ? 'FAILED'
+                      : 'INFO'
+                const editTitle = edit.targetName
+                  ? t(($) => $.aiEdit.noticeTitle, {
+                      type: targetTypeLabel,
+                      name: edit.targetName,
+                    })
+                  : targetTypeLabel
+                const editSummary =
+                  edit.status === 'GENERATING'
+                    ? t(($) => $.aiEdit.noticeGenerating)
+                    : edit.status === 'FAILED'
+                      ? t(($) => $.aiEdit.noticeFailed)
+                      : edit.summary || t(($) => $.aiEdit.noticeReady)
+
+                return (
+                  <li
+                    className={styles.item}
+                    key={edit.id}
+                    data-unread={edit.status !== 'GENERATING' || undefined}
+                    data-outcome={editOutcome}
+                    data-clickable="true"
+                  >
+                    <button
+                      type="button"
+                      className={styles.itemOpen}
+                      data-notice-focus=""
+                      aria-labelledby={editTitleId}
+                      aria-describedby={editSummaryId}
+                      onClick={() => {
+                        closePanel()
+                        aiEdit.openProposal(edit.id)
+                      }}
+                    />
+                    <div className={styles.itemHeading}>
+                      <span className={styles.outcome} aria-hidden="true">
+                        {edit.status === 'GENERATING' ? (
+                          <JioIcon state="thinking" className={styles.editPendingIcon} />
+                        ) : (
+                          <NoticeOutcomeIcon
+                            outcome={edit.status === 'READY' ? 'COMPLETED' : 'FAILED'}
+                          />
+                        )}
+                      </span>
+                      <p className={styles.title} id={editTitleId}>
+                        {editTitle}
+                      </p>
+                      <div className={styles.itemMeta}>
+                        <time className={styles.time} dateTime={edit.updatedAt}>
+                          {formatDate(edit.updatedAt, getLocale(), {
+                            month: 'numeric',
+                            day: 'numeric',
+                            hour: 'numeric',
+                            minute: 'numeric',
+                          })}
+                        </time>
+                        <span className={styles.arrow} aria-hidden="true">
+                          <NoticeArrowIcon />
+                        </span>
+                      </div>
+                    </div>
+                    <p className={styles.summary} id={editSummaryId}>
+                      {editSummary}
+                    </p>
+                    <div className={styles.itemFooter}>
+                      <div className={styles.itemFooterMain}>
+                        <span className={styles.chips}>
+                          <span className={styles.chip}>{targetTypeLabel}</span>
+                          {edit.status === 'READY' && edit.diffs.length > 0 && (
+                            <span className={styles.chip}>
+                              {t(($) => $.aiEdit.diffCountChip, { count: edit.diffs.length })}
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                      <span className={styles.editOpenAction}>
+                        {t(($) => $.aiEdit.reviewAction)}
+                      </span>
+                    </div>
+                  </li>
+                )
+              })}
+            </ol>
+          </section>
+        )}
         <LoadingRegion
           pending={pending}
           refreshing={refreshing}
@@ -515,12 +622,13 @@ export function JioNotifications() {
             </ol>
           }
         >
-          {(!currentData && hasFailed) || (currentData && !currentData.items.length) ? (
+          {((!currentData && hasFailed) || (currentData && !currentData.items.length)) &&
+          pendingEdits.length === 0 ? (
             <div className={styles.empty}>
               <EmptyBellIcon />
               <p>{t(($) => $.noNotifications)}</p>
             </div>
-          ) : currentData ? (
+          ) : currentData && currentData.items.length > 0 ? (
             <ol className={styles.list} key={page} data-page-dir={pageDir || undefined}>
               {currentData.items.map((notice) => {
                 const separator = getLocale() === 'zh-CN' ? '、' : ', '

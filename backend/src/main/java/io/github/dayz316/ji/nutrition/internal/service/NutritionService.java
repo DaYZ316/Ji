@@ -211,6 +211,12 @@ public class NutritionService implements NutritionQueries {
         return mealView(entry, normalizedItems(entry.id));
     }
 
+    @Transactional(readOnly = true)
+    public MealView meal(UUID user, UUID id) {
+        var entry = ownedMeal(user, id);
+        return mealView(entry, normalizedItems(id));
+    }
+
     @Transactional
     public MealView updateMeal(UUID user, UUID id, MealInput input) {
         operations.lockUser(user);
@@ -281,6 +287,12 @@ public class NutritionService implements NutritionQueries {
                 .orderByAsc(PersonalMealTemplateItem::getPosition))
             .stream().collect(Collectors.groupingBy(item -> item.templateId));
         return rows.stream().map(row -> templateView(row, itemsByTemplate.getOrDefault(row.id, List.of()))).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public TemplateView template(UUID user, UUID id) {
+        var row = ownedTemplate(user, id);
+        return templateView(row, normalizedTemplateItems(id));
     }
 
     @Transactional

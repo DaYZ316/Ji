@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatDate } from '@/shared/i18n/format'
+import { AiEditButton } from '@/shared/jio/aiEdit/AiEditButton'
 import { getLocale } from '@/shared/i18n/i18n'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
@@ -88,6 +89,12 @@ function PlanPreviewView({
             </p>
           </div>
           <div className={styles.headingActions}>
+            <AiEditButton
+              targetType="TRAINING_PLAN"
+              targetId={summary.id}
+              targetName={summary.name}
+              disabled={busy}
+            />
             {onQuickLog && summary.exerciseCount > 0 && (
               <Button
                 type="button"

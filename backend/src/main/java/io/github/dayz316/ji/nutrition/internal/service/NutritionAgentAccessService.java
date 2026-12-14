@@ -48,6 +48,11 @@ public class NutritionAgentAccessService implements NutritionAgentAccess {
     }
 
     @Override
+    public MealView meal(UUID user, UUID id) {
+        return nutrition.meal(user, id);
+    }
+
+    @Override
     public MealView updateMeal(UUID user, UUID id, MealInput input) {
         return nutrition.updateMeal(user, id, input);
     }
@@ -60,6 +65,11 @@ public class NutritionAgentAccessService implements NutritionAgentAccess {
     @Override
     public List<TemplateView> templates(UUID user) {
         return nutrition.templates(user);
+    }
+
+    @Override
+    public TemplateView template(UUID user, UUID id) {
+        return nutrition.template(user, id);
     }
 
     @Override

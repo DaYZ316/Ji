@@ -113,6 +113,7 @@ import { Button, ButtonLink } from '@/shared/ui/Button'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { JioIcon } from '@/shared/jio/JioIcon'
 import { useJio } from '@/shared/jio/context'
+import { AiEditButton } from '@/shared/jio/aiEdit/AiEditButton'
 import { useCurrentWorkout } from '@/shared/training/currentWorkout'
 
 const nowMs = () => Date.now()
@@ -1096,12 +1097,11 @@ function Workout({ initial }: { initial: Session }) {
     }
   }, [])
 
-  // 多标签同步与可见性恢复同步
+  // 多标签同步、小迹编辑刷新与可见性恢复同步
   useEffect(() => {
-    if (!open) return
     const controller = new AbortController()
-    const synchronize = () => {
-      if (document.visibilityState === 'hidden') return
+    const synchronize = (force = false) => {
+      if (!force && document.visibilityState === 'hidden') return
       const queue = queueRef.current
       if (queue && queue.getSnapshot().inFlight) {
         pendingSyncRef.current = true
@@ -1118,16 +1118,24 @@ function Workout({ initial }: { initial: Session }) {
             toast.showError({ id: 'training-sync', error: describeError(error) })
         })
     }
-    synchronizeRef.current = synchronize
-    window.addEventListener('focus', synchronize)
-    window.addEventListener('ji:workout-updated', synchronize)
-    document.addEventListener('visibilitychange', synchronize)
+    const onFocusOrVisible = () => {
+      if (open) synchronize(false)
+    }
+    const onWorkoutUpdated = () => {
+      synchronize(true)
+    }
+    synchronizeRef.current = onFocusOrVisible
+    window.addEventListener('ji:workout-updated', onWorkoutUpdated)
+    if (open) {
+      window.addEventListener('focus', onFocusOrVisible)
+      document.addEventListener('visibilitychange', onFocusOrVisible)
+    }
     return () => {
       controller.abort()
-      if (synchronizeRef.current === synchronize) synchronizeRef.current = null
-      window.removeEventListener('focus', synchronize)
-      window.removeEventListener('ji:workout-updated', synchronize)
-      document.removeEventListener('visibilitychange', synchronize)
+      if (synchronizeRef.current === onFocusOrVisible) synchronizeRef.current = null
+      window.removeEventListener('ji:workout-updated', onWorkoutUpdated)
+      window.removeEventListener('focus', onFocusOrVisible)
+      document.removeEventListener('visibilitychange', onFocusOrVisible)
     }
   }, [initial.id, open, syncServerClock, toast])
 
@@ -2106,19 +2114,28 @@ function Workout({ initial }: { initial: Session }) {
             : t(($) => $.statuses[session.status])
         }
         actions={
-          open && jio.aiEnabled ? (
-            <Button
+          open && fastAiEnabled ? (
+            <AiEditButton
               className={styles.headerAdjustButton}
-              variant="secondary"
-              motion="rise"
-              onClick={() => jio.newTask({ workoutId: session.id, workoutName: session.name })}
-            >
-              {jioText(($) => $.adjust)}
-            </Button>
-          ) : canCorrect && !correcting ? (
-            <Button variant="secondary" motion="rise" onClick={enterCorrection}>
-              {t(($) => $.correction.enter)}
-            </Button>
+              targetType="ACTIVE_WORKOUT"
+              targetId={session.id}
+              targetName={session.name}
+              label={jioText(($) => $.adjust)}
+            />
+          ) : !open && !correcting ? (
+            <div className={styles.headerActionGroup}>
+              <AiEditButton
+                targetType="WORKOUT_RECORD"
+                targetId={session.id}
+                targetName={session.name}
+                disabled={snapshot.queue.length > 0}
+              />
+              {canCorrect && (
+                <Button variant="secondary" motion="rise" onClick={enterCorrection}>
+                  {t(($) => $.correction.enter)}
+                </Button>
+              )}
+            </div>
           ) : undefined
         }
       />

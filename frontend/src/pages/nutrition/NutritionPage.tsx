@@ -6,6 +6,7 @@ import type { ErrorDescription } from '@/shared/api/errors'
 import { getLocale } from '@/shared/i18n/i18n'
 import type { ChatEvent } from '@/shared/jio/chatApi'
 import { useJio } from '@/shared/jio/context'
+import { AiEditButton } from '@/shared/jio/aiEdit/AiEditButton'
 import { registerActiveNoticeHandler } from '@/shared/jio/unread'
 import { Shell } from '@/shared/layout/Shell'
 import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
@@ -1305,12 +1306,20 @@ export function NutritionPage() {
                 </TextButton>
               )}
               {profile && (
-                <EditIconButton
-                  size="sm"
-                  className={styles.targetEditButton}
-                  aria-label={t(($) => $.summary.editTargets)}
-                  onClick={openProfile}
-                />
+                <>
+                  <AiEditButton
+                    variant="icon"
+                    targetType="NUTRITION_PROFILE"
+                    targetName={t(($) => $.summary.editTargets)}
+                    timeZone={timeZone}
+                  />
+                  <EditIconButton
+                    size="sm"
+                    className={styles.targetEditButton}
+                    aria-label={t(($) => $.summary.editTargets)}
+                    onClick={openProfile}
+                  />
+                </>
               )}
             </div>
           </div>
@@ -1874,6 +1883,13 @@ export function NutritionPage() {
                                   className={styles.mealActions}
                                   onClick={(event) => event.stopPropagation()}
                                 >
+                                  <AiEditButton
+                                    variant="icon"
+                                    targetType="MEAL"
+                                    targetId={meal.id}
+                                    targetName={meal.title}
+                                    timeZone={timeZone}
+                                  />
                                   <EditIconButton
                                     aria-label={t(($) => $.timeline.edit, { name: meal.title })}
                                     onClick={() => focusCapture(mealDraft(meal))}
@@ -2178,6 +2194,14 @@ export function NutritionPage() {
                                     <AddIcon />
                                     {t(($) => $.templates.log)}
                                   </LoadingButton>
+                                  <AiEditButton
+                                    variant="icon"
+                                    targetType="MEAL_TEMPLATE"
+                                    targetId={template.id}
+                                    targetName={template.name}
+                                    timeZone={timeZone}
+                                    disabled={loggingTemplateId !== null}
+                                  />
                                   <EditIconButton
                                     aria-label={t(($) => $.templates.adjustAndLog, {
                                       name: template.name,

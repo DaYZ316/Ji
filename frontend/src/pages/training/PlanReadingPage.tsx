@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Shell } from '@/shared/layout/Shell'
 import { PageHeader } from '@/shared/layout/PageHeader'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
+import { AiEditButton } from '@/shared/jio/aiEdit/AiEditButton'
 import { BackLink } from '@/shared/ui/BackLink'
 import { Button, ButtonLink } from '@/shared/ui/Button'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
@@ -517,6 +518,12 @@ function PlanReading({ plan }: { plan: Plan }) {
         description={t(($) => $.reading.description)}
         actions={
           <div className={styles.planActions}>
+            <AiEditButton
+              targetType="TRAINING_PLAN"
+              targetId={plan.id}
+              targetName={plan.name}
+              disabled={workout.busy}
+            />
             <ButtonLink
               variant="secondary"
               to={'/training/plans/' + encodeURIComponent(plan.id)}

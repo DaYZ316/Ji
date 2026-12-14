@@ -8,6 +8,7 @@ import io.github.dayz316.ji.ai.internal.entity.AiChatEvent;
 import io.github.dayz316.ji.ai.internal.entity.AiConnection;
 import io.github.dayz316.ji.ai.internal.entity.AiConnectionUsage;
 import io.github.dayz316.ji.ai.internal.entity.AiDailyUsage;
+import io.github.dayz316.ji.ai.internal.entity.AiEditProposal;
 import io.github.dayz316.ji.ai.internal.entity.AiMemory;
 import io.github.dayz316.ji.ai.internal.entity.AiNotification;
 import io.github.dayz316.ji.ai.internal.entity.AiPlanOperation;
@@ -23,6 +24,7 @@ import io.github.dayz316.ji.ai.internal.mapper.AiChatEventMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiConnectionMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiConnectionUsageMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiDailyUsageMapper;
+import io.github.dayz316.ji.ai.internal.mapper.AiEditProposalMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiMemoryMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiNotificationMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiPlanOperationMapper;
@@ -63,6 +65,7 @@ public class AiAccountDataContributor implements AccountDataExporter, AccountDat
     private final AiConnectionUsageMapper connectionUsage;
     private final AiResearchUsageMapper researchUsage;
     private final AiNotificationMapper notifications;
+    private final AiEditProposalMapper editProposals;
     private final AiChatEventMapper chatEvents;
 
     public AiAccountDataContributor(AiAgentPreferenceMapper agentPreferences,
@@ -79,6 +82,7 @@ public class AiAccountDataContributor implements AccountDataExporter, AccountDat
                                     AiConnectionUsageMapper connectionUsage,
                                     AiResearchUsageMapper researchUsage,
                                     AiNotificationMapper notifications,
+                                    AiEditProposalMapper editProposals,
                                     AiChatEventMapper chatEvents) {
         this.agentPreferences = agentPreferences;
         this.memories = memories;
@@ -94,6 +98,7 @@ public class AiAccountDataContributor implements AccountDataExporter, AccountDat
         this.connectionUsage = connectionUsage;
         this.researchUsage = researchUsage;
         this.notifications = notifications;
+        this.editProposals = editProposals;
         this.chatEvents = chatEvents;
     }
 
@@ -277,6 +282,7 @@ public class AiAccountDataContributor implements AccountDataExporter, AccountDat
     public void purgeUserData(UUID userId) {
         workoutReports.delete(new QueryWrapper<AiWorkoutReport>().eq("user_id", userId));
         notifications.delete(new QueryWrapper<AiNotification>().eq("user_id", userId));
+        editProposals.delete(new QueryWrapper<AiEditProposal>().eq("user_id", userId));
         memories.delete(new QueryWrapper<AiMemory>().eq("user_id", userId));
         chatEvents.delete(new QueryWrapper<AiChatEvent>().eq("user_id", userId));
         tasks.update(null, new UpdateWrapper<AiPlanSession>()
