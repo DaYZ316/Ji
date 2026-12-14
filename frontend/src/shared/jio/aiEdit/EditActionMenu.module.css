@@ -42,12 +42,14 @@
   font-weight: var(--weight-semibold);
 }
 
-/* 无边框透明宿主：仅承载从触发按钮分裂出的两颗图标圆球 */
+/* 无边框零尺寸圆心宿主：锚定在主按钮中心，两颗子圆球沿圆弧放射展开 */
 .tray {
   display: none;
   position: fixed;
-  inset: var(--edit-split-top, 0) auto auto var(--edit-split-left, 0);
+  inset: var(--edit-split-cy, 0) auto auto var(--edit-split-cx, 0);
   z-index: 410;
+  width: 0;
+  height: 0;
   margin: 0;
   padding: 0;
   border: 0;
@@ -55,92 +57,53 @@
   background: transparent;
   pointer-events: none;
   transition:
-    display calc(var(--motion-move) + 40ms) allow-discrete,
-    overlay calc(var(--motion-move) + 40ms) allow-discrete;
+    display calc(var(--motion-move) + 45ms) allow-discrete,
+    overlay calc(var(--motion-move) + 45ms) allow-discrete;
 }
 
 .tray:popover-open {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
+  display: block;
 }
 
 .tray[aria-hidden='true'] {
   pointer-events: none;
 }
 
-/* 独立承载分裂进出与错峰延迟，避免和圆球自身的悬停/按压缩放互相打架 */
+/* 独立承载弧形放射进出与错峰延迟，避免和圆球自身的悬停/按压缩放互相打架 */
 .orbSlot {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: inline-flex;
   flex: none;
+  margin-top: calc(var(--button-height-sm) / -2);
+  margin-left: calc(var(--button-height-sm) / -2);
   opacity: 0;
   pointer-events: none;
-  transform: translate(var(--orb-from-x, 44px), var(--orb-from-y, 0px)) scale(0.36);
+  transform: translate(0, 0) scale(0.32);
   transition:
     opacity var(--motion-feedback) var(--ease-out) var(--orb-delay-close, 0ms),
     transform var(--motion-move) var(--ease-out) var(--orb-delay-close, 0ms);
 }
 
-.tray[data-extend='left'] .orbSlotAi {
-  --orb-from-x: 88px;
-  --orb-from-y: 0px;
-  --orb-delay-open: 36ms;
-  --orb-delay-close: 0ms;
-}
-
-.tray[data-extend='left'] .orbSlotManual {
-  --orb-from-x: 44px;
-  --orb-from-y: 0px;
+.orbSlotAi {
+  --orb-x: var(--orb-ai-x, -12px);
+  --orb-y: var(--orb-ai-y, -44px);
   --orb-delay-open: 0ms;
-  --orb-delay-close: 36ms;
+  --orb-delay-close: 42ms;
 }
 
-.tray[data-extend='right'] .orbSlotAi {
-  --orb-from-x: -44px;
-  --orb-from-y: 0px;
-  --orb-delay-open: 0ms;
-  --orb-delay-close: 36ms;
-}
-
-.tray[data-extend='right'] .orbSlotManual {
-  --orb-from-x: -88px;
-  --orb-from-y: 0px;
-  --orb-delay-open: 36ms;
-  --orb-delay-close: 0ms;
-}
-
-.tray[data-extend='top'] .orbSlotAi {
-  --orb-from-x: 22px;
-  --orb-from-y: 44px;
-  --orb-delay-open: 0ms;
-  --orb-delay-close: 24ms;
-}
-
-.tray[data-extend='top'] .orbSlotManual {
-  --orb-from-x: -22px;
-  --orb-from-y: 44px;
-  --orb-delay-open: 24ms;
-  --orb-delay-close: 0ms;
-}
-
-.tray[data-extend='bottom'] .orbSlotAi {
-  --orb-from-x: 22px;
-  --orb-from-y: -44px;
-  --orb-delay-open: 0ms;
-  --orb-delay-close: 24ms;
-}
-
-.tray[data-extend='bottom'] .orbSlotManual {
-  --orb-from-x: -22px;
-  --orb-from-y: -44px;
-  --orb-delay-open: 24ms;
+.orbSlotManual {
+  --orb-x: var(--orb-manual-x, -44px);
+  --orb-y: var(--orb-manual-y, -12px);
+  --orb-delay-open: 42ms;
   --orb-delay-close: 0ms;
 }
 
 .tray:popover-open .orbSlot {
   opacity: 1;
   pointer-events: auto;
-  transform: translate(0, 0) scale(1);
+  transform: translate(var(--orb-x, 0px), var(--orb-y, 0px)) scale(1);
   transition:
     opacity var(--motion-feedback) var(--ease-out) var(--orb-delay-open, 0ms),
     transform var(--motion-move) var(--ease-sprint) var(--orb-delay-open, 0ms);
@@ -149,7 +112,7 @@
 @starting-style {
   .tray:popover-open .orbSlot {
     opacity: 0;
-    transform: translate(var(--orb-from-x, 44px), var(--orb-from-y, 0px)) scale(0.36);
+    transform: translate(0, 0) scale(0.32);
   }
 }
 
@@ -393,7 +356,10 @@
     transition: none;
   }
 
-  .orbSlot,
+  .orbSlot {
+    transform: translate(var(--orb-x, 0px), var(--orb-y, 0px));
+  }
+
   .orb,
   .orb:is(:hover, :focus-visible, :active, [data-touch-hover]),
   .pencilBody {

@@ -43,12 +43,25 @@ export type EditActionMenuProps = {
 }
 
 const SPLIT_OPEN_EVENT = 'ji:edit-split-open'
-const TRAY_GAP = 8
+const ORB_RADIUS = 18
+const ORB_CLEARANCE = 10
 const VIEWPORT_MARGIN = 12
 
-function clamp(value: number, min: number, max: number) {
-  if (max < min) return min
-  return Math.max(min, Math.min(value, max))
+type ArcQuadrant = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
+
+const ARC_ANGLES: Record<ArcQuadrant, readonly [number, number]> = {
+  'top-left': [-105, -165],
+  'top-right': [-75, -15],
+  'bottom-left': [105, 165],
+  'bottom-right': [75, 15],
+}
+
+function pointOnArc(radius: number, degrees: number) {
+  const rad = (degrees * Math.PI) / 180
+  return {
+    x: Math.round(Math.cos(rad) * radius),
+    y: Math.round(Math.sin(rad) * radius),
+  }
 }
 
 function positionSplitTray(
@@ -64,52 +77,41 @@ function positionSplitTray(
   const vh = window.innerHeight
   if (rect.bottom < 0 || rect.top > vh) return false
 
-  const trayRect = tray.getBoundingClientRect()
-  const trayW = trayRect.width || 80
-  const trayH = trayRect.height || 36
+  const cx = rect.left + rect.width / 2
+  const cy = rect.top + rect.height / 2
+  const triggerRadius = Math.min(rect.width, rect.height) / 2
+  const radius = Math.max(46, Math.round(triggerRadius + ORB_RADIUS + ORB_CLEARANCE))
 
-  const canRight = rect.right + TRAY_GAP + trayW <= vw - VIEWPORT_MARGIN
-  const canLeft = rect.left - TRAY_GAP - trayW >= VIEWPORT_MARGIN
+  const order: ArcQuadrant[] =
+    align === 'start'
+      ? ['top-right', 'bottom-right', 'top-left', 'bottom-left']
+      : ['top-left', 'bottom-left', 'top-right', 'bottom-right']
 
-  let extend: 'left' | 'right' | 'top' | 'bottom'
-  let left: number
-  let top: number
+  const fits = (quadrant: ArcQuadrant) =>
+    ARC_ANGLES[quadrant].every((deg) => {
+      const pt = pointOnArc(radius, deg)
+      const x = cx + pt.x
+      const y = cy + pt.y
+      return (
+        x - ORB_RADIUS >= VIEWPORT_MARGIN &&
+        x + ORB_RADIUS <= vw - VIEWPORT_MARGIN &&
+        y - ORB_RADIUS >= VIEWPORT_MARGIN &&
+        y + ORB_RADIUS <= vh - VIEWPORT_MARGIN
+      )
+    })
 
-  if (align === 'start' && canRight) {
-    extend = 'right'
-    left = rect.right + TRAY_GAP
-    top = clamp(rect.top + (rect.height - trayH) / 2, VIEWPORT_MARGIN, vh - trayH - VIEWPORT_MARGIN)
-  } else if (
-    canLeft &&
-    (align === 'end' || vw - rect.right < trayW + 24 || rect.left + rect.width / 2 > vw * 0.5)
-  ) {
-    extend = 'left'
-    left = rect.left - trayW - TRAY_GAP
-    top = clamp(rect.top + (rect.height - trayH) / 2, VIEWPORT_MARGIN, vh - trayH - VIEWPORT_MARGIN)
-  } else if (canRight) {
-    extend = 'right'
-    left = rect.right + TRAY_GAP
-    top = clamp(rect.top + (rect.height - trayH) / 2, VIEWPORT_MARGIN, vh - trayH - VIEWPORT_MARGIN)
-  } else if (canLeft) {
-    extend = 'left'
-    left = rect.left - trayW - TRAY_GAP
-    top = clamp(rect.top + (rect.height - trayH) / 2, VIEWPORT_MARGIN, vh - trayH - VIEWPORT_MARGIN)
-  } else {
-    const placeTop = rect.bottom + TRAY_GAP + trayH > vh - VIEWPORT_MARGIN && rect.top > vh / 2
-    extend = placeTop ? 'top' : 'bottom'
-    top = placeTop
-      ? clamp(rect.top - trayH - TRAY_GAP, VIEWPORT_MARGIN, vh - trayH - VIEWPORT_MARGIN)
-      : clamp(rect.bottom + TRAY_GAP, VIEWPORT_MARGIN, vh - trayH - VIEWPORT_MARGIN)
-    left = clamp(
-      align === 'start' ? rect.left : rect.right - trayW,
-      VIEWPORT_MARGIN,
-      vw - trayW - VIEWPORT_MARGIN,
-    )
-  }
+  const chosen = order.find(fits) ?? order[0]
+  const [aiDeg, manualDeg] = ARC_ANGLES[chosen]
+  const aiPt = pointOnArc(radius, aiDeg)
+  const manualPt = pointOnArc(radius, manualDeg)
 
-  tray.dataset.extend = extend
-  tray.style.setProperty('--edit-split-left', `${Math.round(left)}px`)
-  tray.style.setProperty('--edit-split-top', `${Math.round(top)}px`)
+  tray.dataset.arc = chosen
+  tray.style.setProperty('--edit-split-cx', `${Math.round(cx)}px`)
+  tray.style.setProperty('--edit-split-cy', `${Math.round(cy)}px`)
+  tray.style.setProperty('--orb-ai-x', `${aiPt.x}px`)
+  tray.style.setProperty('--orb-ai-y', `${aiPt.y}px`)
+  tray.style.setProperty('--orb-manual-x', `${manualPt.x}px`)
+  tray.style.setProperty('--orb-manual-y', `${manualPt.y}px`)
   return true
 }
 
