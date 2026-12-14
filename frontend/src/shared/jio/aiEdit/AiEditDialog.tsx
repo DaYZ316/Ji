@@ -43,6 +43,7 @@ function applyAiEditPopoverPosition(
   hasConversation: boolean,
   hasDiff: boolean,
   dragPosRef: { current: { left: number; top: number } | null },
+  lastPosRef: { current: { left: number; top: number } | null },
   lastHeightRef: { current: number },
 ): boolean {
   if (panel.matches && !panel.matches(':popover-open')) return true
@@ -59,6 +60,10 @@ function applyAiEditPopoverPosition(
   const panelRect = panel.getBoundingClientRect()
   const panelH = Math.min(maxHeight, panelRect.height || 120)
 
+  if (!dragPosRef.current && !anchor?.isConnected && lastPosRef.current) {
+    dragPosRef.current = lastPosRef.current
+  }
+
   if (dragPosRef.current) {
     const prevHeight = lastHeightRef.current
     const adjustedTop =
@@ -68,6 +73,7 @@ function applyAiEditPopoverPosition(
     const left = clamp(dragPosRef.current.left, VIEWPORT_MARGIN, vw - width - VIEWPORT_MARGIN)
     const top = clamp(adjustedTop, VIEWPORT_MARGIN, vh - panelH - VIEWPORT_MARGIN)
     dragPosRef.current = { left, top }
+    lastPosRef.current = { left, top }
     lastHeightRef.current = panelH
     panel.style.setProperty('--ai-edit-left', `${Math.round(left)}px`)
     panel.style.setProperty('--ai-edit-top', `${Math.round(top)}px`)
@@ -139,6 +145,7 @@ function applyAiEditPopoverPosition(
     }
   }
 
+  lastPosRef.current = { left, top }
   lastHeightRef.current = panelH
   panel.dataset.side = side
   panel.style.setProperty('--ai-edit-left', `${Math.round(left)}px`)
@@ -161,6 +168,7 @@ export function AiEditDialog() {
     submitting,
     confirming,
     discarding,
+    adjustToken,
     staleConflict,
     error,
     closeDialog,
@@ -177,10 +185,11 @@ export function AiEditDialog() {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const conversationRef = useRef<HTMLDivElement>(null)
   const dragPosRef = useRef<{ left: number; top: number } | null>(null)
+  const lastPosRef = useRef<{ left: number; top: number } | null>(null)
   const lastHeightRef = useRef(0)
   const prevAnchorRef = useRef<HTMLElement | null>(null)
   const dragCleanupRef = useRef<(() => void) | null>(null)
-  const prevPathnameRef = useRef(location.pathname)
+  const lastHandledAdjustTokenRef = useRef(0)
   const [input, setInput] = useState('')
   const [optimisticInstruction, setOptimisticInstruction] = useState<string | null>(null)
   const [composing, setComposing] = useState(false)
@@ -197,22 +206,6 @@ export function AiEditDialog() {
     closeDialog()
   }, [confirming, discarding, closeDialog])
 
-  // Close the temporary mini-window on route changes; any pending edit moves cleanly to Notifications.
-  useEffect(() => {
-    if (prevPathnameRef.current !== location.pathname) {
-      prevPathnameRef.current = location.pathname
-      if (open) {
-        const frame = requestAnimationFrame(() => {
-          setInput('')
-          setOptimisticInstruction(null)
-          closeDialog()
-        })
-        return () => cancelAnimationFrame(frame)
-      }
-    }
-    return undefined
-  }, [location.pathname, open, closeDialog])
-
   // Focus the compose textarea right after the floating mini-window opens.
   useEffect(() => {
     if (!open || proposal || loadingProposal) return
@@ -221,6 +214,24 @@ export function AiEditDialog() {
     })
     return () => cancelAnimationFrame(frame)
   }, [open, proposal, loadingProposal])
+
+  // Prefill the latest instruction when opened from notifications via "Adjust & Retry".
+  useEffect(() => {
+    if (!open || !proposal || loadingProposal) return
+    if (adjustToken <= lastHandledAdjustTokenRef.current) return
+    const frame = requestAnimationFrame(() => {
+      lastHandledAdjustTokenRef.current = adjustToken
+      const latestInstruction = proposal.turns.at(-1)?.instruction ?? ''
+      setInput(latestInstruction)
+      requestAnimationFrame(() => {
+        const node = textareaRef.current
+        if (!node) return
+        node.focus({ preventScroll: true })
+        node.setSelectionRange(0, node.value.length)
+      })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [open, proposal, loadingProposal, adjustToken])
 
   useEffect(() => () => dragCleanupRef.current?.(), [])
 
@@ -234,12 +245,14 @@ export function AiEditDialog() {
     if (prevAnchorRef.current !== anchorEl) {
       prevAnchorRef.current = anchorEl
       dragPosRef.current = null
+      lastPosRef.current = null
       lastHeightRef.current = 0
     }
 
     if (!desktopOpen) {
       dragCleanupRef.current?.()
       dragPosRef.current = null
+      lastPosRef.current = null
       lastHeightRef.current = 0
       if (panel.hidePopover && panel.matches?.(':popover-open')) {
         panel.hidePopover()
@@ -258,6 +271,7 @@ export function AiEditDialog() {
         hasConversation,
         hasDiffView,
         dragPosRef,
+        lastPosRef,
         lastHeightRef,
       )
     }
@@ -555,13 +569,7 @@ export function AiEditDialog() {
                       <TextButton
                         size="sm"
                         tone="brand"
-                        onClick={() => {
-                          const route = proposal.routePath
-                          setInput('')
-                          setOptimisticInstruction(null)
-                          closeDialog()
-                          void navigate(route)
-                        }}
+                        onClick={() => void navigate(proposal.routePath)}
                       >
                         <span>{t(($) => $.aiEdit.goToTarget)}</span>
                         <ArrowIcon direction="up-right" />
@@ -577,6 +585,32 @@ export function AiEditDialog() {
                     >
                       {t(($) => $.aiEdit.discard)}
                     </LoadingButton>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={
+                        submitting ||
+                        confirming ||
+                        discarding ||
+                        proposal.turnCount >= proposal.maxTurns
+                      }
+                      onClick={() => {
+                        if (input.trim()) {
+                          void handleSubmit()
+                          return
+                        }
+                        const latestInstruction = proposal.turns.at(-1)?.instruction ?? ''
+                        setInput(latestInstruction)
+                        requestAnimationFrame(() => {
+                          const node = textareaRef.current
+                          if (!node) return
+                          node.focus({ preventScroll: true })
+                          node.setSelectionRange(0, node.value.length)
+                        })
+                      }}
+                    >
+                      {t(($) => $.aiEdit.adjustRetry)}
+                    </Button>
                     <LoadingButton
                       variant="primary"
                       size="sm"

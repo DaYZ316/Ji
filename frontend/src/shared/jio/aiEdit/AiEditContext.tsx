@@ -70,6 +70,8 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
   const [submitting, setSubmitting] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [discarding, setDiscarding] = useState(false)
+  const [busyProposalId, setBusyProposalId] = useState<string | null>(null)
+  const [adjustToken, setAdjustToken] = useState(0)
   const [staleConflict, setStaleConflict] = useState(false)
   const [error, setError] = useState<ErrorDescription>()
 
@@ -117,28 +119,46 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
     return () => setActiveAiEditId(null)
   }, [open, proposal])
 
-  // Fallback poll only while the open proposal is actively generating.
+  const generatingIdsKey = useMemo(() => {
+    const ids = new Set<string>()
+    for (const item of pendingEdits) {
+      if (item.status === 'GENERATING') ids.add(item.id)
+    }
+    if (proposal?.status === 'GENERATING') ids.add(proposal.id)
+    return Array.from(ids).sort().join(',')
+  }, [pendingEdits, proposal?.id, proposal?.status])
+
+  // Keep polling background generation even when navigating across pages or closing the mini-window.
   useEffect(() => {
-    if (!userId || !open || !proposal || proposal.status !== 'GENERATING') return
+    if (!userId || !generatingIdsKey) return
+    const watchedIds = new Set(generatingIdsKey.split(','))
     const abort = new AbortController()
-    const id = proposal.id
-    const timer = setInterval(() => {
-      void getAiEditProposal(id, abort.signal)
-        .then((next) => {
+    const poll = () => {
+      void listPendingAiEdits(abort.signal)
+        .then((list) => {
           if (abort.signal.aborted) return
-          setProposal(next)
-          setPendingEdits((old) => old.map((item) => (item.id === next.id ? next : item)))
-          if (next.status !== 'GENERATING') {
+          setPendingEdits(list)
+          const currentId = activeProposalIdRef.current
+          if (currentId) {
+            const matched = list.find((item) => item.id === currentId)
+            if (matched) setProposal(matched)
+          }
+          const resolved = Array.from(watchedIds).some((id) => {
+            const found = list.find((item) => item.id === id)
+            return !found || found.status !== 'GENERATING'
+          })
+          if (resolved) {
             announceAiPlanRefresh()
           }
         })
         .catch(() => undefined)
-    }, 2500)
+    }
+    const timer = setInterval(poll, 2500)
     return () => {
       abort.abort()
       clearInterval(timer)
     }
-  }, [userId, open, proposal])
+  }, [userId, generatingIdsKey])
 
   const hasPendingFor = useCallback(
     (targetType: AiEditTargetType, targetId?: string | null) =>
@@ -187,10 +207,17 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
   )
 
   const openProposal = useCallback(
-    (proposalId: string, nextAnchorEl?: HTMLElement | null) => {
+    (
+      proposalId: string,
+      nextAnchorEl?: HTMLElement | null,
+      options?: { adjust?: boolean },
+    ) => {
       setError(undefined)
       setStaleConflict(false)
       setAnchorEl(nextAnchorEl ?? null)
+      if (options?.adjust) {
+        setAdjustToken((count) => count + 1)
+      }
       const cached = pendingEdits.find((item) => item.id === proposalId)
       if (cached) {
         setTarget({
@@ -328,51 +355,121 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
     }
   }, [proposal, submitting, handleApiFailure])
 
-  const confirmCurrent = useCallback(async () => {
-    if (!proposal || confirming || discarding) return
-    const targetProposal = proposal
-    setConfirming(true)
-    setError(undefined)
-    try {
-      const result = await confirmAiEdit(targetProposal.id)
-      // Immediately purge all client-side temporary proposal and dialogue state.
-      setActiveAiEditId(null)
-      setPendingEdits((old) => old.filter((item) => item.id !== targetProposal.id))
-      setProposal(undefined)
-      setTarget(undefined)
-      setStaleConflict(false)
-      setOpen(false)
-      broadcastDomainRefresh(result.targetType)
-      window.dispatchEvent(new CustomEvent('ji:jio-notifications'))
-      toast.show({
-        id: 'ai-edit-confirmed',
-        tone: 'success',
-        title: (
-          <LocalizedText ns="jio">
-            {(translate) =>
-              translate(($) => $.aiEdit.confirmedToast, {
-                name: result.targetName || t(($) => $.aiEdit.title),
-              })
-            }
-          </LocalizedText>
-        ),
-        description:
-          result.notices.length > 0 ? (
+  const confirmProposal = useCallback(
+    async (proposalId: string) => {
+      if (!proposalId || confirming || discarding) return
+      setConfirming(true)
+      setBusyProposalId(proposalId)
+      if (activeProposalIdRef.current === proposalId) {
+        setError(undefined)
+      }
+      try {
+        const result = await confirmAiEdit(proposalId)
+        setPendingEdits((old) => old.filter((item) => item.id !== proposalId))
+        if (activeProposalIdRef.current === proposalId) {
+          // Immediately purge all client-side temporary proposal and dialogue state.
+          setActiveAiEditId(null)
+          setProposal(undefined)
+          setTarget(undefined)
+          setStaleConflict(false)
+          setOpen(false)
+        }
+        broadcastDomainRefresh(result.targetType)
+        window.dispatchEvent(new CustomEvent('ji:jio-notifications'))
+        toast.show({
+          id: 'ai-edit-confirmed',
+          tone: 'success',
+          title: (
             <LocalizedText ns="jio">
               {(translate) =>
-                translate(($) => $.aiEdit.skippedSetsNotice, {
-                  count: Number(result.notices[0]) || 1,
+                translate(($) => $.aiEdit.confirmedToast, {
+                  name: result.targetName || t(($) => $.aiEdit.title),
                 })
               }
             </LocalizedText>
-          ) : undefined,
-      })
-    } catch (failure: unknown) {
-      handleApiFailure(failure)
-    } finally {
-      setConfirming(false)
-    }
-  }, [proposal, confirming, discarding, handleApiFailure, toast, t])
+          ),
+          description:
+            result.notices.length > 0 ? (
+              <LocalizedText ns="jio">
+                {(translate) =>
+                  translate(($) => $.aiEdit.skippedSetsNotice, {
+                    count: Number(result.notices[0]) || 1,
+                  })
+                }
+              </LocalizedText>
+            ) : undefined,
+        })
+      } catch (failure: unknown) {
+        if (activeProposalIdRef.current === proposalId) {
+          handleApiFailure(failure)
+        } else if (failure instanceof ApiError && failure.code === 'AI_EDIT_STALE') {
+          openProposal(proposalId)
+          setStaleConflict(true)
+          setError(describeError(failure))
+        } else if (
+          failure instanceof ApiError &&
+          (failure.code === 'AI_QUOTA_EXCEEDED' || failure.code === 'AI_BYOK_CONNECTION_REQUIRED')
+        ) {
+          handleApiFailure(failure)
+        } else {
+          toast.showError({ id: 'ai-edit-error', error: describeError(failure) })
+        }
+      } finally {
+        setConfirming(false)
+        setBusyProposalId(null)
+      }
+    },
+    [confirming, discarding, handleApiFailure, openProposal, toast, t],
+  )
+
+  const discardProposal = useCallback(
+    async (proposalId: string) => {
+      if (!proposalId || confirming || discarding) return
+      setDiscarding(true)
+      setBusyProposalId(proposalId)
+      if (activeProposalIdRef.current === proposalId) {
+        setError(undefined)
+      }
+      try {
+        await discardAiEdit(proposalId)
+        setPendingEdits((old) => old.filter((item) => item.id !== proposalId))
+        if (activeProposalIdRef.current === proposalId) {
+          setActiveAiEditId(null)
+          setProposal(undefined)
+          setTarget(undefined)
+          setStaleConflict(false)
+          setOpen(false)
+        }
+        window.dispatchEvent(new CustomEvent('ji:jio-notifications'))
+      } catch (failure: unknown) {
+        if (failure instanceof ApiError && failure.status === 404) {
+          setPendingEdits((old) => old.filter((item) => item.id !== proposalId))
+          if (activeProposalIdRef.current === proposalId) {
+            setActiveAiEditId(null)
+            setProposal(undefined)
+            setTarget(undefined)
+            setOpen(false)
+          }
+          window.dispatchEvent(new CustomEvent('ji:jio-notifications'))
+          return
+        }
+        if (activeProposalIdRef.current === proposalId) {
+          handleApiFailure(failure)
+        } else {
+          toast.showError({ id: 'ai-edit-error', error: describeError(failure) })
+        }
+      } finally {
+        setDiscarding(false)
+        setBusyProposalId(null)
+      }
+    },
+    [confirming, discarding, handleApiFailure, toast],
+  )
+
+  const confirmCurrent = useCallback(async () => {
+    if (!proposal) return
+    await confirmProposal(proposal.id)
+  }, [proposal, confirmProposal])
 
   const discardCurrent = useCallback(async () => {
     if (!proposal || confirming || discarding) {
@@ -381,32 +478,8 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
       setTarget(undefined)
       return
     }
-    const targetProposal = proposal
-    setDiscarding(true)
-    setError(undefined)
-    try {
-      await discardAiEdit(targetProposal.id)
-      setActiveAiEditId(null)
-      setPendingEdits((old) => old.filter((item) => item.id !== targetProposal.id))
-      setProposal(undefined)
-      setTarget(undefined)
-      setStaleConflict(false)
-      setOpen(false)
-      window.dispatchEvent(new CustomEvent('ji:jio-notifications'))
-    } catch (failure: unknown) {
-      if (failure instanceof ApiError && failure.status === 404) {
-        setActiveAiEditId(null)
-        setPendingEdits((old) => old.filter((item) => item.id !== targetProposal.id))
-        setProposal(undefined)
-        setTarget(undefined)
-        setOpen(false)
-        return
-      }
-      handleApiFailure(failure)
-    } finally {
-      setDiscarding(false)
-    }
-  }, [proposal, confirming, discarding, handleApiFailure])
+    await discardProposal(proposal.id)
+  }, [proposal, confirming, discarding, discardProposal])
 
   const clearError = useCallback(() => setError(undefined), [])
 
@@ -421,6 +494,8 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
       submitting,
       confirming,
       discarding,
+      busyProposalId,
+      adjustToken,
       staleConflict,
       error,
       hasPendingFor,
@@ -433,6 +508,8 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
       submitRebase,
       confirmCurrent,
       discardCurrent,
+      confirmProposal,
+      discardProposal,
       clearError,
     }),
     [
@@ -445,6 +522,8 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
       submitting,
       confirming,
       discarding,
+      busyProposalId,
+      adjustToken,
       staleConflict,
       error,
       hasPendingFor,
@@ -457,6 +536,8 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
       submitRebase,
       confirmCurrent,
       discardCurrent,
+      confirmProposal,
+      discardProposal,
       clearError,
     ],
   )

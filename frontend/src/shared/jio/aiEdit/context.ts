@@ -20,6 +20,8 @@ export type AiEditContextValue = {
   submitting: boolean
   confirming: boolean
   discarding: boolean
+  busyProposalId: string | null
+  adjustToken: number
   staleConflict: boolean
   error?: ErrorDescription
   hasPendingFor: (targetType: AiEditTargetType, targetId?: string | null) => boolean
@@ -28,13 +30,19 @@ export type AiEditContextValue = {
     targetId?: string | null,
   ) => AiEditProposal | undefined
   openForTarget: (target: AiEditTargetRequest) => void
-  openProposal: (proposalId: string, anchorEl?: HTMLElement | null) => void
+  openProposal: (
+    proposalId: string,
+    anchorEl?: HTMLElement | null,
+    options?: { adjust?: boolean },
+  ) => void
   closeDialog: () => void
   submitInstruction: (instruction: string) => Promise<boolean>
   submitRefine: (instruction: string) => Promise<boolean>
   submitRebase: () => Promise<void>
   confirmCurrent: () => Promise<void>
   discardCurrent: () => Promise<void>
+  confirmProposal: (proposalId: string) => Promise<void>
+  discardProposal: (proposalId: string) => Promise<void>
   clearError: () => void
 }
 

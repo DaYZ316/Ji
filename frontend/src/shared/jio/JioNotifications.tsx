@@ -15,6 +15,7 @@ import { useCurrentUser } from '@/shared/auth/currentUser'
 import { describeError } from '@/shared/api/client'
 import { Button } from '@/shared/ui/Button'
 import { CloseIcon } from '@/shared/ui/CloseIcon'
+import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { Pagination } from '@/shared/ui/Pagination'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
@@ -584,10 +585,60 @@ export function JioNotifications() {
                           )}
                         </span>
                       </div>
-                      <span className={styles.editOpenAction}>
-                        {t(($) => $.aiEdit.reviewAction)}
-                      </span>
+                      {edit.status !== 'READY' && (
+                        <span className={styles.editOpenAction}>
+                          {t(($) => $.aiEdit.reviewAction)}
+                        </span>
+                      )}
                     </div>
+                    {edit.status === 'READY' && (
+                      <div
+                        className={styles.editNoticeActions}
+                        onClick={(event) => event.stopPropagation()}
+                      >
+                        <LoadingButton
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          width="compact"
+                          busy={aiEdit.discarding && aiEdit.busyProposalId === edit.id}
+                          busyLabel={t(($) => $.aiEdit.discarding)}
+                          disabled={aiEdit.confirming || aiEdit.discarding}
+                          onClick={() => void aiEdit.discardProposal(edit.id)}
+                        >
+                          {t(($) => $.aiEdit.discard)}
+                        </LoadingButton>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          width="compact"
+                          disabled={
+                            aiEdit.confirming ||
+                            aiEdit.discarding ||
+                            edit.turnCount >= edit.maxTurns
+                          }
+                          onClick={() => {
+                            closePanel()
+                            aiEdit.openProposal(edit.id, trigger.current, { adjust: true })
+                          }}
+                        >
+                          {t(($) => $.aiEdit.adjustRetry)}
+                        </Button>
+                        <LoadingButton
+                          type="button"
+                          variant="primary"
+                          size="sm"
+                          width="compact"
+                          busy={aiEdit.confirming && aiEdit.busyProposalId === edit.id}
+                          busyLabel={t(($) => $.aiEdit.confirming)}
+                          disabled={aiEdit.confirming || aiEdit.discarding}
+                          onClick={() => void aiEdit.confirmProposal(edit.id)}
+                        >
+                          {t(($) => $.aiEdit.confirm)}
+                        </LoadingButton>
+                      </div>
+                    )}
                   </li>
                 )
               })}
