@@ -69,8 +69,99 @@
   pointer-events: none;
 }
 
+/* 独立承载分裂进出与错峰延迟，避免和圆球自身的悬停/按压缩放互相打架 */
+.orbSlot {
+  display: inline-flex;
+  flex: none;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(var(--orb-from-x, 44px), var(--orb-from-y, 0px)) scale(0.36);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out) var(--orb-delay-close, 0ms),
+    transform var(--motion-move) var(--ease-out) var(--orb-delay-close, 0ms);
+}
+
+.tray[data-extend='left'] .orbSlotAi {
+  --orb-from-x: 88px;
+  --orb-from-y: 0px;
+  --orb-delay-open: 36ms;
+  --orb-delay-close: 0ms;
+}
+
+.tray[data-extend='left'] .orbSlotManual {
+  --orb-from-x: 44px;
+  --orb-from-y: 0px;
+  --orb-delay-open: 0ms;
+  --orb-delay-close: 36ms;
+}
+
+.tray[data-extend='right'] .orbSlotAi {
+  --orb-from-x: -44px;
+  --orb-from-y: 0px;
+  --orb-delay-open: 0ms;
+  --orb-delay-close: 36ms;
+}
+
+.tray[data-extend='right'] .orbSlotManual {
+  --orb-from-x: -88px;
+  --orb-from-y: 0px;
+  --orb-delay-open: 36ms;
+  --orb-delay-close: 0ms;
+}
+
+.tray[data-extend='top'] .orbSlotAi {
+  --orb-from-x: 22px;
+  --orb-from-y: 44px;
+  --orb-delay-open: 0ms;
+  --orb-delay-close: 24ms;
+}
+
+.tray[data-extend='top'] .orbSlotManual {
+  --orb-from-x: -22px;
+  --orb-from-y: 44px;
+  --orb-delay-open: 24ms;
+  --orb-delay-close: 0ms;
+}
+
+.tray[data-extend='bottom'] .orbSlotAi {
+  --orb-from-x: 22px;
+  --orb-from-y: -44px;
+  --orb-delay-open: 0ms;
+  --orb-delay-close: 24ms;
+}
+
+.tray[data-extend='bottom'] .orbSlotManual {
+  --orb-from-x: -22px;
+  --orb-from-y: -44px;
+  --orb-delay-open: 24ms;
+  --orb-delay-close: 0ms;
+}
+
+.tray:popover-open .orbSlot {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(0, 0) scale(1);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out) var(--orb-delay-open, 0ms),
+    transform var(--motion-move) var(--ease-sprint) var(--orb-delay-open, 0ms);
+}
+
+@starting-style {
+  .tray:popover-open .orbSlot {
+    opacity: 0;
+    transform: translate(var(--orb-from-x, 44px), var(--orb-from-y, 0px)) scale(0.36);
+  }
+}
+
 .orb {
+  --orb-fill: var(--ink);
+  --orb-hover-border: var(--ink);
+  --orb-hover-ink: var(--surface);
+  --orb-intent: 0;
+  --orb-contact: 0;
+
   position: relative;
+  isolation: isolate;
   display: inline-grid;
   place-items: center;
   flex: none;
@@ -82,94 +173,67 @@
   border: var(--stroke-width) solid var(--border-strong);
   border-radius: var(--radius-circle);
   background: var(--surface);
-  box-shadow: var(--shadow-md);
+  box-shadow:
+    0 4px 12px color-mix(in srgb, var(--ink) 10%, transparent),
+    0 1px 2px color-mix(in srgb, var(--ink) 6%, transparent);
   color: var(--ink);
   text-decoration: none;
   cursor: pointer;
-  opacity: 0;
+  transform: scale(1);
+  transition:
+    transform var(--motion-feedback) var(--ease-sprint),
+    border-color var(--motion-feedback) var(--ease-out),
+    box-shadow var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+:global(:root[data-theme='dark']) .orb {
+  background: var(--raised);
+  box-shadow:
+    0 6px 16px rgb(0 0 0 / 0.42),
+    0 1px 2px rgb(0 0 0 / 0.28);
+}
+
+/* AI 圆球：橙色方向扫入，与品牌 Jio 徽标和圆形编辑按钮形成同源视觉语言 */
+.orbAi {
+  --orb-fill: var(--primary);
+  --orb-hover-border: var(--primary);
+  --orb-hover-ink: var(--on-primary);
+  --orb-ai-hover-accent: var(--header-hover-light-ink);
+}
+
+/* 手动圆球：墨色方向扫入 + 橙色书写笔迹，和 AI 圆球一眼区分 */
+.orbManual {
+  --orb-fill: var(--ink);
+  --orb-hover-border: var(--ink);
+  --orb-hover-ink: var(--surface);
+}
+
+.orbFill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  overflow: hidden;
   pointer-events: none;
-  transform: translate(var(--orb-from-x, 44px), var(--orb-from-y, 0px)) scale(0.35);
-  transition:
-    opacity var(--motion-feedback) var(--ease-out) var(--orb-delay-close, 0ms),
-    transform var(--motion-move) var(--ease-out) var(--orb-delay-close, 0ms),
-    background-color var(--motion-feedback) var(--ease-out),
-    border-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
 }
 
-.tray[data-extend='left'] .orbAi {
-  --orb-from-x: 88px;
-  --orb-from-y: 0px;
-  --orb-delay-open: 36ms;
-  --orb-delay-close: 0ms;
+.orbFill::before {
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  background: var(--orb-fill);
+  content: '';
+  transform: var(--circle-transform, translate(0, 75%) scale(0));
 }
 
-.tray[data-extend='left'] .orbManual {
-  --orb-from-x: 44px;
-  --orb-from-y: 0px;
-  --orb-delay-open: 0ms;
-  --orb-delay-close: 36ms;
-}
-
-.tray[data-extend='right'] .orbAi {
-  --orb-from-x: -44px;
-  --orb-from-y: 0px;
-  --orb-delay-open: 0ms;
-  --orb-delay-close: 36ms;
-}
-
-.tray[data-extend='right'] .orbManual {
-  --orb-from-x: -88px;
-  --orb-from-y: 0px;
-  --orb-delay-open: 36ms;
-  --orb-delay-close: 0ms;
-}
-
-.tray[data-extend='top'] .orbAi {
-  --orb-from-x: 22px;
-  --orb-from-y: 44px;
-  --orb-delay-open: 0ms;
-  --orb-delay-close: 24ms;
-}
-
-.tray[data-extend='top'] .orbManual {
-  --orb-from-x: -22px;
-  --orb-from-y: 44px;
-  --orb-delay-open: 24ms;
-  --orb-delay-close: 0ms;
-}
-
-.tray[data-extend='bottom'] .orbAi {
-  --orb-from-x: 22px;
-  --orb-from-y: -44px;
-  --orb-delay-open: 0ms;
-  --orb-delay-close: 24ms;
-}
-
-.tray[data-extend='bottom'] .orbManual {
-  --orb-from-x: -22px;
-  --orb-from-y: -44px;
-  --orb-delay-open: 24ms;
-  --orb-delay-close: 0ms;
-}
-
-.tray:popover-open .orb {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translate(0, 0) scale(1);
-  transition:
-    opacity var(--motion-feedback) var(--ease-out) var(--orb-delay-open, 0ms),
-    transform var(--motion-move) var(--ease-sprint) var(--orb-delay-open, 0ms),
-    background-color var(--motion-feedback) var(--ease-out),
-    border-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
-}
-
-@starting-style {
-  .tray:popover-open .orb {
-    opacity: 0;
-    transform: translate(var(--orb-from-x, 44px), var(--orb-from-y, 0px)) scale(0.35);
-  }
+.orbGlyph {
+  position: relative;
+  z-index: 1;
+  display: inline-grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
 }
 
 .orb:focus-visible {
@@ -177,21 +241,81 @@
   outline-offset: var(--focus-offset);
 }
 
-.orb:is(:focus-visible, :active, [data-touch-hover]) {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--surface);
+.orb:is(:focus-visible, [data-touch-hover]) {
+  --orb-intent: 1;
+
+  border-color: var(--orb-hover-border);
+  box-shadow:
+    0 6px 16px color-mix(in srgb, var(--orb-fill) 26%, transparent),
+    0 2px 4px color-mix(in srgb, var(--ink) 10%, transparent);
+  color: var(--orb-hover-ink);
   text-decoration: none;
-  transform: translate(0, 0) scale(1);
+  transform: scale(1.08);
 }
 
 @media (hover: hover) {
   .orb:hover {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--surface);
+    --orb-intent: 1;
+
+    border-color: var(--orb-hover-border);
+    box-shadow:
+      0 6px 16px color-mix(in srgb, var(--orb-fill) 26%, transparent),
+      0 2px 4px color-mix(in srgb, var(--ink) 10%, transparent);
+    color: var(--orb-hover-ink);
     text-decoration: none;
+    transform: scale(1.08);
   }
+}
+
+.orb:active {
+  --orb-intent: 1;
+  --orb-contact: 1;
+
+  border-color: var(--orb-hover-border);
+  color: var(--orb-hover-ink);
+  text-decoration: none;
+  transform: scale(0.94);
+  transition-duration: var(--motion-press);
+}
+
+/* AI 图标微动效：悬停时四瓣错峰舒展并轻旋，按下时轻压回弹 */
+.orbAi [data-jio-icon] {
+  color: currentcolor;
+  rotate: 0deg;
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    rotate var(--motion-move) cubic-bezier(0.22, 1.18, 0.36, 1);
+}
+
+.orbAi:is(:focus-visible, [data-touch-hover]) {
+  --jio-icon-lift: -7px;
+  --jio-icon-turn: 7deg;
+  --jio-icon-accent: var(--orb-ai-hover-accent);
+}
+
+.orbAi:is(:focus-visible, [data-touch-hover]) [data-jio-icon] {
+  rotate: 45deg;
+}
+
+@media (hover: hover) {
+  .orbAi:hover {
+    --jio-icon-lift: -7px;
+    --jio-icon-turn: 7deg;
+    --jio-icon-accent: var(--orb-ai-hover-accent);
+  }
+
+  .orbAi:hover [data-jio-icon] {
+    rotate: 45deg;
+  }
+}
+
+.orbAi:active {
+  --jio-icon-press: 0.88;
+  --jio-icon-lift: 2px;
+  --jio-icon-turn: -3deg;
+  --jio-icon-feedback: var(--motion-press);
+  --jio-icon-delay: 0ms;
+  --jio-icon-accent: var(--orb-ai-hover-accent);
 }
 
 .orbPendingDot {
@@ -204,26 +328,79 @@
   background: var(--primary);
   box-shadow: 0 0 0 2px var(--surface);
   pointer-events: none;
+  transition: transform var(--motion-feedback) var(--ease-out);
+}
+
+.orbAi:is(:focus-visible, :active, [data-touch-hover]) .orbPendingDot {
+  box-shadow: 0 0 0 2px var(--primary);
+  background: var(--orb-ai-hover-accent);
+}
+
+@media (hover: hover) {
+  .orbAi:hover .orbPendingDot {
+    box-shadow: 0 0 0 2px var(--primary);
+    background: var(--orb-ai-hover-accent);
+  }
 }
 
 .choiceMark {
   flex: none;
-  --jio-icon-size: 18px;
+  --jio-icon-size: 19px;
 }
 
+/* 手动图标微动效：悬停时铅笔轻抬倾角并从左向右写出橙色笔迹，移出时原路收回 */
 .manualIcon {
   flex: none;
   width: 16px;
   height: 16px;
+  overflow: visible;
+}
+
+.pencilBody {
+  transform-origin: 7px 17px;
+  transform: translate(
+      calc(var(--orb-intent) * 0.9px),
+      calc(var(--orb-intent) * -1.4px + var(--orb-contact) * 1.6px)
+    )
+    rotate(calc(var(--orb-intent) * -10deg + var(--orb-contact) * 5deg));
+  transition: transform var(--motion-move) var(--ease-sprint);
+}
+
+.orbManual:active .pencilBody {
+  transition-duration: var(--motion-press);
+}
+
+.pencilLineBase {
+  opacity: calc(1 - var(--orb-intent) * 0.65);
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+
+.pencilLineAccent {
+  stroke: var(--primary);
+  clip-path: inset(0 calc((1 - var(--orb-intent)) * 100%) 0 0);
+  transition: clip-path var(--motion-move) var(--ease-out);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tray,
-  .orb {
+  .orbSlot,
+  .orb,
+  .orbAi [data-jio-icon],
+  .orbPendingDot,
+  .pencilBody,
+  .pencilLineBase,
+  .pencilLineAccent {
     transition: none;
   }
 
-  .orb {
+  .orbSlot,
+  .orb,
+  .orb:is(:hover, :focus-visible, :active, [data-touch-hover]),
+  .pencilBody {
     transform: none;
+  }
+
+  .orbAi:is(:hover, :focus-visible, [data-touch-hover]) [data-jio-icon] {
+    rotate: none;
   }
 }

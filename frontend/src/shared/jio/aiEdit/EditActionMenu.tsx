@@ -1,5 +1,8 @@
 import {
+  type ComponentProps,
   type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  type Ref,
   useCallback,
   useEffect,
   useId,
@@ -12,6 +15,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useJio } from '@/shared/jio/context'
 import { JioIcon } from '@/shared/jio/JioIcon'
+import { useCircleHover } from '@/shared/layout/useCircleHover'
 import { Button, type ButtonVariant, ButtonLink } from '@/shared/ui/Button'
 import { CircleEditButton } from '@/shared/ui/CircleEditButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
@@ -109,6 +113,148 @@ function positionSplitTray(
   return true
 }
 
+function assignRef<T>(ref: Ref<T> | undefined, value: T | null) {
+  if (typeof ref === 'function') {
+    ref(value)
+  } else if (ref) {
+    ref.current = value
+  }
+}
+
+type SplitOrbBaseProps = {
+  open: boolean
+  tone: 'ai' | 'manual'
+  children: ReactNode
+}
+
+type SplitOrbButtonProps = SplitOrbBaseProps &
+  Omit<ComponentProps<'button'>, 'children'> & {
+    to?: undefined
+  }
+
+type SplitOrbLinkProps = SplitOrbBaseProps &
+  Omit<ComponentProps<typeof Link>, 'children' | 'to'> & {
+    to: string
+  }
+
+function SplitOrb(props: SplitOrbButtonProps | SplitOrbLinkProps) {
+  const { open, tone, children } = props
+  const circleHover = useCircleHover<HTMLElement>(false)
+  const prevOpenRef = useRef(open)
+
+  useEffect(() => {
+    if (prevOpenRef.current && !open) {
+      circleHover.onMouseLeave()
+      circleHover.onBlur()
+    }
+    prevOpenRef.current = open
+  })
+
+  const orbClassName = `${styles.orb} ${tone === 'ai' ? styles.orbAi : styles.orbManual}`
+
+  if (typeof props.to === 'string') {
+    const {
+      open: _open,
+      tone: _tone,
+      children: _children,
+      className,
+      ref,
+      onPointerDown,
+      onMouseEnter,
+      onMouseLeave,
+      onFocus,
+      onBlur,
+      ...linkProps
+    } = props
+    return (
+      <Link
+        {...linkProps}
+        ref={(node) => {
+          circleHover.ref.current = node
+          assignRef(ref, node)
+        }}
+        data-circle-hover=""
+        data-touch-hover-duration={circleHover['data-touch-hover-duration']}
+        className={`${orbClassName}${className ? ' ' + className : ''}`}
+        onPointerDown={(event) => {
+          circleHover.onPointerDown(event)
+          onPointerDown?.(event)
+        }}
+        onMouseEnter={(event) => {
+          circleHover.onMouseEnter(event)
+          onMouseEnter?.(event)
+        }}
+        onMouseLeave={(event) => {
+          circleHover.onMouseLeave()
+          onMouseLeave?.(event)
+        }}
+        onFocus={(event) => {
+          circleHover.onFocus()
+          onFocus?.(event)
+        }}
+        onBlur={(event) => {
+          circleHover.onBlur()
+          onBlur?.(event)
+        }}
+      >
+        <span className={styles.orbFill} aria-hidden="true" />
+        <span className={styles.orbGlyph}>{children}</span>
+      </Link>
+    )
+  }
+
+  const {
+    open: _open,
+    tone: _tone,
+    children: _children,
+    className,
+    ref,
+    onPointerDown,
+    onMouseEnter,
+    onMouseLeave,
+    onFocus,
+    onBlur,
+    ...buttonProps
+  } = props
+
+  return (
+    <button
+      {...buttonProps}
+      ref={(node) => {
+        circleHover.ref.current = node
+        assignRef(ref, node)
+      }}
+      type={buttonProps.type ?? 'button'}
+      data-circle-hover=""
+      data-touch-hover-duration={circleHover['data-touch-hover-duration']}
+      className={`${orbClassName}${className ? ' ' + className : ''}`}
+      onPointerDown={(event) => {
+        circleHover.onPointerDown(event)
+        onPointerDown?.(event)
+      }}
+      onMouseEnter={(event) => {
+        circleHover.onMouseEnter(event)
+        onMouseEnter?.(event)
+      }}
+      onMouseLeave={(event) => {
+        circleHover.onMouseLeave()
+        onMouseLeave?.(event)
+      }}
+      onFocus={(event) => {
+        circleHover.onFocus()
+        onFocus?.(event)
+      }}
+      onBlur={(event) => {
+        circleHover.onBlur()
+        onBlur?.(event)
+      }}
+    >
+      <span className={styles.orbFill} aria-hidden="true" />
+      <span className={styles.orbGlyph}>{children}</span>
+    </button>
+  )
+}
+
 function ManualPencilIcon() {
   return (
     <svg
@@ -121,8 +267,11 @@ function ManualPencilIcon() {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d="M12 20h9" />
-      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+      <path className={styles.pencilLineBase} d="M12 20h9" />
+      <path className={styles.pencilLineAccent} d="M12 20h9" />
+      <g className={styles.pencilBody}>
+        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+      </g>
     </svg>
   )
 }
@@ -478,47 +627,52 @@ export function EditActionMenu({
             onClick={(event) => event.stopPropagation()}
             onKeyDown={handleTrayKeyDown}
           >
-            <Tooltip content={t(($) => $.aiEdit.splitAi)}>
-              <button
-                type="button"
-                role="menuitem"
-                aria-label={t(($) => $.aiEdit.splitAi)}
-                className={`${styles.orb} ${styles.orbAi}`}
-                onClick={handleAiSelect}
-              >
-                <JioIcon
-                  state={pending?.status === 'GENERATING' ? 'thinking' : 'idle'}
-                  className={styles.choiceMark}
-                />
-                {pending && <span className={styles.orbPendingDot} aria-hidden="true" />}
-              </button>
-            </Tooltip>
+            <span className={`${styles.orbSlot} ${styles.orbSlotAi}`}>
+              <Tooltip content={t(($) => $.aiEdit.splitAi)}>
+                <SplitOrb
+                  open={menuOpen}
+                  tone="ai"
+                  role="menuitem"
+                  aria-label={t(($) => $.aiEdit.splitAi)}
+                  onClick={handleAiSelect}
+                >
+                  <JioIcon
+                    state={pending?.status === 'GENERATING' ? 'thinking' : 'idle'}
+                    className={styles.choiceMark}
+                  />
+                  {pending && <span className={styles.orbPendingDot} aria-hidden="true" />}
+                </SplitOrb>
+              </Tooltip>
+            </span>
 
-            {manualTo ? (
-              <Tooltip content={manualLabel ?? t(($) => $.aiEdit.splitManual)}>
-                <Link
-                  to={manualTo}
-                  role="menuitem"
-                  aria-label={manualLabel ?? t(($) => $.aiEdit.splitManual)}
-                  className={`${styles.orb} ${styles.orbManual}`}
-                  onClick={handleManualLinkClick}
-                >
-                  <ManualPencilIcon />
-                </Link>
-              </Tooltip>
-            ) : (
-              <Tooltip content={manualLabel ?? t(($) => $.aiEdit.splitManual)}>
-                <button
-                  type="button"
-                  role="menuitem"
-                  aria-label={manualLabel ?? t(($) => $.aiEdit.splitManual)}
-                  className={`${styles.orb} ${styles.orbManual}`}
-                  onClick={handleManualSelect}
-                >
-                  <ManualPencilIcon />
-                </button>
-              </Tooltip>
-            )}
+            <span className={`${styles.orbSlot} ${styles.orbSlotManual}`}>
+              {manualTo ? (
+                <Tooltip content={manualLabel ?? t(($) => $.aiEdit.splitManual)}>
+                  <SplitOrb
+                    open={menuOpen}
+                    tone="manual"
+                    to={manualTo}
+                    role="menuitem"
+                    aria-label={manualLabel ?? t(($) => $.aiEdit.splitManual)}
+                    onClick={handleManualLinkClick}
+                  >
+                    <ManualPencilIcon />
+                  </SplitOrb>
+                </Tooltip>
+              ) : (
+                <Tooltip content={manualLabel ?? t(($) => $.aiEdit.splitManual)}>
+                  <SplitOrb
+                    open={menuOpen}
+                    tone="manual"
+                    role="menuitem"
+                    aria-label={manualLabel ?? t(($) => $.aiEdit.splitManual)}
+                    onClick={handleManualSelect}
+                  >
+                    <ManualPencilIcon />
+                  </SplitOrb>
+                </Tooltip>
+              )}
+            </span>
           </div>,
           resolvedHost,
         )}

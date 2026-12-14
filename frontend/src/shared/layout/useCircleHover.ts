@@ -1,8 +1,8 @@
 import { type MouseEvent, type PointerEvent, useCallback, useEffect, useRef } from 'react'
 import { TOUCH_HOVER_EVENT } from '@/shared/ui/touchHoverAction'
 
-export function useCircleHover(held = false) {
-  const ref = useRef<HTMLButtonElement>(null)
+export function useCircleHover<T extends HTMLElement = HTMLButtonElement>(held = false) {
+  const ref = useRef<T>(null)
   const frame = useRef(0)
   const ratio = useRef(0)
   const hovered = useRef(false)
@@ -93,12 +93,12 @@ export function useCircleHover(held = false) {
     ref,
     'data-circle-hover': '',
     'data-touch-hover-duration': held ? '0' : '380',
-    onPointerDown(event: PointerEvent<HTMLButtonElement>) {
+    onPointerDown(event: PointerEvent<T>) {
       if (event.pointerType === 'touch') {
         setDirectionFromPoint(event.currentTarget, event.clientX, event.clientY)
       }
     },
-    onMouseEnter(event: MouseEvent<HTMLButtonElement>) {
+    onMouseEnter(event: MouseEvent<T>) {
       if (!window.matchMedia('(hover: hover)').matches) return
       pointer.current = { x: event.clientX, y: event.clientY }
       setDirectionFromPoint(event.currentTarget, event.clientX, event.clientY)
