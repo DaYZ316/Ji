@@ -16,7 +16,6 @@ import { useToast } from '@/shared/ui/toast/toastContext'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Button } from '@/shared/ui/Button'
-import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { LanguageButton } from './LanguageButton'
@@ -119,11 +118,6 @@ export function AccountMenu() {
   const [checkinOpen, setCheckinOpen] = useState(false)
   const [claiming, setClaiming] = useState(false)
   const [checkinError, setCheckinError] = useState<ErrorDescription>()
-  const [checkinResult, setCheckinResult] = useState<{
-    grantedPoints: number
-    alreadyClaimed: boolean
-    totalPoints: number
-  } | null>(null)
   if ((jioOpen || open) && checkinOpen) {
     setCheckinOpen(false)
   }
@@ -134,7 +128,6 @@ export function AccountMenu() {
   const container = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const checkinPanel = useRef<HTMLDivElement>(null)
-  const checkinCloseTimer = useRef(0)
   const claimController = useRef<AbortController | null>(null)
   const logoutButton = useRef<HTMLButtonElement>(null)
   const logoutDialog = useRef<HTMLDialogElement>(null)
@@ -253,20 +246,15 @@ export function AccountMenu() {
     }
   }, [confirmingLogout])
 
-  const dismissCheckinPopover = useCallback(
-    (persist = true) => {
-      window.clearTimeout(checkinCloseTimer.current)
-      setCheckinOpen(false)
-      if (persist && userId) {
-        dismissDailyCheckin(userId, checkinDayKey)
-      }
-    },
-    [userId, checkinDayKey],
-  )
+  const dismissCheckinPopover = useCallback(() => {
+    setCheckinOpen(false)
+    if (userId) {
+      dismissDailyCheckin(userId, checkinDayKey)
+    }
+  }, [userId, checkinDayKey])
 
-  async function handleClaim(origin: 'popover' | 'menu') {
+  async function handleClaim() {
     if (claiming) return
-    window.clearTimeout(checkinCloseTimer.current)
     toast.dismiss('daily-checkin')
     setCheckinError(undefined)
     setClaiming(true)
@@ -277,32 +265,16 @@ export function AccountMenu() {
       if (abort.signal.aborted) return
       announceAiPlanRefresh(result.plan)
       if (user?.id) dismissDailyCheckin(user.id, checkinDayKey)
-      if (origin === 'popover') {
-        setCheckinResult({
-          grantedPoints: result.grantedPoints,
-          alreadyClaimed: result.alreadyClaimed,
-          totalPoints: result.plan.totalPoints ?? 0,
-        })
-        const reduced =
-          typeof window !== 'undefined' &&
-          window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        checkinCloseTimer.current = window.setTimeout(
-          () => {
-            setCheckinOpen(false)
-          },
-          reduced ? 900 : 1500,
-        )
-      } else {
-        toast.show({
-          id: 'daily-checkin-success',
-          tone: 'success',
-          title: result.alreadyClaimed
-            ? t(($) => $.dailyCheckin.alreadyClaimed)
-            : t(($) => $.dailyCheckin.claimedToast, {
-                points: formatNumber(result.grantedPoints, locale),
-              }),
-        })
-      }
+      setCheckinOpen(false)
+      toast.show({
+        id: 'daily-checkin-success',
+        tone: 'success',
+        title: result.alreadyClaimed
+          ? t(($) => $.dailyCheckin.alreadyClaimed)
+          : t(($) => $.dailyCheckin.claimedToast, {
+              points: formatNumber(result.grantedPoints, locale),
+            }),
+      })
     } catch (failure) {
       if (!abort.signal.aborted) {
         setCheckinError(describeError(failure))
@@ -319,7 +291,6 @@ export function AccountMenu() {
 
   useEffect(() => {
     return () => {
-      window.clearTimeout(checkinCloseTimer.current)
       claimController.current?.abort()
     }
   }, [])
@@ -337,7 +308,6 @@ export function AccountMenu() {
       timer = window.setTimeout(
         () => {
           autoShownCheckins.add(sessionKey)
-          setCheckinResult(null)
           setCheckinOpen(true)
         },
         reduced ? 0 : 240,
@@ -376,7 +346,7 @@ export function AccountMenu() {
         return
       }
       if (target instanceof Node && !container.current?.contains(target)) {
-        dismissCheckinPopover(!checkinResult)
+        dismissCheckinPopover()
       }
     }
 
@@ -385,7 +355,7 @@ export function AccountMenu() {
       const focusInside =
         document.activeElement instanceof Node &&
         checkinPanel.current?.contains(document.activeElement)
-      dismissCheckinPopover(!checkinResult)
+      dismissCheckinPopover()
       if (focusInside) trigger.current?.focus({ preventScroll: true })
     }
 
@@ -395,7 +365,7 @@ export function AccountMenu() {
       document.removeEventListener('pointerdown', outside)
       document.removeEventListener('keydown', escape)
     }
-  }, [checkinOpen, claiming, checkinResult, dismissCheckinPopover])
+  }, [checkinOpen, claiming, dismissCheckinPopover])
 
   useEffect(() => {
     if (!open || confirmingLogout || leaving) return
@@ -456,7 +426,7 @@ export function AccountMenu() {
           disabled={jioOpen}
           aria-hidden={jioOpen || undefined}
           onClick={() => {
-            if (checkinOpen) dismissCheckinPopover(!checkinResult)
+            if (checkinOpen) dismissCheckinPopover()
             setOpen((current) => !current)
           }}
         >
@@ -486,58 +456,29 @@ export function AccountMenu() {
             <strong id={checkinTitleId} className={styles.accountCheckinTitle}>
               {t(($) => $.dailyCheckin.title)}
             </strong>
-            <button
-              type="button"
-              className={styles.accountCheckinClose}
-              aria-label={t(($) => $.dailyCheckin.close)}
-              disabled={claiming}
-              onClick={() => dismissCheckinPopover(!checkinResult)}
-            >
-              <CloseIcon />
-            </button>
           </div>
-          {checkinResult ? (
-            <div className={styles.accountCheckinSuccess} role="status">
-              <span className={styles.accountCheckinSuccessIcon} aria-hidden="true">
-                <CheckinDoneIcon />
+          <div className={styles.accountCheckinBody}>
+            <div className={styles.accountCheckinReward}>
+              <span className={styles.accountCheckinFigure}>
+                +{formatNumber(plan.dailyGrantPoints, locale)}
               </span>
-              <p className={styles.accountCheckinSuccessTitle}>
-                {checkinResult.alreadyClaimed
-                  ? t(($) => $.dailyCheckin.alreadyClaimed)
-                  : t(($) => $.dailyCheckin.claimedTitle, {
-                      points: formatNumber(checkinResult.grantedPoints, locale),
-                    })}
-              </p>
-              <p className={styles.accountCheckinNote}>
-                {t(($) => $.dailyCheckin.totalBalance, {
-                  total: formatNumber(checkinResult.totalPoints, locale),
-                })}
-              </p>
+              <span className={styles.accountCheckinUnit}>{t(($) => $.dailyCheckin.unit)}</span>
             </div>
-          ) : (
-            <div className={styles.accountCheckinBody}>
-              <div className={styles.accountCheckinReward}>
-                <span className={styles.accountCheckinFigure}>
-                  +{formatNumber(plan.dailyGrantPoints, locale)}
-                </span>
-                <span className={styles.accountCheckinUnit}>{t(($) => $.dailyCheckin.unit)}</span>
-              </div>
-              <p className={styles.accountCheckinNote}>
-                {t(($) => $.dailyCheckin.note, { days: plan.dailyTtlDays })}
-              </p>
-              <LoadingButton
-                type="button"
-                variant="primary"
-                size="sm"
-                width="full"
-                busy={claiming}
-                busyLabel={t(($) => $.dailyCheckin.claiming)}
-                onClick={() => void handleClaim('popover')}
-              >
-                {t(($) => $.dailyCheckin.claim)}
-              </LoadingButton>
-            </div>
-          )}
+            <p className={styles.accountCheckinNote}>
+              {t(($) => $.dailyCheckin.note, { days: plan.dailyTtlDays })}
+            </p>
+            <LoadingButton
+              type="button"
+              variant="primary"
+              size="sm"
+              width="full"
+              busy={claiming}
+              busyLabel={t(($) => $.dailyCheckin.claiming)}
+              onClick={() => void handleClaim()}
+            >
+              {t(($) => $.dailyCheckin.claim)}
+            </LoadingButton>
+          </div>
         </div>
       )}
       {/* Language and theme split off from the avatar while the menu is open. */}
@@ -616,7 +557,7 @@ export function AccountMenu() {
                   className={styles.accountCheckinMenuBtn}
                   disabled={claiming}
                   aria-busy={claiming}
-                  onClick={() => void handleClaim('menu')}
+                  onClick={() => void handleClaim()}
                 >
                   <span className={styles.accountCheckinMenuLabel}>
                     <span className={styles.accountCheckinMark} aria-hidden="true">

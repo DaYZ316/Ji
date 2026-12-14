@@ -156,12 +156,10 @@ export default {
   },
   dailyCheckin: {
     title: '每日签到',
-    close: '关闭每日签到',
     unit: '积分',
     note: '签到后立即入账 · {{days}} 天有效优先消耗',
     claim: '签到领取',
     claiming: '正在领取…',
-    claimedTitle: '已入账 +{{points}} 积分',
     alreadyClaimed: '今日积分已领取',
     totalBalance: '当前可用 {{total}} 积分',
     menuBalance: '查看积分明细',

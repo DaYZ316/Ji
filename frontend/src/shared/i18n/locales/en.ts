@@ -154,12 +154,10 @@ export default {
   },
   dailyCheckin: {
     title: 'Daily check-in',
-    close: 'Close daily check-in',
     unit: 'credits',
     note: 'Added on claim · {{days}}-day validity, used first',
     claim: 'Claim credits',
     claiming: 'Claiming…',
-    claimedTitle: 'Added +{{points}} credits',
     alreadyClaimed: 'Already claimed today',
     totalBalance: '{{total}} credits available',
     menuBalance: 'View credit details',

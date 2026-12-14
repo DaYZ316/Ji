@@ -1885,54 +1885,6 @@
   height: 100%;
 }
 
-.accountCheckinClose {
-  --button-hover-foreground: var(--primary);
-
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  min-width: 28px;
-  height: 28px;
-  min-height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-circle);
-  background: transparent;
-  color: var(--muted);
-  transition:
-    color var(--motion-feedback) var(--ease-out),
-    background-color var(--motion-feedback) var(--ease-out);
-}
-
-.accountCheckinClose:not(:disabled):is(:hover, :focus-visible) {
-  border-color: transparent;
-  background: var(--hover);
-  color: var(--ink);
-}
-
-.accountCheckinClose:not(:disabled):active {
-  background: var(--hover);
-  color: var(--ink);
-  transform: scale(var(--press-scale));
-}
-
-.accountCheckinClose:focus-visible {
-  outline: var(--focus-width) solid var(--primary);
-  outline-offset: 2px;
-}
-
-.accountCheckinClose:disabled {
-  background: transparent;
-  color: var(--disabled-text);
-  cursor: not-allowed;
-}
-
-.accountCheckinClose svg {
-  width: 16px;
-  height: 16px;
-}
-
 .accountCheckinBody {
   display: grid;
   gap: var(--space-3);
@@ -1966,47 +1918,6 @@
   color: var(--muted);
   font-size: var(--font-id);
   line-height: var(--leading-body);
-}
-
-.accountCheckinSuccess {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-1);
-  padding-block: var(--space-1);
-}
-
-.accountCheckinSuccessIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  margin-bottom: var(--space-1);
-  color: var(--positive);
-  animation: checkinPop var(--motion-resize) var(--ease-spring) backwards;
-}
-
-.accountCheckinSuccessIcon svg {
-  width: 100%;
-  height: 100%;
-}
-
-.accountCheckinSuccessTitle {
-  margin: 0;
-  font-size: var(--font-small);
-  font-weight: var(--weight-semibold);
-  line-height: var(--leading-heading);
-}
-
-@keyframes checkinPop {
-  from {
-    opacity: 0;
-    transform: scale(0.5);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
 }
 
 /* In-menu daily check-in row between identity and navigation links. */
@@ -2741,14 +2652,9 @@
   .accountCheckinBadge,
   .accountCheckinPanel,
   .accountCheckinPanel[hidden],
-  .accountCheckinClose,
   .accountIdentityPoints,
   .accountCheckinMenuBtn {
     transition: none;
-  }
-
-  .accountCheckinSuccessIcon {
-    animation: none;
   }
 
   .jioTitleHost,
