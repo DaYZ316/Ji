@@ -76,7 +76,8 @@ public class TrainingHistoryQueries {
         return new History(found.getRecords().stream().map(w -> {
             var count = counts.get(w.id);
             return new WorkoutSummary(w.id, w.name, w.status, w.startedAt, w.endedAt,
-                count == null ? 0 : (int) count.completedSets(), count == null ? 0 : (int) count.totalSets());
+                count == null ? 0 : (int) count.completedSets(), count == null ? 0 : (int) count.totalSets(),
+                Boolean.TRUE.equals(w.quickLogged));
         }).toList(), page, size, found.getTotal(), (int) found.getPages());
     }
 

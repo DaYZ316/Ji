@@ -41,6 +41,13 @@
   font-size: var(--font-section);
 }
 
+.dayHeaderTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .monthActions {
   display: flex;
   gap: var(--space-2);
@@ -590,6 +597,10 @@
   list-style: none;
 }
 
+.emptyActions {
+  margin-top: var(--space-3);
+}
+
 .records {
   display: grid;
   gap: var(--space-3);
@@ -787,6 +798,20 @@
 .statusBadge[data-status='ABANDONED'] {
   background: var(--raised);
   color: var(--muted);
+}
+
+.quickLogBadge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: var(--space-0-5) var(--space-2-5);
+  border: var(--stroke-width) solid var(--border-strong);
+  border-radius: var(--radius-label);
+  background: var(--raised);
+  color: var(--ink);
+  font-size: var(--font-id);
+  font-weight: var(--weight-medium);
+  line-height: 1.35;
 }
 
 .recordMeta {

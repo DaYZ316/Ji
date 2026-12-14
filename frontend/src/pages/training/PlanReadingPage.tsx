@@ -1,5 +1,5 @@
 import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Shell } from '@/shared/layout/Shell'
 import { PageHeader } from '@/shared/layout/PageHeader'
@@ -32,6 +32,8 @@ import {
   padded,
   summarizePlanReading,
 } from './planReadingModel'
+import { historyLocation } from './historyCalendar'
+import { QuickLogWorkoutDialog } from './QuickLogWorkoutDialog'
 import { planPreviewLocation } from './planRoutes'
 import { type ReadingMode, useReadingNavigation } from './useReadingNavigation'
 import { usePlanWorkout } from './usePlanWorkout'
@@ -254,9 +256,11 @@ function ReadingSkeleton({ label }: { label: string }) {
 
 function PlanReading({ plan }: { plan: Plan }) {
   const { t } = useTranslation('training')
+  const navigate = useNavigate()
   const locale = getLocale()
   const workout = usePlanWorkout()
   const layoutReveal = useReveal<HTMLDivElement>()
+  const [quickLogOpen, setQuickLogOpen] = useState(false)
 
   const [mode, setMode] = useState<ReadingMode>('all')
   const [focusedId, setFocusedId] = useState(() => plan.exercises[0]?.id ?? '')
@@ -492,6 +496,19 @@ function PlanReading({ plan }: { plan: Plan }) {
     </Button>
   )
 
+  const quickLogButton = (
+    <Button
+      type="button"
+      variant="secondary"
+      motion="rise"
+      disabled={workout.busy || !hasExercises}
+      aria-describedby={!hasExercises ? 'plan-detail-start-reason' : undefined}
+      onClick={() => setQuickLogOpen(true)}
+    >
+      {t(($) => $.quickLog.action)}
+    </Button>
+  )
+
   return (
     <>
       <PageHeader
@@ -510,6 +527,7 @@ function PlanReading({ plan }: { plan: Plan }) {
             >
               {t(($) => $.edit)}
             </ButtonLink>
+            {quickLogButton}
             {workoutActionButton}
             {startReason && !workout.activeWorkout && (
               <p id="plan-detail-start-reason" className={styles.startHint}>
@@ -797,6 +815,7 @@ function PlanReading({ plan }: { plan: Plan }) {
                   >
                     {t(($) => $.edit)}
                   </ButtonLink>
+                  {quickLogButton}
                   {workoutActionButton}
                 </div>
               </footer>
@@ -885,6 +904,21 @@ function PlanReading({ plan }: { plan: Plan }) {
         busyLabel={t(($) => $.startingWorkout)}
         onCancel={workout.cancelStart}
         onConfirm={workout.confirmStart}
+      />
+      <QuickLogWorkoutDialog
+        open={quickLogOpen}
+        plan={{
+          id: plan.id,
+          name: plan.name,
+          version: plan.version,
+          exerciseCount: summary.exerciseCount,
+        }}
+        onClose={() => setQuickLogOpen(false)}
+        onSuccess={(session, date) => {
+          setQuickLogOpen(false)
+          const returnTo = historyLocation(date.slice(0, 7), date, 0)
+          void navigate(workoutRoute(session.id) + '?' + new URLSearchParams({ returnTo }).toString())
+        }}
       />
     </>
   )

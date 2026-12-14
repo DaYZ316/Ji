@@ -112,7 +112,8 @@ public class TrainingStatusService implements TrainingStatusQueries {
         List<PersonalRecord> prs = computePrs(user, w, currentBests);
         List<MuscleSetCount> muscleSets = toMuscleSetCounts(primaryCounts, secondaryCounts);
         return new WorkoutReport(w.id, w.status, w.startedAt, w.endedAt, totalSeconds, activeSeconds,
-            completedSets, effectiveSets, skippedSets, unfinishedSets, totalVolumeKg, prs, muscleSets);
+            completedSets, effectiveSets, skippedSets, unfinishedSets, totalVolumeKg, prs, muscleSets,
+            Boolean.TRUE.equals(w.quickLogged));
     }
 
     public ExerciseStats exerciseStats(UUID user, UUID exerciseId, int days) {
@@ -482,7 +483,8 @@ public class TrainingStatusService implements TrainingStatusQueries {
         var counts = workouts.setCounts(List.of(open.id));
         var count = counts.isEmpty() ? null : counts.getFirst();
         return new WorkoutSummary(open.id, open.name, open.status, open.startedAt, open.endedAt,
-            count == null ? 0 : (int) count.completedSets(), count == null ? 0 : (int) count.totalSets());
+            count == null ? 0 : (int) count.completedSets(), count == null ? 0 : (int) count.totalSets(),
+            Boolean.TRUE.equals(open.quickLogged));
     }
 
     private List<MuscleRecovery> buildMuscleRecovery(UUID user, Instant now) {

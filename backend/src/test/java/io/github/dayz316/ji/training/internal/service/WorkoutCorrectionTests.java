@@ -33,6 +33,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
@@ -201,6 +202,65 @@ class WorkoutCorrectionTests {
         var altered = new RecordCorrection(opId, NOW.minusSeconds(5), 5L, "不同备注", List.of());
         var replayConflict = assertThrows(ApiProblem.class, () -> service.correctRecord(userId, workoutId, altered));
         assertEquals("TRAINING_OPERATION_CONFLICT", replayConflict.code);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void correctRecordRejectsHalfDateAndShiftsDateAtomically() {
+        var workouts = mock(WorkoutMapper.class);
+        var workoutExercises = mock(WorkoutExerciseMapper.class);
+        var workoutSets = mock(WorkoutSetMapper.class);
+        var rests = mock(WorkoutRestMapper.class);
+        var pauses = mock(WorkoutPauseMapper.class);
+        var opMapper = mock(TrainingOperationMapper.class);
+        var users = mock(UserDirectory.class);
+        var exercises = mock(TrainingExerciseSupport.class);
+        var service = createService(workouts, workoutExercises, workoutSets, rests, pauses, opMapper, users, exercises);
+
+        UUID userId = UUID.randomUUID();
+        UUID workoutId = UUID.randomUUID();
+        UUID exerciseRowId = UUID.randomUUID();
+        UUID setId = UUID.randomUUID();
+
+        var existing = workout(workoutId, userId, WorkoutStatus.COMPLETED, 1L);
+        when(workouts.selectOne(any())).thenReturn(existing);
+        var halfDate = assertThrows(ApiProblem.class, () -> service.correctRecord(
+            userId, workoutId, new RecordCorrection(UUID.randomUUID(), NOW, 1L, null, List.of(), LocalDate.of(2026, 12, 9), null)));
+        assertEquals("TRAINING_INVALID", halfDate.code);
+
+        var ex = exercise(exerciseRowId, workoutId, UUID.randomUUID(), RecordType.WEIGHT_REPS);
+        var completed = set(setId, exerciseRowId, 0, SetStatus.COMPLETED, SetType.NORMAL,
+            8, new BigDecimal("60.0"), new BigDecimal("8.0"));
+        completed.startedAt = existing.startedAt;
+        completed.completedAt = existing.startedAt.plusSeconds(60);
+
+        var updatedWorkout = workout(workoutId, userId, WorkoutStatus.COMPLETED, 2L);
+        updatedWorkout.startedAt = Instant.parse("2026-12-09T09:00:00Z");
+        updatedWorkout.endedAt = Instant.parse("2026-12-09T09:50:00Z");
+        updatedWorkout.notes = "补录修正";
+
+        when(workouts.selectOne(any())).thenReturn(existing, updatedWorkout);
+        when(workoutExercises.selectList(any())).thenReturn(List.of(ex));
+        when(workoutSets.selectList(any())).thenReturn(List.of(completed));
+        when(workoutSets.previousSets(any(), any(), any())).thenReturn(List.of());
+        when(rests.selectList(any())).thenReturn(List.of());
+        when(pauses.selectList(any())).thenReturn(List.of());
+        when(exercises.localizedName(any(), isNull(Detail.class))).thenReturn("卧推");
+
+        var session = service.correctRecord(userId, workoutId, new RecordCorrection(
+            UUID.randomUUID(),
+            NOW,
+            1L,
+            "补录修正",
+            List.of(),
+            LocalDate.of(2026, 12, 9),
+            "UTC"));
+
+        assertEquals(2L, session.version());
+        assertEquals(Instant.parse("2026-12-09T09:00:00Z"), session.startedAt());
+        assertEquals("补录修正", session.notes());
+        verify(workoutSets, atLeastOnce()).update(isNull(), any(LambdaUpdateWrapper.class));
+        verify(workouts, times(1)).update(isNull(), any(LambdaUpdateWrapper.class));
     }
 
     private WorkoutService createService(WorkoutMapper workouts, WorkoutExerciseMapper workoutExercises,

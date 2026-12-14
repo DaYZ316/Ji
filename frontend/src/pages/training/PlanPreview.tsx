@@ -4,7 +4,7 @@ import { formatDate } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
-import { ButtonLink } from '@/shared/ui/Button'
+import { Button, ButtonLink } from '@/shared/ui/Button'
 import type { ContextExercise } from '@/shared/ui/glossary/exerciseMatcher'
 import { ExerciseTerm } from '@/shared/ui/glossary/ExerciseTerm'
 import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
@@ -16,27 +16,45 @@ import { useTrainingResource } from './useTrainingResource'
 import { RecordLabel } from './ValuesFields'
 import styles from './PlanPreview.module.css'
 
-export function PlanPreview({ summary, busy }: { summary: PlanSummary; busy: boolean }) {
+export function PlanPreview({
+  summary,
+  busy,
+  onQuickLog,
+}: {
+  summary: PlanSummary
+  busy: boolean
+  onQuickLog?: (plan: PlanSummary) => void
+}) {
   return summary.exerciseCount > 0 ? (
-    <PlanPreviewWithExercises summary={summary} busy={busy} />
+    <PlanPreviewWithExercises summary={summary} busy={busy} onQuickLog={onQuickLog} />
   ) : (
-    <PlanPreviewView summary={summary} busy={busy} />
+    <PlanPreviewView summary={summary} busy={busy} onQuickLog={onQuickLog} />
   )
 }
 
-function PlanPreviewWithExercises({ summary, busy }: { summary: PlanSummary; busy: boolean }) {
+function PlanPreviewWithExercises({
+  summary,
+  busy,
+  onQuickLog,
+}: {
+  summary: PlanSummary
+  busy: boolean
+  onQuickLog?: (plan: PlanSummary) => void
+}) {
   const plan = useTrainingResource<Plan>(planPath(summary.id))
-  return <PlanPreviewView summary={summary} busy={busy} plan={plan} />
+  return <PlanPreviewView summary={summary} busy={busy} plan={plan} onQuickLog={onQuickLog} />
 }
 
 function PlanPreviewView({
   summary,
   busy,
   plan,
+  onQuickLog,
 }: {
   summary: PlanSummary
   busy: boolean
   plan?: { data?: Plan; loaded?: boolean }
+  onQuickLog?: (plan: PlanSummary) => void
 }) {
   const { t } = useTranslation('training')
   const locale = getLocale()
@@ -69,21 +87,37 @@ function PlanPreviewView({
               </time>
             </p>
           </div>
-          <ButtonLink
-            variant="secondary"
-            size="sm"
-            width="compact"
-            motion="rise"
-            className={styles.detailButton}
-            to={planDetailRoute(summary.id)}
-            aria-disabled={busy || undefined}
-            onClick={(event) => {
-              if (busy) event.preventDefault()
-            }}
-          >
-            {t(($) => $.previewDetail)}
-            <ArrowIcon direction="up-right" />
-          </ButtonLink>
+          <div className={styles.headingActions}>
+            {onQuickLog && summary.exerciseCount > 0 && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                width="compact"
+                motion="rise"
+                className={styles.detailButton}
+                disabled={busy}
+                onClick={() => onQuickLog(summary)}
+              >
+                {t(($) => $.quickLog.action)}
+              </Button>
+            )}
+            <ButtonLink
+              variant="secondary"
+              size="sm"
+              width="compact"
+              motion="rise"
+              className={styles.detailButton}
+              to={planDetailRoute(summary.id)}
+              aria-disabled={busy || undefined}
+              onClick={(event) => {
+                if (busy) event.preventDefault()
+              }}
+            >
+              {t(($) => $.previewDetail)}
+              <ArrowIcon direction="up-right" />
+            </ButtonLink>
+          </div>
         </div>
         {summary.notes.trim() && (
           <p className={styles.notes}>

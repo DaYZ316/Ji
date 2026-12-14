@@ -162,7 +162,21 @@ public final class TrainingModels {
 
     public record RecordCorrection(@NotNull UUID operationId, @NotNull Instant occurredAt, @Min(0) long version,
                                    @Size(max = 2000) String notes,
-                                   @Size(max = 300) List<@NotNull @Valid SetCorrection> sets) {
+                                   @Size(max = 300) List<@NotNull @Valid SetCorrection> sets,
+                                   LocalDate date, @Size(max = 60) String timeZone) {
+        public RecordCorrection(UUID operationId, Instant occurredAt, long version, String notes,
+                                List<SetCorrection> sets) {
+            this(operationId, occurredAt, version, notes, sets, null, null);
+        }
+    }
+
+    public record QuickLogInput(@NotNull UUID operationId, @NotNull Instant occurredAt, @NotNull UUID planId,
+                                @Min(0) long planVersion, @NotNull LocalDate date,
+                                @NotBlank @Size(max = 60) String timeZone) {
+    }
+
+    public record WorkoutDateInput(@NotNull UUID operationId, @NotNull Instant occurredAt, @Min(0) long version,
+                                   @NotNull LocalDate date, @NotBlank @Size(max = 60) String timeZone) {
     }
 
     public record StartInput(@NotNull UUID operationId, @NotNull Instant occurredAt, @NotNull UUID planId,
@@ -215,11 +229,20 @@ public final class TrainingModels {
 
     public record Session(UUID id, UUID planId, String name, String notes, WorkoutStatus status, long version,
                           Instant startedAt, Instant endedAt, Instant serverNow, List<WorkoutItem> exercises,
-                          List<Rest> rests, List<Pause> pauses) {
+                          List<Rest> rests, List<Pause> pauses, boolean quickLogged) {
+        public Session(UUID id, UUID planId, String name, String notes, WorkoutStatus status, long version,
+                       Instant startedAt, Instant endedAt, Instant serverNow, List<WorkoutItem> exercises,
+                       List<Rest> rests, List<Pause> pauses) {
+            this(id, planId, name, notes, status, version, startedAt, endedAt, serverNow, exercises, rests, pauses, false);
+        }
     }
 
     public record WorkoutSummary(UUID id, String name, WorkoutStatus status, Instant startedAt, Instant endedAt,
-                                 int completedSets, int totalSets) {
+                                 int completedSets, int totalSets, boolean quickLogged) {
+        public WorkoutSummary(UUID id, String name, WorkoutStatus status, Instant startedAt, Instant endedAt,
+                              int completedSets, int totalSets) {
+            this(id, name, status, startedAt, endedAt, completedSets, totalSets, false);
+        }
     }
 
     public record History(List<WorkoutSummary> items, int page, int size, long totalElements, int totalPages) {
@@ -242,7 +265,14 @@ public final class TrainingModels {
     public record WorkoutReport(UUID workoutId, WorkoutStatus status, Instant startedAt, Instant endedAt,
                                 long totalSeconds, long activeSeconds, int completedSets, int effectiveSets,
                                 int skippedSets, int unfinishedSets, BigDecimal totalVolumeKg,
-                                List<PersonalRecord> prs, List<MuscleSetCount> muscleSets) {
+                                List<PersonalRecord> prs, List<MuscleSetCount> muscleSets, boolean quickLogged) {
+        public WorkoutReport(UUID workoutId, WorkoutStatus status, Instant startedAt, Instant endedAt,
+                             long totalSeconds, long activeSeconds, int completedSets, int effectiveSets,
+                             int skippedSets, int unfinishedSets, BigDecimal totalVolumeKg,
+                             List<PersonalRecord> prs, List<MuscleSetCount> muscleSets) {
+            this(workoutId, status, startedAt, endedAt, totalSeconds, activeSeconds, completedSets, effectiveSets,
+                skippedSets, unfinishedSets, totalVolumeKg, prs, muscleSets, false);
+        }
     }
 
     public record E1rmPoint(String date, Instant workoutAt, UUID workoutId, BigDecimal weight, int reps,

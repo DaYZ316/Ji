@@ -14,6 +14,7 @@ type Props = {
   max?: string
   disabled?: boolean
   required?: boolean
+  allowClear?: boolean
   openOnInputClick?: boolean
   'aria-invalid'?: boolean
   'aria-describedby'?: string
@@ -52,6 +53,7 @@ export function DatePicker({
   max,
   disabled,
   required,
+  allowClear = true,
   openOnInputClick = false,
   ...aria
 }: Props) {
@@ -255,6 +257,7 @@ export function DatePicker({
           onKeyDown={(event) => {
             if (event.key === 'Escape' && popup.current?.matches(':popover-open')) {
               event.preventDefault()
+              event.stopPropagation()
               close(true)
             } else if (event.altKey && event.key === 'ArrowDown') {
               event.preventDefault()
@@ -303,6 +306,7 @@ export function DatePicker({
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.preventDefault()
+            event.stopPropagation()
             close(true)
           }
         }}
@@ -430,18 +434,20 @@ export function DatePicker({
             ))}
           </div>
         )}
-        <div className={styles.footer}>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            width="compact"
-            motion="expand"
-            onClick={() => choose('')}
-          >
-            {t(($) => $.picker.clear)}
-          </Button>
-        </div>
+        {allowClear && (
+          <div className={styles.footer}>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              width="compact"
+              motion="expand"
+              onClick={() => choose('')}
+            >
+              {t(($) => $.picker.clear)}
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   )

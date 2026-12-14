@@ -13,11 +13,13 @@ import { flushSync } from 'react-dom'
 import { useLocation, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
+import { formatDate } from '@/shared/i18n/format'
 import { describeError, requestJson, ApiError } from '@/shared/api/client'
 import { Shell } from '@/shared/layout/Shell'
 import { PageHeader } from '@/shared/layout/PageHeader'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
+import { DatePicker } from '@/shared/ui/DatePicker'
 import { ImageViewer } from '@/shared/ui/ImageViewer'
 import { DisclosureLabel } from '@/shared/ui/DisclosureLabel'
 import disclosureStyles from '@/shared/ui/DisclosureLabel.module.css'
@@ -92,9 +94,10 @@ import {
 import { activeSeconds, shortTimerLabel, timerLabel } from './timing'
 import { exerciseLines, exerciseName } from './exerciseName'
 import { ExerciseGuideButton, ExerciseGuideOverlay } from './ExerciseGuide'
-import { historyReturnTo } from './historyCalendar'
+import { historyLocation, historyReturnTo, localDay } from './historyCalendar'
 import { countTutorialParts } from './planReadingModel'
 import { WorkoutActions } from './WorkoutActions'
+import { WorkoutDateDialog } from './WorkoutDateDialog'
 import { PauseHistoryList } from './PauseHistoryList'
 import { RestHistoryChart } from './RestHistoryChart'
 import { valueFieldLimits, valueFields, type ValueField } from './values'
@@ -121,6 +124,7 @@ type SetCorrectionDraft = {
 }
 
 type RecordCorrectionDraft = {
+  date: string
   notes: string
   sets: Record<string, SetCorrectionDraft>
 }
@@ -138,7 +142,11 @@ function buildCorrectionDraft(source: Session): RecordCorrectionDraft {
       }
     }
   }
-  return { notes: source.notes ?? '', sets }
+  return {
+    date: localDay(new Date(source.startedAt)),
+    notes: source.notes ?? '',
+    sets,
+  }
 }
 
 const PHASE_CHANGING_ACTIONS = new Set<Command['action']>([
@@ -609,7 +617,9 @@ function Workout({ initial }: { initial: Session }) {
   )
   const [correctingSaving, setCorrectingSaving] = useState(false)
   const correcting = canCorrect && correctionDraft !== null
+  const correctionDateId = useId()
   const correctionNotesId = useId()
+  const [dateDialogOpen, setDateDialogOpen] = useState(false)
 
   const [now, setNow] = useState(() => nowMs())
   const [offline, setOffline] = useState(() => !navigator.onLine)
@@ -1938,8 +1948,32 @@ function Workout({ initial }: { initial: Session }) {
     }
   }
 
+  function syncReturnToDate(newDate: string, clearEdit = false) {
+    setParams(
+      (old) => {
+        const next = new URLSearchParams(old)
+        if (clearEdit) next.delete('edit')
+        if (old.has('returnTo')) {
+          next.set('returnTo', historyLocation(newDate.slice(0, 7), newDate, 0))
+        }
+        return next
+      },
+      { replace: true },
+    )
+  }
+
   async function saveCorrection() {
     if (!canCorrect || !correctionDraft || correctingSaving) return
+    const today = localDay()
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(correctionDraft.date) ||
+      correctionDraft.date < '2000-01-01' ||
+      correctionDraft.date > today
+    ) {
+      return
+    }
+    const previousDate = localDay(new Date(session.startedAt))
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
     setCorrectingSaving(true)
     try {
       const sets: SetCorrectionInput[] = Object.entries(correctionDraft.sets).map(
@@ -1954,21 +1988,17 @@ function Workout({ initial }: { initial: Session }) {
         ...stamp(session.version),
         notes: correctionDraft.notes,
         sets,
+        date: correctionDraft.date,
+        timeZone,
       })
       syncServerClock(updated)
       queueRef.current?.updateServerSession(updated)
+      window.dispatchEvent(new CustomEvent('ji:workout-updated'))
       window.dispatchEvent(new CustomEvent('ji:agent-data-updated'))
       setCorrectionDraft(null)
       setExpandedRpeSetId(null)
-      if (params.get('edit') === '1') {
-        setParams(
-          (old) => {
-            const next = new URLSearchParams(old)
-            next.delete('edit')
-            return next
-          },
-          { replace: true },
-        )
+      if (params.get('edit') === '1' || correctionDraft.date !== previousDate) {
+        syncReturnToDate(correctionDraft.date, params.get('edit') === '1')
       }
       toastRef.current.show({
         id: 'training-correction-saved',
@@ -2003,6 +2033,13 @@ function Workout({ initial }: { initial: Session }) {
         })()
       : null
 
+  const todayLocal = localDay()
+  const correctionDateValid =
+    !correctionDraft ||
+    (/^\d{4}-\d{2}-\d{2}$/.test(correctionDraft.date) &&
+      correctionDraft.date >= '2000-01-01' &&
+      correctionDraft.date <= todayLocal)
+
   return (
     <>
       <PageHeader
@@ -2014,7 +2051,11 @@ function Workout({ initial }: { initial: Session }) {
           />
         }
         title={session.name}
-        description={t(($) => $.statuses[session.status])}
+        description={
+          session.quickLogged
+            ? `${t(($) => $.statuses[session.status])} · ${t(($) => $.quickLog.badge)}`
+            : t(($) => $.statuses[session.status])
+        }
         actions={
           open && jio.aiEnabled ? (
             <Button
@@ -2051,26 +2092,53 @@ function Workout({ initial }: { initial: Session }) {
                     {phaseLabel}
                   </span>
                 ) : (
-                  <h2
-                    id="workout-focus-title"
-                    className={styles.phaseLabel}
-                    data-status={session.status}
-                    tabIndex={-1}
-                  >
-                    {phaseLabel}
-                  </h2>
+                  <div className={styles.phaseLabelRow}>
+                    <h2
+                      id="workout-focus-title"
+                      className={styles.phaseLabel}
+                      data-status={session.status}
+                      tabIndex={-1}
+                    >
+                      {phaseLabel}
+                    </h2>
+                    {session.quickLogged && (
+                      <span className={styles.quickLogBadge}>{t(($) => $.quickLog.badge)}</span>
+                    )}
+                  </div>
                 )}
                 {!(open && rest) && (
                   <strong
                     className={styles.timerValue}
+                    data-untimed={(!open && session.quickLogged) || undefined}
                     data-duplicate-elapsed={
                       (open && current?.set.status !== 'RUNNING') || undefined
                     }
-                    role="timer"
-                    aria-live="off"
+                    role={!open && session.quickLogged ? undefined : 'timer'}
+                    aria-live={!open && session.quickLogged ? undefined : 'off'}
                   >
-                    {timerLabel(timer)}
+                    {!open && session.quickLogged ? t(($) => $.quickLog.untimed) : timerLabel(timer)}
                   </strong>
+                )}
+                {!open && (
+                  <div className={styles.telemetryDateRow}>
+                    <time className={styles.telemetryDateText} dateTime={session.startedAt}>
+                      {formatDate(session.startedAt, workoutLocale, {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
+                      })}
+                    </time>
+                    {!correcting && (
+                      <TextButton
+                        type="button"
+                        size="sm"
+                        tone="brand"
+                        onClick={() => setDateDialogOpen(true)}
+                      >
+                        {t(($) => $.changeDate.action)}
+                      </TextButton>
+                    )}
+                  </div>
                 )}
               </div>
               {open ? (
@@ -2447,12 +2515,29 @@ function Workout({ initial }: { initial: Session }) {
                     variant="primary"
                     width="compact"
                     busy={correctingSaving}
+                    disabled={!correctionDateValid}
                     busyLabel={t(($) => $.correction.saving)}
                     onClick={() => void saveCorrection()}
                   >
                     {t(($) => $.correction.save)}
                   </LoadingButton>
                 </div>
+              </div>
+              <div className={styles.correctionDate}>
+                <DatePicker
+                  id={correctionDateId}
+                  name="correction-date"
+                  label={t(($) => $.changeDate.dateLabel)}
+                  value={correctionDraft.date}
+                  max={todayLocal}
+                  required
+                  allowClear={false}
+                  openOnInputClick
+                  disabled={correctingSaving}
+                  onValueChange={(nextDate) =>
+                    setCorrectionDraft((old) => (old ? { ...old, date: nextDate } : old))
+                  }
+                />
               </div>
               <div className={styles.correctionNotes}>
                 <label htmlFor={correctionNotesId}>{t(($) => $.workoutNotes)}</label>
@@ -2476,6 +2561,7 @@ function Workout({ initial }: { initial: Session }) {
             <WorkoutBattleReport
               exercises={session.exercises}
               contextExercises={contextExercises}
+              quickLogged={session.quickLogged}
               report={reportState.key === reportKey ? reportState.report : undefined}
               reportLoading={reportLoading}
               aiReportRef={aiReportRef}
@@ -3752,6 +3838,28 @@ function Workout({ initial }: { initial: Session }) {
         }}
         onClose={() => setNumberSheet(null)}
       />
+      <WorkoutDateDialog
+        open={dateDialogOpen && !open}
+        target={
+          !open
+            ? {
+                id: session.id,
+                name: session.name,
+                status: session.status,
+                startedAt: session.startedAt,
+                quickLogged: session.quickLogged,
+                version: session.version,
+              }
+            : undefined
+        }
+        onClose={() => setDateDialogOpen(false)}
+        onUpdated={(updated, newDate) => {
+          setDateDialogOpen(false)
+          syncServerClock(updated)
+          queueRef.current?.updateServerSession(updated)
+          syncReturnToDate(newDate)
+        }}
+      />
     </>
   )
 }
@@ -3807,6 +3915,7 @@ function CadenceTrack({
 function WorkoutBattleReport({
   exercises,
   contextExercises,
+  quickLogged,
   report,
   reportLoading,
   aiReportRef,
@@ -3819,6 +3928,7 @@ function WorkoutBattleReport({
 }: {
   exercises: readonly WorkoutItem[]
   contextExercises: readonly ContextExercise[]
+  quickLogged?: boolean
   report?: WorkoutReport
   reportLoading: boolean
   aiReportRef: React.RefObject<HTMLDivElement | null>
@@ -3874,8 +3984,14 @@ function WorkoutBattleReport({
               <div>
                 <dt>{t(($) => $.report.activeTime)}</dt>
                 <dd>
-                  <strong className={styles.reportFigure}>
-                    {timerLabel(report.activeSeconds)}
+                  <strong
+                    className={styles.reportFigure}
+                    data-untimed={(quickLogged || report.quickLogged) || undefined}
+                    aria-label={
+                      quickLogged || report.quickLogged ? t(($) => $.quickLog.untimed) : undefined
+                    }
+                  >
+                    {quickLogged || report.quickLogged ? '—' : timerLabel(report.activeSeconds)}
                   </strong>
                 </dd>
               </div>

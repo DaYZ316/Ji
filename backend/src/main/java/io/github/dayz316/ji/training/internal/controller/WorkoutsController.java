@@ -78,6 +78,12 @@ public class WorkoutsController {
         return training.start(user, input);
     }
 
+    @PostMapping("/quick-log")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Session quickLog(@AuthenticationPrincipal UUID user, @Valid @RequestBody QuickLogInput input) {
+        return training.quickLog(user, input);
+    }
+
     @PostMapping("/{id}/commands")
     public Session command(@AuthenticationPrincipal UUID user, @PathVariable UUID id, @Valid @RequestBody Command input) {
         return training.command(user, id, input);
@@ -87,5 +93,11 @@ public class WorkoutsController {
     public Session correctRecord(@AuthenticationPrincipal UUID user, @PathVariable UUID id,
                                  @Valid @RequestBody RecordCorrection input) {
         return training.correctWorkoutRecord(user, id, input);
+    }
+
+    @PatchMapping("/{id}/date")
+    public Session updateDate(@AuthenticationPrincipal UUID user, @PathVariable UUID id,
+                              @Valid @RequestBody WorkoutDateInput input) {
+        return training.updateWorkoutDate(user, id, input);
     }
 }

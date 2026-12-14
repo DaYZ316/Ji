@@ -25,10 +25,11 @@ import {
 } from '@/shared/training/weeklySchedule'
 import { type Plan, type PlanSummary, type Stamp, planPath, stamp, write } from './api'
 import { showAiPlanEntry } from './aiPlanEntry'
-import { trainingHistoryAnchor } from './historyCalendar'
+import { historyLocation, trainingHistoryAnchor } from './historyCalendar'
 import { PlanActions } from './PlanActions'
 import { PlanPreview, PreviewSkeleton } from './PlanPreview'
 import { legacyPlanLocation, planDetailRoute, planPreviewLocation } from './planRoutes'
+import { type QuickLogPlan, QuickLogWorkoutDialog } from './QuickLogWorkoutDialog'
 import { TrainingHistory } from './TrainingHistory'
 import { WeeklyScheduleSection } from './WeeklyScheduleSection'
 import { usePlanWorkout } from './usePlanWorkout'
@@ -103,6 +104,12 @@ function TrainingWorkspace() {
   const [pending, setPending] = useState<{ id: string; action: 'copy' | 'delete' }>()
   const [deleteTarget, setDeleteTarget] = useState<PlanSummary>()
   const [deleteOpen, setDeleteOpen] = useState(false)
+  const [quickLogState, setQuickLogState] = useState<{
+    open: boolean
+    plan?: QuickLogPlan
+    initialDate?: string
+    stayInHistory?: boolean
+  }>({ open: false })
   const deleteDialog = useRef<HTMLDialogElement>(null)
   const plansSection = useRef<HTMLElement>(null)
   const activePlanLink = useRef<HTMLAnchorElement>(null)
@@ -338,13 +345,21 @@ function TrainingWorkspace() {
         )}
       </header>
       {historyVisible ? (
-        <TrainingHistory />
+        <TrainingHistory
+          plans={list}
+          onQuickLog={(initialDate) =>
+            setQuickLogState({ open: true, initialDate, stayInHistory: true })
+          }
+        />
       ) : scheduleVisible ? (
         <WeeklyScheduleSection
           plans={list}
           plansLoaded={!!plans.loaded}
           workout={workout}
           onPlansRefresh={plans.refresh}
+          onQuickLog={(plan, initialDate) =>
+            setQuickLogState({ open: true, plan, initialDate, stayInHistory: false })
+          }
         />
       ) : (
         <div className={styles.workspace} data-preview={showPreview || undefined}>
@@ -464,6 +479,9 @@ function TrainingWorkspace() {
                             busy={workout.busy}
                             pending={action}
                             atCapacity={atCapacity}
+                            onQuickLog={() =>
+                              setQuickLogState({ open: true, plan, stayInHistory: false })
+                            }
                             onCopy={() => copy(plan)}
                             onDelete={() => {
                               if (workout.busy) return
@@ -486,7 +504,11 @@ function TrainingWorkspace() {
           </section>
           {showPreview &&
             (selected ? (
-              <PlanPreview summary={selected} busy={workout.busy} />
+              <PlanPreview
+                summary={selected}
+                busy={workout.busy}
+                onQuickLog={(plan) => setQuickLogState({ open: true, plan, stayInHistory: false })}
+              />
             ) : (
               <PreviewSkeleton />
             ))}
@@ -554,6 +576,23 @@ function TrainingWorkspace() {
         busyLabel={t(($) => $.startingWorkout)}
         onCancel={workout.cancelStart}
         onConfirm={workout.confirmStart}
+      />
+      <QuickLogWorkoutDialog
+        open={quickLogState.open}
+        plan={quickLogState.plan}
+        plans={list}
+        initialDate={quickLogState.initialDate}
+        onClose={() => setQuickLogState((prev) => ({ ...prev, open: false }))}
+        onSuccess={(session, date) => {
+          const stay = quickLogState.stayInHistory
+          setQuickLogState((prev) => ({ ...prev, open: false }))
+          if (!stay) {
+            const returnTo = historyLocation(date.slice(0, 7), date, 0)
+            void navigate(
+              workoutRoute(session.id) + '?' + new URLSearchParams({ returnTo }).toString(),
+            )
+          }
+        }}
       />
     </Shell>
   )

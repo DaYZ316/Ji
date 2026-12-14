@@ -77,6 +77,7 @@ export type Session = WorkoutSummary & {
   exercises: WorkoutItem[]
   rests: Rest[]
   pauses: Pause[]
+  quickLogged?: boolean
   completedSets?: number
   totalSets?: number
 }
@@ -89,6 +90,7 @@ export type History = {
     endedAt: string | null
     completedSets: number
     totalSets: number
+    quickLogged?: boolean
   }[]
   page: number
   totalPages: number
@@ -130,6 +132,7 @@ export type WorkoutReport = {
   totalVolumeKg: number
   prs: PersonalRecord[]
   muscleSets: MuscleSetCount[]
+  quickLogged?: boolean
 }
 export type MuscleDistribution = {
   days: number
@@ -260,6 +263,34 @@ export type SetCorrectionInput = {
 export type RecordCorrectionInput = Stamp & {
   notes?: string
   sets?: SetCorrectionInput[]
+  date?: string
+  timeZone?: string
+}
+
+export type QuickLogWorkoutInput = {
+  operationId: string
+  occurredAt: string
+  planId: string
+  planVersion: number
+  date: string
+  timeZone: string
+}
+
+export type UpdateWorkoutDateInput = Stamp & {
+  date: string
+  timeZone: string
+}
+
+export function quickLogWorkout(input: QuickLogWorkoutInput, signal?: AbortSignal) {
+  return write<Session>(workoutPath() + '/quick-log', 'POST', input, signal)
+}
+
+export function updateWorkoutDate(
+  id: string,
+  input: UpdateWorkoutDateInput,
+  signal?: AbortSignal,
+) {
+  return write<Session>(workoutPath(id) + '/date', 'PATCH', input, signal)
 }
 
 export function correctWorkoutRecord(

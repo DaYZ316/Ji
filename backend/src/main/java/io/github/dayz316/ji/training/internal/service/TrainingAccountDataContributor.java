@@ -437,6 +437,7 @@ public class TrainingAccountDataContributor implements AccountDataExporter, Acco
             row.put("name", w.name);
             row.put("notes", w.notes);
             row.put("status", w.status);
+            row.put("quickLogged", Boolean.TRUE.equals(w.quickLogged));
             row.put("startedAt", w.startedAt);
             row.put("endedAt", w.endedAt);
             row.put("exercises", itemsByWorkout.getOrDefault(w.id, List.of()));

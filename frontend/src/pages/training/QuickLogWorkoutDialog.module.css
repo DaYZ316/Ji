@@ -1,0 +1,116 @@
+.dialog {
+  width: min(26rem, calc(100vw - var(--space-8)));
+  max-height: calc(100svh - var(--space-8));
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  border: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: start;
+}
+
+.dialog::backdrop {
+  background: color-mix(in srgb, var(--ink) 35%, transparent);
+}
+
+.content {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6);
+}
+
+.dialog h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-heading-small);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
+}
+
+.targetName {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-body);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.description {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: var(--leading-comfortable);
+  overflow-wrap: anywhere;
+}
+
+.fieldGroup {
+  display: grid;
+  gap: var(--space-1-5);
+}
+
+.fieldLabel {
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-weight: var(--weight-medium);
+}
+
+.dateField {
+  min-width: 0;
+}
+
+.actions {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+@media (max-width: 767px) {
+  .dialog {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - var(--space-6));
+    margin: auto 0 0;
+    border: 0;
+    border-radius: var(--radius-large) var(--radius-large) 0 0;
+    translate: 0 100%;
+    scale: 1;
+  }
+
+  .dialog[open] {
+    translate: 0 0;
+    scale: 1;
+  }
+
+  @starting-style {
+    .dialog[open] {
+      opacity: 0;
+      translate: 0 100%;
+      scale: 1;
+    }
+  }
+
+  .content {
+    gap: var(--space-3);
+    padding: var(--space-5) max(16px, var(--safe-right)) max(var(--space-5), var(--safe-bottom))
+      max(16px, var(--safe-left));
+  }
+
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .actions > button {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+}

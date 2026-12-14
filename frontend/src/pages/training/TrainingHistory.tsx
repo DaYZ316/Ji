@@ -41,6 +41,7 @@ import {
   type History,
   type HistoryCalendar,
   type MuscleDistribution,
+  type PlanSummary,
   type Session,
   type SetType,
   stamp,
@@ -75,6 +76,7 @@ import { exerciseName } from './exerciseName'
 import { valueFields } from './values'
 import { useWorkoutAiReport } from './useWorkoutAiReport'
 import { WorkoutAiReportCard } from './WorkoutAiReportCard'
+import { WorkoutDateDialog, type WorkoutDateTarget } from './WorkoutDateDialog'
 import styles from './TrainingHistory.module.css'
 
 type Entry = History['items'][number]
@@ -149,7 +151,13 @@ function useFormatDuration() {
   }
 }
 
-export function TrainingHistory() {
+export function TrainingHistory({
+  plans,
+  onQuickLog,
+}: {
+  plans?: readonly PlanSummary[]
+  onQuickLog?: (initialDate: string) => void
+} = {}) {
   const { t } = useTranslation('training')
   const headingReveal = useReveal<HTMLHeadingElement>()
   const calendarReveal = useReveal<HTMLElement>()
@@ -157,6 +165,7 @@ export function TrainingHistory() {
   const { search, hash } = useLocation()
   const navigate = useNavigate()
   const today = localDay()
+  const hasQuickLogPlans = (plans ?? []).some((plan) => plan.exerciseCount > 0)
   const locale = getLocale()
   const listSeparator = locale === 'zh-CN' ? '、' : ', '
   const clauseSeparator = locale === 'zh-CN' ? '，' : ', '
@@ -264,7 +273,11 @@ export function TrainingHistory() {
 
   useEffect(() => {
     window.addEventListener('ji:agent-data-updated', refresh)
-    return () => window.removeEventListener('ji:agent-data-updated', refresh)
+    window.addEventListener('ji:workout-updated', refresh)
+    return () => {
+      window.removeEventListener('ji:agent-data-updated', refresh)
+      window.removeEventListener('ji:workout-updated', refresh)
+    }
   }, [refresh])
 
   useEffect(
@@ -622,11 +635,19 @@ export function TrainingHistory() {
             day={calendar.data?.days.find((item) => item.date === date)}
             days={calendar.data?.days}
             isCurrentMonth={month === today.slice(0, 7)}
+            canQuickLog={!!onQuickLog && hasQuickLogPlans && date <= today}
+            onQuickLog={onQuickLog ? () => onQuickLog(date) : undefined}
             expandedId={expandedId}
             onExpandedChange={handleExpandedChange}
             onSelectDate={selectDate}
             onThisMonth={goThisMonth}
             onRefresh={refresh}
+            onDateMoved={(newDate) => {
+              refresh()
+              if (newDate !== date) {
+                navigateHistory({ month: newDate.slice(0, 7), date: newDate, page: '0' })
+              }
+            }}
             onPageChange={(next, replace = false) =>
               navigateHistory({ month, date, page: String(next) }, replace)
             }
@@ -710,11 +731,14 @@ function DayRecords({
   day,
   days,
   isCurrentMonth,
+  canQuickLog,
+  onQuickLog,
   expandedId,
   onExpandedChange,
   onSelectDate,
   onThisMonth,
   onRefresh,
+  onDateMoved,
   onPageChange,
 }: {
   month: string
@@ -726,11 +750,14 @@ function DayRecords({
   day?: CalendarDay
   days?: CalendarDay[]
   isCurrentMonth: boolean
+  canQuickLog: boolean
+  onQuickLog?: () => void
   expandedId?: string
   onExpandedChange: (next: ExpandedRecord | undefined) => void
   onSelectDate: (date: string) => void
   onThisMonth: () => void
   onRefresh: () => void
+  onDateMoved: (newDate: string) => void
   onPageChange: (page: number, replace?: boolean) => void
 }) {
   const { t } = useTranslation('training')
@@ -767,6 +794,8 @@ function DayRecords({
   )
   const [target, setTarget] = useState<Entry>()
   const [deleting, setDeleting] = useState(false)
+  const [dateTarget, setDateTarget] = useState<WorkoutDateTarget>()
+  const [dateOpen, setDateOpen] = useState(false)
   const [removing, setRemoving] = useState<{ id: string; revision: number }>()
   const removingId = removing?.revision === revision ? removing.id : undefined
   const heading = useRef<HTMLHeadingElement>(null)
@@ -868,30 +897,47 @@ function DayRecords({
               <span className={styles.dayWeekday}>{formattedWeekday}</span>
             </span>
           </h3>
-          {days && days.length > 0 && (
-            <div className={styles.monthActions}>
-              <Button
-                variant="secondary"
-                shape="circle"
-                size="sm"
-                className={styles.dayNavButton}
-                disabled={!adjacent.previous}
-                aria-label={t(($) => $.calendar.previousDay)}
-                onClick={() => step(adjacent.previous)}
-              >
-                <ArrowIcon direction="left" className={styles.dayNavIcon} strokeWidth="2" />
-              </Button>
-              <Button
-                variant="secondary"
-                shape="circle"
-                size="sm"
-                className={styles.dayNavButton}
-                disabled={!adjacent.next}
-                aria-label={t(($) => $.calendar.nextDay)}
-                onClick={() => step(adjacent.next)}
-              >
-                <ArrowIcon direction="right" className={styles.dayNavIcon} strokeWidth="2" />
-              </Button>
+          {(canQuickLog || (days && days.length > 0)) && (
+            <div className={styles.dayHeaderTools}>
+              {canQuickLog && onQuickLog && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  width="compact"
+                  motion="rise"
+                  disabled={deleting || dateOpen || !!removingId}
+                  onClick={onQuickLog}
+                >
+                  {t(($) => $.quickLog.action)}
+                </Button>
+              )}
+              {days && days.length > 0 && (
+                <div className={styles.monthActions}>
+                  <Button
+                    variant="secondary"
+                    shape="circle"
+                    size="sm"
+                    className={styles.dayNavButton}
+                    disabled={!adjacent.previous}
+                    aria-label={t(($) => $.calendar.previousDay)}
+                    onClick={() => step(adjacent.previous)}
+                  >
+                    <ArrowIcon direction="left" className={styles.dayNavIcon} strokeWidth="2" />
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    shape="circle"
+                    size="sm"
+                    className={styles.dayNavButton}
+                    disabled={!adjacent.next}
+                    aria-label={t(($) => $.calendar.nextDay)}
+                    onClick={() => step(adjacent.next)}
+                  >
+                    <ArrowIcon direction="right" className={styles.dayNavIcon} strokeWidth="2" />
+                  </Button>
+                </div>
+              )}
             </div>
           )}
         </header>
@@ -947,6 +993,19 @@ function DayRecords({
                 ? t(($) => $.calendar.noRecordsHint)
                 : t(($) => $.calendar.noMonthRecordsHint)}
             </p>
+            {canQuickLog && onQuickLog && (
+              <div className={styles.emptyActions}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  motion="rise"
+                  disabled={pending}
+                  onClick={onQuickLog}
+                >
+                  {t(($) => $.quickLog.action)}
+                </Button>
+              </div>
+            )}
             {nearest ? (
               <Button
                 variant="secondary"
@@ -1015,37 +1074,46 @@ function DayRecords({
                           <span className={styles.statusBadge} data-status={item.status}>
                             {t(($) => $.statuses[item.status])}
                           </span>
+                          {item.quickLogged && (
+                            <span className={styles.quickLogBadge}>{t(($) => $.quickLog.badge)}</span>
+                          )}
                         </span>
                         <span className={styles.recordMeta}>
-                          <span>
-                            <time dateTime={item.startedAt}>
-                              {formatDate(item.startedAt, getLocale(), {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}
-                            </time>
-                            {item.endedAt && (
-                              <>
-                                {' – '}
-                                <time dateTime={item.endedAt}>
-                                  {formatDate(
-                                    item.endedAt,
-                                    getLocale(),
-                                    sameLocalDay(item.startedAt, item.endedAt)
-                                      ? { hour: '2-digit', minute: '2-digit' }
-                                      : {
-                                          month: 'numeric',
-                                          day: 'numeric',
-                                          hour: '2-digit',
-                                          minute: '2-digit',
-                                        },
-                                  )}
+                          {item.quickLogged ? (
+                            <span>{t(($) => $.quickLog.metaLabel)}</span>
+                          ) : (
+                            <>
+                              <span>
+                                <time dateTime={item.startedAt}>
+                                  {formatDate(item.startedAt, getLocale(), {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  })}
                                 </time>
-                              </>
-                            )}
-                          </span>
-                          {item.endedAt && (
-                            <span>{formatDuration(elapsed(item.startedAt, item.endedAt))}</span>
+                                {item.endedAt && (
+                                  <>
+                                    {' – '}
+                                    <time dateTime={item.endedAt}>
+                                      {formatDate(
+                                        item.endedAt,
+                                        getLocale(),
+                                        sameLocalDay(item.startedAt, item.endedAt)
+                                          ? { hour: '2-digit', minute: '2-digit' }
+                                          : {
+                                              month: 'numeric',
+                                              day: 'numeric',
+                                              hour: '2-digit',
+                                              minute: '2-digit',
+                                            },
+                                      )}
+                                    </time>
+                                  </>
+                                )}
+                              </span>
+                              {item.endedAt && (
+                                <span>{formatDuration(elapsed(item.startedAt, item.endedAt))}</span>
+                              )}
+                            </>
                           )}
                         </span>
                       </span>
@@ -1065,6 +1133,32 @@ function DayRecords({
                       <HistoryIcon kind="expand" />
                     </button>
                     <div className={styles.recordActions}>
+                      <Tooltip content={t(($) => $.changeDate.action)}>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          shape="circle"
+                          size="sm"
+                          className={styles.detailLink}
+                          motion="rise"
+                          aria-label={t(($) => $.changeDate.actionForWorkout, { name: item.name })}
+                          aria-haspopup="dialog"
+                          disabled={deleting || dateOpen || !!removingId}
+                          onClick={() => {
+                            setDateTarget({
+                              id: item.id,
+                              name: item.name,
+                              status: item.status,
+                              startedAt: item.startedAt,
+                              quickLogged: item.quickLogged,
+                              version: session?.version,
+                            })
+                            setDateOpen(true)
+                          }}
+                        >
+                          <HistoryIcon kind="date" />
+                        </Button>
+                      </Tooltip>
                       {(item.status === 'COMPLETED' || item.status === 'ENDED_EARLY') && (
                         <Tooltip content={t(($) => $.correction.enter)}>
                           <EditIconButton
@@ -1155,6 +1249,16 @@ function DayRecords({
           setRemoving({ id, revision })
         }}
       />
+      <WorkoutDateDialog
+        target={dateTarget}
+        open={dateOpen}
+        onClose={() => setDateOpen(false)}
+        onUpdated={(_updated, newDate) => {
+          setDateOpen(false)
+          onExpandedChange(undefined)
+          onDateMoved(newDate)
+        }}
+      />
     </section>
   )
 }
@@ -1199,10 +1303,10 @@ function RecordDetail({ session, open }: { session: Session; open: boolean }) {
     enabled: open && reportEligible,
   })
   const rest = summary.averageRest
-  const facts: [string | undefined, string][] = [
-    [t(($) => $.calendar.totalDuration), formatDuration(summary.total)],
-  ]
-  if (summary.active !== summary.total)
+  const facts: [string | undefined, string][] = session.quickLogged
+    ? [[t(($) => $.quickLog.modeFactLabel), t(($) => $.quickLog.badge)]]
+    : [[t(($) => $.calendar.totalDuration), formatDuration(summary.total)]]
+  if (!session.quickLogged && summary.active !== summary.total)
     facts.push([t(($) => $.calendar.activeDuration), formatDuration(summary.active)])
   if (rest !== undefined)
     facts.push([
@@ -1539,7 +1643,11 @@ function HistoryDeleteDialog({
   )
 }
 
-function HistoryIcon({ kind }: { kind: 'previous' | 'next' | 'expand' | 'delete' | 'check' }) {
+function HistoryIcon({
+  kind,
+}: {
+  kind: 'previous' | 'next' | 'expand' | 'delete' | 'check' | 'date'
+}) {
   if (kind === 'previous' || kind === 'next') {
     return (
       <ArrowIcon
@@ -1556,6 +1664,23 @@ function HistoryIcon({ kind }: { kind: 'previous' | 'next' | 'expand' | 'delete'
         lidClassName={styles.binLid}
         accentClassName={styles.iconAccent}
       />
+    )
+  }
+  if (kind === 'date') {
+    return (
+      <svg
+        className={styles.actionIcon}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
+        <path d="M7.5 3v4M16.5 3v4M3.5 10h17" />
+      </svg>
     )
   }
   return (

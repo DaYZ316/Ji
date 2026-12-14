@@ -89,6 +89,10 @@ public class TrainingService implements TrainingPlanning, TrainingAdjustments, T
         return workoutService.start(user, input);
     }
 
+    public Session quickLog(UUID user, QuickLogInput input) {
+        return workoutService.quickLog(user, input);
+    }
+
     @Override
     public Session current(UUID user) {
         return workoutService.current(user);
@@ -119,6 +123,10 @@ public class TrainingService implements TrainingPlanning, TrainingAdjustments, T
 
     public Session correctWorkoutRecord(UUID user, UUID id, RecordCorrection input) {
         return workoutService.correctRecord(user, id, input);
+    }
+
+    public Session updateWorkoutDate(UUID user, UUID id, WorkoutDateInput input) {
+        return workoutService.updateDate(user, id, input);
     }
 
     @Override

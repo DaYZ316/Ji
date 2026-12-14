@@ -261,3 +261,7 @@ V47 新增 `training_preference` 表，按账号保存训练提示音默认开�
 ## 会员兑换码（V51）
 
 V51 新增 `membership_redemption_code` 表，按 SHA-256 摘要（`code_hash` 唯一）与 `XXXX-****-****-XXXX` 脱敏摘要保存自助会员兑换码，固定编码 `tier` `1..3`（Go / Plus / Direct）与 `status`（`ACTIVE=0 / REDEEMED=1 / REVOKED=2`），`created_by` / `redeemed_by` 使用 `ON DELETE SET NULL` 以兼容自助账号注销，设 5 秒锁等待与 30 秒语句超时；表约束见[数据库规范](../../../../../../docs/database-standards.md#会员兑换码v51)，业务规则见[账号与会员](../../../../../../docs/account-membership.md#会员兑换码自助开通与管理v512026-12-11)。
+
+## 训练一键记录标记（V52）
+
+V52 为 `workout` 表增量增加 `quick_logged boolean not null default false`，标识记录是否由训练计划按设定一键生成（`false` 表示普通计时训练与历史存量行）。设 5 秒锁等待与 30 秒语句超时；业务规则见[训练模块](../../../../../../docs/training.md)。

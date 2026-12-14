@@ -22,6 +22,7 @@ public class Workout {
     public Instant endedAt;
     public Instant lastEventAt;
     public Instant receivedAt;
+    public Boolean quickLogged;
 
     public UUID getId() {
         return id;
@@ -65,5 +66,9 @@ public class Workout {
 
     public Instant getReceivedAt() {
         return receivedAt;
+    }
+
+    public Boolean getQuickLogged() {
+        return quickLogged;
     }
 }

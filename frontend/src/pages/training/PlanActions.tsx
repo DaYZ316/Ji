@@ -11,6 +11,7 @@ export function PlanActions({
   busy,
   pending,
   atCapacity,
+  onQuickLog,
   onCopy,
   onDelete,
 }: {
@@ -18,6 +19,7 @@ export function PlanActions({
   busy: boolean
   pending?: 'start' | 'copy' | 'delete'
   atCapacity: boolean
+  onQuickLog?: () => void
   onCopy: () => Promise<void>
   onDelete: () => void
 }) {
@@ -161,6 +163,24 @@ export function PlanActions({
             menu.current?.hidePopover()
         }}
       >
+        {onQuickLog && (
+          <Button
+            type="button"
+            width="full"
+            motion="fade"
+            role="menuitem"
+            className={styles.menuItem}
+            disabled={busy || plan.exerciseCount === 0}
+            aria-describedby={plan.exerciseCount === 0 ? 'empty-plan-' + plan.id : undefined}
+            onClick={() => {
+              menu.current?.hidePopover()
+              trigger.current?.focus()
+              onQuickLog()
+            }}
+          >
+            {t(($) => $.quickLog.action)}
+          </Button>
+        )}
         <ButtonLink
           width="full"
           motion="fade"

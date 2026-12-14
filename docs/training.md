@@ -39,7 +39,9 @@ START_SET 与 COMPLETE_SET。未修改时完成命令使用本组目标值；手
 结束时间及扣除主动暂停后的实际组间休息。计时基于时间点重新计算，刷新、切后台或离开页面不暂停。
 
 主动暂停保存区间并冻结活动、组间休息读数；恢复后继续。正常结束要求所有组已完成或跳过；提前结束保留未开始组，将正在进行但未完成的组标为
-UNFINISHED；放弃保存为 ABANDONED，不计入已完成训练。`ABANDONED` 场次保持只读；`COMPLETED` 与 `ENDED_EARLY` 场次支持通过「修正记录」模式就地修订已完成组的实测值、组类型（`WARMUP` 自动清空 RPE）、RPE 与训练备注（保留原有开始 / 结束时间、跳过 / 未完成组状态及动作组结构），并在保存后动态重算课后战报、PR、Epley e1RM、肌群统计与饮食模块的 `dailyTrainingLoad`。
+UNFINISHED；放弃保存为 ABANDONED，不计入已完成训练。`ABANDONED` 场次保持组数据与备注只读，但**所有已结束训练**（`COMPLETED`、`ENDED_EARLY`、`ABANDONED`，含实时计时与一键记录）均支持通过 `PATCH /api/v1/workouts/{id}/date` 修改训练日期（范围 `2000-01-01` 至用户本地时区今日，按时间差等量平移 `workout`、`workout_set`、`workout_rest`、`workout_pause` 时间戳以保留原时长，移至今日时自动钳位至不晚于当前时刻）；`COMPLETED` 与 `ENDED_EARLY` 场次同时支持通过「修正记录」模式（`PATCH /api/v1/workouts/{id}/record`）就地原子修订已完成组的实测值、组类型（`WARMUP` 自动清空 RPE）、RPE、训练备注及可选训练日期，并在保存后动态重算课后战报、PR、Epley e1RM、肌群统计与饮食模块的 `dailyTrainingLoad`。
+
+支持从训练计划（计划列表更多菜单、计划预览、计划阅读页、周计划训练日及训练历史当日面板）发起「一键记录」（`POST /api/v1/workouts/quick-log`）：允许选择今天或过去日期（`2000-01-01` 至用户本地时区今日），**不叠加**减载周折算倍率、不生成虚假组间休息/暂停记录、且不受当前进行中训练互斥限制，直接按计划原设定的动作、组数、目标值、组类型与 RPE（热身组清空 RPE）创建 `COMPLETED` + `quickLogged=true`（`workout.quick_logged`）记录；全站历史列表、展开详情、训练详情页与战报均显式标明「一键记录」徽章，并将时长显示为「按计划一键记录 / 未计时（—）」。
 
 执行时可临时新增动作、增减未开始组、移除完全未开始的动作及跳过，仍受 50 / 30 上限约束。这些变更不修改模板。历史按选中日期每页
 10 条列出，详情保留动作教学快照、目标 / 实际值、组间休息与暂停。
@@ -92,6 +94,7 @@ workout 关联置空。前端使用站内确认框，默认取消，提交失败
 | GET /api/v1/training-preferences、PUT /api/v1/training-preferences | 读取及更新本人训练提示音偏好（默认开启，含版本校验与操作去重） |
 | GET /api/v1/training-progressions/latest、POST /api/v1/training-progressions/{id}/apply、POST /api/v1/training-progressions/{id}/dismiss | 懒物化周度负荷建议、一键应用到训练计划及忽略 |
 | POST /api/v1/workouts | 从 planId 与 planVersion 开始训练（减载周自动折算组数与负荷，不改模板） |
+| POST /api/v1/workouts/quick-log | 按计划设定一键记录已完成训练（支持今天或历史日期，标明 `quickLogged=true`） |
 | GET /api/v1/workouts/current | 当前训练；没有时返回 204 |
 | GET /api/v1/workouts、GET /api/v1/workouts/{id} | 历史分页及本人训练详情 |
 | GET /api/v1/workouts/calendar | month=YYYY-MM、timeZone=IANA 时区；返回 month、timeZone、days，每天包含 date、recordCount、completed、endedEarly、abandoned、completedSets，仅列有记录日期 |
@@ -101,7 +104,8 @@ workout 关联置空。前端使用站内确认框，默认取消，提交失败
 | GET /api/v1/exercises/{id}/stats | days=7–365（默认 90）；动作最佳指标、Epley e1RM 进步曲线与近期完成组 |
 | DELETE /api/v1/workouts/{id} | 删除本人已结束的训练历史；携带 Mutation，成功及同请求重放返回 204 |
 | POST /api/v1/workouts/{id}/commands | 逐组操作、本次编排、组类型 / RPE、批量调参 / 替换、暂停 / 恢复、备注与结束 |
-| PATCH /api/v1/workouts/{id}/record | 本人 `COMPLETED` / `ENDED_EARLY` 训练的原地修正（备注及 `COMPLETED` 组的实测值、组类型与 RPE），携带版本与 `operationId` 去重 |
+| PATCH /api/v1/workouts/{id}/record | 本人 `COMPLETED` / `ENDED_EARLY` 训练的原地修正（备注、`COMPLETED` 组的实测值/组类型/RPE 及可选日期），携带版本与 `operationId` 去重 |
+| PATCH /api/v1/workouts/{id}/date | 修改本人任意已结束训练（`COMPLETED` / `ENDED_EARLY` / `ABANDONED`）的日期并平移相关时间戳，携带版本与 `operationId` 去重 |
 
 历史分页可成对传 date=YYYY-MM-DD 与 timeZone 按当天筛选，不传保留旧分页契约；日期按本地日零点到次日零点的半开 UTC
 区间查询，包含夏令时变化。日期、月份格式和时区无效或参数不成对返回 400。月历单次聚合，分页批量读取组数，禁止按天或场次循环查询，不增加表或迁移。
@@ -121,7 +125,7 @@ setId、训练动作项 exerciseId、values、exercise、target、notes、setTyp
 
 V21 新增
 training_plan、training_plan_exercise、training_plan_set、workout、workout_exercise、workout_set、workout_rest、workout_pause、training_operation
-九张表；V37 为 `training_plan_set` 与 `workout_set` 新增 `set_type`（smallint NOT NULL DEFAULT 0，CHECK `0..3`）与可空 `rpe`（numeric(3,1)，CHECK NULL 或 `5.0..10.0`）；V40 新增 `training_weekly_schedule` 与 `training_weekly_schedule_day` 存周一至周日循环课表；V43 新增 `training_mesocycle`、`training_mesocycle_week` 与 `training_weekly_progression` 存 4–8 周小周期与周度负荷建议；V47 新增 `training_preference` 存账号级训练提示音、音色、音量及提醒时机偏好；V48 在 `ai` 模块新增 `ai_workout_report` 存持久化小迹练后报告（随 `workout` 删除级联清理）。训练拥有独立目标、实际数据及教学快照；计划删除仅将历史 plan_id 及关联周课表 `plan_id` 置空。动作引用指向 V20
+九张表；V37 为 `training_plan_set` 与 `workout_set` 新增 `set_type`（smallint NOT NULL DEFAULT 0，CHECK `0..3`）与可空 `rpe`（numeric(3,1)，CHECK NULL 或 `5.0..10.0`）；V40 新增 `training_weekly_schedule` 与 `training_weekly_schedule_day` 存周一至周日循环课表；V43 新增 `training_mesocycle`、`training_mesocycle_week` 与 `training_weekly_progression` 存 4–8 周小周期与周度负荷建议；V47 新增 `training_preference` 存账号级训练提示音、音色、音量及提醒时机偏好；V48 在 `ai` 模块新增 `ai_workout_report` 存持久化小迹练后报告（随 `workout` 删除级联清理）；V52 为 `workout` 增加 `quick_logged`（`boolean NOT NULL DEFAULT false`）标明一键记录场次。训练拥有独立目标、实际数据及教学快照；计划删除仅将历史 plan_id 及关联周课表 `plan_id` 置空。动作引用指向 V20
 的稳定身份表，内容分库规则见[动作库](exercises.md#官方与个人分库存储v20)。
 
 所有写操作先锁当前用户，批量动作按 UUID 顺序锁身份行；配额、版本校验、状态变更与去重记录在同一事务完成。分页批量读取组数，禁止逐个历史场次查询。实际重量、时长与距离使用

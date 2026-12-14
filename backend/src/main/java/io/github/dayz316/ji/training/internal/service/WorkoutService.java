@@ -9,7 +9,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -90,6 +94,7 @@ public class WorkoutService {
         w.startedAt = input.occurredAt();
         w.lastEventAt = w.startedAt;
         w.receivedAt = clock.instant();
+        w.quickLogged = false;
         workouts.insert(w);
         for (var item : items) {
             var e = new WorkoutExercise();
@@ -109,6 +114,75 @@ public class WorkoutService {
             }
         }
         operations.remember(user, input.operationId(), "START_WORKOUT", input, w.id, input.occurredAt());
+        return session(user, w.id);
+    }
+
+    @Transactional
+    public Session quickLog(UUID user, QuickLogInput input) {
+        operations.lockUser(user);
+        var replay = operations.replay(user, input.operationId(), "QUICK_LOG_WORKOUT", input);
+        if (replay != null) {
+            return session(user, replay.resourceId);
+        }
+        operations.eventTime(input.occurredAt(), null);
+        ZoneId zone = timeZone(input.timeZone());
+        validateWorkoutDate(input.date(), zone);
+
+        var execution = plans.loadForExecution(user, input.planId(), input.planVersion());
+        var p = execution.plan();
+        var items = execution.items();
+        var targets = execution.targets();
+        if (items.isEmpty()) {
+            throw conflict("TRAINING_EMPTY_PLAN", "problem.trainingEmptyPlan");
+        }
+        // Lock in UUID order and recheck availability/type before writing the completed snapshot.
+        exercises.lockExercises(items.stream().map(e -> e.exerciseId).toList());
+        for (var item : items) {
+            exercises.requireActive(user, item.exerciseId, item.recordType);
+        }
+
+        Instant now = clock.instant();
+        LocalDate today = now.plusSeconds(5).atZone(zone).toLocalDate();
+        Instant loggedAt = input.date().equals(input.occurredAt().atZone(zone).toLocalDate())
+            ? input.occurredAt()
+            : ZonedDateTime.of(input.date(), input.occurredAt().atZone(zone).toLocalTime(), zone).toInstant();
+        if (input.date().equals(today) && loggedAt.isAfter(now)) {
+            loggedAt = now;
+        }
+
+        var w = new Workout();
+        w.id = UUID.randomUUID();
+        w.userId = user;
+        w.planId = p.id;
+        w.name = p.name;
+        w.notes = p.notes;
+        w.status = WorkoutStatus.COMPLETED;
+        w.version = 0L;
+        w.startedAt = loggedAt;
+        w.endedAt = loggedAt;
+        w.lastEventAt = loggedAt;
+        w.receivedAt = now;
+        w.quickLogged = true;
+        workouts.insert(w);
+
+        for (var item : items) {
+            var e = new WorkoutExercise();
+            e.id = UUID.randomUUID();
+            e.workoutId = w.id;
+            e.exerciseId = item.exerciseId;
+            e.position = item.position;
+            e.name = item.name;
+            e.recordType = item.recordType;
+            e.snapshot = item.snapshot;
+            e.restSeconds = item.restSeconds;
+            e.notes = item.notes;
+            workoutExercises.insert(e);
+            var planSets = targets.getOrDefault(item.id, List.of());
+            for (int i = 0; i < planSets.size(); i++) {
+                addQuickLoggedSet(e, i, planSets.get(i), loggedAt);
+            }
+        }
+        operations.remember(user, input.operationId(), "QUICK_LOG_WORKOUT", input, w.id, input.occurredAt());
         return session(user, w.id);
     }
 
@@ -135,7 +209,8 @@ public class WorkoutService {
                         s.completedAt, setType(s.setType), s.rpe, exercisePrevious.get(s.position))).toList());
             }).toList(),
             restRows(id).stream().map(r -> new Rest(r.id, r.afterSetId, r.beforeSetId, r.targetSeconds, r.startedAt, r.endedAt, r.actualSeconds)).toList(),
-            pauseRows(id).stream().map(p -> new Pause(p.id, p.startedAt, p.endedAt)).toList());
+            pauseRows(id).stream().map(p -> new Pause(p.id, p.startedAt, p.endedAt)).toList(),
+            Boolean.TRUE.equals(w.quickLogged));
     }
 
     @Transactional
@@ -156,6 +231,41 @@ public class WorkoutService {
     }
 
     @Transactional
+    public Session updateDate(UUID user, UUID id, WorkoutDateInput input) {
+        operations.lockUser(user);
+        String kind = "UPDATE_WORKOUT_DATE:" + id;
+        if (operations.replay(user, input.operationId(), kind, input) != null) {
+            return session(user, id);
+        }
+        var w = ownedWorkout(user, id);
+        operations.version(w.version, input.version());
+        if (w.status.open()) {
+            throw conflict("TRAINING_STILL_ACTIVE", "problem.trainingStillActive");
+        }
+        operations.eventTime(input.occurredAt(), null);
+        ZoneId zone = timeZone(input.timeZone());
+        validateWorkoutDate(input.date(), zone);
+
+        LocalDate oldDate = w.startedAt.atZone(zone).toLocalDate();
+        if (!oldDate.equals(input.date())) {
+            var items = workoutItems(id);
+            var grouped = actualSets(items);
+            Instant newStartedAt = computeShiftedStart(w, input.date(), zone);
+            shiftWorkoutTimestamps(w, grouped, newStartedAt);
+        }
+
+        workouts.update(null, Wrappers.lambdaUpdate(Workout.class)
+            .eq(Workout::getId, w.id)
+            .set(Workout::getStartedAt, w.startedAt)
+            .set(Workout::getEndedAt, w.endedAt)
+            .set(Workout::getLastEventAt, w.lastEventAt)
+            .set(Workout::getVersion, w.version + 1)
+            .set(Workout::getReceivedAt, clock.instant()));
+        operations.remember(user, input.operationId(), kind, input, id, input.occurredAt());
+        return session(user, id);
+    }
+
+    @Transactional
     public Session correctRecord(UUID user, UUID id, RecordCorrection input) {
         operations.lockUser(user);
         String kind = "CORRECT_WORKOUT:" + id;
@@ -170,7 +280,15 @@ public class WorkoutService {
         if (w.status == WorkoutStatus.ABANDONED) {
             throw conflict("TRAINING_ABANDONED_READONLY", "problem.trainingAbandonedReadonly");
         }
+        if ((input.date() == null) != (input.timeZone() == null || input.timeZone().isBlank())) {
+            throw invalid();
+        }
         operations.eventTime(input.occurredAt(), null);
+        ZoneId zone = input.date() != null ? timeZone(input.timeZone()) : null;
+        if (input.date() != null) {
+            validateWorkoutDate(input.date(), zone);
+        }
+
         var items = workoutItems(id);
         var grouped = actualSets(items);
         var exerciseById = items.stream().collect(Collectors.toMap(item -> item.id, Function.identity()));
@@ -209,12 +327,23 @@ public class WorkoutService {
             }
         }
 
+        boolean dateChanged = false;
+        if (input.date() != null && !w.startedAt.atZone(zone).toLocalDate().equals(input.date())) {
+            Instant newStartedAt = computeShiftedStart(w, input.date(), zone);
+            dateChanged = shiftWorkoutTimestamps(w, grouped, newStartedAt);
+        }
+
         var workoutUpdate = Wrappers.lambdaUpdate(Workout.class)
             .eq(Workout::getId, w.id)
             .set(Workout::getVersion, w.version + 1)
             .set(Workout::getReceivedAt, clock.instant());
         if (input.notes() != null) {
             workoutUpdate.set(Workout::getNotes, clean(input.notes()));
+        }
+        if (dateChanged) {
+            workoutUpdate.set(Workout::getStartedAt, w.startedAt)
+                .set(Workout::getEndedAt, w.endedAt)
+                .set(Workout::getLastEventAt, w.lastEventAt);
         }
         workouts.update(null, workoutUpdate);
         operations.remember(user, input.operationId(), kind, input, id, input.occurredAt());
@@ -736,7 +865,7 @@ public class WorkoutService {
             throw invalid("已有开始或完成组的动作不能被省略或移除");
         }
         return new Preview(before, new Session(before.id(), before.planId(), before.name(), before.notes(), before.status(), before.version(), before.startedAt(),
-            before.endedAt(), before.serverNow(), List.copyOf(after), before.rests(), before.pauses()));
+            before.endedAt(), before.serverNow(), List.copyOf(after), before.rests(), before.pauses(), before.quickLogged()));
     }
 
     @Transactional
@@ -1278,6 +1407,98 @@ public class WorkoutService {
         s.setType = setType(target.setType());
         s.rpe = null;
         workoutSets.insert(s);
+    }
+
+    private void addQuickLoggedSet(WorkoutExercise e, int position, TrainingPlanSet planSet, Instant loggedAt) {
+        var v = values(new Values(planSet.reps, planSet.weight, planSet.durationSeconds, planSet.distanceMeters));
+        SetType type = setType(planSet.setType);
+        var s = new WorkoutSet();
+        s.id = UUID.randomUUID();
+        s.workoutExerciseId = e.id;
+        s.position = position;
+        s.status = SetStatus.COMPLETED;
+        s.targetReps = v.reps();
+        s.targetWeight = v.weight();
+        s.targetDurationSeconds = v.durationSeconds();
+        s.targetDistanceMeters = v.distanceMeters();
+        s.reps = v.reps();
+        s.weight = v.weight();
+        s.durationSeconds = v.durationSeconds();
+        s.distanceMeters = v.distanceMeters();
+        s.restSeconds = planSet.restSeconds == null ? e.restSeconds : planSet.restSeconds;
+        s.setType = type;
+        s.rpe = type == SetType.WARMUP ? null : planSet.rpe;
+        s.startedAt = loggedAt;
+        s.completedAt = loggedAt;
+        workoutSets.insert(s);
+    }
+
+    private void validateWorkoutDate(LocalDate date, ZoneId zone) {
+        LocalDate today = clock.instant().plusSeconds(5).atZone(zone).toLocalDate();
+        if (date == null || date.isBefore(LocalDate.of(2000, 1, 1)) || date.isAfter(today)) {
+            throw invalid("训练日期必须在 2000-01-01 至今天之间");
+        }
+    }
+
+    private Instant computeShiftedStart(Workout w, LocalDate targetDate, ZoneId zone) {
+        ZonedDateTime oldZdt = w.startedAt.atZone(zone);
+        Instant candidateStart = ZonedDateTime.of(targetDate, oldZdt.toLocalTime(), zone).toInstant();
+        Duration duration = (w.endedAt != null && !w.endedAt.isBefore(w.startedAt))
+            ? Duration.between(w.startedAt, w.endedAt)
+            : Duration.ZERO;
+        Instant now = clock.instant();
+        LocalDate today = now.atZone(zone).toLocalDate();
+        if (targetDate.equals(today) && candidateStart.plus(duration).isAfter(now)) {
+            Instant dayStart = targetDate.atStartOfDay(zone).toInstant();
+            Instant clamped = now.minus(duration);
+            candidateStart = clamped.isBefore(dayStart) ? dayStart : clamped;
+        }
+        return candidateStart;
+    }
+
+    private boolean shiftWorkoutTimestamps(Workout w, Map<UUID, List<WorkoutSet>> grouped, Instant newStartedAt) {
+        Duration delta = Duration.between(w.startedAt, newStartedAt);
+        if (delta.isZero()) {
+            return false;
+        }
+        for (var list : grouped.values()) {
+            for (var s : list) {
+                if (s.startedAt != null || s.completedAt != null) {
+                    var setUpdate = Wrappers.lambdaUpdate(WorkoutSet.class).eq(WorkoutSet::getId, s.id);
+                    if (s.startedAt != null) {
+                        setUpdate.set(WorkoutSet::getStartedAt, s.startedAt.plus(delta));
+                    }
+                    if (s.completedAt != null) {
+                        setUpdate.set(WorkoutSet::getCompletedAt, s.completedAt.plus(delta));
+                    }
+                    workoutSets.update(null, setUpdate);
+                }
+            }
+        }
+        for (var r : restRows(w.id)) {
+            var restUpdate = Wrappers.lambdaUpdate(WorkoutRest.class)
+                .eq(WorkoutRest::getId, r.id)
+                .set(WorkoutRest::getStartedAt, r.startedAt.plus(delta));
+            if (r.endedAt != null) {
+                restUpdate.set(WorkoutRest::getEndedAt, r.endedAt.plus(delta));
+            }
+            rests.update(null, restUpdate);
+        }
+        for (var p : pauseRows(w.id)) {
+            var pauseUpdate = Wrappers.lambdaUpdate(WorkoutPause.class)
+                .eq(WorkoutPause::getId, p.id)
+                .set(WorkoutPause::getStartedAt, p.startedAt.plus(delta));
+            if (p.endedAt != null) {
+                pauseUpdate.set(WorkoutPause::getEndedAt, p.endedAt.plus(delta));
+            }
+            pauses.update(null, pauseUpdate);
+        }
+        w.startedAt = newStartedAt;
+        if (w.endedAt != null) {
+            w.endedAt = w.endedAt.plus(delta);
+        }
+        w.lastEventAt = w.lastEventAt == null ? newStartedAt : w.lastEventAt.plus(delta);
+        return true;
     }
 
     private Target target(TrainingPlanSet s) {

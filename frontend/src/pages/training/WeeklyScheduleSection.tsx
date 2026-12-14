@@ -58,6 +58,7 @@ import { useAnimatedNumber } from '@/shared/ui/useAnimatedNumber'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
 import { type PlanSummary, type Stamp, stamp } from './api'
 import { PlanPreviewLineup } from './PlanPreview'
+import { calendarDate, localDay } from './historyCalendar'
 import { planDetailRoute } from './planRoutes'
 import { usePageExitWarning } from './usePageExitWarning'
 import { useTrainingResource } from './useTrainingResource'
@@ -130,11 +131,13 @@ export function WeeklyScheduleSection({
   plansLoaded,
   workout,
   onPlansRefresh,
+  onQuickLog,
 }: {
   plans: PlanSummary[]
   plansLoaded: boolean
   workout: WorkoutControls
   onPlansRefresh: () => void
+  onQuickLog?: (plan: PlanSummary, initialDate: string) => void
 }) {
   const { t } = useTranslation('training')
   const { t: common } = useTranslation('common')
@@ -1293,10 +1296,12 @@ export function WeeklyScheduleSection({
               >
                 <DayCanvas
                   day={selectedDay}
+                  weekStartDate={currentSchedule.weekStartDate}
                   linkedSummary={selectedDay.planId ? plansById.get(selectedDay.planId) : undefined}
                   nextTrainingDay={nextTrainingDay}
                   weeklyMuscleSummary={weeklyMuscleSummary}
                   workout={workout}
+                  onQuickLog={onQuickLog}
                   onEditDay={() => openEditor(selectedDay.dayOfWeek)}
                   onSelectDay={(dow) => selectPillar(dow)}
                 />
@@ -1324,18 +1329,22 @@ export function WeeklyScheduleSection({
 
 function DayCanvas({
   day,
+  weekStartDate,
   linkedSummary,
   nextTrainingDay,
   weeklyMuscleSummary,
   workout,
+  onQuickLog,
   onEditDay,
   onSelectDay,
 }: {
   day: WeeklyScheduleDayView
+  weekStartDate: string
   linkedSummary?: PlanSummary
   nextTrainingDay?: WeeklyScheduleDayView
   weeklyMuscleSummary: [Muscle, number][]
   workout: WorkoutControls
+  onQuickLog?: (plan: PlanSummary, initialDate: string) => void
   onEditDay: () => void
   onSelectDay: (dow: number) => void
 }) {
@@ -1502,6 +1511,11 @@ function DayCanvas({
   const dayNote = day.notes.trim()
   const planNote = linkedSummary.notes.trim()
   const distinctPlanNote = planNote && planNote !== dayNote ? planNote : ''
+  const today = localDay()
+  const targetDayDate = calendarDate(weekStartDate)
+  targetDayDate.setDate(targetDayDate.getDate() + (day.dayOfWeek - 1))
+  const scheduledDate = localDay(targetDayDate)
+  const quickLogDate = scheduledDate <= today ? scheduledDate : today
 
   return (
     <section className={styles.dayCanvas} aria-label={dayTitle}>
@@ -1576,6 +1590,18 @@ function DayCanvas({
           >
             <ArrowButtonContent direction="right" label={t(($) => $.start)} />
           </Button>
+          {onQuickLog && (
+            <Button
+              type="button"
+              variant="secondary"
+              width="auto"
+              motion="rise"
+              disabled={workout.busy || noExercises}
+              onClick={() => onQuickLog(linkedSummary, quickLogDate)}
+            >
+              {t(($) => $.quickLog.action)}
+            </Button>
+          )}
           <Button type="button" variant="secondary" width="auto" motion="rise" onClick={onEditDay}>
             {t(($) => $.weekly.editThisDay)}
           </Button>
