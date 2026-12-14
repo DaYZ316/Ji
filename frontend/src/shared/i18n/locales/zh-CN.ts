@@ -8,6 +8,13 @@ export default {
       EXPIRED: '已到期',
       REVOKED: '已撤销',
     },
+    term: {
+      permanent: '永久',
+      daysLeft: '剩 {{days}} 天',
+      hoursLeft: '剩 {{hours}} 小时',
+      minutesLeft: '剩 {{minutes}} 分钟',
+      expiresTooltip: '到期 {{date}}',
+    },
   },
   picker: {
     searchOptions: '输入以匹配选项',

@@ -1263,7 +1263,7 @@
   top: calc(100% + var(--space-3));
   right: 0;
   display: grid;
-  width: min(256px, calc(100vw - 32px));
+  width: min(272px, calc(100vw - 32px));
   max-height: calc(100dvh - var(--header-height) - var(--space-6));
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1317,7 +1317,7 @@
 
   /* Name, role, and points share one header row; points stay right-aligned before the track. */
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-1) var(--space-2);
@@ -1330,6 +1330,7 @@
 
 .accountIdentityMain {
   display: inline-flex;
+  flex: 1 1 0;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-2);
@@ -1388,6 +1389,9 @@
 }
 
 .accountRole {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-label);
   background: var(--raised);
@@ -1395,6 +1399,21 @@
   font-size: var(--font-id);
   font-weight: var(--weight-medium);
   line-height: var(--leading-heading);
+  white-space: nowrap;
+}
+
+.accountRole:focus-visible {
+  outline: var(--stroke-width) solid var(--primary);
+  outline-offset: var(--stroke-width);
+}
+
+.accountRoleSep {
+  opacity: 0.72;
+}
+
+.accountRoleTerm {
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
 }
 
 .accountRole[data-paid] {

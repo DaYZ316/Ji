@@ -8,6 +8,13 @@ export default {
       EXPIRED: 'Expired',
       REVOKED: 'Revoked',
     },
+    term: {
+      permanent: 'Permanent',
+      daysLeft: '{{days}}d left',
+      hoursLeft: '{{hours}}h left',
+      minutesLeft: '{{minutes}}m left',
+      expiresTooltip: 'Expires {{date}}',
+    },
   },
   picker: {
     searchOptions: 'Type to filter options',

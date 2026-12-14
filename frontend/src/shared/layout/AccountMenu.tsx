@@ -1,16 +1,21 @@
 import { type MouseEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
+import { getMembership, type Membership } from '@/shared/api/account'
 import { logout } from '@/shared/api/client'
 import { describeError, type ErrorDescription } from '@/shared/api/errors'
+import { fetchQuery, readQuery } from '@/shared/api/queryCache'
 import {
   announceAiPlanRefresh,
   claimDailyBonus,
   dismissDailyCheckin,
   isDailyCheckinDismissed,
+  subscribeAiPlan,
 } from '@/shared/account/aiPlan'
 import { formatNumber } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
+import { date } from '@/shared/lib/date'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useCurrentUser } from '@/shared/auth/currentUser'
@@ -25,6 +30,32 @@ import { useJio } from '@/shared/jio/context'
 import styles from './Shell.module.css'
 
 const autoShownCheckins = new Set<string>()
+const MEMBERSHIP_KEY = '/api/v1/membership/me'
+const MEMBERSHIP_STALE_MS = 60_000
+const MEMBERSHIP_TAGS = ['account', 'account:membership'] as const
+const MINUTE_MS = 60_000
+const HOUR_MS = 3_600_000
+const DAY_MS = 86_400_000
+
+function formatRemainingTerm(
+  expiresAt: string,
+  now: number,
+  t: TFunction<'common'>,
+): string | undefined {
+  const timestamp = Date.parse(expiresAt)
+  if (!Number.isFinite(timestamp)) return undefined
+  const remainingMs = timestamp - now
+  if (remainingMs <= 0) return undefined
+  if (remainingMs >= DAY_MS) {
+    return t(($) => $.membership.term.daysLeft, { days: Math.ceil(remainingMs / DAY_MS) })
+  }
+  if (remainingMs >= HOUR_MS) {
+    return t(($) => $.membership.term.hoursLeft, { hours: Math.floor(remainingMs / HOUR_MS) })
+  }
+  return t(($) => $.membership.term.minutesLeft, {
+    minutes: Math.min(59, Math.max(1, Math.ceil(remainingMs / MINUTE_MS))),
+  })
+}
 
 // Branded Ji points icon: 32x32 open orbit stroke in ink with orange Ji dot and energy spark.
 function PointsBalanceIcon() {
@@ -147,6 +178,38 @@ export function AccountMenu() {
     : plan
       ? t(($) => $.membership.tiers[plan.tier])
       : undefined
+  const needsMembershipExpiry = Boolean(
+    userId && !isAdmin && (plan?.tier === 'MEMBER' || plan?.tier === 'PREMIUM'),
+  )
+  const [membershipState, setMembershipState] = useState<{
+    userId: string
+    data: Membership
+  } | null>(() => {
+    if (!userId) return null
+    const cached = readQuery<Membership>(MEMBERSHIP_KEY)?.data
+    return cached ? { userId, data: cached } : null
+  })
+  const [membershipRevision, setMembershipRevision] = useState(0)
+  const [now, setNow] = useState(Date.now)
+  const membership =
+    userId && membershipState?.userId === userId ? membershipState.data : undefined
+  const activeExpiresAt =
+    needsMembershipExpiry &&
+    membership &&
+    membership.status === 'ACTIVE' &&
+    membership.tier === plan?.tier
+      ? membership.expiresAt
+      : null
+  const membershipTerm =
+    !isAdmin && plan?.tier === 'DIRECT'
+      ? t(($) => $.membership.term.permanent)
+      : activeExpiresAt
+        ? formatRemainingTerm(activeExpiresAt, now, t)
+        : undefined
+  const identityBadgeTooltip =
+    activeExpiresAt && membershipTerm
+      ? t(($) => $.membership.term.expiresTooltip, { date: date(activeExpiresAt) })
+      : ''
   const label = [t(($) => $.navigation.account), displayName].filter(Boolean).join(' · ')
   const checkinDayKey = plan?.freeDailyResetsAt ?? 'today'
   const checkinBadgeCount =
@@ -368,6 +431,39 @@ export function AccountMenu() {
   }, [checkinOpen, claiming, dismissCheckinPopover])
 
   useEffect(() => {
+    const refresh = () => setMembershipRevision((value) => value + 1)
+    window.addEventListener('ji:agent-data-updated', refresh)
+    const unsubscribePlan = subscribeAiPlan(refresh)
+    return () => {
+      window.removeEventListener('ji:agent-data-updated', refresh)
+      unsubscribePlan()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!userId || !needsMembershipExpiry) return
+    const controller = new AbortController()
+    fetchQuery(MEMBERSHIP_KEY, (signal) => getMembership(signal), {
+      staleMs: MEMBERSHIP_STALE_MS,
+      tags: MEMBERSHIP_TAGS,
+      signal: controller.signal,
+    })
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setMembershipState({ userId, data })
+        }
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [userId, needsMembershipExpiry, open, membershipRevision])
+
+  useEffect(() => {
+    if (!open || !activeExpiresAt) return
+    const timer = window.setInterval(() => setNow(Date.now()), MINUTE_MS)
+    return () => window.clearInterval(timer)
+  }, [open, activeExpiresAt])
+
+  useEffect(() => {
     if (!open || confirmingLogout || leaving) return
 
     function outside(event: PointerEvent) {
@@ -427,6 +523,7 @@ export function AccountMenu() {
           aria-hidden={jioOpen || undefined}
           onClick={() => {
             if (checkinOpen) dismissCheckinPopover()
+            if (!open) setNow(Date.now())
             setOpen((current) => !current)
           }}
         >
@@ -513,13 +610,24 @@ export function AccountMenu() {
               <span className={styles.accountIdentityMain}>
                 <strong>{displayName}</strong>
                 {identityBadge && (
-                  <span
-                    className={styles.accountRole}
-                    data-admin={isAdmin || undefined}
-                    data-paid={isPaidTier || undefined}
-                  >
-                    {identityBadge}
-                  </span>
+                  <Tooltip content={identityBadgeTooltip} side="bottom">
+                    <span
+                      className={styles.accountRole}
+                      data-admin={isAdmin || undefined}
+                      data-paid={isPaidTier || undefined}
+                      tabIndex={identityBadgeTooltip ? 0 : undefined}
+                    >
+                      <span>{identityBadge}</span>
+                      {membershipTerm && (
+                        <>
+                          <span className={styles.accountRoleSep} aria-hidden="true">
+                            ·
+                          </span>
+                          <span className={styles.accountRoleTerm}>{membershipTerm}</span>
+                        </>
+                      )}
+                    </span>
+                  </Tooltip>
                 )}
               </span>
               {showMenuPoints && plan?.totalPoints !== null && plan?.totalPoints !== undefined && (
