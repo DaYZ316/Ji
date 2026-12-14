@@ -36,6 +36,7 @@ export function useLayoutMotion<T extends HTMLElement>() {
     const animations = new WeakMap<HTMLElement, Animation>()
     const observed = new Set<HTMLElement>()
     const stickyItems = new Set<HTMLElement>()
+    const activeRowTransitions = new Set<EventTarget>()
     let frame = 0
     let scrollFrame = 0
     let scrollListening = false
@@ -104,10 +105,29 @@ export function useLayoutMotion<T extends HTMLElement>() {
       syncScrollListener()
     }
 
+    const pruneTransitions = () => {
+      for (const target of activeRowTransitions) {
+        if (target instanceof Node && !target.isConnected) {
+          activeRowTransitions.delete(target)
+        }
+      }
+    }
+
+    const onTransitionRun = (event: TransitionEvent) => {
+      if (event.propertyName !== 'grid-template-rows') return
+      if (event.target) activeRowTransitions.add(event.target)
+    }
+
+    const onTransitionDone = (event: TransitionEvent) => {
+      if (event.propertyName !== 'grid-template-rows') return
+      if (event.target) activeRowTransitions.delete(event.target)
+    }
+
     const measureAndAnimate = () => {
       frame = 0
       const items = getItems()
-      const reduced = prefersReducedMotion()
+      pruneTransitions()
+      const suppressFlip = prefersReducedMotion() || activeRowTransitions.size > 0
 
       // 1. Read current visual positions (including any in-flight FLIP offset)
       //    and cancel active animations so we can read true target layout positions.
@@ -130,7 +150,7 @@ export function useLayoutMotion<T extends HTMLElement>() {
         const next = readBox(element)
         const start = visualStarts.get(element)
         boxes.set(element, next)
-        if (!start || reduced) continue
+        if (!start || suppressFlip) continue
         const dx = start.left - next.left
         const dy = start.top - next.top
         if (Math.abs(dx) >= MIN_DELTA || Math.abs(dy) >= MIN_DELTA) {
@@ -177,6 +197,9 @@ export function useLayoutMotion<T extends HTMLElement>() {
       schedule()
     })
 
+    root.addEventListener('transitionrun', onTransitionRun)
+    root.addEventListener('transitionend', onTransitionDone)
+    root.addEventListener('transitioncancel', onTransitionDone)
     resizeObserver.observe(root)
     syncObserved(resizeObserver)
     mutationObserver.observe(root, { childList: true, subtree: true })
@@ -184,6 +207,9 @@ export function useLayoutMotion<T extends HTMLElement>() {
     return () => {
       if (frame) cancelAnimationFrame(frame)
       if (scrollFrame) cancelAnimationFrame(scrollFrame)
+      root.removeEventListener('transitionrun', onTransitionRun)
+      root.removeEventListener('transitionend', onTransitionDone)
+      root.removeEventListener('transitioncancel', onTransitionDone)
       resizeObserver.disconnect()
       mutationObserver.disconnect()
       if (scrollListening) {
@@ -191,6 +217,7 @@ export function useLayoutMotion<T extends HTMLElement>() {
         scrollListening = false
       }
       stickyItems.clear()
+      activeRowTransitions.clear()
       for (const element of observed) {
         cancelAnimation(element)
       }

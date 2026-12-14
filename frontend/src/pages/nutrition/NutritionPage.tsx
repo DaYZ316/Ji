@@ -1652,7 +1652,7 @@ export function NutritionPage() {
             </div>
           )}
 
-          <div className={styles.secondaryColumn}>
+          <div className={styles.secondaryColumn} data-layout-item="">
             {isMobile && (
               <div className={styles.mobileViewSwitch}>
                 <SegmentedControl
@@ -1684,7 +1684,6 @@ export function NutritionPage() {
                 className={
                   isMobile ? `${styles.timeline} ${styles.mobileTabPanel}` : styles.timeline
                 }
-                data-layout-item=""
                 data-refreshing={isRefreshingDate || undefined}
                 aria-labelledby="nutrition-timeline-title"
                 aria-busy={(daily === undefined && !dailyError) || isRefreshingDate}
@@ -1934,7 +1933,6 @@ export function NutritionPage() {
                 className={
                   isMobile ? `${styles.favorites} ${styles.mobileTabPanel}` : styles.favorites
                 }
-                data-layout-item=""
                 aria-labelledby="nutrition-favorites-title"
                 aria-busy={templates === undefined && !templatesError}
               >
