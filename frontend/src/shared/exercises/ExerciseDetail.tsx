@@ -74,6 +74,10 @@ export function ExerciseDetail({
   )
   const { data: meta } = useExerciseResource<Metadata>('/api/v1/exercises/metadata', getLocale())
   const [updated, setUpdated] = useState<{ locale: string; data: ExerciseDetail }>()
+  const [favoritePop, setFavoritePop] = useState(false)
+  useEffect(() => {
+    setFavoritePop(false)
+  }, [id])
   useEffect(() => {
     const refresh = () => setUpdated(undefined)
     return subscribeFavorites(refresh)
@@ -268,14 +272,19 @@ export function ExerciseDetail({
                     variant="secondary"
                     shape="circle"
                     className={styles.quickButton}
+                    data-favorite-pop={favoritePop ? 'true' : undefined}
                     aria-label={data.favorite ? t(($) => $.unfavorite) : t(($) => $.favorite)}
                     aria-pressed={data.favorite}
                     aria-busy={busy || undefined}
                     disabled={busy || data.status !== 'ACTIVE'}
                     onClick={() => {
+                      const nextFavorite = !data.favorite
                       void run(
-                        (signal) => setFavorite(id, !data.favorite, signal),
-                        () => acceptUpdate({ ...data, favorite: !data.favorite }),
+                        (signal) => setFavorite(id, nextFavorite, signal),
+                        () => {
+                          acceptUpdate({ ...data, favorite: nextFavorite })
+                          setFavoritePop(nextFavorite)
+                        },
                       )
                     }}
                   >
@@ -283,17 +292,26 @@ export function ExerciseDetail({
                       viewBox="0 0 24 24"
                       fill="none"
                       stroke="currentColor"
-                      strokeWidth="1.65"
+                      strokeWidth="1.8"
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       aria-hidden="true"
                     >
-                      <path
-                        className={styles.favoriteBody}
-                        d="M7.5 3.75h9A1.75 1.75 0 0 1 18.25 5.5v14.75L12 16.5l-6.25 3.75V5.5A1.75 1.75 0 0 1 7.5 3.75Z"
-                      />
-                      <path className={styles.favoriteRibbon} d="M9.25 7.5h5.5" />
-                      <path className={styles.favoriteCheck} d="m9 10.25 2 2 4-4" />
+                      <g
+                        className={styles.favoriteGlyph}
+                        onAnimationEnd={() => setFavoritePop(false)}
+                      >
+                        <path
+                          className={styles.favoriteBody}
+                          d="M7.75 3.75h8.5A2.25 2.25 0 0 1 18.5 6v13.75a.5.5 0 0 1-.76.43L12 16.65l-5.74 3.53a.5.5 0 0 1-.76-.43V6a2.25 2.25 0 0 1 2.25-2.25Z"
+                        />
+                        <path className={styles.favoriteRibbon} d="M9.25 7.75h5.5" />
+                        <path
+                          className={styles.favoriteCheck}
+                          pathLength={1}
+                          d="M9.15 10.35 11.1 12.3l3.9-4.1"
+                        />
+                      </g>
                     </svg>
                   </Button>
                 </Tooltip>

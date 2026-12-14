@@ -228,9 +228,14 @@
 }
 
 .quickButton svg {
-  width: 24px;
-  height: 24px;
-  transition: translate var(--motion-move) var(--ease-out);
+  width: 22px;
+  height: 22px;
+  overflow: visible;
+}
+
+.favoriteGlyph {
+  transform-origin: 12px 4px;
+  transition: transform var(--motion-move) var(--ease-out);
 }
 
 .favoriteBody {
@@ -240,18 +245,25 @@
 
 .favoriteRibbon {
   stroke: var(--icon-accent, var(--primary));
-}
-
-.favoriteRibbon,
-.favoriteCheck {
+  transform-origin: 12px 7.75px;
   transition:
     opacity var(--motion-feedback) var(--ease-out),
-    stroke var(--motion-feedback) var(--ease-out);
+    stroke var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
 }
 
 .favoriteCheck {
   opacity: 0;
   stroke: var(--surface);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transform-origin: 12px 10.5px;
+  transform: scale(0.84);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    stroke var(--motion-feedback) var(--ease-out),
+    stroke-dashoffset var(--motion-move) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
 }
 
 .detail .quickButton:not(:disabled):is(:focus-visible, [data-touch-hover]) {
@@ -262,13 +274,27 @@
   text-decoration: none;
 }
 
+.quickButton:not(:disabled):is(:focus-visible, [data-touch-hover]) .favoriteGlyph {
+  transform: translateY(-0.75px) scaleY(1.06);
+}
+
+.quickButton:not(:disabled, [aria-pressed='true']):is(:focus-visible, [data-touch-hover])
+  .favoriteRibbon {
+  transform: translateY(1px) scaleX(1.14);
+}
+
+.quickButton[aria-pressed='true']:not(:disabled):is(:focus-visible, [data-touch-hover])
+  .favoriteGlyph {
+  transform: translateY(-1px) scale(1.04);
+}
+
 .quickButton:not(:disabled):is(:focus-visible, [data-touch-hover]) .favoriteCheck {
   stroke: var(--button-hover-background);
 }
 
-.quickButton:not(:disabled):is(:focus-visible, [data-touch-hover]) svg {
-  transform: none;
-  translate: 0 -1px;
+.quickButton[aria-pressed='true']:not(:disabled):is(:focus-visible, [data-touch-hover])
+  .favoriteCheck {
+  transform: scale(1.08);
 }
 
 @media (hover: hover) {
@@ -280,13 +306,24 @@
     text-decoration: none;
   }
 
+  .quickButton:not(:disabled):hover .favoriteGlyph {
+    transform: translateY(-0.75px) scaleY(1.06);
+  }
+
+  .quickButton:not(:disabled, [aria-pressed='true']):hover .favoriteRibbon {
+    transform: translateY(1px) scaleX(1.14);
+  }
+
+  .quickButton[aria-pressed='true']:not(:disabled):hover .favoriteGlyph {
+    transform: translateY(-1px) scale(1.04);
+  }
+
   .quickButton:not(:disabled):hover .favoriteCheck {
     stroke: var(--button-hover-background);
   }
 
-  .quickButton:not(:disabled):hover svg {
-    transform: none;
-    translate: 0 -1px;
+  .quickButton[aria-pressed='true']:not(:disabled):hover .favoriteCheck {
+    transform: scale(1.08);
   }
 }
 
@@ -300,14 +337,49 @@
 
 .quickButton[aria-pressed='true'] .favoriteRibbon {
   opacity: 0;
+  transform: scaleX(0.35);
 }
 
 .quickButton[aria-pressed='true'] .favoriteCheck {
   opacity: 1;
+  stroke-dashoffset: 0;
+  transform: scale(1);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out) 45ms,
+    stroke var(--motion-feedback) var(--ease-out),
+    stroke-dashoffset var(--motion-resize) var(--ease-out) 60ms,
+    transform var(--motion-resize) var(--ease-spring) 60ms;
+}
+
+.quickButton[data-favorite-pop='true'] .favoriteGlyph {
+  animation: favoritePop 420ms var(--ease-spring);
+}
+
+@keyframes favoritePop {
+  0% {
+    transform: scale(1);
+  }
+
+  35% {
+    transform: scale(1.14, 0.92);
+  }
+
+  68% {
+    transform: scale(0.95, 1.07);
+  }
+
+  100% {
+    transform: scale(1);
+  }
 }
 
 .quickButton:not(:disabled):active {
   scale: 0.92;
+}
+
+.quickButton:not(:disabled):active .favoriteGlyph {
+  transform: scale(0.94);
+  transition-duration: var(--motion-press);
 }
 
 .detail .quickButton:disabled {
@@ -1166,6 +1238,7 @@
   .stageOpen svg,
   .quickButton,
   .quickButton svg,
+  .favoriteGlyph,
   .favoriteBody,
   .favoriteRibbon,
   .favoriteCheck,
@@ -1174,5 +1247,19 @@
   .detail .frameTab,
   .frameTab::after {
     transition: none;
+  }
+
+  .quickButton[data-favorite-pop='true'] .favoriteGlyph {
+    animation: none;
+  }
+
+  .quickButton:not(:disabled):is(:hover, :focus-visible, :active, [data-touch-hover])
+    :is(.favoriteGlyph, .favoriteRibbon, .favoriteCheck) {
+    transform: none;
+  }
+
+  .quickButton[aria-pressed='true'] .favoriteCheck {
+    stroke-dashoffset: 0;
+    transform: none;
   }
 }

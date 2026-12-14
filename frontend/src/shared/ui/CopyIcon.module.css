@@ -1,52 +1,83 @@
 .icon {
   width: 24px;
   height: 24px;
+  overflow: visible;
 }
 
 .back,
 .front {
-  transition: translate var(--motion-move) var(--ease-out);
+  transition: transform var(--motion-move) var(--ease-out);
+}
+
+.back {
+  transform-origin: 10px 10px;
+}
+
+.front {
+  transform-origin: 14px 14px;
 }
 
 .fold {
   stroke: var(--icon-accent, var(--primary));
-  transition: stroke var(--motion-feedback) var(--ease-out);
+  transform-origin: 16.5px 10.5px;
+  transition:
+    stroke var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
 }
 
 :is(button, a):not(:disabled):is(:focus-visible, [data-touch-hover]) .back {
-  translate: -0.5px -0.5px;
+  transform: translate(-1.35px, -1.35px) rotate(-3deg);
 }
 
 :is(button, a):not(:disabled):is(:focus-visible, [data-touch-hover]) .front {
-  translate: 0.5px 0.5px;
+  transform: translate(1.35px, 1.35px) rotate(2deg);
 }
 
-button:not(:disabled):is(:focus-visible, [data-touch-hover]) .fold {
-  stroke: var(--button-hover-foreground);
+:is(button, a):not(:disabled):is(:focus-visible, [data-touch-hover]) .fold {
+  stroke: var(--icon-accent, var(--button-hover-foreground));
+  transform: translate(0.25px, -0.25px) scale(1.06);
 }
 
 @media (hover: hover) {
   :is(button, a):not(:disabled):hover .back {
-    translate: -0.5px -0.5px;
+    transform: translate(-1.35px, -1.35px) rotate(-3deg);
   }
 
   :is(button, a):not(:disabled):hover .front {
-    translate: 0.5px 0.5px;
+    transform: translate(1.35px, 1.35px) rotate(2deg);
   }
 
-  button:not(:disabled):hover .fold {
-    stroke: var(--button-hover-foreground);
+  :is(button, a):not(:disabled):hover .fold {
+    stroke: var(--icon-accent, var(--button-hover-foreground));
+    transform: translate(0.25px, -0.25px) scale(1.06);
   }
+}
+
+:is(button, a):not(:disabled):active .back {
+  transform: translate(-0.45px, -0.45px) rotate(-1deg);
+  transition-duration: var(--motion-press);
+}
+
+:is(button, a):not(:disabled):active .front {
+  transform: translate(0.45px, 0.45px) rotate(0.5deg);
+  transition-duration: var(--motion-press);
+}
+
+:is(button, a):not(:disabled):active .fold {
+  transform: none;
+  transition-duration: var(--motion-press);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .back,
-  .front {
-    translate: none;
+  .front,
+  .fold {
+    transform: none;
     transition: none;
   }
 
-  :is(button, a):not(:disabled):is(:hover, :focus-visible, [data-touch-hover]) :is(.back, .front) {
-    translate: none;
+  :is(button, a):not(:disabled):is(:hover, :focus-visible, :active, [data-touch-hover])
+    :is(.back, .front, .fold) {
+    transform: none;
   }
 }

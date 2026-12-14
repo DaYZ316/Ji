@@ -8,7 +8,7 @@ export function CopyIcon() {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.65"
+      strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
       data-copy-icon=""
@@ -16,12 +16,11 @@ export function CopyIcon() {
     >
       <path
         className={styles.back}
-        d="M14.5 4.75V4A1.75 1.75 0 0 0 12.75 2.25h-7A1.75 1.75 0 0 0 4 4v11.25A1.75 1.75 0 0 0 5.75 17H6"
+        d="M15.25 7.25V5.5a2.25 2.25 0 0 0-2.25-2.25H6.5A2.25 2.25 0 0 0 4.25 5.5v9A2.25 2.25 0 0 0 6.5 16.75h2.25"
       />
       <g className={styles.front}>
-        <path d="M10.25 6.75h5L20 11.5v8.25a1.75 1.75 0 0 1-1.75 1.75h-8a1.75 1.75 0 0 1-1.75-1.75V8.5a1.75 1.75 0 0 1 1.75-1.75Z" />
-        <path className={styles.fold} d="M15.25 6.75V11.5H20" />
-        <path d="M12 15h4.5M12 18h3" />
+        <path d="M15 7.25H11a2.25 2.25 0 0 0-2.25 2.25v9A2.25 2.25 0 0 0 11 20.75h6.5a2.25 2.25 0 0 0 2.25-2.25V12" />
+        <path className={styles.fold} d="M15 7.25 19.75 12h-3.25A1.5 1.5 0 0 1 15 10.5V7.25Z" />
       </g>
     </svg>
   )
