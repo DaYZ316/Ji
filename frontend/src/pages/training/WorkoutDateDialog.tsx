@@ -47,12 +47,6 @@ export function WorkoutDateDialog({
   const { busy, run } = useTrainingMutation()
 
   useEffect(() => {
-    if (!open || !target) return
-    setDate(localDay(new Date(target.startedAt)))
-    attempt.current = undefined
-  }, [open, target])
-
-  useEffect(() => {
     const node = dialog.current
     if (!open || !node) return
     const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -76,8 +70,7 @@ export function WorkoutDateDialog({
     void run(
       async (signal) => {
         if (attempt.current?.key !== key) {
-          const version =
-            target.version ?? (await fetchWorkoutSession(target.id, signal)).version
+          const version = target.version ?? (await fetchWorkoutSession(target.id, signal)).version
           attempt.current = { key, stamp: stamp(version) }
         }
         return updateWorkoutDate(

@@ -578,6 +578,7 @@ function TrainingWorkspace() {
         onConfirm={workout.confirmStart}
       />
       <QuickLogWorkoutDialog
+        key={quickLogState.open ? 'quick-log-open' : 'quick-log-closed'}
         open={quickLogState.open}
         plan={quickLogState.plan}
         plans={list}

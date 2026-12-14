@@ -1075,7 +1075,9 @@ function DayRecords({
                             {t(($) => $.statuses[item.status])}
                           </span>
                           {item.quickLogged && (
-                            <span className={styles.quickLogBadge}>{t(($) => $.quickLog.badge)}</span>
+                            <span className={styles.quickLogBadge}>
+                              {t(($) => $.quickLog.badge)}
+                            </span>
                           )}
                         </span>
                         <span className={styles.recordMeta}>
@@ -1250,6 +1252,7 @@ function DayRecords({
         }}
       />
       <WorkoutDateDialog
+        key={`${dateOpen}-${dateTarget?.id ?? 'none'}-${dateTarget?.startedAt ?? ''}`}
         target={dateTarget}
         open={dateOpen}
         onClose={() => setDateOpen(false)}

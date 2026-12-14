@@ -2116,7 +2116,9 @@ function Workout({ initial }: { initial: Session }) {
                     role={!open && session.quickLogged ? undefined : 'timer'}
                     aria-live={!open && session.quickLogged ? undefined : 'off'}
                   >
-                    {!open && session.quickLogged ? t(($) => $.quickLog.untimed) : timerLabel(timer)}
+                    {!open && session.quickLogged
+                      ? t(($) => $.quickLog.untimed)
+                      : timerLabel(timer)}
                   </strong>
                 )}
                 {!open && (
@@ -3839,6 +3841,9 @@ function Workout({ initial }: { initial: Session }) {
         onClose={() => setNumberSheet(null)}
       />
       <WorkoutDateDialog
+        key={
+          dateDialogOpen && !open ? `date-open-${session.id}-${session.startedAt}` : 'date-closed'
+        }
         open={dateDialogOpen && !open}
         target={
           !open
@@ -3986,7 +3991,7 @@ function WorkoutBattleReport({
                 <dd>
                   <strong
                     className={styles.reportFigure}
-                    data-untimed={(quickLogged || report.quickLogged) || undefined}
+                    data-untimed={quickLogged || report.quickLogged || undefined}
                     aria-label={
                       quickLogged || report.quickLogged ? t(($) => $.quickLog.untimed) : undefined
                     }

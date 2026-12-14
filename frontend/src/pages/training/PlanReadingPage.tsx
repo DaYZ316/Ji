@@ -906,6 +906,7 @@ function PlanReading({ plan }: { plan: Plan }) {
         onConfirm={workout.confirmStart}
       />
       <QuickLogWorkoutDialog
+        key={quickLogOpen ? 'quick-log-open' : 'quick-log-closed'}
         open={quickLogOpen}
         plan={{
           id: plan.id,
@@ -917,7 +918,9 @@ function PlanReading({ plan }: { plan: Plan }) {
         onSuccess={(session, date) => {
           setQuickLogOpen(false)
           const returnTo = historyLocation(date.slice(0, 7), date, 0)
-          void navigate(workoutRoute(session.id) + '?' + new URLSearchParams({ returnTo }).toString())
+          void navigate(
+            workoutRoute(session.id) + '?' + new URLSearchParams({ returnTo }).toString(),
+          )
         }}
       />
     </>

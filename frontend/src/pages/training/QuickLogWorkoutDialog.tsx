@@ -8,12 +8,7 @@ import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
 import { useToast } from '@/shared/ui/toast/toastContext'
-import {
-  type PlanSummary,
-  quickLogWorkout,
-  type QuickLogWorkoutInput,
-  type Session,
-} from './api'
+import { type PlanSummary, quickLogWorkout, type QuickLogWorkoutInput, type Session } from './api'
 import { localDay } from './historyCalendar'
 import { useTrainingMutation } from './useTrainingResource'
 import styles from './QuickLogWorkoutDialog.module.css'
@@ -48,27 +43,16 @@ export function QuickLogWorkoutDialog({
     () => (plans ?? []).filter((item) => item.exerciseCount > 0),
     [plans],
   )
+  const resolvedDate = initialDate && initialDate <= today ? initialDate : today
   const [selectedPlanId, setSelectedPlanId] = useState('')
-  const [date, setDate] = useState(today)
+  const [date, setDate] = useState(resolvedDate)
   const attempt = useRef<{ key: string; operationId: string; occurredAt: string } | undefined>(
     undefined,
   )
   const { busy, run } = useTrainingMutation()
 
-  const resolvedDate = initialDate && initialDate <= today ? initialDate : today
   const activePlan =
     plan ?? selectablePlans.find((item) => item.id === selectedPlanId) ?? selectablePlans[0]
-
-  useEffect(() => {
-    if (!open) return
-    setDate(resolvedDate)
-    if (!plan) {
-      setSelectedPlanId((prev) =>
-        selectablePlans.some((item) => item.id === prev) ? prev : (selectablePlans[0]?.id ?? ''),
-      )
-    }
-    attempt.current = undefined
-  }, [open, plan, resolvedDate, selectablePlans])
 
   useEffect(() => {
     const node = dialog.current

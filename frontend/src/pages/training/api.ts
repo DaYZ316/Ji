@@ -1,9 +1,13 @@
 import { requestJson } from '@/shared/api/client'
 import { invalidateTags } from '@/shared/api/queryCache'
 import type { ExerciseSnapshot, RecordType } from '@/shared/exercises/catalog'
-import type { WorkoutSummary, WorkoutStatus } from '@/shared/training/currentWorkout'
+import {
+  workoutPath,
+  type WorkoutSummary,
+  type WorkoutStatus,
+} from '@/shared/training/currentWorkout'
 
-export { workoutPath } from '@/shared/training/currentWorkout'
+export { workoutPath }
 
 export type SetType = 'NORMAL' | 'WARMUP' | 'DROP' | 'FAILURE'
 export type RecordKind = 'MAX_WEIGHT' | 'MAX_E1RM' | 'MAX_SET_VOLUME'
@@ -285,11 +289,7 @@ export function quickLogWorkout(input: QuickLogWorkoutInput, signal?: AbortSigna
   return write<Session>(workoutPath() + '/quick-log', 'POST', input, signal)
 }
 
-export function updateWorkoutDate(
-  id: string,
-  input: UpdateWorkoutDateInput,
-  signal?: AbortSignal,
-) {
+export function updateWorkoutDate(id: string, input: UpdateWorkoutDateInput, signal?: AbortSignal) {
   return write<Session>(workoutPath(id) + '/date', 'PATCH', input, signal)
 }
 
