@@ -8,7 +8,7 @@ import {
   useState,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { useLocation, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useJio } from '@/shared/jio/context'
 import { JioIcon } from '@/shared/jio/JioIcon'
@@ -39,7 +39,7 @@ export type EditActionMenuProps = {
 }
 
 const SPLIT_OPEN_EVENT = 'ji:edit-split-open'
-const TRAY_GAP = 6
+const TRAY_GAP = 8
 const VIEWPORT_MARGIN = 12
 
 function clamp(value: number, min: number, max: number) {
@@ -61,8 +61,8 @@ function positionSplitTray(
   if (rect.bottom < 0 || rect.top > vh) return false
 
   const trayRect = tray.getBoundingClientRect()
-  const trayW = trayRect.width || 220
-  const trayH = trayRect.height || 46
+  const trayW = trayRect.width || 80
+  const trayH = trayRect.height || 36
 
   const canRight = rect.right + TRAY_GAP + trayW <= vw - VIEWPORT_MARGIN
   const canLeft = rect.left - TRAY_GAP - trayW >= VIEWPORT_MARGIN
@@ -275,10 +275,10 @@ export function EditActionMenu({
       triggerRef.current?.focus({ preventScroll: true })
     }
 
-    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('pointerdown', onPointerDown, true)
     window.addEventListener('keydown', onKeyDown, true)
     return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('pointerdown', onPointerDown, true)
       window.removeEventListener('keydown', onKeyDown, true)
     }
   }, [menuOpen])
@@ -478,54 +478,46 @@ export function EditActionMenu({
             onClick={(event) => event.stopPropagation()}
             onKeyDown={handleTrayKeyDown}
           >
-            <Button
-              type="button"
-              variant="brand-outline"
-              size="sm"
-              width="compact"
-              motion="expand"
-              role="menuitem"
-              className={styles.choiceAi}
-              onClick={handleAiSelect}
-            >
-              <JioIcon
-                state={pending?.status === 'GENERATING' ? 'thinking' : 'idle'}
-                className={styles.choiceMark}
-              />
-              <span>{t(($) => $.aiEdit.splitAi)}</span>
-              {pending && (
-                <span className={styles.pendingBadge}>{t(($) => $.aiEdit.pendingShort)}</span>
-              )}
-            </Button>
+            <Tooltip content={t(($) => $.aiEdit.splitAi)}>
+              <button
+                type="button"
+                role="menuitem"
+                aria-label={t(($) => $.aiEdit.splitAi)}
+                className={`${styles.orb} ${styles.orbAi}`}
+                onClick={handleAiSelect}
+              >
+                <JioIcon
+                  state={pending?.status === 'GENERATING' ? 'thinking' : 'idle'}
+                  className={styles.choiceMark}
+                />
+                {pending && <span className={styles.orbPendingDot} aria-hidden="true" />}
+              </button>
+            </Tooltip>
 
             {manualTo ? (
-              <ButtonLink
-                to={manualTo}
-                variant="secondary"
-                size="sm"
-                width="compact"
-                motion="expand"
-                role="menuitem"
-                className={styles.choiceManual}
-                onClick={handleManualLinkClick}
-              >
-                <ManualPencilIcon />
-                <span>{manualLabel ?? t(($) => $.aiEdit.splitManual)}</span>
-              </ButtonLink>
+              <Tooltip content={manualLabel ?? t(($) => $.aiEdit.splitManual)}>
+                <Link
+                  to={manualTo}
+                  role="menuitem"
+                  aria-label={manualLabel ?? t(($) => $.aiEdit.splitManual)}
+                  className={`${styles.orb} ${styles.orbManual}`}
+                  onClick={handleManualLinkClick}
+                >
+                  <ManualPencilIcon />
+                </Link>
+              </Tooltip>
             ) : (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                width="compact"
-                motion="expand"
-                role="menuitem"
-                className={styles.choiceManual}
-                onClick={handleManualSelect}
-              >
-                <ManualPencilIcon />
-                <span>{manualLabel ?? t(($) => $.aiEdit.splitManual)}</span>
-              </Button>
+              <Tooltip content={manualLabel ?? t(($) => $.aiEdit.splitManual)}>
+                <button
+                  type="button"
+                  role="menuitem"
+                  aria-label={manualLabel ?? t(($) => $.aiEdit.splitManual)}
+                  className={`${styles.orb} ${styles.orbManual}`}
+                  onClick={handleManualSelect}
+                >
+                  <ManualPencilIcon />
+                </button>
+              </Tooltip>
             )}
           </div>,
           resolvedHost,

@@ -42,106 +42,188 @@
   font-weight: var(--weight-semibold);
 }
 
+/* 无边框透明宿主：仅承载从触发按钮分裂出的两颗图标圆球 */
 .tray {
   display: none;
   position: fixed;
   inset: var(--edit-split-top, 0) auto auto var(--edit-split-left, 0);
   z-index: 410;
   margin: 0;
-  padding: var(--space-1);
-  border: var(--stroke-width) solid var(--border);
-  border-radius: var(--radius-button);
-  background: var(--surface);
-  box-shadow: var(--shadow-lg);
-  color: var(--ink);
-  opacity: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
   pointer-events: none;
-  transform-origin: right center;
-  transform: translateX(var(--space-2)) scaleX(0.94);
   transition:
-    opacity var(--motion-feedback) var(--ease-out),
-    transform var(--motion-move) var(--ease-sprint),
-    display var(--motion-feedback) allow-discrete,
-    overlay var(--motion-feedback) allow-discrete;
-}
-
-.tray[data-extend='left'] {
-  transform-origin: right center;
-  transform: translateX(var(--space-2-5)) scaleX(0.92);
-}
-
-.tray[data-extend='right'] {
-  transform-origin: left center;
-  transform: translateX(calc(var(--space-2-5) * -1)) scaleX(0.92);
-}
-
-.tray[data-extend='bottom'] {
-  transform-origin: top center;
-  transform: translateY(calc(var(--space-1-5) * -1)) scale(0.96);
-}
-
-.tray[data-extend='top'] {
-  transform-origin: bottom center;
-  transform: translateY(var(--space-1-5)) scale(0.96);
+    display calc(var(--motion-move) + 40ms) allow-discrete,
+    overlay calc(var(--motion-move) + 40ms) allow-discrete;
 }
 
 .tray:popover-open {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  opacity: 1;
-  transform: none;
-  pointer-events: auto;
+  gap: var(--space-2);
 }
 
 .tray[aria-hidden='true'] {
   pointer-events: none;
 }
 
+.orb {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--button-height-sm);
+  min-width: var(--button-height-sm);
+  height: var(--button-height-sm);
+  min-height: var(--button-height-sm);
+  padding: 0;
+  border: var(--stroke-width) solid var(--border-strong);
+  border-radius: var(--radius-circle);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(var(--orb-from-x, 44px), var(--orb-from-y, 0px)) scale(0.35);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out) var(--orb-delay-close, 0ms),
+    transform var(--motion-move) var(--ease-out) var(--orb-delay-close, 0ms),
+    background-color var(--motion-feedback) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.tray[data-extend='left'] .orbAi {
+  --orb-from-x: 88px;
+  --orb-from-y: 0px;
+  --orb-delay-open: 36ms;
+  --orb-delay-close: 0ms;
+}
+
+.tray[data-extend='left'] .orbManual {
+  --orb-from-x: 44px;
+  --orb-from-y: 0px;
+  --orb-delay-open: 0ms;
+  --orb-delay-close: 36ms;
+}
+
+.tray[data-extend='right'] .orbAi {
+  --orb-from-x: -44px;
+  --orb-from-y: 0px;
+  --orb-delay-open: 0ms;
+  --orb-delay-close: 36ms;
+}
+
+.tray[data-extend='right'] .orbManual {
+  --orb-from-x: -88px;
+  --orb-from-y: 0px;
+  --orb-delay-open: 36ms;
+  --orb-delay-close: 0ms;
+}
+
+.tray[data-extend='top'] .orbAi {
+  --orb-from-x: 22px;
+  --orb-from-y: 44px;
+  --orb-delay-open: 0ms;
+  --orb-delay-close: 24ms;
+}
+
+.tray[data-extend='top'] .orbManual {
+  --orb-from-x: -22px;
+  --orb-from-y: 44px;
+  --orb-delay-open: 24ms;
+  --orb-delay-close: 0ms;
+}
+
+.tray[data-extend='bottom'] .orbAi {
+  --orb-from-x: 22px;
+  --orb-from-y: -44px;
+  --orb-delay-open: 0ms;
+  --orb-delay-close: 24ms;
+}
+
+.tray[data-extend='bottom'] .orbManual {
+  --orb-from-x: -22px;
+  --orb-from-y: -44px;
+  --orb-delay-open: 24ms;
+  --orb-delay-close: 0ms;
+}
+
+.tray:popover-open .orb {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(0, 0) scale(1);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out) var(--orb-delay-open, 0ms),
+    transform var(--motion-move) var(--ease-sprint) var(--orb-delay-open, 0ms),
+    background-color var(--motion-feedback) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
 @starting-style {
-  .tray:popover-open {
+  .tray:popover-open .orb {
     opacity: 0;
-    transform: translateX(var(--space-2)) scaleX(0.94);
-  }
-
-  .tray[data-extend='left']:popover-open {
-    transform: translateX(var(--space-2-5)) scaleX(0.92);
-  }
-
-  .tray[data-extend='right']:popover-open {
-    transform: translateX(calc(var(--space-2-5) * -1)) scaleX(0.92);
-  }
-
-  .tray[data-extend='bottom']:popover-open {
-    transform: translateY(calc(var(--space-1-5) * -1)) scale(0.96);
-  }
-
-  .tray[data-extend='top']:popover-open {
-    transform: translateY(var(--space-1-5)) scale(0.96);
+    transform: translate(var(--orb-from-x, 44px), var(--orb-from-y, 0px)) scale(0.35);
   }
 }
 
-.choiceAi,
-.choiceManual {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  white-space: nowrap;
+.orb:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--focus-offset);
+}
+
+.orb:is(:focus-visible, :active, [data-touch-hover]) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+  text-decoration: none;
+  transform: translate(0, 0) scale(1);
+}
+
+@media (hover: hover) {
+  .orb:hover {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--surface);
+    text-decoration: none;
+  }
+}
+
+.orbPendingDot {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-circle);
+  background: var(--primary);
+  box-shadow: 0 0 0 2px var(--surface);
+  pointer-events: none;
 }
 
 .choiceMark {
   flex: none;
-  --jio-icon-size: var(--space-4);
+  --jio-icon-size: 18px;
 }
 
 .manualIcon {
   flex: none;
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tray {
+  .tray,
+  .orb {
     transition: none;
+  }
+
+  .orb {
+    transform: none;
   }
 }
