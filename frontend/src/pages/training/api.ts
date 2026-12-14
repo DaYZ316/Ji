@@ -205,6 +205,17 @@ export const stamp = (version = 0, now = Date.now()): Stamp => ({
   occurredAt: new Date(now).toISOString(),
   version,
 })
+const WORKOUT_INVALIDATE_TAGS = [
+  'training:workouts',
+  'training:history',
+  'training:brief',
+  'training:schedule',
+  'nutrition:daily',
+  'home:nutrition',
+  'progress:training',
+  'exercises:stats',
+] as const
+
 export const planPath = (id?: string) =>
   '/api/v1/training-plans' + (id ? '/' + encodeURIComponent(id) : '')
 export const write = async <T>(
@@ -217,16 +228,7 @@ export const write = async <T>(
   if (path.startsWith('/api/v1/training-plans')) {
     invalidateTags(['training:plans', 'training:brief', 'training:schedule'])
   } else if (path.startsWith('/api/v1/workouts')) {
-    invalidateTags([
-      'training:workouts',
-      'training:history',
-      'training:brief',
-      'training:schedule',
-      'nutrition:daily',
-      'home:nutrition',
-      'progress:training',
-      'exercises:stats',
-    ])
+    invalidateTags(WORKOUT_INVALIDATE_TAGS)
   }
   return result
 }
@@ -244,16 +246,24 @@ export async function sendWorkoutCommand(id: string, command: Command, signal?: 
       signal,
     },
   )
-  invalidateTags([
-    'training:workouts',
-    'training:history',
-    'training:brief',
-    'training:schedule',
-    'nutrition:daily',
-    'home:nutrition',
-    'progress:training',
-    'exercises:stats',
-  ])
+  invalidateTags(WORKOUT_INVALIDATE_TAGS)
+  return result
+}
+
+export async function sendWorkoutCommandBatch(
+  id: string,
+  commands: readonly Command[],
+  signal?: AbortSignal,
+) {
+  const result = await requestJson<Session>(
+    '/api/v1/workouts/' + encodeURIComponent(id) + '/commands/batch',
+    {
+      method: 'POST',
+      body: JSON.stringify({ commands }),
+      signal,
+    },
+  )
+  invalidateTags(WORKOUT_INVALIDATE_TAGS)
   return result
 }
 

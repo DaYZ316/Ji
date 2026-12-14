@@ -1,4 +1,4 @@
-import { ApiError } from '@/shared/api/errors'
+import { ApiError, getAuthState, subscribeAuth } from '@/shared/api/client'
 import type { ExerciseSnapshot } from '@/shared/exercises/catalog'
 import type { WorkoutStatus } from '@/shared/training/currentWorkout'
 import {
@@ -6,6 +6,7 @@ import {
   emptyValues,
   fetchWorkoutSession,
   sendWorkoutCommand,
+  sendWorkoutCommandBatch,
   type Session,
   type WorkoutItem,
   type WorkoutSet,
@@ -523,37 +524,7 @@ function pruneUnapplicableQueue(
   return kept
 }
 
-function dropImmediateDependents(
-  dropped: Command,
-  queue: readonly QueuedCommand[],
-): QueuedCommand[] {
-  const localPrefix = `local-${dropped.operationId}-`
-  return queue.filter((entry) => {
-    const cmd = entry.command
-    if (cmd.setId?.startsWith(localPrefix) || cmd.exerciseId?.startsWith(localPrefix)) {
-      return false
-    }
-    if (
-      dropped.action === 'START_SET' &&
-      dropped.setId &&
-      cmd.setId === dropped.setId &&
-      (cmd.action === 'COMPLETE_SET' || cmd.action === 'SET_RPE')
-    ) {
-      return false
-    }
-    return true
-  })
-}
-
-export type WorkoutCommandQueueOptions = {
-  workoutId: string
-  initialSession: Session
-  sendCommand?: (workoutId: string, command: Command, signal: AbortSignal) => Promise<Session>
-  fetchSession?: (workoutId: string, signal: AbortSignal) => Promise<Session>
-  storage?: StorageLike | null
-  now?: () => number
-  setTimer?: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>
-  clearTimer?: (id: ReturnType<typeof setTimeout>) => void
+export type WorkoutCommandQueueHandlers = {
   onSessionConfirm?: (
     session: Session,
     command: Command,
@@ -562,9 +533,32 @@ export type WorkoutCommandQueueOptions = {
   onServerSync?: (session: Session) => void
   onConflictNotice?: (reason: 'finished' | 'rebased', session: Session) => void
   onError?: (error: unknown, droppedCommand?: Command) => void
+  onBackgroundStatusChange?: (session: Session) => void
+}
+
+export type WorkoutCommandQueueOptions = WorkoutCommandQueueHandlers & {
+  workoutId: string
+  initialSession: Session
+  sendCommand?: (workoutId: string, command: Command, signal: AbortSignal) => Promise<Session>
+  sendCommandBatch?: (
+    workoutId: string,
+    commands: readonly Command[],
+    signal: AbortSignal,
+  ) => Promise<Session>
+  fetchSession?: (workoutId: string, signal: AbortSignal) => Promise<Session>
+  storage?: StorageLike | null
+  now?: () => number
+  setTimer?: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>
+  clearTimer?: (id: ReturnType<typeof setTimeout>) => void
 }
 
 const MAX_REBASE_ATTEMPTS = 3
+const MAX_BATCH_SIZE = 50
+const ID_CREATING_ACTIONS = new Set<Command['action']>([
+  'ADD_SET',
+  'ADD_EXERCISE',
+  'REPLACE_EXERCISE',
+])
 
 function collectRemappedIds(
   prevSession: Session,
@@ -670,7 +664,74 @@ function rewriteQueuedCommandIds(
 function isPermanentClientError(error: unknown): boolean {
   if (!(error instanceof ApiError)) return false
   if (error.status === 401 || error.status === 408 || error.status === 429) return false
+  if (error.status === 403 && error.code === 'CSRF_INVALID') return false
   return error.status >= 400 && error.status < 500
+}
+
+function latestEventTimestamp(session: Session): number {
+  const rawTimes: (string | null | undefined)[] = [session.startedAt, session.endedAt]
+  for (const exercise of session.exercises) {
+    for (const set of exercise.sets) {
+      rawTimes.push(set.startedAt, set.completedAt)
+    }
+  }
+  for (const rest of session.rests) {
+    rawTimes.push(rest.startedAt, rest.endedAt)
+  }
+  for (const pause of session.pauses) {
+    rawTimes.push(pause.startedAt, pause.endedAt)
+  }
+  let max = 0
+  for (const value of rawTimes) {
+    if (!value) continue
+    const parsed = Date.parse(value)
+    if (Number.isFinite(parsed) && parsed > max) max = parsed
+  }
+  return max
+}
+
+function rebaseQueueTimestamps(queue: QueuedCommand[], latest: Session): boolean {
+  if (queue.length === 0) return false
+  let changed = false
+  const minTs = latestEventTimestamp(latest)
+  const serverNowMs = Date.parse(latest.serverNow)
+  const fallbackTs = Number.isFinite(serverNowMs) ? Math.max(minTs, serverNowMs) : minTs
+  const maxTs = Number.isFinite(serverNowMs) ? Math.max(minTs, serverNowMs + 4000) : Infinity
+
+  const headTs = Date.parse(queue[0].command.occurredAt)
+  let prevTs: number
+  if (!Number.isFinite(headTs) || headTs > maxTs) {
+    prevTs = fallbackTs
+  } else if (headTs < minTs) {
+    prevTs = minTs
+  } else {
+    prevTs = headTs
+  }
+  const nextHeadIso = new Date(prevTs).toISOString()
+  if (queue[0].command.occurredAt !== nextHeadIso) {
+    queue[0].command = { ...queue[0].command, occurredAt: nextHeadIso }
+    changed = true
+  }
+
+  for (let i = 1; i < queue.length; i += 1) {
+    const curTs = Date.parse(queue[i].command.occurredAt)
+    const upper = Math.max(prevTs, maxTs)
+    let clampedTs: number
+    if (!Number.isFinite(curTs) || curTs < prevTs) {
+      clampedTs = prevTs
+    } else if (curTs > upper) {
+      clampedTs = Math.max(prevTs, fallbackTs)
+    } else {
+      clampedTs = curTs
+    }
+    const nextIso = new Date(clampedTs).toISOString()
+    if (queue[i].command.occurredAt !== nextIso) {
+      queue[i].command = { ...queue[i].command, occurredAt: nextIso }
+      changed = true
+    }
+    prevTs = clampedTs
+  }
+  return changed
 }
 
 export class WorkoutCommandQueue {
@@ -682,18 +743,24 @@ export class WorkoutCommandQueue {
     command: Command,
     signal: AbortSignal,
   ) => Promise<Session>
+  private readonly sendCommandBatch?: (
+    workoutId: string,
+    commands: readonly Command[],
+    signal: AbortSignal,
+  ) => Promise<Session>
   private readonly fetchSession: (workoutId: string, signal: AbortSignal) => Promise<Session>
   private readonly now: () => number
   private readonly setTimer: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>
   private readonly clearTimer: (id: ReturnType<typeof setTimeout>) => void
-  private readonly onSessionConfirm?: (
+  private onSessionConfirm?: (
     session: Session,
     command: Command,
     remappedIds?: ReadonlyMap<string, string>,
   ) => void
-  private readonly onServerSync?: (session: Session) => void
-  private readonly onConflictNotice?: (reason: 'finished' | 'rebased', session: Session) => void
-  private readonly onError?: (error: unknown, droppedCommand?: Command) => void
+  private onServerSync?: (session: Session) => void
+  private onConflictNotice?: (reason: 'finished' | 'rebased', session: Session) => void
+  private onError?: (error: unknown, droppedCommand?: Command) => void
+  private onBackgroundStatusChange?: (session: Session) => void
 
   private serverSession: Session
   private projectedSession: Session
@@ -712,6 +779,8 @@ export class WorkoutCommandQueue {
     this.storageKey = workoutQueueStorageKey(options.workoutId)
     this.storage = options.storage === undefined ? defaultStorage() : options.storage
     this.sendCommand = options.sendCommand ?? sendWorkoutCommand
+    this.sendCommandBatch =
+      options.sendCommandBatch ?? (options.sendCommand ? undefined : sendWorkoutCommandBatch)
     this.fetchSession = options.fetchSession ?? fetchWorkoutSession
     this.now = options.now ?? (() => Date.now())
     this.setTimer = options.setTimer ?? ((fn, ms) => globalThis.setTimeout(fn, ms))
@@ -720,6 +789,7 @@ export class WorkoutCommandQueue {
     this.onServerSync = options.onServerSync
     this.onConflictNotice = options.onConflictNotice
     this.onError = options.onError
+    this.onBackgroundStatusChange = options.onBackgroundStatusChange
 
     this.serverSession = options.initialSession
     this.queue = isOpenWorkoutStatus(options.initialSession.status)
@@ -741,6 +811,22 @@ export class WorkoutCommandQueue {
 
   getSnapshot(): WorkoutQueueSnapshot {
     return this.snapshot
+  }
+
+  isIdle(): boolean {
+    return this.queue.length === 0 && !this.inFlight
+  }
+
+  setHandlers(handlers: WorkoutCommandQueueHandlers): void {
+    this.onSessionConfirm = handlers.onSessionConfirm
+    this.onServerSync = handlers.onServerSync
+    this.onConflictNotice = handlers.onConflictNotice
+    this.onError = handlers.onError
+    this.onBackgroundStatusChange = handlers.onBackgroundStatusChange
+  }
+
+  getBackgroundStatusHandler(): ((session: Session) => void) | undefined {
+    return this.onBackgroundStatusChange
   }
 
   enqueue(command: Command, displayMeta?: ExerciseDisplayMeta): void {
@@ -801,14 +887,92 @@ export class WorkoutCommandQueue {
     this.clearBackoffTimer()
     this.inFlight = true
     this.refreshSnapshot()
+    let forceSingle = false
 
     try {
       while (!this.disposed && this.queue.length > 0) {
+        if (
+          !forceSingle &&
+          this.sendCommandBatch &&
+          this.queue.length >= 2 &&
+          this.queue[0].attempts === 0
+        ) {
+          const batch: QueuedCommand[] = []
+          for (const entry of this.queue) {
+            if (batch.length >= MAX_BATCH_SIZE) break
+            if (entry.attempts !== 0) break
+            if (ID_CREATING_ACTIONS.has(entry.command.action)) break
+            if (
+              entry.command.setId?.startsWith('local-') ||
+              entry.command.exerciseId?.startsWith('local-')
+            ) {
+              break
+            }
+            batch.push(entry)
+          }
+          if (batch.length >= 2) {
+            const controller = new AbortController()
+            this.activeController = controller
+            try {
+              const baseVersion = this.serverSession.version
+              for (let idx = 0; idx < batch.length; idx += 1) {
+                const entry = batch[idx]
+                entry.command = { ...entry.command, version: baseVersion + idx }
+                entry.attempts = 1
+              }
+              this.persist()
+              const prevStatus = this.serverSession.status
+              const confirmed = await this.sendCommandBatch(
+                this.workoutId,
+                batch.map((entry) => entry.command),
+                controller.signal,
+              )
+              if (this.disposed || controller.signal.aborted) return
+              this.serverSession = confirmed
+              this.queue.splice(0, batch.length)
+              for (const entry of batch) {
+                this.rebaseCounts.delete(entry.command.operationId)
+              }
+              this.persist()
+              this.refreshSnapshot()
+              for (const entry of batch) {
+                this.onSessionConfirm?.(confirmed, entry.command)
+              }
+              if (confirmed.status !== prevStatus) {
+                this.onBackgroundStatusChange?.(confirmed)
+              }
+              forceSingle = false
+              continue
+            } catch (error: unknown) {
+              if (this.disposed || controller.signal.aborted) return
+              if (error instanceof ApiError && error.status === 401) {
+                this.onError?.(error)
+                break
+              }
+              if (isPermanentClientError(error)) {
+                for (const entry of batch) {
+                  entry.attempts = 0
+                }
+                this.persist()
+                forceSingle = true
+                continue
+              }
+              this.scheduleBackoff(batch[0])
+              break
+            } finally {
+              if (this.activeController === controller) {
+                this.activeController = null
+              }
+            }
+          }
+        }
+
         const head = this.queue[0]
         if (head.attempts === 0 && head.command.version !== this.serverSession.version) {
           head.command = { ...head.command, version: this.serverSession.version }
-          this.persist()
         }
+        head.attempts += 1
+        this.persist()
 
         const controller = new AbortController()
         this.activeController = controller
@@ -828,11 +992,19 @@ export class WorkoutCommandQueue {
             head.command,
             remappedIds.size > 0 ? remappedIds : undefined,
           )
+          if (confirmed.status !== prevSession.status) {
+            this.onBackgroundStatusChange?.(confirmed)
+          }
+          forceSingle = false
         } catch (error: unknown) {
           if (this.disposed || controller.signal.aborted) return
 
           if (error instanceof ApiError && error.status === 409) {
-            if (error.code === 'TRAINING_VERSION_CONFLICT') {
+            if (
+              error.code === 'TRAINING_VERSION_CONFLICT' ||
+              error.code === 'TRAINING_TIME_INVALID'
+            ) {
+              const prevStatus = this.serverSession.status
               let latest: Session
               try {
                 latest = await this.fetchSession(this.workoutId, controller.signal)
@@ -845,6 +1017,9 @@ export class WorkoutCommandQueue {
               if (this.disposed || controller.signal.aborted) return
               this.serverSession = latest
               this.onServerSync?.(latest)
+              if (latest.status !== prevStatus) {
+                this.onBackgroundStatusChange?.(latest)
+              }
               if (!isOpenWorkoutStatus(latest.status)) {
                 this.queue = []
                 this.persist()
@@ -862,16 +1037,26 @@ export class WorkoutCommandQueue {
                 continue
               }
               const rebaseCount = this.rebaseCounts.get(head.command.operationId) ?? 0
-              if (rebaseCount < MAX_REBASE_ATTEMPTS) {
+              const prevHeadOccurredAt = head.command.occurredAt
+              const versionChanged = head.command.version !== latest.version
+              rebaseQueueTimestamps(this.queue, latest)
+              const headTimeChanged = head.command.occurredAt !== prevHeadOccurredAt
+              const canRebaseTime =
+                error.code !== 'TRAINING_TIME_INVALID' || versionChanged || headTimeChanged
+              if (canRebaseTime && rebaseCount < MAX_REBASE_ATTEMPTS) {
                 this.rebaseCounts.set(head.command.operationId, rebaseCount + 1)
                 head.command = { ...head.command, version: latest.version }
+                head.attempts = 0
                 this.persist()
                 this.refreshSnapshot()
-                this.onConflictNotice?.('rebased', latest)
+                if (error.code === 'TRAINING_VERSION_CONFLICT') {
+                  this.onConflictNotice?.('rebased', latest)
+                }
                 continue
               }
               this.queue.shift()
               this.rebaseCounts.delete(head.command.operationId)
+              this.queue = pruneUnapplicableQueue(latest, this.queue)
               this.persist()
               this.refreshSnapshot()
               this.onError?.(error, head.command)
@@ -879,11 +1064,15 @@ export class WorkoutCommandQueue {
             }
 
             if (error.code === 'TRAINING_FINISHED') {
+              const prevStatus = this.serverSession.status
               try {
                 const latest = await this.fetchSession(this.workoutId, controller.signal)
                 if (this.disposed || controller.signal.aborted) return
                 this.serverSession = latest
                 this.onServerSync?.(latest)
+                if (latest.status !== prevStatus) {
+                  this.onBackgroundStatusChange?.(latest)
+                }
                 this.queue = []
                 this.persist()
                 this.refreshSnapshot()
@@ -899,15 +1088,19 @@ export class WorkoutCommandQueue {
           if (isPermanentClientError(error)) {
             this.queue.shift()
             this.rebaseCounts.delete(head.command.operationId)
+            const prevStatus = this.serverSession.status
             try {
               const latest = await this.fetchSession(this.workoutId, controller.signal)
               if (this.disposed || controller.signal.aborted) return
               this.serverSession = latest
               this.queue = pruneUnapplicableQueue(latest, this.queue)
               this.onServerSync?.(latest)
+              if (latest.status !== prevStatus) {
+                this.onBackgroundStatusChange?.(latest)
+              }
             } catch {
-              // 刷新失败时保留现有 serverSession，裁剪直接依赖后仍向调用方报告被拒绝的命令错误。
-              this.queue = dropImmediateDependents(head.command, this.queue)
+              // 刷新失败时基于现有 serverSession 裁剪所有不可执行的后续依赖，避免级联报错。
+              this.queue = pruneUnapplicableQueue(this.serverSession, this.queue)
             }
             this.persist()
             this.refreshSnapshot()
@@ -920,7 +1113,7 @@ export class WorkoutCommandQueue {
             break
           }
 
-          // 网络异常或 5xx：保持 queue[0] 字节级完全不变，按指数退避自动重试以保证后端幂等重放。
+          // 网络异常、5xx 或 403 CSRF_INVALID：保持队头命令版本与载荷不变，按指数退避自动重试以保证后端幂等重放。
           this.scheduleBackoff(head)
           break
         } finally {
@@ -936,10 +1129,11 @@ export class WorkoutCommandQueue {
   }
 
   private scheduleBackoff(head: QueuedCommand): void {
-    head.attempts += 1
     this.persist()
     const delay =
-      WORKOUT_QUEUE_BACKOFF_MS[Math.min(head.attempts - 1, WORKOUT_QUEUE_BACKOFF_MS.length - 1)]
+      WORKOUT_QUEUE_BACKOFF_MS[
+        Math.min(Math.max(1, head.attempts) - 1, WORKOUT_QUEUE_BACKOFF_MS.length - 1)
+      ]
     this.backoffMs = delay
     this.backoffTimer = this.setTimer(() => {
       this.backoffTimer = null
@@ -986,4 +1180,98 @@ export class WorkoutCommandQueue {
       listener()
     }
   }
+}
+
+const activeQueues = new Map<string, WorkoutCommandQueue>()
+const attachedWorkouts = new Set<string>()
+const detachedCleanups = new Map<string, () => void>()
+let authCleanupAttached = false
+
+export function disposeAllWorkoutQueues(): void {
+  for (const cleanup of detachedCleanups.values()) {
+    cleanup()
+  }
+  detachedCleanups.clear()
+  attachedWorkouts.clear()
+  for (const queue of activeQueues.values()) {
+    queue.dispose()
+  }
+  activeQueues.clear()
+}
+
+function ensureAuthCleanupListener(): void {
+  if (authCleanupAttached) return
+  authCleanupAttached = true
+  subscribeAuth(() => {
+    if (getAuthState().status === 'anonymous') {
+      disposeAllWorkoutQueues()
+    }
+  })
+}
+
+export function acquireWorkoutQueue(options: WorkoutCommandQueueOptions): WorkoutCommandQueue {
+  ensureAuthCleanupListener()
+  const existing = activeQueues.get(options.workoutId)
+  if (existing) {
+    detachedCleanups.get(options.workoutId)?.()
+    detachedCleanups.delete(options.workoutId)
+    attachedWorkouts.add(options.workoutId)
+    existing.setHandlers({
+      onSessionConfirm: options.onSessionConfirm,
+      onServerSync: options.onServerSync,
+      onConflictNotice: options.onConflictNotice,
+      onError: options.onError,
+      onBackgroundStatusChange: options.onBackgroundStatusChange,
+    })
+    existing.updateServerSession(options.initialSession)
+    return existing
+  }
+  const queue = new WorkoutCommandQueue(options)
+  activeQueues.set(options.workoutId, queue)
+  attachedWorkouts.add(options.workoutId)
+  return queue
+}
+
+export function releaseWorkoutQueue(workoutId: string, queue: WorkoutCommandQueue): void {
+  if (activeQueues.get(workoutId) !== queue) return
+  attachedWorkouts.delete(workoutId)
+  const bgHandler = queue.getBackgroundStatusHandler()
+  queue.setHandlers({ onBackgroundStatusChange: bgHandler })
+
+  const finalizeIfIdle = () => {
+    if (attachedWorkouts.has(workoutId) || activeQueues.get(workoutId) !== queue) return false
+    if (!queue.isIdle()) return false
+    detachedCleanups.get(workoutId)?.()
+    detachedCleanups.delete(workoutId)
+    queue.dispose()
+    activeQueues.delete(workoutId)
+    return true
+  }
+
+  if (finalizeIfIdle()) return
+
+  const unsubscribe = queue.subscribe(() => {
+    finalizeIfIdle()
+  })
+  const wake = () => queue.wake()
+  const onVisibility = () => {
+    if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+      queue.wake()
+    }
+  }
+  if (typeof window !== 'undefined') {
+    window.addEventListener('online', wake)
+  }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', onVisibility)
+  }
+  detachedCleanups.set(workoutId, () => {
+    unsubscribe()
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', wake)
+    }
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  })
 }

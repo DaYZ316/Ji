@@ -353,9 +353,23 @@ public class WorkoutService {
     @Transactional
     public Session command(UUID user, UUID id, Command input) {
         operations.lockUser(user);
+        applyCommandInTransaction(user, id, "WORKOUT:" + id, input);
+        return session(user, id);
+    }
+
+    @Transactional
+    public Session commandBatch(UUID user, UUID id, CommandBatch input) {
+        operations.lockUser(user);
         String kind = "WORKOUT:" + id;
+        for (var cmd : input.commands()) {
+            applyCommandInTransaction(user, id, kind, cmd);
+        }
+        return session(user, id);
+    }
+
+    private void applyCommandInTransaction(UUID user, UUID id, String kind, Command input) {
         if (operations.replay(user, input.operationId(), kind, input) != null) {
-            return session(user, id);
+            return;
         }
         var w = ownedWorkout(user, id);
         operations.version(w.version, input.version());
@@ -640,7 +654,6 @@ public class WorkoutService {
         w.receivedAt = clock.instant();
         workouts.updateById(w);
         operations.remember(user, input.operationId(), kind, input, id, at);
-        return session(user, id);
     }
 
     @Transactional(readOnly = true)

@@ -194,6 +194,9 @@ public final class TrainingModels {
         }
     }
 
+    public record CommandBatch(@NotEmpty @Size(max = 50) List<@NotNull @Valid Command> commands) {
+    }
+
     public record PlanItem(UUID id, UUID exerciseId, String name, RecordType recordType,
                            int restSeconds, String notes, Detail snapshot, List<Target> sets) {
     }

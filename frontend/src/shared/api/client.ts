@@ -488,7 +488,7 @@ async function authorized<T>(
   const headers = new Headers(options.headers)
   if (usedToken) headers.set('Authorization', 'Bearer ' + usedToken)
   if (options.method && !['GET', 'HEAD'].includes(options.method)) {
-    const csrf = await csrfHeaders()
+    const csrf = await csrfHeaders(options.signal ?? undefined)
     Object.entries(csrf).forEach(([key, value]) => headers.set(key, value))
   }
   try {

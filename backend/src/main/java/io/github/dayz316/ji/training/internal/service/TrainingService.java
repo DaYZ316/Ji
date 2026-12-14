@@ -134,6 +134,10 @@ public class TrainingService implements TrainingPlanning, TrainingAdjustments, T
         return workoutService.command(user, id, input);
     }
 
+    public Session commandBatch(UUID user, UUID id, CommandBatch input) {
+        return workoutService.commandBatch(user, id, input);
+    }
+
     @Override
     public Object previewCommand(UUID user, UUID id, Command input) {
         return workoutService.previewCommand(user, id, input);

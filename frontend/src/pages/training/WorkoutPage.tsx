@@ -84,11 +84,13 @@ import {
   type WorkoutSet,
 } from './api'
 import {
+  acquireWorkoutQueue,
   type ExerciseDisplayMeta,
   isOpenWorkoutStatus,
   loadPersistedQueue,
   projectSession,
-  WorkoutCommandQueue,
+  releaseWorkoutQueue,
+  type WorkoutCommandQueue,
   type WorkoutQueueSnapshot,
 } from './workoutCommandQueue'
 import { activeSeconds, shortTimerLabel, timerLabel } from './timing'
@@ -606,7 +608,10 @@ function Workout({ initial }: { initial: Session }) {
     receivedAt: nowMs(),
   }))
   const session = snapshot.projectedSession
-  const open = isOpenWorkoutStatus(session.status)
+  const serverOpen = isOpenWorkoutStatus(snapshot.serverSession.status)
+  const finishingPending =
+    serverOpen && !isOpenWorkoutStatus(session.status) && snapshot.queue.length > 0
+  const open = serverOpen
   const paused = session.status === 'PAUSED'
   const canCorrect =
     !open &&
@@ -637,6 +642,7 @@ function Workout({ initial }: { initial: Session }) {
   const sound = soundPrefs.enabled
   const [finishAction, setFinishAction] = useState<'FINISH' | 'END_EARLY' | 'ABANDON'>('FINISH')
   const [finishOpen, setFinishOpen] = useState(false)
+  const finishSubmittedRef = useRef(false)
   const [expandedRpeSetId, setExpandedRpeSetId] = useState<string | null>(null)
   const [openGuides, setOpenGuides] = useState<Set<string>>(() => new Set())
   const [jumpExerciseId, setJumpExerciseId] = useState<string | undefined>(undefined)
@@ -807,17 +813,25 @@ function Workout({ initial }: { initial: Session }) {
     return () => window.cancelAnimationFrame(frame)
   }, [activeExerciseId])
 
-  // 初始化本地持久化 WorkoutCommandQueue 并绑定联网/可见性唤醒
+  // 初始化本地持久化 WorkoutCommandQueue 并绑定联网/可见性唤醒（卸载时若仍有未落库命令则继续后台排空）
   useEffect(() => {
-    const queue = new WorkoutCommandQueue({
+    const syncWorkoutStatus = (next: Session) => {
+      if (next.status !== serverStatusRef.current) {
+        serverStatusRef.current = next.status
+        updateCurrentWorkoutRef.current(next)
+        if (!isOpenWorkoutStatus(next.status)) {
+          announceWorkoutReportUpdated()
+          window.dispatchEvent(new CustomEvent('ji:workout-updated'))
+        }
+      }
+    }
+
+    const queue = acquireWorkoutQueue({
       workoutId: initial.id,
       initialSession: initialRef.current,
       onSessionConfirm(confirmed, command, remappedIds) {
         syncServerClock(confirmed)
-        if (confirmed.status !== serverStatusRef.current) {
-          serverStatusRef.current = confirmed.status
-          updateCurrentWorkoutRef.current(confirmed)
-        }
+        syncWorkoutStatus(confirmed)
         if (
           (command.setId && ['COMPLETE_SET', 'SKIP_SET', 'REMOVE_SET'].includes(command.action)) ||
           (remappedIds && remappedIds.size > 0)
@@ -876,13 +890,10 @@ function Workout({ initial }: { initial: Session }) {
       },
       onServerSync(latest) {
         syncServerClock(latest)
-        if (latest.status !== serverStatusRef.current) {
-          serverStatusRef.current = latest.status
-          updateCurrentWorkoutRef.current(latest)
-          if (!isOpenWorkoutStatus(latest.status)) {
-            announceWorkoutReportUpdated()
-          }
-        }
+        syncWorkoutStatus(latest)
+      },
+      onBackgroundStatusChange(latest) {
+        syncWorkoutStatus(latest)
       },
       onConflictNotice(reason, latest) {
         if (reason === 'rebased') {
@@ -897,8 +908,9 @@ function Workout({ initial }: { initial: Session }) {
             ),
           })
         } else {
+          finishSubmittedRef.current = false
           setFinishOpen(false)
-          updateCurrentWorkoutRef.current(latest)
+          syncWorkoutStatus(latest)
           toastRef.current.show({
             id: 'training-finished',
             tone: 'warning',
@@ -941,9 +953,35 @@ function Workout({ initial }: { initial: Session }) {
       },
     })
     queueRef.current = queue
+    const syncFinishDialogState = (next: WorkoutQueueSnapshot) => {
+      const nextServerOpen = isOpenWorkoutStatus(next.serverSession.status)
+      if (!nextServerOpen) {
+        finishSubmittedRef.current = false
+        setFinishOpen(false)
+        return
+      }
+      if (!finishSubmittedRef.current || next.inFlight) return
+      const nextFinishingPending =
+        !isOpenWorkoutStatus(next.projectedSession.status) && next.queue.length > 0
+      finishSubmittedRef.current = false
+      setFinishOpen(false)
+      if (nextFinishingPending) {
+        toastRef.current.show({
+          id: 'training-finish-retrying',
+          tone: 'warning',
+          title: (
+            <LocalizedText ns="training">
+              {(translate) => translate(($) => $.finishSyncRetrying)}
+            </LocalizedText>
+          ),
+        })
+      }
+    }
     const unsubscribe = queue.subscribe(() => {
       if (!deferSnapshotSyncRef.current) {
-        setSnapshot(queue.getSnapshot())
+        const next = queue.getSnapshot()
+        setSnapshot(next)
+        syncFinishDialogState(next)
       }
     })
     if (queue.getSnapshot().queue.length > 0) {
@@ -959,7 +997,7 @@ function Workout({ initial }: { initial: Session }) {
       window.removeEventListener('online', handleOnline)
       document.removeEventListener('visibilitychange', handleVisibility)
       unsubscribe()
-      queue.dispose()
+      releaseWorkoutQueue(initial.id, queue)
       if (queueRef.current === queue) queueRef.current = null
     }
   }, [initial.id, syncServerClock])
@@ -1013,8 +1051,8 @@ function Workout({ initial }: { initial: Session }) {
     session.endedAt ? Date.parse(session.endedAt) : effectiveNow,
     session.pauses,
   )
-  // 0ms 乐观执行：仅在暂停状态下冻结输入，网络队列同步期间绝不锁死表单
-  const frozen = paused
+  // 0ms 乐观执行：仅在暂停或结束同步中冻结输入，日常网络队列同步期间绝不锁死表单
+  const frozen = paused || finishingPending
   const restExpired = restSeconds !== undefined && restSeconds <= 0
   const unsavedInput =
     open &&
@@ -1489,7 +1527,6 @@ function Workout({ initial }: { initial: Session }) {
         return pendingCount === old.remainingCount ? old : { ...old, remainingCount: pendingCount }
       })
       if (['FINISH', 'END_EARLY', 'ABANDON'].includes(lastAction)) {
-        setFinishOpen(false)
         cancelRestNotification()
       }
       if (lastAction === 'START_SET' || lastAction === 'PAUSE') {
@@ -1502,11 +1539,11 @@ function Workout({ initial }: { initial: Session }) {
   function act(
     fields: Omit<Command, 'version' | 'operationId' | 'occurredAt'>,
     displayMeta?: ExerciseDisplayMeta,
-  ) {
+  ): boolean {
     if (fields.action === 'START_SET') {
       void requestRestNotificationPermission()
     }
-    enqueueCommands([fields], displayMeta)
+    return enqueueCommands([fields], displayMeta)
   }
 
   function complete(set: WorkoutSet) {
@@ -1798,15 +1835,17 @@ function Workout({ initial }: { initial: Session }) {
 
   const phaseLabel = !open
     ? t(($) => $.statuses[session.status])
-    : paused
-      ? t(($) => $.paused)
-      : rest
-        ? restExpired
-          ? t(($) => $.overtime)
-          : t(($) => $.resting)
-        : current?.set.status === 'RUNNING'
-          ? t(($) => $.working)
-          : t(($) => $.readySet)
+    : finishingPending
+      ? t(($) => $.finishing)
+      : paused
+        ? t(($) => $.paused)
+        : rest
+          ? restExpired
+            ? t(($) => $.overtime)
+            : t(($) => $.resting)
+          : current?.set.status === 'RUNNING'
+            ? t(($) => $.working)
+            : t(($) => $.readySet)
   const finishLabel =
     finishAction === 'FINISH'
       ? t(($) => $.finish)
@@ -1823,13 +1862,15 @@ function Workout({ initial }: { initial: Session }) {
   const progressRatio = all.length > 0 ? settled / all.length : 0
   const primaryActionKind = !open
     ? undefined
-    : paused
-      ? ('resume' as const)
-      : current?.set.status === 'PENDING'
-        ? ('start' as const)
-        : current?.set.status === 'RUNNING'
-          ? ('complete' as const)
-          : ('finish' as const)
+    : finishingPending
+      ? ('finish' as const)
+      : paused
+        ? ('resume' as const)
+        : current?.set.status === 'PENDING'
+          ? ('start' as const)
+          : current?.set.status === 'RUNNING'
+            ? ('complete' as const)
+            : ('finish' as const)
   const primaryActionLabel =
     primaryActionKind === 'resume'
       ? t(($) => $.resume)
@@ -1840,9 +1881,17 @@ function Workout({ initial }: { initial: Session }) {
         : primaryActionKind === 'complete'
           ? t(($) => $.completeSet)
           : primaryActionKind === 'finish'
-            ? t(($) => $.finish)
+            ? finishingPending
+              ? snapshot.inFlight
+                ? t(($) => $.finishing)
+                : t(($) => $.retryFinish)
+              : t(($) => $.finish)
             : ''
   function handlePrimaryAction() {
+    if (finishingPending) {
+      queueRef.current?.wake()
+      return
+    }
     const live = queueRef.current?.getSnapshot().projectedSession ?? session
     if (!isOpenWorkoutStatus(live.status)) return
     if (live.status === 'PAUSED') {
@@ -2161,6 +2210,7 @@ function Workout({ initial }: { initial: Session }) {
                     variant="secondary"
                     size="sm"
                     width="compact"
+                    disabled={finishingPending}
                     onClick={() => act({ action: paused ? 'RESUME' : 'PAUSE' })}
                   >
                     {paused ? t(($) => $.resume) : t(($) => $.pause)}
@@ -2215,15 +2265,19 @@ function Workout({ initial }: { initial: Session }) {
                   )}
                 </div>
                 <p className={styles.timerHint}>
-                  {paused
-                    ? t(($) => $.pausedHint)
-                    : rest
-                      ? t(($) => $.restTarget, { seconds: rest.targetSeconds })
-                      : current?.set.status === 'RUNNING'
-                        ? t(($) => $.recordActualHint)
-                        : current
-                          ? t(($) => $.readySetHint)
-                          : t(($) => $.allSetsHandledHint)}
+                  {finishingPending
+                    ? snapshot.inFlight
+                      ? t(($) => $.finishing)
+                      : t(($) => $.finishSyncRetrying)
+                    : paused
+                      ? t(($) => $.pausedHint)
+                      : rest
+                        ? t(($) => $.restTarget, { seconds: rest.targetSeconds })
+                        : current?.set.status === 'RUNNING'
+                          ? t(($) => $.recordActualHint)
+                          : current
+                            ? t(($) => $.readySetHint)
+                            : t(($) => $.allSetsHandledHint)}
                 </p>
               </div>
             )}
@@ -2292,7 +2346,9 @@ function Workout({ initial }: { initial: Session }) {
               <div className={styles.telemetryAction}>
                 <Button
                   width="full"
-                  disabled={primaryActionKind !== 'resume' && frozen}
+                  disabled={
+                    finishingPending ? snapshot.inFlight : primaryActionKind !== 'resume' && frozen
+                  }
                   onClick={handlePrimaryAction}
                 >
                   {primaryActionKind === 'start' ? (
@@ -2404,6 +2460,7 @@ function Workout({ initial }: { initial: Session }) {
                   variant="secondary"
                   width="auto"
                   motion="rise"
+                  disabled={finishingPending}
                   onClick={() => finish('END_EARLY')}
                 >
                   {t(($) => $.endEarly)}
@@ -2412,6 +2469,7 @@ function Workout({ initial }: { initial: Session }) {
                   variant="danger-soft"
                   width="auto"
                   motion="rise"
+                  disabled={finishingPending}
                   onClick={() => finish('ABANDON')}
                 >
                   {t(($) => $.abandon)}
@@ -3661,7 +3719,9 @@ function Workout({ initial }: { initial: Session }) {
                 className={styles.mobileDockAction}
                 size="sm"
                 width="compact"
-                disabled={primaryActionKind !== 'resume' && frozen}
+                disabled={
+                  finishingPending ? snapshot.inFlight : primaryActionKind !== 'resume' && frozen
+                }
                 onClick={handlePrimaryAction}
               >
                 {primaryActionLabel}
@@ -3743,8 +3803,13 @@ function Workout({ initial }: { initial: Session }) {
         confirmLabel={finishLabel}
         cancelLabel={common(($) => $.picker.cancel)}
         intent={finishAction === 'ABANDON' ? 'danger' : 'default'}
-        onCancel={() => setFinishOpen(false)}
+        busy={finishingPending && snapshot.inFlight}
+        busyLabel={t(($) => $.finishing)}
+        onCancel={() => {
+          if (!(finishingPending && snapshot.inFlight)) setFinishOpen(false)
+        }}
         onConfirm={() => {
+          finishSubmittedRef.current = true
           if (
             finishAction === 'FINISH' &&
             soundPrefs.enabled &&
@@ -3755,7 +3820,10 @@ function Workout({ initial }: { initial: Session }) {
           if (finishAction === 'FINISH' || finishAction === 'END_EARLY') {
             promptReportOnFinishRef.current = true
           }
-          act({ action: finishAction })
+          if (!act({ action: finishAction })) {
+            finishSubmittedRef.current = false
+            setFinishOpen(false)
+          }
         }}
       />
 

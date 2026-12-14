@@ -925,6 +925,56 @@ class TrainingModuleTests extends InfrastructureTestSupport {
         assertFalse(json(a.send("GET", "/training-schedule?timeZone=UTC", null, false)).get("exists").asBoolean());
     }
 
+    @Test
+    void batchCommandsExecuteAtomicallyWithCsrfAndRollbackOnMidBatchFailure() throws Exception {
+        var a = new Browser();
+        a.register();
+        String exercise = a.exercise();
+        var plan = json(a.send("POST", "/training-plans", planInput(exercise, 2), true));
+        var start = new HashMap<String, Object>(stamp(0, 1));
+        start.remove("version");
+        start.put("planId", plan.get("id").asString());
+        start.put("planVersion", 0);
+        var state = json(a.send("POST", "/workouts", start, true));
+        String workoutId = state.get("id").asString();
+        String set1 = set(state, 0).get("id").asString();
+        String set2 = set(state, 1).get("id").asString();
+
+        // Missing CSRF is rejected.
+        var badBatch = Map.of("commands", List.of(
+            commandInput(0, 2, "START_SET", Map.of("setId", set1)),
+            commandInput(1, 3, "FINISH", Map.of())
+        ));
+        assertEquals(403, a.send("POST", "/workouts/" + workoutId + "/commands/batch", badBatch, false).statusCode());
+
+        // Mid-batch TRAINING_INCOMPLETE rolls back the entire transaction so set1 stays PENDING at version 0.
+        assertEquals(409, a.send("POST", "/workouts/" + workoutId + "/commands/batch", badBatch, true).statusCode());
+        var afterRollback = json(a.send("GET", "/workouts/" + workoutId, null, false));
+        assertEquals(0L, afterRollback.get("version").asLong());
+        assertEquals("IN_PROGRESS", afterRollback.get("status").asString());
+        assertEquals("PENDING", set(afterRollback, 0).get("status").asString());
+
+        // Valid batch completes all sets and finishes the workout in one transaction.
+        var validBatch = Map.of("commands", List.of(
+            commandInput(0, 4, "START_SET", Map.of("setId", set1)),
+            commandInput(1, 5, "COMPLETE_SET", Map.of("setId", set1, "values", Map.of("reps", 8, "weight", 60))),
+            commandInput(2, 6, "START_SET", Map.of("setId", set2)),
+            commandInput(3, 7, "COMPLETE_SET", Map.of("setId", set2, "values", Map.of("reps", 8, "weight", 60))),
+            commandInput(4, 8, "FINISH", Map.of())
+        ));
+        var completed = a.send("POST", "/workouts/" + workoutId + "/commands/batch", validBatch, true);
+        assertEquals(200, completed.statusCode(), completed.body());
+        var completedJson = json(completed);
+        assertEquals(5L, completedJson.get("version").asLong());
+        assertEquals("COMPLETED", completedJson.get("status").asString());
+        assertEquals(204, a.send("GET", "/workouts/current", null, false).statusCode());
+
+        // Replaying the exact same batch returns the finished state idempotently.
+        var replayed = a.send("POST", "/workouts/" + workoutId + "/commands/batch", validBatch, true);
+        assertEquals(200, replayed.statusCode(), replayed.body());
+        assertEquals(5L, json(replayed).get("version").asLong());
+    }
+
     private UUID seedWorkout(UUID user, String at, int status) throws Exception {
         UUID id = UUID.randomUUID();
         var start = Instant.parse(at);

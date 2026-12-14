@@ -89,6 +89,12 @@ public class WorkoutsController {
         return training.command(user, id, input);
     }
 
+    @PostMapping("/{id}/commands/batch")
+    public Session commandBatch(@AuthenticationPrincipal UUID user, @PathVariable UUID id,
+                                @Valid @RequestBody CommandBatch input) {
+        return training.commandBatch(user, id, input);
+    }
+
     @PatchMapping("/{id}/record")
     public Session correctRecord(@AuthenticationPrincipal UUID user, @PathVariable UUID id,
                                  @Valid @RequestBody RecordCorrection input) {
