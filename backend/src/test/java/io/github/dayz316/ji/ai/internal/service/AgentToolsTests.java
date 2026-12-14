@@ -310,4 +310,30 @@ class AgentToolsTests {
             assertTrue(ex.detail.contains("version=14"));
         }
     }
+
+    @Test
+    void trainingNamingPromptsAndToolsForbidTransientStatusLabels() {
+        assertTrue(AgentRuntime.SYSTEM.contains("已完成"));
+        assertTrue(AgentRuntime.SYSTEM.contains("今天"));
+        assertTrue(AiInlinePrompts.PROGRAM_DRAFT.contains("已完成"));
+        assertTrue(AiInlinePrompts.PROGRAM_DRAFT.contains("今天"));
+        assertTrue(PlanningPrompts.PROPOSE.contains("已完成"));
+        assertTrue(PlanningPrompts.PROPOSE.contains("今天"));
+
+        try (var factory = Validation.buildDefaultValidatorFactory()) {
+            var tools = new AgentTools(null, null, null, null, null, null, null, factory.getValidator(), json);
+            var definitions = json.valueToTree(tools.definitions());
+            for (var name : List.of("plan_create", "plan_update", "weekly_plan_apply", "weekly_schedule_update")) {
+                var description = java.util.stream.StreamSupport.stream(definitions.spliterator(), false)
+                    .filter(d -> name.equals(d.path("function").path("name").asString()))
+                    .findFirst()
+                    .orElseThrow()
+                    .path("function")
+                    .path("description")
+                    .asString();
+                assertTrue(description.contains("已完成"), name + " description should forbid transient status");
+                assertTrue(description.contains("今天"), name + " description should forbid relative day labels");
+            }
+        }
+    }
 }

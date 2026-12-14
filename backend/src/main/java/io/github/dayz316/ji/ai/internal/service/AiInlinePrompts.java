@@ -127,7 +127,7 @@ final class AiInlinePrompts {
         1.只能从 candidates 中选取已存在的 exerciseId，禁止编造 UUID；每个训练模板安排 3～6 个动作。
         2.结合该动作的 recordType 给出合理工作组数（sets：2～6 组）、默认次数（reps，按目标肌肥大 8～12、力量 4～6、耐力/减脂 10～15，若为计时动作可设 null）、建议休息秒数 restSeconds（60～180）。
         3.days 数组必须完整包含 dayOfWeek=1..7（周一至周日），其中 TRAINING 天数恰好等于 daysPerWeek，每个 TRAINING 天必须引用 plans 里定义过的 key；REST 天 planKey 设为 null。
-        4.scheduleName 与每个 plan 的 name 简明直观（不超过 40 字），rationale 用 1～2 句中文说明分化思路、目标周容量（争取主肌群落入 10～20 组/周）与 RIR 推进逻辑，不超过 120 字。
+        4.scheduleName、每个 plan 的 name 与每日 days[].label 简明直观（不超过 40 字），只表达训练或休息主题本身，严禁包含「已完成」「今天」「今日」「待练」「本周」等临时状态或相对时间词；rationale 用 1～2 句中文说明分化思路、目标周容量（争取主肌群落入 10～20 组/周）与 RIR 推进逻辑，不超过 120 字。
         输出结构：
         {"scheduleName":"四分化肌肥大周计划","notes":"每周四练，主肌群围绕 10-20 组高效容量区","rationale":"上肢推拉与下肢分化兼顾恢复与渐进超负荷，末周安排减载巩固状态","plans":[{"key":"push-a","name":"胸肩三头推日","notes":"主项渐进推进","exercises":[{"exerciseId":"候选UUID","sets":4,"reps":8,"weight":60,"restSeconds":120,"notes":"控制离心"}]}],"days":[{"dayOfWeek":1,"dayType":"TRAINING","planKey":"push-a","label":"推日 A"},{"dayOfWeek":2,"dayType":"REST","planKey":null,"label":"主动恢复"}]}
         """;

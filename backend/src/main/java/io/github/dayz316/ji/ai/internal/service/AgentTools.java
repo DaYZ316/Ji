@@ -101,12 +101,12 @@ public class AgentTools {
         add("weekly_schedule_get", PermissionDomain.TRAINING_PLANS, "查询本人当前周一至周日周课表、关联计划版本与本周完成进度", false, TimeZoneArg.class);
         add("mesocycle_active_get", PermissionDomain.TRAINING_PLANS, "查询本人当前激活的训练小周期、周次安排与减载周状态", false, TimeZoneArg.class);
         add("weekly_progression_get", PermissionDomain.TRAINING_PLANS, "查询本人最新一周训练负荷递进建议与目标调整", false, TimeZoneArg.class);
-        add("plan_create", PermissionDomain.TRAINING_PLANS, "创建单次训练计划；id 必须为空。动作 ID 和 recordType 须来自真实查询结果", true, PlanWrite.class);
-        add("plan_update", PermissionDomain.TRAINING_PLANS, "修改本人计划；先读取版本并保留未要求修改的部分", true, PlanWrite.class);
+        add("plan_create", PermissionDomain.TRAINING_PLANS, "创建单次训练计划；id 必须为空。动作 ID 和 recordType 须来自真实查询结果；计划 name 只写训练主题，严禁包含已完成、今天、待练等临时状态或相对时间词", true, PlanWrite.class);
+        add("plan_update", PermissionDomain.TRAINING_PLANS, "修改本人计划；先读取版本并保留未要求修改的部分；计划 name 只写训练主题，严禁包含已完成、今天、待练等临时状态或相对时间词", true, PlanWrite.class);
         add("plan_copy", PermissionDomain.TRAINING_PLANS, "按指定版本复制本人计划", true, VersionedId.class);
         add("plan_delete", PermissionDomain.TRAINING_PLANS, "按指定版本删除本人计划，既有训练记录保留", true, VersionedId.class);
-        add("weekly_plan_apply", PermissionDomain.TRAINING_PLANS, "生成或更新一周训练计划并排入周一至周日周课表；多天同内容可共用 planKey 或复用 existingPlanId", true, WeeklyPlanWrite.class);
-        add("weekly_schedule_update", PermissionDomain.TRAINING_PLANS, "仅调整周一至周日周课表对已有计划或休息日的排期，不新建计划", true, WeeklyScheduleWrite.class);
+        add("weekly_plan_apply", PermissionDomain.TRAINING_PLANS, "生成或更新一周训练计划并排入周一至周日周课表；多天同内容可共用 planKey 或复用 existingPlanId；周课表 name、各计划 name 与每日 label 只写训练或休息主题，严禁包含已完成、今天、今日、明天、待练、本周等临时状态或相对时间词", true, WeeklyPlanWrite.class);
+        add("weekly_schedule_update", PermissionDomain.TRAINING_PLANS, "仅调整周一至周日周课表对已有计划或休息日的排期，不新建计划；周课表 name 与每日 label 只写训练或休息主题，严禁包含已完成、今天、今日、明天、待练、本周等临时状态或相对时间词", true, WeeklyScheduleWrite.class);
         // 动作库
         add("exercise_search", PermissionDomain.EXERCISES, "分页搜索当前可见的官方或本人动作；view 可选 ALL/OFFICIAL/MINE/FAVORITES", false, Search.class);
         add("exercise_get", PermissionDomain.EXERCISES, "读取动作详情、稳定 ID、记录类型与教学", false, Id.class);
