@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { type AiPlan, syncAiPlanCache } from '@/shared/account/aiPlan'
 import { describeError, requestJson } from '@/shared/api/client'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { useJio } from '@/shared/jio/context'
@@ -72,9 +73,14 @@ export function JioComposer({
     const refresh = () => {
       if (document.hidden || changing.current) return
       const request = ++revision.current
-      void requestJson<AiChannelsSnapshot>('/api/v1/ai/settings', { signal: abort.signal })
+      void requestJson<AiChannelsSnapshot & { plan?: AiPlan }>('/api/v1/ai/settings', {
+        signal: abort.signal,
+      })
         .then((next) => {
-          if (!abort.signal.aborted && request === revision.current) writeAiChannels(userId, next)
+          if (!abort.signal.aborted && request === revision.current) {
+            writeAiChannels(userId, next)
+            if (next.plan) syncAiPlanCache(next.plan)
+          }
         })
         .catch((failure: unknown) => {
           if (!abort.signal.aborted && request === revision.current && !readAiChannels(userId))

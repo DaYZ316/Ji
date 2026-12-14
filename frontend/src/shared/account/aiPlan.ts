@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { requestJson } from '@/shared/api/client'
+import { ApiError, requestJson } from '@/shared/api/client'
+import { fetchQuery, invalidateTags, readQuery, writeQuery } from '@/shared/api/queryCache'
 import type { Tier } from '@/shared/api/account'
 
 /** The account's AI entitlement and current official-credit pools. */
@@ -78,6 +79,12 @@ export type PointsLedger = {
   timeZone: string
 }
 
+const AI_PLAN_KEY = '/api/v1/ai/plan'
+const AI_PLAN_STALE_MS = 60_000
+const AI_PLAN_TAGS = ['account', 'account:ai-plan'] as const
+const AI_PLAN_TIMEOUT_MS = 15_000
+const AI_PLAN_RETRY_DELAYS_MS = [1500, 3000, 6000, 12_000, 20_000] as const
+
 const AI_PLAN_REFRESH_EVENT = 'ji:ai-plan-refresh'
 const AI_PLAN_CHANNEL_NAME = 'ji-ai-plan'
 const dismissedDailyCheckins = new Set<string>()
@@ -111,7 +118,30 @@ export function dismissDailyCheckin(userId: string, dayKey: string): void {
   }
 }
 
+export function isRetryableAiPlanError(error: unknown): boolean {
+  if (error instanceof DOMException && error.name === 'AbortError') return false
+  if (error instanceof ApiError) {
+    return error.status === 408 || error.status === 429 || error.status >= 500
+  }
+  return true
+}
+
+/** Writes an already-fetched plan into the shared cache and updates same-tab listeners. */
+export function syncAiPlanCache(nextPlan: AiPlan) {
+  writeQuery(AI_PLAN_KEY, nextPlan, { staleMs: AI_PLAN_STALE_MS, tags: AI_PLAN_TAGS })
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent<AiPlan | undefined>(AI_PLAN_REFRESH_EVENT, { detail: nextPlan }),
+    )
+  }
+}
+
 export function announceAiPlanRefresh(nextPlan?: AiPlan) {
+  if (nextPlan) {
+    writeQuery(AI_PLAN_KEY, nextPlan, { staleMs: AI_PLAN_STALE_MS, tags: AI_PLAN_TAGS })
+  } else {
+    invalidateTags(['account:ai-plan'])
+  }
   if (typeof window !== 'undefined') {
     window.dispatchEvent(
       new CustomEvent<AiPlan | undefined>(AI_PLAN_REFRESH_EVENT, { detail: nextPlan }),
@@ -127,7 +157,7 @@ export function announceAiPlanRefresh(nextPlan?: AiPlan) {
 export function subscribeAiPlan(listener: (plan?: AiPlan) => void) {
   if (typeof window === 'undefined') return () => {}
   const onEvent = (event: Event) => {
-    listener((event as CustomEvent<AiPlan | undefined>).detail)
+    listener((event as CustomEvent<AiPlan | undefined>).detail ?? undefined)
   }
   const onChannel = () => {
     listener(undefined)
@@ -143,7 +173,7 @@ export function subscribeAiPlan(listener: (plan?: AiPlan) => void) {
 }
 
 export const loadAiPlan = (signal?: AbortSignal) =>
-  requestJson<AiPlan>('/api/v1/ai/plan', { signal })
+  requestJson<AiPlan>(AI_PLAN_KEY, { signal, timeoutMs: AI_PLAN_TIMEOUT_MS })
 
 export const claimDailyBonus = (signal?: AbortSignal) =>
   requestJson<DailyBonusClaim>('/api/v1/ai/daily-bonus/claim', { method: 'POST', signal })
@@ -152,54 +182,111 @@ export const loadPointsLedger = (signal?: AbortSignal) =>
   requestJson<PointsLedger>('/api/v1/ai/points', { signal })
 
 /**
- * Loads the plan once per signed-in account and refreshes on explicit plan events or when the
- * current Asia/Shanghai day rolls over while the tab stays open. Header controls stay hidden while
- * it is unknown; a failed read leaves AI hidden rather than exposing an entry the server rejects.
+ * Loads the plan once per signed-in account, shares it via queryCache, retries transient failures
+ * with bounded backoff, and refreshes on focus/visibility/online recovery or Asia/Shanghai day
+ * rollover. Header controls stay hidden while unknown; a failed read leaves AI hidden rather than
+ * exposing an entry the server rejects.
  */
 export function useAiPlan(userId: string | undefined) {
-  const [plan, setPlan] = useState<AiPlan>()
+  const [plan, setPlan] = useState<AiPlan | undefined>(() =>
+    userId ? readQuery<AiPlan>(AI_PLAN_KEY)?.data : undefined,
+  )
   const [revision, setRevision] = useState(0)
-  const resetsAtRef = useRef<string | null | undefined>(undefined)
+  const planRef = useRef<AiPlan | undefined>(plan)
+  const resetsAtRef = useRef<string | null | undefined>(plan?.freeDailyResetsAt)
+  const retryCountRef = useRef(0)
+  const forceNextRef = useRef(false)
 
   useEffect(() => {
-    resetsAtRef.current = plan?.freeDailyResetsAt
-  }, [plan?.freeDailyResetsAt])
+    planRef.current = userId ? plan : undefined
+    resetsAtRef.current = userId ? plan?.freeDailyResetsAt : undefined
+  }, [plan, userId])
 
   useEffect(() => {
     const unsubscribe = subscribeAiPlan((nextPlan) => {
-      if (nextPlan) setPlan(nextPlan)
-      else setRevision((value) => value + 1)
+      if (nextPlan) {
+        retryCountRef.current = 0
+        setPlan(nextPlan)
+      } else {
+        forceNextRef.current = true
+        retryCountRef.current = 0
+        setRevision((value) => value + 1)
+      }
     })
-    const checkDayRollover = () => {
-      if (document.visibilityState === 'hidden') return
+    const recoverOrCheckRollover = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      if (!planRef.current) {
+        retryCountRef.current = 0
+        setRevision((value) => value + 1)
+        return
+      }
       const resetsAt = resetsAtRef.current
       if (!resetsAt) return
       const deadline = Date.parse(resetsAt)
       if (Number.isFinite(deadline) && Date.now() >= deadline) {
+        forceNextRef.current = true
         setRevision((value) => value + 1)
       }
     }
-    window.addEventListener('focus', checkDayRollover)
-    document.addEventListener('visibilitychange', checkDayRollover)
+    const onOnline = () => {
+      if (!planRef.current) {
+        retryCountRef.current = 0
+        setRevision((value) => value + 1)
+      }
+    }
+    window.addEventListener('focus', recoverOrCheckRollover)
+    document.addEventListener('visibilitychange', recoverOrCheckRollover)
+    window.addEventListener('online', onOnline)
     return () => {
       unsubscribe()
-      window.removeEventListener('focus', checkDayRollover)
-      document.removeEventListener('visibilitychange', checkDayRollover)
+      window.removeEventListener('focus', recoverOrCheckRollover)
+      document.removeEventListener('visibilitychange', recoverOrCheckRollover)
+      window.removeEventListener('online', onOnline)
     }
   }, [])
 
   // SessionJio is keyed by account, so the component (and this state) starts fresh per user.
   useEffect(() => {
     if (!userId) return
+    const force = forceNextRef.current
+    forceNextRef.current = false
+    if (revision === 0 && !force && readQuery<AiPlan>(AI_PLAN_KEY)?.fresh) return
     const controller = new AbortController()
-    loadAiPlan(controller.signal)
+    let retryTimer: ReturnType<typeof setTimeout> | undefined
+    fetchQuery(AI_PLAN_KEY, (signal) => loadAiPlan(signal), {
+      staleMs: AI_PLAN_STALE_MS,
+      tags: AI_PLAN_TAGS,
+      signal: controller.signal,
+      force,
+    })
       .then((value) => {
-        if (!controller.signal.aborted) setPlan(value)
+        if (controller.signal.aborted) return
+        retryCountRef.current = 0
+        setPlan(value)
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setPlan((current) => current ?? undefined)
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return
+        const cached = readQuery<AiPlan>(AI_PLAN_KEY)?.data
+        if (cached) {
+          setPlan((current) => current ?? cached)
+          return
+        }
+        setPlan((current) => current ?? undefined)
+        if (
+          !planRef.current &&
+          isRetryableAiPlanError(error) &&
+          retryCountRef.current < AI_PLAN_RETRY_DELAYS_MS.length
+        ) {
+          const delay = AI_PLAN_RETRY_DELAYS_MS[retryCountRef.current++]
+          retryTimer = setTimeout(() => {
+            if (!controller.signal.aborted) setRevision((value) => value + 1)
+          }, delay)
+        }
       })
-    return () => controller.abort()
+    return () => {
+      controller.abort()
+      if (retryTimer !== undefined) clearTimeout(retryTimer)
+    }
   }, [userId, revision])
-  return userId ? plan : undefined
+  return userId ? (plan ?? readQuery<AiPlan>(AI_PLAN_KEY)?.data) : undefined
 }

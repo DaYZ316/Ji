@@ -10,6 +10,7 @@ import {
   type PointGrantStatus,
   type PointsLedger,
   subscribeAiPlan,
+  syncAiPlanCache,
 } from '@/shared/account/aiPlan'
 import { tierName } from '@/shared/account/labels'
 import { describeError } from '@/shared/api/client'
@@ -363,6 +364,7 @@ export function AiPointsPage() {
     if (!signal?.aborted) {
       setLedger(data)
       setError(undefined)
+      syncAiPlanCache(data.plan)
     }
   }, [])
   const syncLedger = useEffectEvent((signal: AbortSignal) => {
@@ -371,6 +373,7 @@ export function AiPointsPage() {
         if (!signal.aborted) {
           setLedger(data)
           setError(undefined)
+          syncAiPlanCache(data.plan)
         }
       })
       .catch(() => {})
@@ -384,6 +387,7 @@ export function AiPointsPage() {
         if (!abort.signal.aborted) {
           setLedger(data)
           setError(undefined)
+          syncAiPlanCache(data.plan)
         }
       })
       .catch((failure: unknown) => {
@@ -398,7 +402,11 @@ export function AiPointsPage() {
   }, [])
 
   useEffect(() => {
-    return subscribeAiPlan(() => {
+    return subscribeAiPlan((nextPlan) => {
+      if (nextPlan) {
+        setLedger((current) => (current ? { ...current, plan: nextPlan } : current))
+        return
+      }
       const abort = controller.current
       if (abort && !abort.signal.aborted) {
         syncLedger(abort.signal)

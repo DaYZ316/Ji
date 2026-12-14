@@ -31,6 +31,7 @@ import {
   announceAiPlanRefresh,
   claimDailyBonus,
   subscribeAiPlan,
+  syncAiPlanCache,
 } from '@/shared/account/aiPlan'
 import { updateAiChannelSelection, writeAiChannels } from '@/shared/jio/aiChannels'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
@@ -723,6 +724,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
         if (!abort.signal.aborted) {
           setSettings(data)
           syncChannels(data)
+          if (data.plan) syncAiPlanCache(data.plan)
           void fillIcons(data.connections, abort.signal)
         }
       })
@@ -758,6 +760,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
     if (!signal.aborted) {
       setSettings(data)
       syncChannels(data)
+      if (data.plan) syncAiPlanCache(data.plan)
     }
   }
 
