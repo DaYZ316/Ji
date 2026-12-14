@@ -18,6 +18,8 @@ import { formatDate } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import { useJio } from '@/shared/jio/context'
 import { EditActionMenu } from '@/shared/jio/aiEdit/EditActionMenu'
+import { CircleEditButton } from '@/shared/ui/CircleEditButton'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { workoutRoute } from '@/shared/training/currentWorkout'
 import {
   applyProgression,
@@ -965,13 +967,14 @@ export function WeeklyScheduleSection({
                     {swapMode ? t(($) => $.weekly.quickSwapExit) : t(($) => $.weekly.quickSwap)}
                   </Button>
                   <EditActionMenu
-                    variant="pill"
+                    variant="icon"
                     size="sm"
                     align="start"
                     targetType="WEEKLY_SCHEDULE"
                     targetName={currentSchedule.name || t(($) => $.weekly.defaultName)}
                     timeZone={timeZone}
-                    label={t(($) => $.weekly.editSchedule)}
+                    ariaLabel={t(($) => $.weekly.editSchedule)}
+                    tooltip={t(($) => $.weekly.editSchedule)}
                     onManualEdit={() => openEditor()}
                     disabled={swapping}
                   />
@@ -1406,15 +1409,12 @@ function DayCanvas({
                   <ArrowButtonContent direction="right" label={nextTrainingLabel} />
                 </Button>
               )}
-              <Button
-                type="button"
-                variant="secondary"
-                width="auto"
-                motion="rise"
-                onClick={onEditDay}
-              >
-                {t(($) => $.weekly.editThisDay)}
-              </Button>
+              <Tooltip content={t(($) => $.weekly.editThisDay)}>
+                <CircleEditButton
+                  aria-label={t(($) => $.weekly.editThisDay)}
+                  onClick={onEditDay}
+                />
+              </Tooltip>
             </div>
           </div>
 
@@ -1603,9 +1603,9 @@ function DayCanvas({
               {t(($) => $.quickLog.action)}
             </Button>
           )}
-          <Button type="button" variant="secondary" width="auto" motion="rise" onClick={onEditDay}>
-            {t(($) => $.weekly.editThisDay)}
-          </Button>
+          <Tooltip content={t(($) => $.weekly.editThisDay)}>
+            <CircleEditButton aria-label={t(($) => $.weekly.editThisDay)} onClick={onEditDay} />
+          </Tooltip>
         </div>
       </header>
 

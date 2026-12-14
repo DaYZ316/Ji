@@ -90,12 +90,13 @@ function PlanPreviewView({
           </div>
           <div className={styles.headingActions}>
             <EditActionMenu
-              variant="pill"
+              variant="icon"
               size="sm"
               targetType="TRAINING_PLAN"
               targetId={summary.id}
               targetName={summary.name}
-              label={t(($) => $.edit)}
+              ariaLabel={t(($) => $.edit)}
+              tooltip={t(($) => $.edit)}
               manualTo={'/training/plans/' + encodeURIComponent(summary.id)}
               disabled={busy}
             />
