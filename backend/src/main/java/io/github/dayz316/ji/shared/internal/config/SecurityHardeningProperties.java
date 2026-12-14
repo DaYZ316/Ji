@@ -38,12 +38,6 @@ public record SecurityHardeningProperties(
         Rule accountDelete,
         Rule membershipRedeem
     ) {
-        public RateLimit(boolean enabled, int trustProxyHops, int maxKeys, Rule register, Rule login,
-                         Rule oauthStart, Rule refresh, Rule aiWrite, Rule avatarWrite) {
-            this(enabled, trustProxyHops, maxKeys, register, login, oauthStart, refresh, aiWrite,
-                avatarWrite, null, null, null);
-        }
-
         public RateLimit {
             register = register == null ? new Rule(5, Duration.ofMinutes(10)) : register;
             login = login == null ? new Rule(20, Duration.ofMinutes(5)) : login;

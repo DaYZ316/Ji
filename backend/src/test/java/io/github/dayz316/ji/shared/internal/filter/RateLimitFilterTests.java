@@ -113,7 +113,8 @@ class RateLimitFilterTests {
                 new Rule(5, Duration.ofMinutes(5)),
                 new Rule(5, Duration.ofMinutes(1)),
                 new Rule(5, Duration.ofMinutes(1)),
-                new Rule(2, Duration.ofMinutes(5))
+                new Rule(2, Duration.ofMinutes(5)),
+                null, null, null
             ),
             BodyLimit.defaults()
         );
@@ -204,7 +205,8 @@ class RateLimitFilterTests {
                 new Rule(oauthMax, Duration.ofMinutes(5)),
                 new Rule(refreshMax, Duration.ofMinutes(1)),
                 new Rule(aiWriteMax, Duration.ofMinutes(1)),
-                new Rule(10, Duration.ofMinutes(5))
+                new Rule(10, Duration.ofMinutes(5)),
+                null, null, null
             ),
             BodyLimit.defaults()
         );
