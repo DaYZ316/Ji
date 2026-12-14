@@ -25,6 +25,8 @@ pnpm check
 bash ./mvnw verify
 ```
 
+本地复现 CI 的提交范围检查时，`node scripts/check-commit.mjs --ci` 需要 `GITHUB_EVENT_PATH` 指向包含 `before` / `after` 的推送事件 JSON；缺少该变量会报读取路径错误，容易被误判为脚本故障。
+
 使用 Node 24、pnpm 与 Java 25 的项目声明版本；Windows 后端使用 mvnw.cmd。切换 Java 或移动包后清理旧 class。后端集成测试只连接独立
 Docker 测试容器，不连接开发数据卷或真实云端缓存。CI 定义见[工作流](../.github/workflows/ci.yml)。
 
