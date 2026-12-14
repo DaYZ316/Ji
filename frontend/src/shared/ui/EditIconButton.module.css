@@ -12,6 +12,7 @@
     --row-icon-active-background,
     color-mix(in srgb, var(--ink) 16%, transparent)
   );
+  --button-active-foreground: var(--row-icon-hover-foreground, var(--ink));
 
   flex: none;
   width: var(--button-height);
