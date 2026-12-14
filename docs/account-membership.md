@@ -140,7 +140,22 @@ GET /api/v1/admin/users/{id} 返回 user（账号信息及 latestStatusChange）
 
 停用与会话撤销、变更记录在同一事务提交。重复设置相同状态成功但不新增记录。变更记录保留目标、操作者、前后状态、原因和时间。数据库生成 change_order 解决相同时间戳下最近记录的顺序问题。启用不恢复旧会话，不清空登录失败次数或临时锁定，也不更改会员订阅。登录对停用账号仍返回统一 INVALID_CREDENTIALS。Token 认证、续期与资料写入也检查当前状态。刷新、改密及停用统一先锁用户，再锁会话，避免逆序锁与并发停用后新增有效会话。CLI 不允许提升停用用户，需先由管理员启用。
 
-本期不提供角色、删除、找回密码和管理员重置密码的网页写操作；会员等级可由管理员在用户详情修改。
+本期不提供角色修改、邮件/短信找回密码和管理员重置密码的网页写操作；已上线普通账号 JSON 数据导出、自助永久注销、兑换码自助开通会员，以及管理员后台调整会员等级与管理兑换码。
+
+### 账号数据导出与自助注销（2026-12-11）
+
+- **个人数据导出**：`GET /api/v1/users/me/export` 对当前登录用户汇总返回账号信息、个人/身体/训练档案、订阅历史、个人动作库、训练计划、周课表/小周期、全部训练场次及饮食/体重数据（JSON 文件下载，脱敏密码散列、密钥与 OAuth Token），受独立固定窗口限流（`account_export`）。
+- **自助永久注销**：`DELETE /api/v1/users/me` 仅开放普通 `USER` 账号调用，管理员账号受保护禁止通过网页端自删（403）；校验 CSRF、确认输入，按固定顺序经 `identity::api.AccountDataPurger` SPI 在事务中依次清理 `ai`、`nutrition`、`training`、`membership`、`oauth_identity`、会话与用户记录（并清理/置空兑换码用户外键引用），提交后撤销本地刷新 Cookie 并在事务外尽力删除 Cloudflare R2 托管头像，受限流（`account_delete`）保护；设置页 `/account#security-title` 提供导出与注销确认弹窗入口。
+- **密码找回边界**：无本地密码的第三方登录账号仅可从个人中心重新授权**同一个已绑定 OAuth 身份**来补设本地密码；不提供邮件、短信找回或管理员代重置密码，登录页与设置页明确展示该恢复规则。
+
+### 会员兑换码自助开通与管理（V51，2026-12-11）
+
+- **用户自助核销**：`POST /api/v1/membership/redeem`（需登录、CSRF 与 `membership_redeem` 限流保护）校验并核销 16 位不混肴字符兑换码（忽略大小写与连字符）。在锁用户并更新兑换码状态为 `REDEEMED`（防并发重复兑换）后创建或续期订阅：
+  - 同档位（Go / Plus）有效期内续期保留原 `startsAt` 锚点并顺延 `expiresAt`，避免触发重复月度积分发放；
+  - 禁止从活跃 `PREMIUM`（Plus）降级核销 `MEMBER`（Go）兑换码；
+  - 切换进入或离开 `DIRECT` 永久方案涉及官方积分与 BYOK 路由变更，须传 `confirmSwitch=true`，否则返回 `REDEMPTION_SWITCH_CONFIRM_REQUIRED` 由前端勾选确认后重试；
+  - `/membership` 页面已将原不可用提示替换为可直接核销兑换码的弹窗入口（含 Direct 确认后衔接兑换），核销后即时刷新账户、会员与积分账本缓存。
+- **管理员兑换码后台**：`POST /api/v1/admin/membership/codes`（单次 1–50 个；`MEMBER`/`PREMIUM` 须指定 1–3650 天，`DIRECT` 时长为永久）、`GET /api/v1/admin/membership/codes`（按状态与方案分页筛选，支持脱敏掩码 `XXXX-****-****-XXXX` 与兑换人用户名展示）与 `DELETE /api/v1/admin/membership/codes/{id}`（作废未使用码）均仅限 `ADMIN`；管理后台提供 `/admin/redemption-codes` 页面生成并一次性展示明文批次及复制全部。
 
 ### 管理员调整会员等级（2026-11-19；2026-11-28 更新）
 

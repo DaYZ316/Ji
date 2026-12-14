@@ -360,7 +360,7 @@ match；遵循当前用户可见性及请求语言。匹配缺失或存在歧义
 
 训练进行页与结算页的三个内联建议接口（`AiInlineController` / `AiInlineService`）采用**无状态单次直返**模式，直接复用 `AiService.selectedTarget` 与 `AiService.generate` 调用用户当前选中渠道，**不创建 `ai_task`、不写入聊天历史或成果快照**。
 
-- **会员权限与配额**：`exercise-substitutes`、`set-adjustment`、`workout-reports`、`meal-parse` 与 `meal-refine` 走 `FAST_STRUCTURED` 路由（Free 享每日 3 次免费体验、Go 官方固定 1 积分/次、Plus 可用官方 1 积分或 BYOK）；`program-draft` 周期编排走 `DEEP_AGENT` 路由（Free 返回 403 `AI_PLAN_REQUIRED`，Go/Plus 按实际 Token 计分或走 BYOK）。失败同样保留已占请求计数与最低 1 分占额语义。
+- **会员权限与配额**：自 V46 与 `2026-11-28` 积分账本上线起，Free / Go / Plus 三档均完整开放 `FAST_STRUCTURED`（包括 `exercise-substitutes`、`set-adjustment`、`workout-reports`、`meal-logs` / `meal-parse`、`meal-refine`，官方渠道固定 1 积分 / 次）与 `DEEP_AGENT`（包括 `AGENT` 多轮对话与 `program-draft` 4–8 周周期编排，按输入 `1/1K`、输出 `2/1K` Token 折算且每次保底 1 积分），通过 FEFO（7 天滚动每日签到赠分 → 月度订阅池 → 永久体验积分）自动结算；Plus 另可用多套自有密钥（BYOK）且 BYOK 不扣积分，Direct 为永久 BYOK 专享（停用官方渠道与积分制）。失败同样保留已占请求计数与积分。积分余额归零时，小迹顶栏额度指示器、`/account/ai/points` 与工具弹窗提供一键每日签到、兑换码升级与配置自有渠道引导。
 - **提示词与业务数据分离**：系统提示词固定置于 `system` 消息，训练会话、个人训练资料、近期历史与候选动作库均以 JSON 放入 `user` 消息；提示词明确声明业务数据不可改写输出结构或规则，避免训练备注或动作名触发提示注入。
 - **严格 Schema 与业务校验**：上游输出先去除可选代码块围栏，再通过禁用未知字段与尾部冗余字符的 `JsonMapper` 解码并执行 Jakarta Bean Validation；任何格式越界、候选动作不存在/重复、字段与动作 `recordType` 不匹配或理由为空均映射为 502 `AI_RESPONSE_INVALID`。训练状态不符（如对已结束训练请求平替或调重）返回 409 `AI_TASK_WORKOUT_FINISHED`，对进行中 / `ABANDONED` / 0 完成组训练请求练后报告或对非 `COMPLETED` 组请求调重返回 400 `AI_INVALID`。
 
@@ -389,7 +389,7 @@ match；遵循当前用户可见性及请求语言。匹配缺失或存在歧义
 
 ## 当前能力
 
-AI 使用范围按会员方案与双层工作负载控制：Free 每日可体验 3 次 `FAST_STRUCTURED` 轻量接口，Go 可用官方服务（BUILTIN），Plus 可再用多套自带密钥配置（BYOK），入口 /account#ai。提供配置管理、主渠道切换、模型列表及固定内容的非流式生成测试。当前小迹通过上文
+AI 使用范围按四档会员方案与 FEFO 双池积分账本控制：Free（500 永久体验积分 + 每日签到 +5）、Go（每月 3,000 官方积分 + 每日 +15）与 Plus（每月 10,000 官方积分 + 每日 +50，可切换多套 BYOK）均可使用小迹全部能力，Direct 永久买断并仅使用自带密钥（BYOK，无积分制）；连接管理与额度明细入口位于 `/account#ai` 与 `/account/ai/points`，积分耗尽时可在顶栏与积分页直接签到、兑换升级或切换 BYOK。提供配置管理、主渠道切换、模型列表及固定内容的非流式生成测试。当前小迹通过上文
 Agent 工具提供自由对话、单次及整周训练业务操作（含周课表排期 `weekly_schedule_get` / `weekly_plan_apply` / `weekly_schedule_update`，共享 10 份模板上限与 `RuntimeSkills` `2026-11-27.1` 处方规范），并在训练中提供无状态嵌入式平替与组间调重、练后按需持久化全面练后报告；饮食一句话 / 识图拆解已接入同一无状态入口。`/training/plans/ai` 支持 `?mode=single|weekly|cycle` 切换单次条件、整周对话引导或 4–8 周可视化周期编排工作台（支持 `program-draft` 直出草案、实时 10–20 组肌群容量核对与一键保存激活）。真实模型生成质量与页面体验仍待验收。
 
 - **跨语言事实接地与服务端资料注水（2026-11-27）**：`PrescriptionRules.conditions()` 实行「本轮用户原文（`USER`） > 服务端权威个人资料注水/规范化（`PROFILE`） > 本地化保守默认值（`DEFAULT`）」。沿用个人资料中已存在的条件时，模型可直接省略对应 fact key 由后端从权威资料自动填充；若模型携带资料 `evidence` 并对中文资料 `value` 做了翻译或改写，服务端自动规范化为权威资料值，不再触发 `UNGROUNDED_EVIDENCE` 误杀。非关键默认条件、试重说明及写回计划的动作备注，以及 `memory_create` / `memory_update` 与家庭/健身房器械规则同步支持英文对话与表达。
@@ -463,15 +463,19 @@ Anthropic / Responses 编码见上文。内置服务默认未启用，不影响�
 | AI_BUILTIN_MODEL                                     | 精确模型 ID                                                                            |
 | AI_BUILTIN_PROTOCOL                                  | 未设置；`CHAT_COMPLETIONS`、`RESPONSES` 或 `ANTHROPIC_MESSAGES`，默认 Chat Completions |
 | AI_BUILTIN_MODEL_CATALOG_URL                         | 未设置；默认接口前缀下的 `/models`，设置时须为同源完整地址                             |
-| AI_LIMIT_FREE_BYOK / AI_LIMIT_FREE_BUILTIN           | 可选每日次数上限；空值不限，不替代会员积分与 Free 拦截                                 |
+| AI_LIMIT_FREE_BYOK / AI_LIMIT_FREE_BUILTIN           | 可选每日次数上限；默认空值，不替代会员积分或 Direct / Free 权益规则             |
 | AI_LIMIT_MEMBER_BYOK / AI_LIMIT_MEMBER_BUILTIN       | 可选每日次数上限；默认空值，不限额                                                     |
 | AI_LIMIT_PREMIUM_BYOK / AI_LIMIT_PREMIUM_BUILTIN     | 可选每日次数上限；默认空值，不限额                                                     |
+| AI_LIMIT_DIRECT_BYOK / AI_LIMIT_DIRECT_BUILTIN       | 可选每日次数上限；默认空值，Direct 仅开放 BYOK                                         |
 | AI_LIMIT_USER_UUID_BYOK / AI_LIMIT_USER_UUID_BUILTIN | UUID 替换为大写用户 UUID，短横线改下划线；覆盖等级默认值                               |
 | AI_LIMIT_BUILTIN_GLOBAL                              | 内置服务所有用户共享的可选每日次数上限                                                 |
-| AI_POINTS_GO_MONTHLY                                 | 500；Go 每个订阅月的官方 AI 积分                                                       |
-| AI_POINTS_PLUS_MONTHLY                               | 3000；Plus 每个订阅月的官方 AI 积分                                                    |
-| AI_POINTS_INPUT_PER_1K / AI_POINTS_OUTPUT_PER_1K     | 1 / 2；每 1000 个输入 / 输出 Token 的积分倍率                                          |
-| AI_POINTS_MIN_REQUEST                                | 1；每次官方 AI 请求的最低积分，至少为 1                                                |
+| AI_POINTS_FREE_WELCOME / AI_POINTS_FREE_DAILY        | 500 / 5；Free 一次性永久体验积分及每日签到赠分                                         |
+| AI_POINTS_GO_MONTHLY / AI_POINTS_GO_DAILY            | 3000 / 15；Go 月度官方积分及每日签到赠分                                               |
+| AI_POINTS_PLUS_MONTHLY / AI_POINTS_PLUS_DAILY        | 10000 / 50；Plus 月度官方积分及每日签到赠分                                            |
+| AI_POINTS_DAILY_TTL_DAYS                             | 7；每日签到赠分滚动有效天数                                                            |
+| AI_POINTS_FAST_FIXED                                 | 1；轻量结构化任务（`FAST_STRUCTURED`）每次固定积分                                     |
+| AI_POINTS_INPUT_PER_1K / AI_POINTS_OUTPUT_PER_1K     | 1 / 2；深度对话（`DEEP_AGENT`）每 1000 个输入 / 输出 Token 的积分倍率                  |
+| AI_POINTS_MIN_REQUEST                                | 1；每次深度官方 AI 请求的最低积分，至少为 1                                            |
 | AI_TASK_MAX_CONCURRENCY                              | 4；每实例数据库任务实际执行并发，范围 1–16                                             |
 | AI_TASK_POLL_INTERVAL                                | 1s；QUEUED 派发与租约恢复间隔，范围 200ms–30s                                          |
 | AI_TASK_ACTIVE_TIMEOUT                               | 10m；Agent 单轮活动执行上限，不小于 AI_REQUEST_TIMEOUT，最大 10m                       |

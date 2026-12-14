@@ -285,3 +285,11 @@ V47 新增 `training_preference` 表，按 `user_id`（`ON DELETE RESTRICT`）�
 ## 训练课后 AI 报告（V48）
 
 V48 新增 `ai_workout_report` 表，以 `workout_id` 为主键（`REFERENCES workout (id) ON DELETE CASCADE`）持久化每场训练的小迹练后报告；`user_id` 引用 `app_user`（`ON DELETE RESTRICT`），`schema_version >= 1`、`payload` 非空且不超过 32000 字符、`source` 为 `0 | 1`、`model` 非空且不超过 160 字符，并建有 `(user_id, generated_at DESC)` 索引。生成失败不落库，已保存报告在训练删除时随 `workout` 级联清理。
+
+## 会员兑换码（V51）
+
+V51 新增 `membership_redemption_code` 表支持管理员发放与用户核销 Go / Plus / Direct 会员方案，沿用 5 秒锁等待与 30 秒语句超时：
+
+- `id`（`uuid PRIMARY KEY`）、`code_hash`（`varchar(64) NOT NULL`，唯一约束存储规范化 16 位兑换码的 SHA-256 摘要，不存明文）、`code_mask`（`varchar(32) NOT NULL`，保存 `XXXX-****-****-XXXX` 脱敏摘要）、`tier`（`smallint NOT NULL`，具名 CHECK 约束在 `1..3`，`MEMBER=1`、`PREMIUM=2`、`DIRECT=3`）、`duration_days`（可空整数，`DIRECT` 必须为 `NULL`，`MEMBER / PREMIUM` 须在 `1..3650`）。
+- `status`（`smallint NOT NULL DEFAULT 0`，具名 CHECK 约束 `ACTIVE=0 / REDEEMED=1 / REVOKED=2`）、`batch_note`、`expires_at`、`created_by` / `redeemed_by`（外键引用 `app_user (id) ON DELETE SET NULL`，保障自助注销账号时历史兑换凭证审计行不断裂）、`created_at` / `redeemed_at` / `revoked_at`。
+- 建有 `membership_redemption_code_status_created_idx` 索引及活动未兑换码局部索引，支持管理端状态与方案过滤分页；业务规则见[账号与会员](account-membership.md#会员兑换码自助开通与管理v512026-12-11)与[迁移说明](../backend/src/main/resources/db/migration/README.md#会员兑换码v51)。

@@ -151,6 +151,8 @@ mock.module('../src/shared/api/client.ts', {
       await request('authenticate')
     },
     changePassword: async () => request('password'),
+    deleteAccount: async () => request('deleteAccount'),
+    exportAccountData: async () => ({}),
     logout: async () => request('logout'),
     restoreSession: async () => {},
     requestJson: async () => request('profile'),
@@ -589,14 +591,21 @@ for (const [destination, expected] of [
 
 test('authenticated home requires login, waits for restoration and opens once ready', (t) => {
   setup(t)
-  location = { pathname: '/home', search: '' }
-  const props = { children: 'Account home' }
-  assert.equal(render(Protected, props).props.to, '/login?returnTo=%2Fhome')
-  auth = { status: 'loading' }
-  assert.equal(render(Protected, props).props.to, undefined)
-  auth = { status: 'ready' }
-  currentUser = { user: { onboardingStep: 'COMPLETED' } }
-  assert.equal(render(Protected, props), 'Account home')
+  const previousDocument = globalThis.document
+  globalThis.document = { documentElement: { hasAttribute: () => false } }
+  try {
+    location = { pathname: '/home', search: '' }
+    const props = { children: 'Account home' }
+    assert.equal(render(Protected, props).props.to, '/login?returnTo=%2Fhome')
+    auth = { status: 'loading' }
+    assert.equal(render(Protected, props).props.to, undefined)
+    auth = { status: 'ready' }
+    currentUser = { user: { onboardingStep: 'COMPLETED' } }
+    assert.equal(render(Protected, props), 'Account home')
+  } finally {
+    if (previousDocument === undefined) delete globalThis.document
+    else globalThis.document = previousDocument
+  }
 })
 
 test('password changes show one localized success notification on the login page', (t) => {
