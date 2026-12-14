@@ -191,8 +191,7 @@ export function AccountMenu() {
   })
   const [membershipRevision, setMembershipRevision] = useState(0)
   const [now, setNow] = useState(Date.now)
-  const membership =
-    userId && membershipState?.userId === userId ? membershipState.data : undefined
+  const membership = userId && membershipState?.userId === userId ? membershipState.data : undefined
   const activeExpiresAt =
     needsMembershipExpiry &&
     membership &&
