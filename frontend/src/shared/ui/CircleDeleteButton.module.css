@@ -1,0 +1,130 @@
+/* 圆形删除图标按钮：默认中性圆底，悬停与确认态扫入危险红圆底并掀开桶盖 */
+.button {
+  --delete-hover-ink: var(--header-hover-light-ink);
+  --icon-intent: 0;
+
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--button-height);
+  min-width: var(--button-height);
+  height: var(--button-height);
+  min-height: var(--button-height);
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-circle);
+  overflow: hidden;
+  background: var(--raised);
+  color: var(--ink);
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.button[data-size='sm'] {
+  width: var(--button-height-sm);
+  min-width: var(--button-height-sm);
+  height: var(--button-height-sm);
+  min-height: var(--button-height-sm);
+  padding: 6px;
+}
+
+:global(:root[data-theme='dark']) .button {
+  --delete-hover-ink: var(--on-primary);
+}
+
+.button::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--negative);
+  content: '';
+  transform: var(--circle-transform, translate(0, 75%) scale(0));
+}
+
+.button[data-held='true'],
+.button:not(:disabled):is(:focus-visible, :active, [data-touch-hover]) {
+  --icon-intent: 1;
+  background: var(--raised);
+  color: var(--delete-hover-ink);
+  transform: none;
+}
+
+@media (hover: hover) {
+  .button:not(:disabled):hover {
+    --icon-intent: 1;
+    background: var(--raised);
+    color: var(--delete-hover-ink);
+    transform: none;
+  }
+
+  .button:not(:disabled):hover .iconAccent {
+    color: var(--delete-hover-ink);
+  }
+}
+
+.button:focus-visible {
+  outline: var(--focus-width) solid var(--negative);
+  outline-offset: var(--focus-offset);
+}
+
+.icon {
+  width: 22px;
+  height: 22px;
+  overflow: visible;
+}
+
+.button[data-size='sm'] .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.iconAccent {
+  color: var(--negative);
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.button[data-held='true'] .iconAccent,
+.button:not(:disabled):is(:focus-visible, :active, [data-touch-hover]) .iconAccent {
+  color: var(--delete-hover-ink);
+}
+
+.binLid,
+.binBody {
+  transition: transform var(--motion-move) var(--ease-out);
+}
+
+.binLid {
+  transform-origin: 19px 7px;
+  transform: translateY(calc(var(--icon-intent) * -2px)) rotate(calc(var(--icon-intent) * 12deg));
+}
+
+.binBody {
+  transform-origin: 12px 19px;
+  transform: translateY(calc(var(--icon-intent) * 1px)) rotate(calc(var(--icon-intent) * -2deg));
+}
+
+.button:disabled,
+.button:disabled .iconAccent {
+  color: var(--disabled-text);
+  cursor: not-allowed;
+}
+
+.button:disabled::before {
+  content: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .iconAccent,
+  .binLid,
+  .binBody {
+    transition: none;
+  }
+
+  .binLid,
+  .binBody {
+    transform: none;
+  }
+}

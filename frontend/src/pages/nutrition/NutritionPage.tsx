@@ -61,7 +61,8 @@ import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { NumberField } from '@/shared/ui/NumberField'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
-import { ServiceIconButton } from '@/shared/ui/ServiceList'
+import { CircleDeleteButton } from '@/shared/ui/CircleDeleteButton'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { Switch } from '@/shared/ui/Switch'
 import { TextButton } from '@/shared/ui/TextButton'
@@ -1888,14 +1889,17 @@ export function NutritionPage() {
                                     tooltip={t(($) => $.timeline.edit, { name: meal.title })}
                                     onManualEdit={() => focusCapture(mealDraft(meal))}
                                   />
-                                  <ServiceIconButton
-                                    action="delete"
-                                    aria-label={t(($) => $.timeline.delete, { name: meal.title })}
-                                    onClick={() => {
-                                      setDeleteTarget(meal)
-                                      setDeleteOpen(true)
-                                    }}
-                                  />
+                                  <Tooltip content={t(($) => $.timeline.delete, { name: meal.title })}>
+                                    <CircleDeleteButton
+                                      size="sm"
+                                      held={deleteOpen && deleteTarget?.id === meal.id}
+                                      aria-label={t(($) => $.timeline.delete, { name: meal.title })}
+                                      onClick={() => {
+                                        setDeleteTarget(meal)
+                                        setDeleteOpen(true)
+                                      }}
+                                    />
+                                  </Tooltip>
                                 </div>
                               </div>
                               <span className={styles.mealMeta}>
@@ -2203,17 +2207,22 @@ export function NutritionPage() {
                                     disabled={loggingTemplateId !== null}
                                     onManualEdit={() => focusCapture(templateDraft(template, date))}
                                   />
-                                  <ServiceIconButton
-                                    action="delete"
-                                    aria-label={t(($) => $.templates.delete, {
-                                      name: template.name,
-                                    })}
-                                    disabled={loggingTemplateId !== null}
-                                    onClick={() => {
-                                      setTemplateDelete(template)
-                                      setTemplateDeleteOpen(true)
-                                    }}
-                                  />
+                                  <Tooltip
+                                    content={t(($) => $.templates.delete, { name: template.name })}
+                                  >
+                                    <CircleDeleteButton
+                                      size="sm"
+                                      held={templateDeleteOpen && templateDelete?.id === template.id}
+                                      aria-label={t(($) => $.templates.delete, {
+                                        name: template.name,
+                                      })}
+                                      disabled={loggingTemplateId !== null}
+                                      onClick={() => {
+                                        setTemplateDelete(template)
+                                        setTemplateDeleteOpen(true)
+                                      }}
+                                    />
+                                  </Tooltip>
                                 </div>
                               </div>
                               <span className={styles.favoriteMeta}>
