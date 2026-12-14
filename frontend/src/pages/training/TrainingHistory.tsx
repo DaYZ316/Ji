@@ -993,19 +993,6 @@ function DayRecords({
                 ? t(($) => $.calendar.noRecordsHint)
                 : t(($) => $.calendar.noMonthRecordsHint)}
             </p>
-            {canQuickLog && onQuickLog && (
-              <div className={styles.emptyActions}>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  motion="rise"
-                  disabled={pending}
-                  onClick={onQuickLog}
-                >
-                  {t(($) => $.quickLog.action)}
-                </Button>
-              </div>
-            )}
             {nearest ? (
               <Button
                 variant="secondary"
