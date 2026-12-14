@@ -64,6 +64,7 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
   const [pendingEdits, setPendingEdits] = useState<AiEditProposal[]>([])
   const [open, setOpen] = useState(false)
   const [target, setTarget] = useState<AiEditTargetRequest>()
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null)
   const [proposal, setProposal] = useState<AiEditProposal>()
   const [loadingProposal, setLoadingProposal] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -155,7 +156,13 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
     (nextTarget: AiEditTargetRequest) => {
       setError(undefined)
       setStaleConflict(false)
-      setTarget(nextTarget)
+      setAnchorEl(nextTarget.anchorEl ?? null)
+      setTarget({
+        targetType: nextTarget.targetType,
+        targetId: nextTarget.targetId,
+        targetName: nextTarget.targetName,
+        timeZone: nextTarget.timeZone,
+      })
       const existing = pendingEdits.find((item) =>
         matchesTarget(item, nextTarget.targetType, nextTarget.targetId),
       )
@@ -180,9 +187,10 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
   )
 
   const openProposal = useCallback(
-    (proposalId: string) => {
+    (proposalId: string, nextAnchorEl?: HTMLElement | null) => {
       setError(undefined)
       setStaleConflict(false)
+      setAnchorEl(nextAnchorEl ?? null)
       const cached = pendingEdits.find((item) => item.id === proposalId)
       if (cached) {
         setTarget({
@@ -407,6 +415,7 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
       pendingEdits,
       open,
       target,
+      anchorEl,
       proposal,
       loadingProposal,
       submitting,
@@ -430,6 +439,7 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
       pendingEdits,
       open,
       target,
+      anchorEl,
       proposal,
       loadingProposal,
       submitting,

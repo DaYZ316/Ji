@@ -21,7 +21,7 @@ export function PlanActions({
   pending?: 'start' | 'copy' | 'delete'
   atCapacity: boolean
   onQuickLog?: () => void
-  onAiEdit?: () => void
+  onAiEdit?: (anchorEl: HTMLElement | null) => void
   onCopy: () => Promise<void>
   onDelete: () => void
 }) {
@@ -31,6 +31,7 @@ export function PlanActions({
   const menu = useRef<HTMLDivElement>(null)
   const openAtPress = useRef(false)
   const [open, setOpen] = useState(false)
+  const [editExpanded, setEditExpanded] = useState(false)
   const id = 'plan-actions-' + plan.id
 
   useEffect(() => {
@@ -39,13 +40,18 @@ export function PlanActions({
     const onToggle = (event: Event) => {
       const next = (event as ToggleEvent).newState === 'open'
       setOpen(next)
-      if (next)
-        panel
-          .querySelector<HTMLElement>(
+      if (next) {
+        ;[
+          ...panel.querySelectorAll<HTMLElement>(
             '[role="menuitem"]:not(:disabled):not([aria-disabled="true"])',
-          )
+          ),
+        ]
+          .find((item) => !item.closest('[inert]'))
           ?.focus()
-      else if (panel.contains(document.activeElement)) trigger.current?.focus()
+      } else {
+        setEditExpanded(false)
+        if (panel.contains(document.activeElement)) trigger.current?.focus()
+      }
     }
     panel.addEventListener('toggle', onToggle)
     return () => panel.removeEventListener('toggle', onToggle)
@@ -106,7 +112,7 @@ export function PlanActions({
       ...event.currentTarget.querySelectorAll<HTMLElement>(
         '[role="menuitem"]:not(:disabled):not([aria-disabled="true"])',
       ),
-    ]
+    ].filter((item) => !item.closest('[inert]'))
     if (!items.length) return
     const index = items.indexOf(document.activeElement as HTMLElement)
     const next =
@@ -184,37 +190,79 @@ export function PlanActions({
             {t(($) => $.quickLog.action)}
           </Button>
         )}
-        {onAiEdit && (
-          <Button
-            type="button"
+        {onAiEdit ? (
+          <>
+            <Button
+              type="button"
+              width="full"
+              motion="fade"
+              role="menuitem"
+              aria-expanded={editExpanded}
+              className={styles.menuItem}
+              disabled={busy}
+              onClick={() => setEditExpanded((prev) => !prev)}
+            >
+              {t(($) => $.edit)}
+            </Button>
+            <div
+              className={styles.editSplitRow}
+              data-open={editExpanded || undefined}
+              aria-hidden={!editExpanded}
+              inert={!editExpanded}
+            >
+              <div className={styles.editSplitInner}>
+                <Button
+                  type="button"
+                  variant="brand-outline"
+                  size="sm"
+                  width="compact"
+                  motion="expand"
+                  role="menuitem"
+                  className={styles.editSplitBtn}
+                  disabled={busy}
+                  onClick={() => {
+                    menu.current?.hidePopover()
+                    trigger.current?.focus()
+                    onAiEdit(trigger.current)
+                  }}
+                >
+                  {jioText(($) => $.aiEdit.splitAi)}
+                </Button>
+                <ButtonLink
+                  variant="secondary"
+                  size="sm"
+                  width="compact"
+                  motion="expand"
+                  role="menuitem"
+                  className={styles.editSplitBtn}
+                  aria-disabled={busy || undefined}
+                  to={'/training/plans/' + plan.id}
+                  onClick={(event) => {
+                    if (busy) event.preventDefault()
+                    else menu.current?.hidePopover()
+                  }}
+                >
+                  {jioText(($) => $.aiEdit.splitManual)}
+                </ButtonLink>
+              </div>
+            </div>
+          </>
+        ) : (
+          <ButtonLink
             width="full"
             motion="fade"
             role="menuitem"
             className={styles.menuItem}
-            disabled={busy}
-            onClick={() => {
-              menu.current?.hidePopover()
-              trigger.current?.focus()
-              onAiEdit()
+            aria-disabled={busy || undefined}
+            to={'/training/plans/' + plan.id}
+            onClick={(event) => {
+              if (busy) event.preventDefault()
+              else menu.current?.hidePopover()
             }}
           >
-            {jioText(($) => $.aiEdit.button)}
-          </Button>
+            {t(($) => $.edit)}
+          </ButtonLink>
         )}
-        <ButtonLink
-          width="full"
-          motion="fade"
-          role="menuitem"
-          className={styles.menuItem}
-          aria-disabled={busy || undefined}
-          to={'/training/plans/' + plan.id}
-          onClick={(event) => {
-            if (busy) event.preventDefault()
-            else menu.current?.hidePopover()
-          }}
-        >
-          {t(($) => $.edit)}
-        </ButtonLink>
         <LoadingButton
           type="button"
           width="full"

@@ -742,6 +742,10 @@ export default {
   aiEdit: {
     title: '小迹编辑',
     button: '小迹编辑',
+    splitEdit: '编辑',
+    splitAi: '小迹编辑',
+    splitManual: '手动编辑',
+    splitChoicesLabel: '选择编辑方式',
     pendingShort: '待确认',
     ephemeralHint: '临时对话不保存，确认修改或放弃后立即销毁',
     inputPlaceholder: '告诉小迹你想怎么修改，例如调整重量、替换动作或增减食材…',

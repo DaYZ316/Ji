@@ -20,8 +20,8 @@ import { getLocale } from '@/shared/i18n/i18n'
 import { formatDate } from '@/shared/i18n/format'
 import { workoutRoute } from '@/shared/training/currentWorkout'
 import { Button, ButtonLink } from '@/shared/ui/Button'
-import { EditIconButton } from '@/shared/ui/EditIconButton'
 import { AiEditButton } from '@/shared/jio/aiEdit/AiEditButton'
+import { EditActionMenu } from '@/shared/jio/aiEdit/EditActionMenu'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
@@ -1149,29 +1149,32 @@ function DayRecords({
                           <HistoryIcon kind="date" />
                         </Button>
                       </Tooltip>
-                      {(item.status === 'COMPLETED' || item.status === 'ENDED_EARLY') && (
-                        <Tooltip content={t(($) => $.correction.enter)}>
-                          <EditIconButton
-                            size="sm"
-                            variant="secondary"
-                            motion="rise"
-                            className={styles.detailLink}
-                            aria-label={t(($) => $.correction.editHistoryLabel, {
-                              name: item.name,
-                            })}
-                            disabled={deleting || !!removingId}
-                            onClick={() => void navigate(recordUrl + '&edit=1')}
-                          />
-                        </Tooltip>
+                      {item.status === 'COMPLETED' || item.status === 'ENDED_EARLY' ? (
+                        <EditActionMenu
+                          variant="icon"
+                          buttonVariant="secondary"
+                          size="sm"
+                          className={styles.detailLink}
+                          targetType="WORKOUT_RECORD"
+                          targetId={item.id}
+                          targetName={item.name}
+                          tooltip={t(($) => $.correction.enter)}
+                          ariaLabel={t(($) => $.correction.editHistoryLabel, {
+                            name: item.name,
+                          })}
+                          onManualEdit={() => void navigate(recordUrl + '&edit=1')}
+                          disabled={deleting || !!removingId}
+                        />
+                      ) : (
+                        <AiEditButton
+                          variant="icon"
+                          targetType="WORKOUT_RECORD"
+                          targetId={item.id}
+                          targetName={item.name}
+                          disabled={deleting || !!removingId}
+                          className={styles.detailLink}
+                        />
                       )}
-                      <AiEditButton
-                        variant="icon"
-                        targetType="WORKOUT_RECORD"
-                        targetId={item.id}
-                        targetName={item.name}
-                        disabled={deleting || !!removingId}
-                        className={styles.detailLink}
-                      />
                       <Tooltip content={t(($) => $.historyDetail)}>
                         <ButtonLink
                           variant="secondary"

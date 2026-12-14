@@ -6,7 +6,7 @@ import type { ErrorDescription } from '@/shared/api/errors'
 import { getLocale } from '@/shared/i18n/i18n'
 import type { ChatEvent } from '@/shared/jio/chatApi'
 import { useJio } from '@/shared/jio/context'
-import { AiEditButton } from '@/shared/jio/aiEdit/AiEditButton'
+import { EditActionMenu } from '@/shared/jio/aiEdit/EditActionMenu'
 import { registerActiveNoticeHandler } from '@/shared/jio/unread'
 import { Shell } from '@/shared/layout/Shell'
 import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
@@ -57,7 +57,6 @@ import { Button } from '@/shared/ui/Button'
 import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { DatePicker } from '@/shared/ui/DatePicker'
-import { EditIconButton } from '@/shared/ui/EditIconButton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingState } from '@/shared/ui/LoadingState'
 import { NumberField } from '@/shared/ui/NumberField'
@@ -1306,20 +1305,17 @@ export function NutritionPage() {
                 </TextButton>
               )}
               {profile && (
-                <>
-                  <AiEditButton
-                    variant="icon"
-                    targetType="NUTRITION_PROFILE"
-                    targetName={t(($) => $.summary.editTargets)}
-                    timeZone={timeZone}
-                  />
-                  <EditIconButton
-                    size="sm"
-                    className={styles.targetEditButton}
-                    aria-label={t(($) => $.summary.editTargets)}
-                    onClick={openProfile}
-                  />
-                </>
+                <EditActionMenu
+                  variant="icon"
+                  size="sm"
+                  className={styles.targetEditButton}
+                  targetType="NUTRITION_PROFILE"
+                  targetName={t(($) => $.summary.editTargets)}
+                  timeZone={timeZone}
+                  ariaLabel={t(($) => $.summary.editTargets)}
+                  tooltip={t(($) => $.summary.editTargets)}
+                  onManualEdit={openProfile}
+                />
               )}
             </div>
           </div>
@@ -1883,16 +1879,15 @@ export function NutritionPage() {
                                   className={styles.mealActions}
                                   onClick={(event) => event.stopPropagation()}
                                 >
-                                  <AiEditButton
+                                  <EditActionMenu
                                     variant="icon"
                                     targetType="MEAL"
                                     targetId={meal.id}
                                     targetName={meal.title}
                                     timeZone={timeZone}
-                                  />
-                                  <EditIconButton
-                                    aria-label={t(($) => $.timeline.edit, { name: meal.title })}
-                                    onClick={() => focusCapture(mealDraft(meal))}
+                                    ariaLabel={t(($) => $.timeline.edit, { name: meal.title })}
+                                    tooltip={t(($) => $.timeline.edit, { name: meal.title })}
+                                    onManualEdit={() => focusCapture(mealDraft(meal))}
                                   />
                                   <ServiceIconButton
                                     action="delete"
@@ -2194,20 +2189,20 @@ export function NutritionPage() {
                                     <AddIcon />
                                     {t(($) => $.templates.log)}
                                   </LoadingButton>
-                                  <AiEditButton
+                                  <EditActionMenu
                                     variant="icon"
                                     targetType="MEAL_TEMPLATE"
                                     targetId={template.id}
                                     targetName={template.name}
                                     timeZone={timeZone}
-                                    disabled={loggingTemplateId !== null}
-                                  />
-                                  <EditIconButton
-                                    aria-label={t(($) => $.templates.adjustAndLog, {
+                                    ariaLabel={t(($) => $.templates.adjustAndLog, {
+                                      name: template.name,
+                                    })}
+                                    tooltip={t(($) => $.templates.adjustAndLog, {
                                       name: template.name,
                                     })}
                                     disabled={loggingTemplateId !== null}
-                                    onClick={() => focusCapture(templateDraft(template, date))}
+                                    onManualEdit={() => focusCapture(templateDraft(template, date))}
                                   />
                                   <ServiceIconButton
                                     action="delete"

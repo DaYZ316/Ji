@@ -390,7 +390,7 @@ match；遵循当前用户可见性及请求语言。匹配缺失或存在歧义
 
 ### 轻量小迹编辑（2026-12-14）
 
-在单次训练计划（`TRAINING_PLAN`）、周计划（`WEEKLY_SCHEDULE`）、进行中训练（`ACTIVE_WORKOUT`，替代原进行中页头的自由对话调整入口）、已结束训练历史记录（`WORKOUT_RECORD`）、餐食记录（`MEAL`）、常吃模板（`MEAL_TEMPLATE`）与每日营养目标（`NUTRITION_PROFILE`）7 类对象上提供轻量级 **「小迹编辑」** 小窗（手机端复用 `BottomSheet`），保留所有原有手动编辑。
+在单次训练计划（`TRAINING_PLAN`）、周计划（`WEEKLY_SCHEDULE`）、进行中训练（`ACTIVE_WORKOUT`，替代原进行中页头的自由对话调整入口）、已结束训练历史记录（`WORKOUT_RECORD`）、餐食记录（`MEAL`）、常吃模板（`MEAL_TEMPLATE`）与每日营养目标（`NUTRITION_PROFILE`）7 类对象上提供轻量级 **「小迹编辑」**，保留所有原有手动编辑；**手动编辑与「小迹编辑」并存的位置统一合并为单个「编辑」入口（`EditActionMenu`，计划列表行内展开于 `...` 菜单「编辑」项下方）**，点击后就地延伸出「小迹编辑」与「手动编辑」两枚按钮，桌面端触发「小迹编辑」后在对应模块/按钮旁通过顶层 `popover="manual"` 打开不锁屏临时小窗（手机端复用 `BottomSheet`）。
 
 - **轻量计费与零永久会话**：复用 `FAST_STRUCTURED` 路由（官方渠道每次生成/微调固定 1 积分，BYOK 不扣分；确认修改与放弃不扣分）及 `aiTaskExecutor` 异步执行，**不写入 `ai_task`、`ai_task_entry`、`ai_memory` 或 `ai_notification`**。
 - **修改前后对比与确认前临时微调**：V53 新增单张临时表 `ai_edit_proposal`（同一用户同一对象仅保留 1 份，全局最多 5 份），仅在未确认期间暂存 `before_json`、`after_json`、`diff_json`、`apply_payload` 与最多 6 轮的 `turns_json`；每次微调始终以原始 `before_json` 对比最新 `after_json` 输出结构化差异。

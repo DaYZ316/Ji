@@ -11,6 +11,16 @@
   padding: 0;
 }
 
+.iconOnly[data-ai-edit-active='true'] {
+  background: var(--hover);
+  color: var(--brand-ink);
+}
+
+.button[data-ai-edit-active='true'] {
+  border-color: var(--primary);
+  background: var(--brand-soft);
+}
+
 .mark {
   flex: none;
   --jio-icon-size: var(--space-4);

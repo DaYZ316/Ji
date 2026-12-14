@@ -844,6 +844,10 @@ export default {
   aiEdit: {
     title: 'Jio Quick Edit',
     button: 'Jio Edit',
+    splitEdit: 'Edit',
+    splitAi: 'Jio Edit',
+    splitManual: 'Manual Edit',
+    splitChoicesLabel: 'Choose edit mode',
     pendingShort: 'Pending',
     ephemeralHint:
       'Temporary dialogue is never saved and is destroyed immediately after confirming or discarding',

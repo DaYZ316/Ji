@@ -486,11 +486,12 @@ function TrainingWorkspace() {
                             }
                             onAiEdit={
                               (jio.fastAiEnabled ?? jio.aiEnabled)
-                                ? () =>
+                                ? (anchorEl) =>
                                     aiEdit.openForTarget({
                                       targetType: 'TRAINING_PLAN',
                                       targetId: plan.id,
                                       targetName: plan.name,
+                                      anchorEl,
                                     })
                                 : undefined
                             }

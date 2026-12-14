@@ -7,12 +7,14 @@ export type AiEditTargetRequest = {
   targetId?: string | null
   targetName: string
   timeZone?: string
+  anchorEl?: HTMLElement | null
 }
 
 export type AiEditContextValue = {
   pendingEdits: AiEditProposal[]
   open: boolean
   target?: AiEditTargetRequest
+  anchorEl: HTMLElement | null
   proposal?: AiEditProposal
   loadingProposal: boolean
   submitting: boolean
@@ -26,7 +28,7 @@ export type AiEditContextValue = {
     targetId?: string | null,
   ) => AiEditProposal | undefined
   openForTarget: (target: AiEditTargetRequest) => void
-  openProposal: (proposalId: string) => void
+  openProposal: (proposalId: string, anchorEl?: HTMLElement | null) => void
   closeDialog: () => void
   submitInstruction: (instruction: string) => Promise<boolean>
   submitRefine: (instruction: string) => Promise<boolean>

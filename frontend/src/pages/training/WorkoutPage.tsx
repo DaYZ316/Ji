@@ -114,6 +114,7 @@ import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { JioIcon } from '@/shared/jio/JioIcon'
 import { useJio } from '@/shared/jio/context'
 import { AiEditButton } from '@/shared/jio/aiEdit/AiEditButton'
+import { EditActionMenu } from '@/shared/jio/aiEdit/EditActionMenu'
 import { useCurrentWorkout } from '@/shared/training/currentWorkout'
 
 const nowMs = () => Date.now()
@@ -2123,19 +2124,25 @@ function Workout({ initial }: { initial: Session }) {
               label={jioText(($) => $.adjust)}
             />
           ) : !open && !correcting ? (
-            <div className={styles.headerActionGroup}>
+            canCorrect ? (
+              <EditActionMenu
+                variant="pill"
+                size="md"
+                targetType="WORKOUT_RECORD"
+                targetId={session.id}
+                targetName={session.name}
+                label={t(($) => $.correction.enter)}
+                onManualEdit={enterCorrection}
+                disabled={snapshot.queue.length > 0}
+              />
+            ) : (
               <AiEditButton
                 targetType="WORKOUT_RECORD"
                 targetId={session.id}
                 targetName={session.name}
                 disabled={snapshot.queue.length > 0}
               />
-              {canCorrect && (
-                <Button variant="secondary" motion="rise" onClick={enterCorrection}>
-                  {t(($) => $.correction.enter)}
-                </Button>
-              )}
-            </div>
+            )
           ) : undefined
         }
       />

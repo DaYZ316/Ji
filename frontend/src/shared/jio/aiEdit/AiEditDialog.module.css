@@ -1,31 +1,79 @@
-.dialog {
-  width: min(35rem, calc(100vw - var(--space-8)));
-  max-height: min(46rem, calc(100svh - var(--space-8)));
-  margin: auto;
+.popover {
+  display: none;
+  position: fixed;
+  inset: var(--ai-edit-top, 0) auto auto var(--ai-edit-left, 0);
+  z-index: 430;
+  width: var(--ai-edit-width, 24.5rem);
+  max-height: var(--ai-edit-max-height, 34rem);
+  margin: 0;
   padding: 0;
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  border: var(--stroke-width) solid var(--border-strong);
+  border: var(--stroke-width) solid var(--border);
   border-radius: var(--radius-panel);
   background: var(--surface);
+  box-shadow: var(--shadow-lg);
   color: var(--ink);
   text-align: start;
-  transform-origin: center;
-  animation: aiEditDialogIn var(--motion-move) var(--ease-out) both;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: var(--ai-edit-origin-x, center) var(--ai-edit-origin-y, top);
+  transform: translateY(calc(var(--space-2) * -1)) scale(0.96);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-sprint),
+    display var(--motion-feedback) allow-discrete,
+    overlay var(--motion-feedback) allow-discrete;
 }
 
-.dialog::backdrop {
-  background: var(--backdrop);
-  animation: aiEditBackdropIn var(--motion-move) var(--ease-out) both;
+.popover[data-side='left'] {
+  transform: translateX(var(--space-2)) scale(0.96);
 }
 
-.dialog[data-closing='true'] {
-  animation: aiEditDialogOut var(--motion-press) var(--ease-out) both;
+.popover[data-side='right'] {
+  transform: translateX(calc(var(--space-2) * -1)) scale(0.96);
 }
 
-.dialog[data-closing='true']::backdrop {
-  animation: aiEditBackdropOut var(--motion-press) var(--ease-out) both;
+.popover[data-side='top'] {
+  transform: translateY(var(--space-2)) scale(0.96);
+}
+
+.popover[data-side='bottom'] {
+  transform: translateY(calc(var(--space-2) * -1)) scale(0.96);
+}
+
+.popover:popover-open {
+  display: flex;
+  flex-direction: column;
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.popover[aria-hidden='true'] {
+  pointer-events: none;
+}
+
+@starting-style {
+  .popover:popover-open {
+    opacity: 0;
+    transform: translateY(calc(var(--space-2) * -1)) scale(0.96);
+  }
+
+  .popover[data-side='left']:popover-open {
+    transform: translateX(var(--space-2)) scale(0.96);
+  }
+
+  .popover[data-side='right']:popover-open {
+    transform: translateX(calc(var(--space-2) * -1)) scale(0.96);
+  }
+
+  .popover[data-side='top']:popover-open {
+    transform: translateY(var(--space-2)) scale(0.96);
+  }
+
+  .popover[data-side='bottom']:popover-open {
+    transform: translateY(calc(var(--space-2) * -1)) scale(0.96);
+  }
 }
 
 .mobileSheet {
@@ -42,7 +90,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-5) var(--space-6) var(--space-4);
+  padding: var(--space-3-5) var(--space-4);
   border-block-end: var(--stroke-width) solid var(--border);
   background: var(--surface);
 }
@@ -54,19 +102,19 @@
 .headerIdentity {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-2-5);
+  gap: var(--space-2);
   min-width: 0;
 }
 
 .jioMark {
   flex: none;
   margin-top: 2px;
-  --jio-icon-size: var(--space-6);
+  --jio-icon-size: var(--space-5);
 }
 
 .headerTitles {
   display: grid;
-  gap: var(--space-1);
+  gap: 2px;
   min-width: 0;
 }
 
@@ -80,7 +128,7 @@
 .title {
   margin: 0;
   color: var(--ink);
-  font-size: var(--font-heading-small);
+  font-size: var(--font-control);
   font-weight: var(--weight-bold);
   line-height: var(--leading-heading);
   letter-spacing: var(--tracking-heading);
@@ -89,7 +137,7 @@
 .typePill {
   display: inline-flex;
   align-items: center;
-  padding: var(--space-0-5) var(--space-2);
+  padding: 1px var(--space-2);
   border-radius: var(--radius-label);
   background: var(--raised);
   color: var(--ink);
@@ -100,7 +148,7 @@
 .targetName {
   margin: 0;
   color: var(--muted);
-  font-size: var(--font-small);
+  font-size: var(--font-id);
   font-weight: var(--weight-medium);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -111,19 +159,37 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
 }
 
 .body {
   flex: 1 1 auto;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: grid;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-6) var(--space-6);
+  gap: var(--space-3);
+  padding: var(--space-3-5) var(--space-4);
 }
 
 .mobileSheet .body {
   padding: var(--space-3) 0 0;
+}
+
+.footer {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-block-start: var(--stroke-width) solid var(--border);
+  background: var(--surface);
+}
+
+.mobileSheet .footer {
+  padding: var(--space-3) 0 0;
+  margin-top: var(--space-3);
 }
 
 .ephemeralHint {
@@ -139,7 +205,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-3-5);
+  padding: var(--space-2-5) var(--space-3);
   border: var(--stroke-width) solid var(--border-strong);
   border-radius: var(--radius-control);
   background: var(--negative-bg);
@@ -153,7 +219,7 @@
 }
 
 .centerState {
-  padding-block: var(--space-8);
+  padding-block: var(--space-6);
   display: grid;
   place-items: center;
 }
@@ -161,17 +227,17 @@
 .composeSection,
 .reviewSection {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .promptChips {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: var(--space-1-5);
 }
 
 .promptChip {
-  padding: var(--space-1-5) var(--space-3);
+  padding: var(--space-1) var(--space-2-5);
   border: var(--stroke-width) solid var(--border-strong);
   border-radius: var(--radius-button);
   background: var(--raised);
@@ -199,14 +265,14 @@
 
 .textarea {
   width: 100%;
-  min-height: 4.5rem;
-  padding: var(--space-3) var(--space-3-5);
+  min-height: 4.25rem;
+  padding: var(--space-2-5) var(--space-3);
   border: var(--stroke-width) solid var(--input-border);
   border-radius: var(--radius-control);
   background: var(--ground);
   color: var(--ink);
   font-family: inherit;
-  font-size: var(--font-control);
+  font-size: var(--font-small);
   font-weight: var(--weight-bold);
   line-height: var(--leading-body);
 }
@@ -222,21 +288,11 @@
   border-color: var(--primary);
 }
 
-.composeFooter,
-.footerRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2-5);
-  padding-top: var(--space-1);
-}
-
 .generatingBox,
 .failedBox {
   display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4);
+  gap: var(--space-2-5);
+  padding: var(--space-3-5);
   border: var(--stroke-width) solid var(--border-strong);
   border-radius: var(--radius-control);
   background: var(--raised);
@@ -260,7 +316,7 @@
 .summaryCard {
   display: grid;
   gap: var(--space-1);
-  padding: var(--space-3-5) var(--space-4);
+  padding: var(--space-3) var(--space-3-5);
   border: var(--stroke-width) solid var(--border);
   border-radius: var(--radius-control);
   background: var(--raised);
@@ -282,12 +338,12 @@
 
 .diffGroups {
   display: grid;
-  gap: var(--space-3-5);
+  gap: var(--space-3);
 }
 
 .diffGroup {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-1-5);
 }
 
 .diffGroupTitle {
@@ -299,7 +355,7 @@
 
 .diffList {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-1-5);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -307,8 +363,8 @@
 
 .diffItem {
   display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-3-5);
+  gap: var(--space-1-5);
+  padding: var(--space-2-5) var(--space-3);
   border: var(--stroke-width) solid var(--border);
   border-radius: var(--radius-control);
   background: var(--ground);
@@ -355,13 +411,13 @@
 .diffCompare {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2);
+  gap: var(--space-1-5);
 }
 
 .diffCell {
   display: grid;
   gap: 2px;
-  padding: var(--space-2) var(--space-2-5);
+  padding: var(--space-1-5) var(--space-2-5);
   border-radius: var(--radius-control);
   background: var(--surface);
   border: var(--stroke-width) solid var(--border);
@@ -380,7 +436,7 @@
 
 .diffValue {
   color: var(--ink);
-  font-size: var(--font-small);
+  font-size: var(--font-id);
   overflow-wrap: anywhere;
 }
 
@@ -394,7 +450,7 @@
   padding: var(--space-2) var(--space-2-5);
   border-radius: var(--radius-control);
   background: var(--surface);
-  font-size: var(--font-small);
+  font-size: var(--font-id);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -426,7 +482,7 @@
 
 .turnsSection {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-1-5);
 }
 
 .turnsHeader {
@@ -478,54 +534,8 @@
   }
 }
 
-@keyframes aiEditDialogIn {
-  from {
-    opacity: 0;
-    transform: translateY(var(--space-3)) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes aiEditDialogOut {
-  from {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(var(--space-2)) scale(0.98);
-  }
-}
-
-@keyframes aiEditBackdropIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes aiEditBackdropOut {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .dialog,
-  .dialog::backdrop,
-  .dialog[data-closing='true'],
-  .dialog[data-closing='true']::backdrop {
-    animation: none;
-  }
-
+  .popover,
   .promptChip {
     transition: none;
   }

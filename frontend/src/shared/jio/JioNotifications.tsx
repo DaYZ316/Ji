@@ -540,7 +540,7 @@ export function JioNotifications() {
                       aria-describedby={editSummaryId}
                       onClick={() => {
                         closePanel()
-                        aiEdit.openProposal(edit.id)
+                        aiEdit.openProposal(edit.id, trigger.current)
                       }}
                     />
                     <div className={styles.itemHeading}>
