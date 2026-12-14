@@ -167,3 +167,85 @@ test('persistent notifications do not auto-dismiss and updating to persistent ca
   t.mock.timers.tick(60000)
   assert.equal(store.getSnapshot()[0].open, true)
 })
+
+test('duplicate error or warning notifications merge in place, reset timer, and respect all callers', (t) => {
+  const store = setup(t)
+  store.show({ id: 'req-1', dedupeKey: 'timeout', title: '等待时间过长', tone: 'error' })
+  t.mock.timers.tick(3000)
+  store.show({ id: 'req-2', dedupeKey: 'timeout', title: '等待时间过长', tone: 'error' })
+  assert.equal(store.getSnapshot().length, 1)
+  assert.equal(store.getSnapshot()[0].id, 'req-1')
+
+  // Timer was reset when req-2 merged in.
+  t.mock.timers.tick(4999)
+  assert.equal(store.getSnapshot()[0].open, true)
+
+  // Dismissing one caller keeps the shared toast until every caller clears.
+  store.dismiss('req-1')
+  assert.equal(store.getSnapshot().length, 1)
+  assert.equal(store.getSnapshot()[0].open, true)
+  store.dismiss('req-2')
+  assert.equal(store.getSnapshot()[0].open, false)
+  t.mock.timers.tick(120)
+  assert.deepEqual(store.getSnapshot(), [])
+
+  // Identical text-only error/warning toasts deduplicate automatically, while close() closes immediately.
+  store.show({ id: 'w1', title: 'Duplicate warning', tone: 'warning' })
+  store.show({ id: 'w2', title: 'Duplicate warning', tone: 'warning' })
+  assert.equal(store.getSnapshot().length, 1)
+  store.close(store.getSnapshot()[0].id)
+  assert.equal(store.getSnapshot()[0].open, false)
+  t.mock.timers.tick(120)
+  assert.deepEqual(store.getSnapshot(), [])
+})
+
+test('merged notification expires on timeout and handles caller error transitions cleanly', (t) => {
+  const store = setup(t)
+  store.show({ id: 'a', dedupeKey: 'k1', title: 'Error 1', tone: 'error' })
+  store.show({ id: 'b', dedupeKey: 'k1', title: 'Error 1', tone: 'error' })
+  t.mock.timers.tick(5000)
+  assert.equal(store.getSnapshot()[0].open, false)
+  t.mock.timers.tick(120)
+  assert.deepEqual(store.getSnapshot(), [])
+
+  // Caller switching from shared k1 to k2 keeps k1 for the remaining caller without ID collision.
+  store.show({ id: 'a', dedupeKey: 'k1', title: 'Error 1', tone: 'error' })
+  store.show({ id: 'b', dedupeKey: 'k1', title: 'Error 1', tone: 'error' })
+  store.show({ id: 'a', dedupeKey: 'k2', title: 'Error 2', tone: 'error' })
+  assert.equal(store.getSnapshot().length, 2)
+  assert.deepEqual(
+    store.getSnapshot().map((item) => item.dedupeKey),
+    ['k1', 'k2'],
+  )
+  assert.notEqual(store.getSnapshot()[0].id, store.getSnapshot()[1].id)
+
+  // Single caller moving from k2 to existing k1 removes its old k2 entry and merges into k1.
+  store.show({ id: 'a', dedupeKey: 'k1', title: 'Error 1', tone: 'error' })
+  assert.equal(store.getSnapshot().length, 1)
+  assert.equal(store.getSnapshot()[0].dedupeKey, 'k1')
+})
+
+test('exiting or queued duplicate notifications reopen/merge instead of stacking', (t) => {
+  const store = setup(t)
+  store.show({ id: 'a', dedupeKey: 'k1', title: 'Error 1', tone: 'error' })
+  store.dismiss('a')
+  assert.equal(store.getSnapshot()[0].open, false)
+  t.mock.timers.tick(60)
+  store.show({ id: 'b', dedupeKey: 'k1', title: 'Error 1', tone: 'error' })
+  assert.equal(store.getSnapshot().length, 1)
+  assert.equal(store.getSnapshot()[0].open, true)
+  t.mock.timers.tick(120)
+  assert.equal(store.getSnapshot().length, 1)
+  assert.equal(store.getSnapshot()[0].open, true)
+  store.dismiss('b')
+  t.mock.timers.tick(120)
+  assert.deepEqual(store.getSnapshot(), [])
+
+  // Queued duplicates (beyond visible 3) also merge.
+  store.show({ id: 'i1', title: 'Info 1', tone: 'info' })
+  store.show({ id: 'i2', title: 'Info 2', tone: 'info' })
+  store.show({ id: 'i3', title: 'Info 3', tone: 'info' })
+  store.show({ id: 'q1', dedupeKey: 'queued-err', title: 'Queued', tone: 'error' })
+  store.show({ id: 'q2', dedupeKey: 'queued-err', title: 'Queued', tone: 'error' })
+  assert.equal(store.getSnapshot().length, 4)
+})

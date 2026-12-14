@@ -4,7 +4,7 @@ import * as React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import commonZh from '../src/shared/i18n/locales/zh-CN.ts'
 import commonEn from '../src/shared/i18n/locales/en.ts'
-import { ApiError, errorTone } from '../src/shared/api/errors.ts'
+import { ApiError, errorDedupeKey, errorTone } from '../src/shared/api/errors.ts'
 import { createToastStore } from '../src/shared/ui/toast/toastStore.ts'
 
 let previous
@@ -42,6 +42,7 @@ function setup(t) {
       shown.push(options)
       return store.show({
         id: options.id,
+        dedupeKey: errorDedupeKey(options.error, options.context),
         title: options.error,
         tone: errorTone(options.error),
       })
@@ -146,4 +147,35 @@ test('changing language does not reset an existing warning countdown', (t) => {
   t.mock.timers.tick(4000)
   t.mock.timers.tick(120)
   assert.equal(store.getSnapshot().length, 0)
+})
+
+test('same errors from distinct callers deduplicate via errorDedupeKey', (t) => {
+  const { store } = setup(t)
+  const timeoutError = { kind: 'local', key: 'timeout' }
+  api.showError({ id: 'nutrition:daily', error: timeoutError })
+  api.showError({ id: 'nutrition:profile', error: timeoutError })
+  api.showError({ id: 'nutrition:templates', error: timeoutError })
+  assert.equal(store.getSnapshot().length, 1)
+
+  // Different error keys or server messages are not merged together.
+  assert.notEqual(
+    errorDedupeKey({ kind: 'local', key: 'timeout' }),
+    errorDedupeKey({ kind: 'local', key: 'network' }),
+  )
+  assert.notEqual(
+    errorDedupeKey({ kind: 'local', key: 'unknownOutcome' }),
+    errorDedupeKey({ kind: 'local', key: 'unknownOutcome' }, 'save'),
+  )
+  assert.equal(
+    errorDedupeKey({ kind: 'server', message: '参数错误', locale: 'zh-CN', code: 'INVALID' }),
+    errorDedupeKey({ kind: 'server', message: ' 参数错误 ', locale: 'zh-CN', code: 'OTHER' }),
+  )
+  assert.notEqual(
+    errorDedupeKey({ kind: 'server', message: '用户名无效', locale: 'zh-CN', code: 'INVALID' }),
+    errorDedupeKey({ kind: 'server', message: '密码无效', locale: 'zh-CN', code: 'INVALID' }),
+  )
+  assert.equal(
+    errorDedupeKey({ kind: 'local', key: 'minLength', values: { min: 8, field: 'password' } }),
+    errorDedupeKey({ kind: 'local', key: 'minLength', values: { field: 'password', min: 8 } }),
+  )
 })

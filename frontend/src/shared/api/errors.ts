@@ -165,6 +165,20 @@ export function errorTone(error: ErrorDescription): 'info' | 'warning' | 'error'
     : 'error'
 }
 
+export function errorDedupeKey(error: ErrorDescription, context?: 'save'): string {
+  const tone = errorTone(error)
+  if (error.kind === 'server') {
+    return `error:${tone}:server:${error.message.trim()}`
+  }
+  const key = error.key === 'unknownOutcome' && context === 'save' ? 'saveOutcome' : error.key
+  if (!error.values) return `error:${tone}:local:${key}`
+  const values = Object.entries(error.values)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([name, value]) => `${name}=${value}`)
+    .join('&')
+  return values ? `error:${tone}:local:${key}:${values}` : `error:${tone}:local:${key}`
+}
+
 export function splitFieldErrors(error: unknown, names: readonly string[]) {
   const fields: Record<string, ErrorDescription> = {}
   if (!(error instanceof ApiError)) return { fields, error: describeError(error) }

@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import { ErrorText } from '@/shared/ui/ErrorText'
 import { type ToastApi, ToastContext } from './toastContext'
-import { errorTone } from '@/shared/api/errors'
+import { errorDedupeKey, errorTone } from '@/shared/api/errors'
 import { createToastStore } from './toastStore'
 import styles from './Toast.module.css'
 
@@ -53,6 +53,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       showError: ({ id, context, error }) =>
         store.show({
           id,
+          dedupeKey: errorDedupeKey(error, context),
           tone: errorTone(error),
           title: <ErrorText error={error} context={context} />,
         }),
@@ -94,7 +95,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             onOpenChange={(open) => {
               if (!open) {
                 entry.onUserDismiss?.()
-                store.dismiss(entry.id)
+                store.close(entry.id)
               }
             }}
             onAnimationEnd={(event) => {
