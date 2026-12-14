@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next'
 import { useJio } from '@/shared/jio/context'
 import { JioIcon } from '@/shared/jio/JioIcon'
 import { Button, type ButtonVariant, ButtonLink } from '@/shared/ui/Button'
-import { EditIconButton } from '@/shared/ui/EditIconButton'
+import { CircleEditButton } from '@/shared/ui/CircleEditButton'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import type { AiEditTargetType } from './api'
 import { useAiEdit } from './context'
@@ -379,8 +379,7 @@ export function EditActionMenu({
     }
 
     const fallbackIconButton = (
-      <EditIconButton
-        variant={buttonVariant ?? 'ghost'}
+      <CircleEditButton
         size={size}
         disabled={disabled}
         aria-label={resolvedAriaLabel}
@@ -395,10 +394,10 @@ export function EditActionMenu({
   }
 
   const iconButton = (
-    <EditIconButton
+    <CircleEditButton
       ref={triggerRef}
-      variant={buttonVariant ?? 'ghost'}
       size={size}
+      held={menuOpen || isAiActive}
       disabled={disabled}
       aria-label={resolvedAriaLabel}
       aria-haspopup="menu"

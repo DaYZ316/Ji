@@ -1,0 +1,109 @@
+/* 圆形编辑图标按钮：默认中性圆底，悬停与展开时扫入橙色圆底并写出下划线 */
+.button {
+  --edit-hover-accent: var(--header-hover-light-ink);
+
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--button-height);
+  min-width: var(--button-height);
+  height: var(--button-height);
+  min-height: var(--button-height);
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-circle);
+  overflow: hidden;
+  background: var(--raised);
+  color: var(--ink);
+  transition: none;
+}
+
+.button[data-size='sm'] {
+  width: var(--button-height-sm);
+  min-width: var(--button-height-sm);
+  height: var(--button-height-sm);
+  min-height: var(--button-height-sm);
+  padding: 6px;
+}
+
+:global(:root[data-theme='dark']) .button {
+  --edit-hover-accent: var(--on-primary);
+}
+
+.button::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--primary);
+  content: '';
+  transform: var(--circle-transform, translate(0, 75%) scale(0));
+}
+
+.button[aria-expanded='true'],
+.button[data-held='true'],
+.button:not(:disabled):is(:hover, :focus-visible, :active) {
+  background: var(--raised);
+  transform: none;
+}
+
+.button:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--focus-offset);
+}
+
+.icon {
+  position: relative;
+  width: 28px;
+  height: 28px;
+}
+
+.button[data-size='sm'] .icon {
+  width: 24px;
+  height: 24px;
+}
+
+.icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hoverIcon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--edit-hover-accent);
+  opacity: var(--circle-ratio, 0);
+}
+
+.stroke {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--edit-hover-accent);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path var(--motion-feedback) var(--ease-out);
+}
+
+.button[aria-expanded='true'] .stroke,
+.button[data-held='true'] .stroke,
+.button:not(:disabled):is(:focus-visible, :active, [data-touch-hover]) .stroke {
+  clip-path: inset(0);
+}
+
+@media (hover: hover) {
+  .button:not(:disabled):hover .stroke {
+    clip-path: inset(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stroke {
+    transition: none;
+  }
+}

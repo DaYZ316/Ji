@@ -1308,7 +1308,6 @@ export function NutritionPage() {
                 <EditActionMenu
                   variant="icon"
                   size="sm"
-                  className={styles.targetEditButton}
                   targetType="NUTRITION_PROFILE"
                   targetName={t(($) => $.summary.editTargets)}
                   timeZone={timeZone}

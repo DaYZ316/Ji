@@ -20,10 +20,9 @@ import { useTranslation } from 'react-i18next'
 import { describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
 import { useCurrentUser } from '@/shared/auth/currentUser'
-import { usePreferences } from '@/shared/lib/preferences'
 import { PULL_REFRESH_EVENT } from '@/shared/lib/pageRefresh'
-import { useCircleHover } from '@/shared/layout/useCircleHover'
 import { Button } from '@/shared/ui/Button'
+import { CircleEditButton } from '@/shared/ui/CircleEditButton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useToast } from '@/shared/ui/toast/toastContext'
@@ -169,7 +168,6 @@ export function ProfileEditor({
 }) {
   const { t } = useTranslation('account')
   const { t: trainingText } = useTranslation('training')
-  const { theme } = usePreferences()
   const { updateNickname } = useCurrentUser()
   const ready = useContext(ProfileEntrance)
   const toast = useToast()
@@ -196,8 +194,7 @@ export function ProfileEditor({
   const [refreshRev, setRefreshRev] = useState(0)
   const editingRef = useRef(editing)
   const nicknameInput = useRef<HTMLInputElement>(null)
-  const editHover = useCircleHover(editing)
-  const editButton = editHover.ref
+  const editButton = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const wasEditing = useRef(false)
   const pending = useRef(false)
@@ -333,11 +330,10 @@ export function ProfileEditor({
           <div>
             <h2 id="edit-profile-title">{t(($) => $.profile.title)}</h2>
           </div>
-          <button
-            {...editHover}
+          <CircleEditButton
+            ref={editButton}
             id="profile-edit"
-            type="button"
-            className={`${board.editButton} ${board.profileEditButton}`}
+            held={editing}
             disabled={disabled || editing || !draft || !ready}
             aria-expanded={editing}
             aria-controls="profile-editor"
@@ -350,17 +346,7 @@ export function ProfileEditor({
               )
               setEditing(true)
             }}
-          >
-            <span className={board.profileEditIcon}>
-              <img src={`/brand/ji-edit-${theme}.svg`} alt="" width="28" height="28" />
-              <svg className={board.profileEditHoverIcon} viewBox="0 0 80 80" aria-hidden="true">
-                <path d="M55.4 12.7C58.2 9.6 61.7 9.1 64.6 11.8L70.5 17.5C73 19.9 73.2 23.4 70.7 26.1L64.6 32.7C65.1 28.6 63.3 26.5 61.1 24.3L54.6 18.2C52.6 16.4 53.1 15.1 55.4 12.7Z" />
-              </svg>
-              <svg className={board.profileEditStroke} viewBox="0 0 80 80" aria-hidden="true">
-                <path d="M10.4 70C9.8 73.2 14.5 75.1 22.3 73.5 36.2 70.8 50.7 63.4 61.5 62.5 67.5 62 71.7 64.4 72.2 68.7 70.1 65.3 65.6 65 60.8 66.4 48.6 70 36.7 76.1 23.3 77.3 14 78.2 8.7 75.7 10.4 70Z" />
-              </svg>
-            </span>
-          </button>
+          />
         </div>
         <dl className={board.personalDetails}>
           <div className={board.detail} data-empty={profile?.birthDate == null || undefined}>

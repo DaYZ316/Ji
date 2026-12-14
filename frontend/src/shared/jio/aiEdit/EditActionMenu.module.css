@@ -12,28 +12,6 @@
   justify-content: center;
 }
 
-.iconHost > button {
-  --button-active-background: var(--button-hover-background);
-  --button-active-foreground: var(--button-hover-foreground);
-}
-
-.iconHost > button:not(:disabled):active {
-  --icon-contact: 0;
-  transform: none;
-}
-
-.iconHost[data-edit-split-open='true'] > button,
-.iconHost[data-ai-edit-active='true'] > button {
-  --icon-intent: 1;
-  border-color: var(--button-hover-border-color, var(--button-hover-background));
-  color: var(--button-hover-foreground);
-}
-
-.iconHost[data-edit-split-open='true'] > button::before,
-.iconHost[data-ai-edit-active='true'] > button::before {
-  --button-fill-progress: 1;
-}
-
 .iconPendingMark {
   position: absolute;
   top: 2px;

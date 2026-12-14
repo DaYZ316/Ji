@@ -6,7 +6,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react'
-import { EditIconButton } from '@/shared/ui/EditIconButton'
+import { CircleEditButton } from '@/shared/ui/CircleEditButton'
 import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { useRevealState } from '@/shared/ui/reveal/useReveal'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
@@ -170,7 +170,7 @@ export function WeightTrendChart({
         </h3>
         {onEditDate && editPoint && editLabel && (
           <Tooltip content={editLabel}>
-            <EditIconButton
+            <CircleEditButton
               size="sm"
               className={styles.editAction}
               aria-label={editLabel}
