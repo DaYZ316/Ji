@@ -4,7 +4,6 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
 } from 'react'
@@ -12,7 +11,7 @@ import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useIsMobile } from '@/shared/layout/useMobileViewport'
-import { JioIcon } from '@/shared/jio/JioIcon'
+import { JioActionIcon } from '@/shared/jio/JioActionIcon'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { BottomSheet } from '@/shared/ui/BottomSheet'
 import { Button } from '@/shared/ui/Button'
@@ -27,7 +26,7 @@ import styles from './AiEditDialog.module.css'
 
 const VIEWPORT_MARGIN = 12
 const ANCHOR_GAP = 10
-const COMPOSE_MAX_WIDTH = 392
+const COMPOSE_MAX_WIDTH = 356
 const REVIEW_MAX_WIDTH = 468
 const POPOVER_MAX_HEIGHT = 540
 
@@ -52,7 +51,7 @@ function applyAiEditPopoverPosition(
   panel.style.setProperty('--ai-edit-max-height', `${maxHeight}px`)
 
   const panelRect = panel.getBoundingClientRect()
-  const panelH = Math.min(maxHeight, panelRect.height || 320)
+  const panelH = Math.min(maxHeight, panelRect.height || 120)
 
   let side: 'left' | 'right' | 'top' | 'bottom' = 'bottom'
   let left = clamp(vw - width - 24, VIEWPORT_MARGIN, vw - width - VIEWPORT_MARGIN)
@@ -134,7 +133,6 @@ export function AiEditDialog() {
   const navigate = useNavigate()
   const {
     open,
-    target,
     anchorEl,
     proposal,
     loadingProposal,
@@ -153,7 +151,6 @@ export function AiEditDialog() {
 
   const baseId = useId()
   const panelId = `${baseId}-ai-edit-popover`
-  const titleId = `${baseId}-ai-edit-title`
   const panelRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const prevPathnameRef = useRef(location.pathname)
@@ -161,6 +158,7 @@ export function AiEditDialog() {
   const [composing, setComposing] = useState(false)
 
   const desktopOpen = open && !isMobile
+  const isMinimalCompose = !proposal && !loadingProposal
 
   const beginClose = useCallback(() => {
     if (confirming || discarding) return
@@ -278,17 +276,6 @@ export function AiEditDialog() {
     }
   }, [desktopOpen, anchorEl, confirming, discarding, submitting, beginClose])
 
-  const activeTargetType = proposal?.targetType ?? target?.targetType
-  const activeTargetName = proposal?.targetName ?? target?.targetName ?? ''
-  const targetTypeLabel = activeTargetType ? t(($) => $.aiEdit.targets[activeTargetType]) : ''
-
-  const quickPrompts = useMemo<readonly string[]>(() => {
-    if (!activeTargetType) return []
-    return t(($) => $.aiEdit.quickPrompts[activeTargetType], {
-      returnObjects: true,
-    })
-  }, [activeTargetType, t])
-
   const currentLocationPath = location.pathname + location.search + location.hash
   const showJumpLink = Boolean(
     proposal?.routePath &&
@@ -311,117 +298,114 @@ export function AiEditDialog() {
     void handleSubmit()
   }
 
-  const headerContent = (
-    <div className={styles.header}>
-      <div className={styles.headerIdentity}>
-        <JioIcon
-          state={proposal?.status === 'GENERATING' || submitting ? 'thinking' : 'idle'}
-          className={styles.jioMark}
-        />
-        <div className={styles.headerTitles}>
-          <div className={styles.titleRow}>
-            <h2 id={titleId} className={styles.title}>
-              {t(($) => $.aiEdit.title)}
-            </h2>
-            {targetTypeLabel && <span className={styles.typePill}>{targetTypeLabel}</span>}
-          </div>
-          {activeTargetName && <p className={styles.targetName}>{activeTargetName}</p>}
-        </div>
-      </div>
-      <div className={styles.headerActions}>
-        {showJumpLink && proposal && (
-          <TextButton
-            size="sm"
-            tone="brand"
-            onClick={() => {
-              const route = proposal.routePath
-              setInput('')
-              closeDialog()
-              void navigate(route)
-            }}
-          >
-            <span>{t(($) => $.aiEdit.goToTarget)}</span>
-            <ArrowIcon direction="up-right" />
-          </TextButton>
-        )}
-        <Button
-          variant="ghost"
-          shape="circle"
+  const compactHeader = (
+    <div className={styles.compactHeader}>
+      {showJumpLink && proposal && (
+        <TextButton
           size="sm"
-          aria-label={t(($) => $.close)}
-          disabled={confirming || discarding}
-          onClick={beginClose}
+          tone="brand"
+          onClick={() => {
+            const route = proposal.routePath
+            setInput('')
+            closeDialog()
+            void navigate(route)
+          }}
         >
-          <CloseIcon />
-        </Button>
-      </div>
+          <span>{t(($) => $.aiEdit.goToTarget)}</span>
+          <ArrowIcon direction="up-right" />
+        </TextButton>
+      )}
+      <Button
+        variant="ghost"
+        shape="circle"
+        size="sm"
+        aria-label={t(($) => $.close)}
+        disabled={confirming || discarding}
+        onClick={beginClose}
+      >
+        <CloseIcon />
+      </Button>
     </div>
   )
 
-  const bodyContent = (
-    <div className={styles.body}>
-      <p className={styles.ephemeralHint}>{t(($) => $.aiEdit.ephemeralHint)}</p>
+  const errorBanner =
+    staleConflict || error ? (
+      <div className={styles.errorBanner} role="alert">
+        <p>
+          {staleConflict ? (
+            t(($) => $.aiEdit.staleNotice)
+          ) : error ? (
+            <ErrorText error={error} />
+          ) : null}
+        </p>
+        {staleConflict && proposal && (
+          <LoadingButton
+            variant="secondary"
+            size="sm"
+            busy={submitting}
+            busyLabel={t(($) => $.aiEdit.regenerating)}
+            onClick={() => void submitRebase()}
+          >
+            {t(($) => $.aiEdit.rebaseAction)}
+          </LoadingButton>
+        )}
+      </div>
+    ) : null
 
-      {(staleConflict || error) && (
-        <div className={styles.errorBanner} role="alert">
-          <p>
-            {staleConflict ? (
-              t(($) => $.aiEdit.staleNotice)
-            ) : error ? (
-              <ErrorText error={error} />
-            ) : null}
-          </p>
-          {staleConflict && proposal && (
-            <LoadingButton
-              variant="secondary"
-              size="sm"
-              busy={submitting}
-              busyLabel={t(($) => $.aiEdit.regenerating)}
-              onClick={() => void submitRebase()}
-            >
-              {t(($) => $.aiEdit.rebaseAction)}
-            </LoadingButton>
-          )}
+  const bodyContent = isMinimalCompose ? (
+    <div className={styles.minimalBody}>
+      {errorBanner && <div className={styles.minimalErrorWrap}>{errorBanner}</div>}
+      <div className={styles.minimalComposer}>
+        <textarea
+          ref={textareaRef}
+          className={styles.minimalTextarea}
+          rows={2}
+          maxLength={500}
+          value={input}
+          disabled={submitting}
+          placeholder={t(($) => $.aiEdit.inputPlaceholder)}
+          aria-label={t(($) => $.aiEdit.inputPlaceholder)}
+          onChange={(event) => setInput(event.target.value)}
+          onCompositionStart={() => setComposing(true)}
+          onCompositionEnd={() => setComposing(false)}
+          onKeyDown={handleKeyDown}
+        />
+        <div className={styles.minimalActions}>
+          <Button
+            variant="ghost"
+            shape="circle"
+            size="sm"
+            aria-label={t(($) => $.close)}
+            disabled={confirming || discarding}
+            onClick={beginClose}
+          >
+            <CloseIcon />
+          </Button>
+          <LoadingButton
+            type="button"
+            variant="primary"
+            shape="circle"
+            size="sm"
+            busy={submitting}
+            busyLabel={t(($) => $.sending)}
+            disabled={!input.trim()}
+            aria-label={submitting ? t(($) => $.sending) : t(($) => $.send)}
+            onClick={() => void handleSubmit()}
+          >
+            <JioActionIcon name="send" />
+          </LoadingButton>
         </div>
-      )}
+      </div>
+    </div>
+  ) : (
+    <div className={styles.body}>
+      {errorBanner}
 
       {loadingProposal && !proposal ? (
         <div className={styles.centerState}>
           <LoadingState label={t(($) => $.aiEdit.loading)} layout="block" />
         </div>
-      ) : !proposal ? (
-        <div className={styles.composeSection}>
-          {quickPrompts.length > 0 && (
-            <div className={styles.promptChips}>
-              {quickPrompts.map((chip) => (
-                <button
-                  type="button"
-                  key={chip}
-                  className={styles.promptChip}
-                  disabled={submitting}
-                  onClick={() => setInput(chip)}
-                >
-                  {chip}
-                </button>
-              ))}
-            </div>
-          )}
-          <textarea
-            ref={textareaRef}
-            className={styles.textarea}
-            rows={2}
-            maxLength={500}
-            value={input}
-            disabled={submitting}
-            placeholder={t(($) => $.aiEdit.inputPlaceholder)}
-            aria-label={t(($) => $.aiEdit.inputPlaceholder)}
-            onChange={(event) => setInput(event.target.value)}
-            onCompositionStart={() => setComposing(true)}
-            onCompositionEnd={() => setComposing(false)}
-            onKeyDown={handleKeyDown}
-          />
-        </div>
-      ) : proposal.status === 'GENERATING' ? (
+      ) : proposal?.status === 'GENERATING' ? (
         <div className={styles.generatingBox}>
           <LoadingState label={t(($) => $.aiEdit.generating)} layout="block" />
           <p className={styles.generatingSub}>{t(($) => $.aiEdit.leaveHint)}</p>
@@ -434,7 +418,7 @@ export function AiEditDialog() {
             ))}
           </div>
         </div>
-      ) : proposal.status === 'FAILED' ? (
+      ) : proposal?.status === 'FAILED' ? (
         <div className={styles.failedBox}>
           <p className={styles.failedTitle}>{t(($) => $.aiEdit.failedTitle)}</p>
           <p className={styles.failedReason}>{t(($) => $.aiEdit.failedFallback)}</p>
@@ -447,7 +431,7 @@ export function AiEditDialog() {
             ))}
           </div>
         </div>
-      ) : (
+      ) : proposal ? (
         <div className={styles.reviewSection}>
           {proposal.summary && (
             <div className={styles.summaryCard}>
@@ -480,7 +464,7 @@ export function AiEditDialog() {
           )}
 
           {proposal.turnCount < proposal.maxTurns && (
-            <div className={styles.refineBox}>
+            <div className={styles.refineComposer}>
               <textarea
                 className={styles.textarea}
                 rows={2}
@@ -495,41 +479,27 @@ export function AiEditDialog() {
                 onKeyDown={handleKeyDown}
               />
               <LoadingButton
-                variant="secondary"
+                type="button"
+                variant="primary"
+                shape="circle"
                 size="sm"
-                width="compact"
                 busy={submitting}
-                busyLabel={t(($) => $.aiEdit.submitting)}
+                busyLabel={t(($) => $.sending)}
                 disabled={!input.trim() || confirming || discarding}
+                aria-label={submitting ? t(($) => $.sending) : t(($) => $.send)}
                 onClick={() => void handleSubmit()}
               >
-                {t(($) => $.aiEdit.refineAction)}
+                <JioActionIcon name="send" />
               </LoadingButton>
             </div>
           )}
         </div>
-      )}
+      ) : null}
     </div>
   )
 
   const footerContent =
-    loadingProposal && !proposal ? null : !proposal ? (
-      <div className={styles.footer}>
-        <Button variant="secondary" size="sm" disabled={submitting} onClick={beginClose}>
-          {t(($) => $.cancel)}
-        </Button>
-        <LoadingButton
-          variant="primary"
-          size="sm"
-          busy={submitting}
-          busyLabel={t(($) => $.aiEdit.submitting)}
-          disabled={!input.trim()}
-          onClick={() => void handleSubmit()}
-        >
-          {t(($) => $.aiEdit.generate)}
-        </LoadingButton>
-      </div>
-    ) : proposal.status === 'GENERATING' ? (
+    isMinimalCompose || (loadingProposal && !proposal) ? null : proposal?.status === 'GENERATING' ? (
       <div className={styles.footer}>
         <Button
           variant="secondary"
@@ -543,7 +513,7 @@ export function AiEditDialog() {
           {t(($) => $.aiEdit.hideToBackground)}
         </Button>
       </div>
-    ) : proposal.status === 'FAILED' ? (
+    ) : proposal?.status === 'FAILED' ? (
       <div className={styles.footer}>
         <Button
           variant="secondary"
@@ -563,7 +533,7 @@ export function AiEditDialog() {
           {t(($) => $.aiEdit.retry)}
         </LoadingButton>
       </div>
-    ) : (
+    ) : proposal ? (
       <div className={styles.footer}>
         <LoadingButton
           variant="secondary"
@@ -586,7 +556,7 @@ export function AiEditDialog() {
           {t(($) => $.aiEdit.confirm)}
         </LoadingButton>
       </div>
-    )
+    ) : null
 
   if (typeof document === 'undefined') return null
 
@@ -596,9 +566,9 @@ export function AiEditDialog() {
       <BottomSheet
         open={open}
         onClose={beginClose}
-        ariaLabelledBy={titleId}
+        ariaLabel={t(($) => $.aiEdit.title)}
         returnFocusTo={anchorEl}
-        header={headerContent}
+        header={isMinimalCompose ? undefined : compactHeader}
         className={styles.mobileSheet}
         bodyClassName={styles.mobileSheetBody}
       >
@@ -617,12 +587,13 @@ export function AiEditDialog() {
       popover="manual"
       role="dialog"
       data-ai-edit-popover="true"
-      aria-labelledby={titleId}
+      data-minimal={isMinimalCompose ? 'true' : undefined}
+      aria-label={t(($) => $.aiEdit.title)}
       aria-hidden={!desktopOpen}
       inert={!desktopOpen}
       className={styles.popover}
     >
-      {headerContent}
+      {!isMinimalCompose && compactHeader}
       {bodyContent}
       {footerContent}
     </div>,
