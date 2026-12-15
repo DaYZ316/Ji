@@ -90,7 +90,16 @@ class MembershipRedemptionIntegrationTests extends InfrastructureTestSupport {
 
         var listed = admin.request("GET", "/admin/membership/codes?status=REDEEMED&page=0&size=20", null, false);
         assertEquals(200, listed.statusCode());
-        assertTrue(json(listed).get("totalElements").asLong() >= 2L);
+        JsonNode listedBody = json(listed);
+        assertTrue(listedBody.get("totalElements").asLong() >= 2L);
+        var listedCodes = new java.util.HashMap<String, String>();
+        for (JsonNode item : listedBody.get("items")) {
+            listedCodes.put(item.get("code").asString(), item.get("codeMask").asString());
+        }
+        assertTrue(listedCodes.containsKey(code1));
+        assertTrue(listedCodes.containsKey(code2));
+        assertTrue(listedCodes.get(code1).contains("-****-****-"));
+        assertTrue(listedCodes.get(code2).contains("-****-****-"));
     }
 
     private long countMonthlyGrants(UUID userId) {

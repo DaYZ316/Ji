@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useState } from 'react'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { tierName } from '@/shared/account/labels'
 import type { Tier } from '@/shared/api/account'
@@ -106,6 +106,15 @@ function RedemptionCodesContent() {
   const [revokingBusy, setRevokingBusy] = useState(false)
   const [revokeError, setRevokeError] = useState<ErrorDescription>()
   useErrorNotification('admin-redemption-revoke', revokeError)
+
+  const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null)
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+
+  useEffect(() => {
+    return () => {
+      clearTimeout(copyTimerRef.current)
+    }
+  }, [])
 
   useEffect(() => {
     const onRefresh = () => {
@@ -222,6 +231,26 @@ function RedemptionCodesContent() {
         id: 'redemption-codes-copied',
         tone: 'success',
         title: t(($) => $.redemptionCodes.copied),
+      })
+    } catch {
+      toast.show({
+        id: 'redemption-codes-copy-failed',
+        tone: 'error',
+        title: t(($) => $.redemptionCodes.copyFailed),
+      })
+    }
+  }
+
+  async function handleCopyCode(id: string, code: string, mask: string) {
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopiedCodeId(id)
+      clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = setTimeout(() => setCopiedCodeId(null), 1600)
+      toast.show({
+        id: 'redemption-code-copied',
+        tone: 'success',
+        title: t(($) => $.redemptionCodes.copiedOne, { mask }),
       })
     } catch {
       toast.show({
@@ -624,7 +653,12 @@ function RedemptionCodesContent() {
               {data.items.map((item) => (
                 <tr key={item.id}>
                   <td data-label={t(($) => $.redemptionCodes.codeMask)}>
-                    <span className={styles.codeMask}>{item.codeMask}</span>
+                    <CodeMaskCell
+                      code={item.code}
+                      codeMask={item.codeMask}
+                      copied={copiedCodeId === item.id}
+                      onCopy={(code) => void handleCopyCode(item.id, code, item.codeMask)}
+                    />
                   </td>
                   <td data-label={t(($) => $.tier)}>
                     <span className="tag">{tierName(item.tier)}</span>
@@ -676,7 +710,12 @@ function RedemptionCodesContent() {
               {pointData.items.map((item) => (
                 <tr key={item.id}>
                   <td data-label={t(($) => $.redemptionCodes.codeMask)}>
-                    <span className={styles.codeMask}>{item.codeMask}</span>
+                    <CodeMaskCell
+                      code={item.code}
+                      codeMask={item.codeMask}
+                      copied={copiedCodeId === item.id}
+                      onCopy={(code) => void handleCopyCode(item.id, code, item.codeMask)}
+                    />
                   </td>
                   <td
                     className="numeric"
@@ -752,5 +791,58 @@ function RedemptionCodesContent() {
         }}
       />
     </>
+  )
+}
+
+function CodeMaskCell({
+  code,
+  codeMask,
+  copied,
+  onCopy,
+}: {
+  code: string | null
+  codeMask: string
+  copied: boolean
+  onCopy: (code: string) => void
+}) {
+  const { t } = useTranslation('users')
+
+  return (
+    <span className={styles.codeCell}>
+      <span className={styles.codeMask}>{codeMask}</span>
+      {code ? (
+        <Tooltip
+          content={
+            copied ? t(($) => $.redemptionCodes.copiedSingle) : t(($) => $.redemptionCodes.copyOne)
+          }
+        >
+          <Button
+            variant="secondary"
+            shape="circle"
+            size="sm"
+            className={styles.codeCopyButton}
+            aria-label={t(($) => $.redemptionCodes.copyOneAria, { mask: codeMask })}
+            onClick={() => onCopy(code)}
+          >
+            <CopyIcon />
+          </Button>
+        </Tooltip>
+      ) : (
+        <Tooltip content={t(($) => $.redemptionCodes.copyUnavailable)}>
+          <span className={styles.disabledCopyWrap}>
+            <Button
+              variant="secondary"
+              shape="circle"
+              size="sm"
+              disabled
+              className={styles.codeCopyButton}
+              aria-label={t(($) => $.redemptionCodes.copyUnavailable)}
+            >
+              <CopyIcon />
+            </Button>
+          </span>
+        </Tooltip>
+      )}
+    </span>
   )
 }

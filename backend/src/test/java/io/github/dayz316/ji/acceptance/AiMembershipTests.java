@@ -357,6 +357,11 @@ class AiMembershipTests extends InfrastructureTestSupport {
 
         var listed = pointCodes.list(PointCodeStatus.REDEEMED, 0, 20);
         assertTrue(listed.totalElements() >= 1L);
+        var matched = listed.items().stream()
+            .filter(item -> code1.equals(item.code()))
+            .findFirst()
+            .orElseThrow();
+        assertTrue(matched.codeMask().contains("-****-****-"));
     }
 
     @Test

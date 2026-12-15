@@ -92,6 +92,7 @@ public class MembershipRedemptionService implements MembershipRedemptionAdminist
             row.id = UUID.randomUUID();
             row.codeHash = hash;
             row.codeMask = mask;
+            row.codePlain = formatted;
             row.tier = input.tier();
             row.durationDays = input.durationDays();
             row.status = RedemptionCodeStatus.ACTIVE;
@@ -131,6 +132,7 @@ public class MembershipRedemptionService implements MembershipRedemptionAdminist
         List<CodeView> items = found.getRecords().stream()
             .map(row -> new CodeView(
                 row.id,
+                row.codePlain,
                 row.codeMask,
                 row.tier,
                 row.durationDays,

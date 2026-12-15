@@ -199,10 +199,40 @@
   gap: var(--space-5);
 }
 
+.codeCell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .codeMask {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.codeCopyButton {
+  --button-height-sm: 32px;
+}
+
+.codeCopyButton svg {
+  width: 16px;
+  height: 16px;
+}
+
+.codeCopyButton:disabled {
+  --icon-accent: currentcolor;
+}
+
+.disabledCopyWrap {
+  display: inline-flex;
+}
+
+@media (hover: hover) {
+  .list tbody tr:hover .codeCopyButton:not(:disabled) {
+    --button-background: var(--surface);
+    --motion-button-background: var(--surface);
+  }
 }
 
 .status {
@@ -255,5 +285,9 @@
 
   .filterField {
     width: 100%;
+  }
+
+  .codeCopyButton {
+    --button-height-sm: 36px;
   }
 }

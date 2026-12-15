@@ -89,6 +89,7 @@ public class AiPointRedemptionService {
             row.id = UUID.randomUUID();
             row.codeHash = hash;
             row.codeMask = mask;
+            row.codePlain = formatted;
             row.points = input.points();
             row.status = PointCodeStatus.ACTIVE;
             row.batchNote = note;
@@ -125,6 +126,7 @@ public class AiPointRedemptionService {
         List<PointCodeView> items = found.getRecords().stream()
             .map(row -> new PointCodeView(
                 row.id,
+                row.codePlain,
                 row.codeMask,
                 row.points,
                 row.status,

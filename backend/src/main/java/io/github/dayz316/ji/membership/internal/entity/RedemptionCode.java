@@ -15,6 +15,7 @@ public class RedemptionCode {
     public UUID id;
     public String codeHash;
     public String codeMask;
+    public String codePlain;
     public MembershipTier tier;
     public Integer durationDays;
     public RedemptionCodeStatus status;
@@ -36,6 +37,10 @@ public class RedemptionCode {
 
     public String getCodeMask() {
         return codeMask;
+    }
+
+    public String getCodePlain() {
+        return codePlain;
     }
 
     public MembershipTier getTier() {

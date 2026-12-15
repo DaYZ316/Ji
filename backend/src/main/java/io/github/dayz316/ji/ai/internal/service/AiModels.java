@@ -269,7 +269,7 @@ public final class AiModels {
     public record CreatePointCodeBatchResult(List<CreatedPointCode> items) {
     }
 
-    public record PointCodeView(UUID id, String codeMask, long points, PointCodeStatus status, String batchNote,
+    public record PointCodeView(UUID id, String code, String codeMask, long points, PointCodeStatus status, String batchNote,
                                 Instant expiresAt, UUID createdBy, String createdByUsername, Instant createdAt,
                                 UUID redeemedBy, String redeemedByUsername, Instant redeemedAt, Instant revokedAt) {
     }

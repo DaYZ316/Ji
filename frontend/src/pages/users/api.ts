@@ -138,6 +138,7 @@ export type CreateRedemptionBatchResult = {
 
 export type RedemptionCodeView = {
   id: string
+  code: string | null
   codeMask: string
   tier: Tier
   durationDays: number | null
@@ -218,6 +219,7 @@ export type CreatePointCodeBatchResult = {
 
 export type PointCodeView = {
   id: string
+  code: string | null
   codeMask: string
   points: number
   status: RedemptionCodeStatus

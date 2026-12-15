@@ -269,3 +269,7 @@ V52 为 `workout` 表增量增加 `quick_logged boolean not null default false`�
 ## 积分兑换码与永久加油包批次（V54）
 
 V54 放宽 `ai_point_grant_type_check` 至 `0..3`（纳入 `TOPUP_PACK=3` 永久积分加油包批次），并新增 `ai_point_redemption_code` 表保存直购积分加油包兑换码（SHA-256 摘要 `code_hash` 唯一、`code_mask` 掩码、`points` 范围 `100..1,000,000`、`status` `0..2`，`created_by` / `redeemed_by` 使用 `ON DELETE SET NULL` 兼容账号自助注销）。设 5 秒锁等待与 30 秒语句超时；业务规则见[AI 接入](../../../../../../docs/ai.md)。
+
+## 兑换码明文二次查看（V55）
+
+V55 为 `membership_redemption_code` 与 `ai_point_redemption_code` 新增可空 `code_plain` 列（具名 CHECK 约束 `code_plain IS NULL OR char_length(trim(code_plain)) BETWEEN 16 AND 32`），保存格式化的 `XXXX-XXXX-XXXX-XXXX` 明文供管理员二次查看与复制；存量历史行保留 `NULL` 不回填。设 5 秒锁等待与 30 秒语句超时；业务规则见[账号与会员](../../../../../../docs/account-membership.md)。

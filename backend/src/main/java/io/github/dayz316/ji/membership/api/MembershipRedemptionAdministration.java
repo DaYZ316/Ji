@@ -24,7 +24,7 @@ public interface MembershipRedemptionAdministration {
     record CreateBatchResult(List<CreatedCode> items) {
     }
 
-    record CodeView(UUID id, String codeMask, MembershipTier tier, Integer durationDays,
+    record CodeView(UUID id, String code, String codeMask, MembershipTier tier, Integer durationDays,
                     RedemptionCodeStatus status, String batchNote, Instant expiresAt,
                     UUID createdBy, String createdByUsername, Instant createdAt,
                     UUID redeemedBy, String redeemedByUsername, Instant redeemedAt, Instant revokedAt) {

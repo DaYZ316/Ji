@@ -2,6 +2,7 @@ package io.github.dayz316.ji.membership.internal.service;
 
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.dayz316.ji.identity.api.UserDirectory;
 import io.github.dayz316.ji.membership.api.MembershipRedemptionAdministration.CreateBatchInput;
 import io.github.dayz316.ji.membership.api.MembershipStatus;
@@ -14,11 +15,15 @@ import io.github.dayz316.ji.shared.api.ApiProblem;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -58,7 +63,55 @@ class MembershipRedemptionServiceTests {
             assertTrue(item.codeMask().contains("-****-****-"));
             assertEquals("promo", item.batchNote());
         }
-        verify(codes, times(3)).insert(any(RedemptionCode.class));
+        var captor = ArgumentCaptor.forClass(RedemptionCode.class);
+        verify(codes, times(3)).insert(captor.capture());
+        List<RedemptionCode> saved = captor.getAllValues();
+        for (int i = 0; i < batch.items().size(); i++) {
+            assertEquals(batch.items().get(i).code(), saved.get(i).codePlain);
+        }
+    }
+
+    @Test
+    void listReturnsStoredPlaintextAndNullForLegacyCodes() {
+        RedemptionCodeMapper codes = mock(RedemptionCodeMapper.class);
+        MembershipService memberships = mock(MembershipService.class);
+        UserDirectory users = mock(UserDirectory.class);
+        var service = new MembershipRedemptionService(codes, memberships, users, CLOCK);
+
+        UUID actor = UUID.randomUUID();
+        var stored = new RedemptionCode();
+        stored.id = UUID.randomUUID();
+        stored.codeMask = "ABCD-****-****-WXYZ";
+        stored.codePlain = "ABCD-EFGH-JKMN-WXYZ";
+        stored.tier = MembershipTier.MEMBER;
+        stored.durationDays = 30;
+        stored.status = RedemptionCodeStatus.ACTIVE;
+        stored.createdBy = actor;
+        stored.createdAt = NOW;
+
+        var legacy = new RedemptionCode();
+        legacy.id = UUID.randomUUID();
+        legacy.codeMask = "LMNP-****-****-2345";
+        legacy.codePlain = null;
+        legacy.tier = MembershipTier.PREMIUM;
+        legacy.durationDays = 30;
+        legacy.status = RedemptionCodeStatus.REDEEMED;
+        legacy.createdBy = actor;
+        legacy.createdAt = NOW.minus(1, ChronoUnit.DAYS);
+
+        Page<RedemptionCode> page = new Page<>(1, 20);
+        page.setRecords(List.of(stored, legacy));
+        page.setTotal(2);
+        page.setPages(1);
+        when(codes.selectPage(any(), any())).thenReturn(page);
+        when(users.usernamesFor(Set.of(actor))).thenReturn(Map.of(actor, "admin"));
+
+        var result = service.list(null, null, 0, 20);
+        assertEquals(2, result.items().size());
+        assertEquals("ABCD-EFGH-JKMN-WXYZ", result.items().get(0).code());
+        assertEquals("ABCD-****-****-WXYZ", result.items().get(0).codeMask());
+        assertNull(result.items().get(1).code());
+        assertEquals("LMNP-****-****-2345", result.items().get(1).codeMask());
     }
 
     @Test

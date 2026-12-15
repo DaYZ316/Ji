@@ -14,6 +14,7 @@ public class AiPointRedemptionCode {
     public UUID id;
     public String codeHash;
     public String codeMask;
+    public String codePlain;
     public Long points;
     public PointCodeStatus status;
     public String batchNote;
@@ -34,6 +35,10 @@ public class AiPointRedemptionCode {
 
     public String getCodeMask() {
         return codeMask;
+    }
+
+    public String getCodePlain() {
+        return codePlain;
     }
 
     public Long getPoints() {

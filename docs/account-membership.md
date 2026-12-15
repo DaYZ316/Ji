@@ -148,7 +148,7 @@ GET /api/v1/admin/users/{id} 返回 user（账号信息及 latestStatusChange）
 - **自助永久注销**：`DELETE /api/v1/users/me` 仅开放普通 `USER` 账号调用，管理员账号受保护禁止通过网页端自删（403）；校验 CSRF、确认输入，按固定顺序经 `identity::api.AccountDataPurger` SPI 在事务中依次清理 `ai`、`nutrition`、`training`、`membership`、`oauth_identity`、会话与用户记录（并清理/置空兑换码用户外键引用），提交后撤销本地刷新 Cookie 并在事务外尽力删除 Cloudflare R2 托管头像，受限流（`account_delete`）保护；设置页 `/account#security-title` 提供导出与注销确认弹窗入口。
 - **密码找回边界**：无本地密码的第三方登录账号仅可从个人中心重新授权**同一个已绑定 OAuth 身份**来补设本地密码；不提供邮件、短信找回或管理员代重置密码，登录页与设置页明确展示该恢复规则。
 
-### 会员与积分兑换码自助开通与管理（V51 / V54，2026-12-15 更新）
+### 会员与积分兑换码自助开通与管理（V51 / V54 / V55，2026-12-15 更新）
 
 - **会员方案码核销**：`POST /api/v1/membership/redeem`（需登录、CSRF 与 `membership_redeem` 限流保护）校验并核销 16 位不混肴字符兑换码（忽略大小写与连字符）。在锁用户并更新兑换码状态为 `REDEEMED`（防并发重复兑换）后创建或续期订阅：
   - 同档位（Go / Plus）有效期内续期保留原 `startsAt` 锚点并顺延 `expiresAt`，避免触发同一 7 天周期内重复发分；
@@ -156,7 +156,7 @@ GET /api/v1/admin/users/{id} 返回 user（账号信息及 latestStatusChange）
   - 切换进入或离开 `DIRECT` 永久方案涉及 BYOK 路由与 7 天周期规则变更，须传 `confirmSwitch=true`，否则返回 `REDEMPTION_SWITCH_CONFIRM_REQUIRED` 由前端勾选确认后重试；
   - `/membership` 页面提供会员码与积分码弹窗核销入口（含 Direct 确认后衔接兑换），核销后即时刷新账户、会员与积分账本缓存。
 - **积分加油包兑换码（V54）**：`POST /api/v1/ai/points/redeem`（需登录、CSRF，在 `RateLimitFilter` 中复用 `membership_redeem` 严格限流；管理员返回 403）支持任意普通用户跨档位核销 16 位积分码，向 `ai_point_grant` 写入永久有效的 `TOPUP_PACK`（面额 100–1,000,000 积分，参考档 ¥6/3,000、¥18/10,000、¥48/30,000），在 FEFO 扣费中最后消耗。
-- **管理员兑换码后台**：会员码接口 `POST /api/v1/admin/membership/codes`（单次 1–50 个；`MEMBER`/`PREMIUM` 须指定 1–3650 天，`DIRECT` 时长为永久）、`GET /api/v1/admin/membership/codes`、`DELETE /api/v1/admin/membership/codes/{id}` 与积分加油码接口 `POST /api/v1/admin/ai/point-codes`、`GET /api/v1/admin/ai/point-codes`、`DELETE /api/v1/admin/ai/point-codes/{id}` 均仅限 `ADMIN`；管理后台 `/admin/redemption-codes` 通过分段切换统一管理两类兑换码的批量生成、复制全部与作废。
+- **管理员兑换码后台**：会员码接口 `POST /api/v1/admin/membership/codes`（单次 1–50 个；`MEMBER`/`PREMIUM` 须指定 1–3650 天，`DIRECT` 时长为永久）、`GET /api/v1/admin/membership/codes`、`DELETE /api/v1/admin/membership/codes/{id}` 与积分加油码接口 `POST /api/v1/admin/ai/point-codes`、`GET /api/v1/admin/ai/point-codes`、`DELETE /api/v1/admin/ai/point-codes/{id}` 均仅限 `ADMIN`；V55 起新生成兑换码同步保存 `code_plain` 供管理员二次查看，列表接口随记录返回可空 `code` 字段，管理后台 `/admin/redemption-codes` 列表视觉仍仅显示脱敏摘要（`XXXX-****-****-XXXX`），并在每行提供一键复制明文按钮（V55 之前的历史存量兑换码 `code` 为空，保持不可复制禁用提示）。
 
 ### 管理员调整会员等级（2026-11-19；2026-11-28 更新）
 
