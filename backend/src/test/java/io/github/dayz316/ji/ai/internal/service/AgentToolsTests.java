@@ -336,4 +336,59 @@ class AgentToolsTests {
             }
         }
     }
+
+    @Test
+    void reusableTemplateNotesPromptsAndSchemasEnforceLongTermBoundary() {
+        assertFalse(AgentRuntime.SYSTEM.contains("写在备注（notes）"));
+        assertFalse(PlanningPrompts.PROPOSE.contains("临时说明请写入 notes"));
+
+        assertTrue(AgentRuntime.SYSTEM.contains("可长期复用"));
+        assertTrue(AgentRuntime.SYSTEM.contains("第一人称"));
+        assertTrue(AgentRuntime.SYSTEM.contains("回复正文"));
+
+        for (boolean english : List.of(false, true)) {
+            String planPrompt = AiEditPrompts.systemPrompt(AiEditModels.EditTargetType.TRAINING_PLAN, english);
+            assertTrue(planPrompt.contains("Notes rule:"));
+            assertTrue(planPrompt.contains("summary"));
+            assertTrue(planPrompt.contains("reusable"));
+
+            String schedulePrompt = AiEditPrompts.systemPrompt(AiEditModels.EditTargetType.WEEKLY_SCHEDULE, english);
+            assertTrue(schedulePrompt.contains("Notes rule:"));
+            assertTrue(schedulePrompt.contains("summary"));
+            assertTrue(schedulePrompt.contains("reusable"));
+        }
+
+        assertTrue(AiInlinePrompts.PROGRAM_DRAFT.contains("可长期复用"));
+        assertTrue(AiInlinePrompts.PROGRAM_DRAFT.contains("rationale"));
+        assertTrue(PlanningPrompts.PROPOSE.contains("长期可复用"));
+        assertTrue(PlanningPrompts.PROPOSE.contains("rationale"));
+
+        try (var factory = Validation.buildDefaultValidatorFactory()) {
+            var tools = new AgentTools(null, null, null, null, null, null, null, factory.getValidator(), json);
+            var definitions = json.valueToTree(tools.definitions());
+            var byName = new java.util.HashMap<String, tools.jackson.databind.JsonNode>();
+            for (var d : definitions) {
+                byName.put(d.path("function").path("name").asString(), d.path("function"));
+            }
+
+            for (var name : List.of("plan_create", "plan_update", "weekly_plan_apply", "weekly_schedule_update")) {
+                var description = byName.get(name).path("description").asString();
+                assertTrue(description.contains("notes"), name + " description should describe notes");
+                assertTrue(description.contains("长期"), name + " description should enforce long-term notes");
+            }
+
+            var planProps = byName.get("plan_create").path("parameters").path("properties").path("draft").path("properties");
+            assertTrue(planProps.path("notes").path("description").asString().contains("长期"));
+            assertFalse(planProps.path("exercises").path("items").path("properties").path("notes").path("description").asString().isBlank());
+
+            var weeklyPlanProps = byName.get("weekly_plan_apply").path("parameters").path("properties");
+            assertTrue(weeklyPlanProps.path("notes").path("description").asString().contains("长期"));
+            assertTrue(weeklyPlanProps.path("days").path("items").path("properties").path("notes").path("description").asString().contains("长期"));
+            assertTrue(weeklyPlanProps.path("newPlans").path("items").path("properties").path("draft").path("properties").path("notes").path("description").asString().contains("长期"));
+
+            var scheduleProps = byName.get("weekly_schedule_update").path("parameters").path("properties");
+            assertTrue(scheduleProps.path("notes").path("description").asString().contains("长期"));
+            assertTrue(scheduleProps.path("days").path("items").path("properties").path("notes").path("description").asString().contains("长期"));
+        }
+    }
 }

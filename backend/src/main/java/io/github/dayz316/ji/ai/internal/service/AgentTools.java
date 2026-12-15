@@ -101,12 +101,12 @@ public class AgentTools {
         add("weekly_schedule_get", PermissionDomain.TRAINING_PLANS, "查询本人当前周一至周日周课表、关联计划版本与本周完成进度", false, TimeZoneArg.class);
         add("mesocycle_active_get", PermissionDomain.TRAINING_PLANS, "查询本人当前激活的训练小周期、周次安排与减载周状态", false, TimeZoneArg.class);
         add("weekly_progression_get", PermissionDomain.TRAINING_PLANS, "查询本人最新一周训练负荷递进建议与目标调整", false, TimeZoneArg.class);
-        add("plan_create", PermissionDomain.TRAINING_PLANS, "创建单次训练计划；id 必须为空。动作 ID 和 recordType 须来自真实查询结果；计划 name 只写训练主题，严禁包含已完成、今天、待练等临时状态或相对时间词", true, PlanWrite.class);
-        add("plan_update", PermissionDomain.TRAINING_PLANS, "修改本人计划；先读取版本并保留未要求修改的部分；计划 name 只写训练主题，严禁包含已完成、今天、待练等临时状态或相对时间词", true, PlanWrite.class);
+        add("plan_create", PermissionDomain.TRAINING_PLANS, "创建单次训练计划；id 必须为空。动作 ID 和 recordType 须来自真实查询结果；计划 name 只写训练主题，严禁包含已完成、今天、待练等临时状态或相对时间词；计划与动作 notes 只写长期可复用的定位、稳定个人条件与执行要点（无须时留空），严禁写入短期状态、相对时间、修改过程或第一人称提醒", true, PlanWrite.class);
+        add("plan_update", PermissionDomain.TRAINING_PLANS, "修改本人计划；先读取版本并保留未要求修改的部分；计划 name 只写训练主题，严禁包含已完成、今天、待练等临时状态或相对时间词；计划与动作 notes 只写长期可复用的定位、稳定个人条件与执行要点（无须时留空），严禁写入短期状态、相对时间、本次改动说明或第一人称提醒", true, PlanWrite.class);
         add("plan_copy", PermissionDomain.TRAINING_PLANS, "按指定版本复制本人计划", true, VersionedId.class);
         add("plan_delete", PermissionDomain.TRAINING_PLANS, "按指定版本删除本人计划，既有训练记录保留", true, VersionedId.class);
-        add("weekly_plan_apply", PermissionDomain.TRAINING_PLANS, "生成或更新一周训练计划并排入周一至周日周课表；多天同内容可共用 planKey 或复用 existingPlanId；周课表 name、各计划 name 与每日 label 只写训练或休息主题，严禁包含已完成、今天、今日、明天、待练、本周等临时状态或相对时间词", true, WeeklyPlanWrite.class);
-        add("weekly_schedule_update", PermissionDomain.TRAINING_PLANS, "仅调整周一至周日周课表对已有计划或休息日的排期，不新建计划；周课表 name 与每日 label 只写训练或休息主题，严禁包含已完成、今天、今日、明天、待练、本周等临时状态或相对时间词", true, WeeklyScheduleWrite.class);
+        add("weekly_plan_apply", PermissionDomain.TRAINING_PLANS, "生成或更新一周训练计划并排入周一至周日周课表；多天同内容可共用 planKey 或复用 existingPlanId；周课表 name、各计划 name 与每日 label 只写训练或休息主题，严禁包含已完成、今天、今日、明天、待练、本周等临时状态或相对时间词；周课表、各计划、动作与每日 notes 只写长期可复用的分化定位、稳定个人条件与执行原则（无须时留空），严禁写入本周已练/待补记等短期状态、相对时间、修改过程或第一人称提醒", true, WeeklyPlanWrite.class);
+        add("weekly_schedule_update", PermissionDomain.TRAINING_PLANS, "仅调整周一至周日周课表对已有计划或休息日的排期，不新建计划；周课表 name 与每日 label 只写训练或休息主题，严禁包含已完成、今天、今日、明天、待练、本周等临时状态或相对时间词；周课表与每日 notes 只写长期可复用的安排与恢复提示（无须时留空），严禁写入本周已练/待补记等短期状态、相对时间、修改过程或第一人称提醒", true, WeeklyScheduleWrite.class);
         // 动作库
         add("exercise_search", PermissionDomain.EXERCISES, "分页搜索当前可见的官方或本人动作；view 可选 ALL/OFFICIAL/MINE/FAVORITES", false, Search.class);
         add("exercise_get", PermissionDomain.EXERCISES, "读取动作详情、稳定 ID、记录类型与教学", false, Id.class);
@@ -927,12 +927,44 @@ public class AgentTools {
             if (decimalMax != null) {
                 property.put(decimalMax.inclusive() ? "maximum" : "exclusiveMaximum", new java.math.BigDecimal(decimalMax.value()));
             }
+            var description = fieldDescription(c, field.getName());
+            if (description != null) {
+                property.put("description", description);
+            }
             properties.put(field.getName(), property);
             if (field.getType().isPrimitive() || Arrays.stream(field.getAccessor().getAnnotations()).anyMatch(a -> Set.of("NotNull", "NotBlank", "NotEmpty").contains(a.annotationType().getSimpleName()))) {
                 required.add(field.getName());
             }
         }
         return Map.of("type", "object", "properties", properties, "required", required, "additionalProperties", false);
+    }
+
+    private static String fieldDescription(Class<?> owner, String field) {
+        if (owner == TrainingPlanning.Draft.class) {
+            return switch (field) {
+                case "name" -> "训练计划主题名称（如「胸部力量」「上肢推」），严禁包含已完成、今天、待练、本周等临时状态或相对时间词";
+                case "notes" -> "长期可复用的计划备注（可留空）：仅写本课定位、稳定个人条件/长期限制与通用执行原则；严禁写入特定时间、本周/短期状态、对话修改过程、第一人称提醒或重复抄录动作重量清单";
+                default -> null;
+            };
+        }
+        if (owner == PlanItemInput.class && "notes".equals(field)) {
+            return "动作执行要点、发力/节奏提示或个体长期注意事项（可留空）；在计划模板中严禁写入临时状态、相对时间、新增/首次等对话修改过程或第一人称提醒";
+        }
+        if (owner == WeeklyPlanWrite.class || owner == WeeklyScheduleWrite.class) {
+            return switch (field) {
+                case "name" -> "周课表主题名称，严禁包含已完成、今天、本周等临时状态或相对时间词";
+                case "notes" -> "长期可复用的周课表整体备注（可留空）：仅写分化思路、恢复节奏或稳定个人条件；严禁写入本周打卡进度、具体日期、相对时间、修改过程或第一人称提醒";
+                default -> null;
+            };
+        }
+        if (owner == WeeklyDayDraft.class || owner == ScheduleDayInput.class) {
+            return switch (field) {
+                case "label" -> "该日训练或休息主题标签（如「胸部」「完全休息」），严禁包含已完成、今天、待练、本周等临时状态或相对时间词";
+                case "notes" -> "长期可复用的该日排期备注（可留空）；严禁写入本周已练、不重复、补记等当周临时状态、具体日期、相对时间或第一人称提醒";
+                default -> null;
+            };
+        }
+        return null;
     }
 
     public enum ProfileField {gender, heightCm, weightKg, trainingGoal, trainingExperience, trainingLocation, trainingLimitations}

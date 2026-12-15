@@ -24,6 +24,7 @@ final class AiEditPrompts {
             case TRAINING_PLAN -> """
                 Target: single training plan template (TRAINING_PLAN).
                 Naming rule: plan `name` must describe the training theme only (e.g. "胸部训练"), NEVER include temporary status or relative time words ("今天", "今日", "本周", "已完成", "待练", "Today", "Completed").
+                Notes rule: plan `notes` and each exercise's `notes` belong to a long-term reusable training template (leave empty if unnecessary). They may reflect stable user conditions (goals, experience, permanent equipment setup, chronic injury/joint precautions) and reusable execution principles (session focus, target RPE/RIR, form cues, time-crunch trimming priority, general progression cues). NEVER include specific dates, relative time ("今天", "本周", "周一已练", "Today", "This week"), short-term transient states ("临时疲劳", "未补记"), conversation/edit-diff commentary ("已按你的要求增加/修改", "从3个动作扩到5个动作", "新增动作第一次…"), first-person AI follow-ups ("下次我按真实数据递进"), outdated historical lift snapshots, or a redundant recap of the structured exercises/weights/sets/rest list. Explain what changed ONLY in `summary`, NEVER inside `notes`.
                 Use ONLY `exerciseId` values present in `current` or `candidates`. Match each exercise's `recordType` strictly:
                 - WEIGHT_REPS / ASSISTED_REPS: set `weight` (>=0) and `reps` (>=1); leave `durationSeconds`/`distanceMeters` null.
                 - BODYWEIGHT_REPS: set `reps` (>=1); leave `weight`/`durationSeconds`/`distanceMeters` null.
@@ -37,6 +38,7 @@ final class AiEditPrompts {
             case WEEKLY_SCHEDULE -> """
                 Target: 7-day weekly training schedule (WEEKLY_SCHEDULE).
                 Naming rule: schedule `name` and each day's `label` must describe the training/rest theme only, NEVER include temporary status or relative time words ("今天", "今日", "本周", "已完成", "Today", "Completed").
+                Notes rule: schedule `notes` and each day's `notes` belong to a long-term reusable weekly template (leave empty if unnecessary). They may note stable split structure, recovery spacing, or lasting user conditions, NEVER current-week completion status ("周一已练", "本周不重复"), missed-log reminders ("补记"), specific dates, relative time, edit-diff commentary, or first-person AI follow-ups. Explain what changed ONLY in `summary`, NEVER inside `notes`.
                 Output all 7 days (dayOfWeek 1..7).
                 `dayType` is TRAINING or REST.
                 For TRAINING days, `planId` MUST be one of `availablePlans[].id` (non-null). For REST days, `planId` MUST be null.
