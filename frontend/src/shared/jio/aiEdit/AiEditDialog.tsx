@@ -18,6 +18,7 @@ import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { BottomSheet } from '@/shared/ui/BottomSheet'
 import { Button } from '@/shared/ui/Button'
 import { CloseIcon } from '@/shared/ui/CloseIcon'
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { ErrorText } from '@/shared/ui/ErrorText'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { TextButton } from '@/shared/ui/TextButton'
@@ -200,6 +201,7 @@ export function AiEditDialog() {
   const [optimisticInstruction, setOptimisticInstruction] = useState<string | null>(null)
   const [composing, setComposing] = useState(false)
   const [refiningProposalId, setRefiningProposalId] = useState<string | null>(null)
+  const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false)
 
   const desktopOpen = open && !isMobile
   const hasConversation = Boolean(
@@ -221,12 +223,26 @@ export function AiEditDialog() {
   }, [])
 
   const beginClose = useCallback(() => {
-    if (confirming || discarding || stopping) return
+    if (confirming || discarding || stopping || confirmDiscardOpen) return
     setInput('')
     setOptimisticInstruction(null)
     setRefiningProposalId(null)
+    setConfirmDiscardOpen(false)
     closeDialog()
-  }, [confirming, discarding, stopping, closeDialog])
+  }, [confirming, discarding, stopping, confirmDiscardOpen, closeDialog])
+
+  const handleRequestDiscard = useCallback(() => {
+    if (confirming || discarding || stopping) return
+    setConfirmDiscardOpen(true)
+  }, [confirming, discarding, stopping])
+
+  const handleConfirmDiscard = useCallback(() => {
+    if (confirming || discarding || stopping) return
+    void discardCurrent().finally(() => {
+      setConfirmDiscardOpen(false)
+      setRefiningProposalId(null)
+    })
+  }, [confirming, discarding, stopping, discardCurrent])
 
   const handleCancelRefine = useCallback(() => {
     if (submitting || confirming || discarding || stopping) return
@@ -337,7 +353,7 @@ export function AiEditDialog() {
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
-      if (submitting || confirming || discarding || stopping) return
+      if (submitting || confirming || discarding || stopping || confirmDiscardOpen) return
       event.preventDefault()
       event.stopPropagation()
       if (isRefining) {
@@ -361,6 +377,7 @@ export function AiEditDialog() {
     confirming,
     discarding,
     stopping,
+    confirmDiscardOpen,
     isRefining,
     handleCancelRefine,
     beginClose,
@@ -368,6 +385,7 @@ export function AiEditDialog() {
 
   const handleDragStart = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || !panelRef.current) return
+    if (event.target instanceof Element && event.target.closest('button')) return
     event.preventDefault()
     dragCleanupRef.current?.()
 
@@ -623,7 +641,7 @@ export function AiEditDialog() {
                       variant="secondary"
                       size="sm"
                       disabled={discarding || submitting}
-                      onClick={() => void discardCurrent()}
+                      onClick={handleRequestDiscard}
                     >
                       {t(($) => $.aiEdit.discard)}
                     </Button>
@@ -661,7 +679,7 @@ export function AiEditDialog() {
                         busy={discarding}
                         busyLabel={t(($) => $.aiEdit.discarding)}
                         disabled={confirming || submitting}
-                        onClick={() => void discardCurrent()}
+                        onClick={handleRequestDiscard}
                       >
                         {t(($) => $.aiEdit.discard)}
                       </LoadingButton>
@@ -730,7 +748,7 @@ export function AiEditDialog() {
         {isRefining ? (
           <Button
             type="button"
-            className={styles.composerAction}
+            className={`${styles.composerAction} ${styles.minimalTopAction}`}
             variant="ghost"
             shape="circle"
             size="sm"
@@ -740,9 +758,10 @@ export function AiEditDialog() {
           >
             <JioActionIcon name="back" />
           </Button>
-        ) : (
+        ) : !hasConversation ? (
           <Button
             type="button"
+            className={styles.minimalTopAction}
             variant="ghost"
             shape="circle"
             size="sm"
@@ -752,7 +771,7 @@ export function AiEditDialog() {
           >
             <CloseIcon />
           </Button>
-        )}
+        ) : null}
         {isGenerating ? (
           <Button
             type="button"
@@ -786,51 +805,114 @@ export function AiEditDialog() {
     </div>
   ) : null
 
+  const discardConfirmDialog = (
+    <ConfirmDialog
+      open={confirmDiscardOpen}
+      title={t(($) => $.aiEdit.discardConfirmTitle)}
+      description={t(($) => $.aiEdit.discardConfirmDescription)}
+      confirmLabel={t(($) => $.aiEdit.discard)}
+      busyLabel={t(($) => $.aiEdit.discarding)}
+      intent="danger"
+      busy={discarding}
+      onCancel={() => setConfirmDiscardOpen(false)}
+      onConfirm={handleConfirmDiscard}
+    />
+  )
+
   if (typeof document === 'undefined') return null
 
   if (isMobile) {
-    if (!open) return null
+    if (!open && !confirmDiscardOpen) return null
     return (
-      <BottomSheet
-        open={open}
-        onClose={beginClose}
-        ariaLabel={t(($) => $.aiEdit.title)}
-        returnFocusTo={anchorEl}
-        className={styles.mobileSheet}
-        bodyClassName={styles.mobileSheetBody}
-      >
-        {conversationContent}
-        {composerContent}
-      </BottomSheet>
+      <>
+        {open && (
+          <BottomSheet
+            open={open}
+            onClose={beginClose}
+            ariaLabel={t(($) => $.aiEdit.title)}
+            returnFocusTo={anchorEl}
+            header={
+              hasConversation ? (
+                <div className={styles.mobileTopBar}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    shape="circle"
+                    size="sm"
+                    aria-label={t(($) => $.close)}
+                    disabled={confirming || discarding || stopping}
+                    onClick={beginClose}
+                  >
+                    <CloseIcon />
+                  </Button>
+                </div>
+              ) : undefined
+            }
+            className={styles.mobileSheet}
+            bodyClassName={styles.mobileSheetBody}
+          >
+            {conversationContent}
+            {composerContent}
+          </BottomSheet>
+        )}
+        {discardConfirmDialog}
+      </>
     )
   }
 
   const hostTarget = (anchorEl?.isConnected ? anchorEl.closest('dialog') : null) ?? document.body
 
-  return createPortal(
-    <div
-      ref={panelRef}
-      id={panelId}
-      popover="manual"
-      role="dialog"
-      data-ai-edit-popover="true"
-      data-has-conversation={hasConversation ? 'true' : undefined}
-      aria-label={t(($) => $.aiEdit.title)}
-      aria-hidden={!desktopOpen}
-      inert={!desktopOpen}
-      className={styles.popover}
-    >
-      <div
-        className={styles.dragHandle}
-        data-ai-edit-drag="true"
-        aria-hidden="true"
-        onPointerDown={handleDragStart}
-      >
-        <span className={styles.dragPill} />
-      </div>
-      {conversationContent}
-      {composerContent}
-    </div>,
-    hostTarget,
+  return (
+    <>
+      {createPortal(
+        <div
+          ref={panelRef}
+          id={panelId}
+          popover="manual"
+          role="dialog"
+          data-ai-edit-popover="true"
+          data-has-conversation={hasConversation ? 'true' : undefined}
+          aria-label={t(($) => $.aiEdit.title)}
+          aria-hidden={!desktopOpen}
+          inert={!desktopOpen}
+          className={styles.popover}
+        >
+          {hasConversation ? (
+            <div
+              className={styles.popoverTopBar}
+              data-ai-edit-drag="true"
+              onPointerDown={handleDragStart}
+            >
+              <span className={styles.dragPill} aria-hidden="true" />
+              <Button
+                type="button"
+                className={styles.topCloseButton}
+                variant="ghost"
+                shape="circle"
+                size="sm"
+                aria-label={t(($) => $.close)}
+                disabled={confirming || discarding || stopping}
+                onClick={beginClose}
+              >
+                <CloseIcon />
+              </Button>
+            </div>
+          ) : (
+            <div
+              className={styles.dragHandle}
+              data-ai-edit-drag="true"
+              aria-hidden="true"
+              onPointerDown={handleDragStart}
+            >
+              <span className={styles.dragPill} />
+            </div>
+          )}
+          {conversationContent}
+          {composerContent}
+        </div>,
+        hostTarget,
+      )}
+      {discardConfirmDialog}
+    </>
   )
 }

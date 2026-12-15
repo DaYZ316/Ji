@@ -15,6 +15,7 @@ import { useCurrentUser } from '@/shared/auth/currentUser'
 import { describeError } from '@/shared/api/client'
 import { Button } from '@/shared/ui/Button'
 import { CloseIcon } from '@/shared/ui/CloseIcon'
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { Pagination } from '@/shared/ui/Pagination'
@@ -174,6 +175,7 @@ export function JioNotifications() {
   const [failed, setFailed] = useState<{ userId: string; page: number } | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [readingIds, setReadingIds] = useState<string[]>([])
+  const [discardConfirmId, setDiscardConfirmId] = useState<string | null>(null)
   const [portalHost, setPortalHost] = useState<HTMLElement | null>(null)
 
   const root = useRef<HTMLDivElement>(null)
@@ -324,7 +326,7 @@ export function JioNotifications() {
 
   // Dismiss on outside pointerdown (ignoring GlobalScrollbar overlays and Radix Tooltips) or Escape.
   useEffect(() => {
-    if (!open) return
+    if (!open || discardConfirmId) return
     const outside = (event: PointerEvent) => {
       if (!isWithinOverlay(root.current, panel.current, event.target)) closePanel()
     }
@@ -341,7 +343,7 @@ export function JioNotifications() {
       document.removeEventListener('pointerdown', outside)
       document.removeEventListener('keydown', escape)
     }
-  }, [open, closePanel])
+  }, [open, discardConfirmId, closePanel])
 
   const patchReadState = useCallback((userId: string, noticeId: string, readAt: string | null) => {
     setCache((old) => {
@@ -604,7 +606,7 @@ export function JioNotifications() {
                           busy={aiEdit.discarding && aiEdit.busyProposalId === edit.id}
                           busyLabel={t(($) => $.aiEdit.discarding)}
                           disabled={aiEdit.confirming || aiEdit.discarding}
-                          onClick={() => void aiEdit.discardProposal(edit.id)}
+                          onClick={() => setDiscardConfirmId(edit.id)}
                         >
                           {t(($) => $.aiEdit.discard)}
                         </LoadingButton>
@@ -928,6 +930,22 @@ export function JioNotifications() {
         </span>
       </Button>
       {portalHost && createPortal(panelNode, portalHost)}
+      <ConfirmDialog
+        open={Boolean(discardConfirmId)}
+        title={t(($) => $.aiEdit.discardConfirmTitle)}
+        description={t(($) => $.aiEdit.discardConfirmDescription)}
+        confirmLabel={t(($) => $.aiEdit.discard)}
+        busyLabel={t(($) => $.aiEdit.discarding)}
+        intent="danger"
+        busy={aiEdit.discarding}
+        onCancel={() => {
+          if (!aiEdit.discarding) setDiscardConfirmId(null)
+        }}
+        onConfirm={() => {
+          if (!discardConfirmId || aiEdit.discarding) return
+          void aiEdit.discardProposal(discardConfirmId).finally(() => setDiscardConfirmId(null))
+        }}
+      />
     </div>
   )
 }

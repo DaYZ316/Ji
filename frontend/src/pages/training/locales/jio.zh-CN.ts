@@ -774,6 +774,8 @@ export default {
     confirming: '正在应用…',
     discard: '放弃',
     discarding: '正在放弃…',
+    discardConfirmTitle: '放弃这次修改方案？',
+    discardConfirmDescription: '放弃后将立即销毁本次临时对话与修改对比，不会改动原内容',
     retry: '重新生成',
     regenerating: '重新生成中…',
     rebaseAction: '基于最新内容重新生成',

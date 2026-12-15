@@ -879,6 +879,9 @@ export default {
     confirming: 'Applying…',
     discard: 'Discard',
     discarding: 'Discarding…',
+    discardConfirmTitle: 'Discard this edit proposal?',
+    discardConfirmDescription:
+      'This temporary dialogue and diff preview will be deleted immediately without changing the original item',
     retry: 'Retry',
     regenerating: 'Regenerating…',
     rebaseAction: 'Regenerate from Latest',
