@@ -1,0 +1,218 @@
+/* 圆形记为常吃按钮：与 CircleEditButton、CircleDeleteButton 同套圆底扫入与双色图标语言 */
+.button {
+  --favorite-hover-ink: var(--header-hover-light-ink);
+  --icon-intent: 0;
+
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--button-height);
+  min-width: var(--button-height);
+  height: var(--button-height);
+  min-height: var(--button-height);
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-circle);
+  overflow: hidden;
+  background: var(--raised);
+  color: var(--ink);
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.button[data-size='sm'] {
+  width: var(--button-height-sm);
+  min-width: var(--button-height-sm);
+  height: var(--button-height-sm);
+  min-height: var(--button-height-sm);
+  padding: 6px;
+}
+
+:global(:root[data-theme='dark']) .button {
+  --favorite-hover-ink: var(--on-primary);
+}
+
+.button::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--primary);
+  content: '';
+  transform: var(--circle-transform, translate(0, 75%) scale(0));
+}
+
+.button[data-busy='true'],
+.button:not(:disabled):is(:focus-visible, :active, [data-touch-hover]) {
+  --icon-intent: 1;
+  --loading-orbit-accent: var(--favorite-hover-ink);
+  background: var(--raised);
+  color: var(--favorite-hover-ink);
+  transform: none;
+}
+
+@media (hover: hover) {
+  .button:not(:disabled):hover {
+    --icon-intent: 1;
+    --loading-orbit-accent: var(--favorite-hover-ink);
+    background: var(--raised);
+    color: var(--favorite-hover-ink);
+    transform: none;
+  }
+}
+
+.button:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--focus-offset);
+}
+
+.icon {
+  display: block;
+  width: 22px;
+  height: 22px;
+  overflow: visible;
+}
+
+.button[data-size='sm'] .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.starStage {
+  transform-origin: 12px 12px;
+  transform: translateY(calc(var(--icon-intent) * -1px))
+    rotate(calc(var(--icon-intent) * -10deg))
+    scale(calc(1 + var(--icon-intent) * 0.06));
+  transition: transform var(--motion-move) var(--ease-out);
+}
+
+.button:not(:disabled):active .starStage {
+  transform: translateY(0.5px) rotate(-4deg) scale(0.92);
+  transition-duration: var(--motion-press);
+}
+
+.starBody {
+  fill: transparent;
+  transition:
+    fill var(--motion-feedback) var(--ease-out),
+    stroke var(--motion-feedback) var(--ease-out);
+}
+
+.starCore {
+  fill: var(--primary);
+  transform-origin: 12px 12px;
+  transform: rotate(calc(var(--icon-intent) * 45deg))
+    scale(calc(1 + var(--icon-intent) * 0.16));
+  transition:
+    fill var(--motion-feedback) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
+}
+
+.sparkRays {
+  color: var(--favorite-hover-ink);
+  opacity: var(--icon-intent);
+  transform-origin: 12px 11px;
+  transform: translateY(calc((1 - var(--icon-intent)) * 2px))
+    scale(calc(0.68 + var(--icon-intent) * 0.32));
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
+}
+
+.button[data-busy='true'] .starCore,
+.button:not(:disabled):is(:focus-visible, :active, [data-touch-hover]) .starCore {
+  fill: var(--favorite-hover-ink);
+}
+
+@media (hover: hover) {
+  .button:not(:disabled):hover .starCore {
+    fill: var(--favorite-hover-ink);
+  }
+}
+
+.button[data-saved='true'] .starStage {
+  animation: starSavedPop var(--motion-resize) var(--ease-spring);
+}
+
+.button[data-saved='true'] .starBody {
+  fill: var(--primary);
+  stroke: var(--primary);
+}
+
+.button[data-saved='true'] .starCore {
+  opacity: 0;
+  transform: scale(0.4);
+}
+
+.button[data-saved='true'][data-busy='true'] .starBody,
+.button[data-saved='true']:not(:disabled):is(:focus-visible, :active, [data-touch-hover])
+  .starBody {
+  fill: var(--favorite-hover-ink);
+  stroke: var(--favorite-hover-ink);
+}
+
+@media (hover: hover) {
+  .button[data-saved='true']:not(:disabled):hover .starBody {
+    fill: var(--favorite-hover-ink);
+    stroke: var(--favorite-hover-ink);
+  }
+}
+
+.button:disabled:not([data-busy='true']) {
+  color: var(--disabled-text);
+  cursor: not-allowed;
+}
+
+.button:disabled:not([data-busy='true']) .starCore {
+  fill: var(--disabled-text);
+}
+
+.button:disabled:not([data-busy='true'])::before {
+  content: none;
+}
+
+.announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes starSavedPop {
+  0% {
+    transform: scale(0.86) rotate(-14deg);
+  }
+
+  55% {
+    transform: translateY(-1.5px) scale(1.18) rotate(8deg);
+  }
+
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .starStage,
+  .starBody,
+  .starCore,
+  .sparkRays {
+    transition: none;
+  }
+
+  .starStage,
+  .starCore,
+  .sparkRays,
+  .button:not(:disabled):active .starStage {
+    transform: none;
+  }
+
+  .button[data-saved='true'] .starStage {
+    animation: none;
+  }
+}

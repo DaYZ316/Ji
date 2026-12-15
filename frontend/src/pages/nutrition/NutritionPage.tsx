@@ -89,6 +89,7 @@ import {
 } from './draft'
 import { MealComposer } from './MealComposer'
 import { MealConfirmCard } from './MealConfirmCard'
+import { MealFavoriteButton } from './MealFavoriteButton'
 import { IngredientNutritionRow, MealMacroDeck } from './MealNutritionReadout'
 import styles from './NutritionPage.module.css'
 
@@ -1927,13 +1928,9 @@ export function NutritionPage() {
                                             })
                                       }
                                     >
-                                      <LoadingButton
-                                        type="button"
-                                        variant="secondary"
-                                        shape="circle"
+                                      <MealFavoriteButton
                                         size="sm"
-                                        className={styles.mealFavoriteButton}
-                                        data-saved={isSavedTemplate || undefined}
+                                        saved={isSavedTemplate}
                                         busy={isSavingTemplate}
                                         busyLabel={t(($) => $.timeline.savingAsTemplate)}
                                         disabled={savingTemplateMealId !== null}
@@ -1947,20 +1944,7 @@ export function NutritionPage() {
                                               })
                                         }
                                         onClick={() => void saveMealAsFavorite(meal)}
-                                      >
-                                        <svg
-                                          className={styles.mealFavoriteIcon}
-                                          viewBox="0 0 24 24"
-                                          fill="none"
-                                          stroke="currentColor"
-                                          strokeWidth="1.7"
-                                          strokeLinecap="round"
-                                          strokeLinejoin="round"
-                                          aria-hidden="true"
-                                        >
-                                          <path d="M12 3.8l2.45 4.96 5.48.8-3.97 3.87.94 5.46L12 16.3l-4.9 2.59.94-5.46-3.97-3.87 5.48-.8L12 3.8Z" />
-                                        </svg>
-                                      </LoadingButton>
+                                      />
                                     </Tooltip>
                                   )}
                                   <EditActionMenu
