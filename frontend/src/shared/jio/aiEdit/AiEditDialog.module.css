@@ -27,6 +27,18 @@
     overlay var(--motion-feedback) allow-discrete;
 }
 
+.popover[data-morphing='true'] {
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-sprint),
+    width var(--motion-resize) var(--ease-out),
+    left var(--motion-resize) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out),
+    box-shadow var(--motion-feedback) var(--ease-out),
+    display var(--motion-feedback) allow-discrete,
+    overlay var(--motion-feedback) allow-discrete;
+}
+
 .popover[data-dragging='true'] {
   transition: none;
   user-select: none;
@@ -40,20 +52,6 @@
     0 6px 20px color-mix(in srgb, var(--primary) 18%, transparent);
 }
 
-.dragHandle {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  height: 18px;
-  cursor: grab;
-  touch-action: none;
-}
-
-.popover[data-dragging='true'] .dragHandle {
-  cursor: grabbing;
-}
-
 .dragPill {
   width: 32px;
   height: 4px;
@@ -62,24 +60,20 @@
   transition: background-color var(--motion-feedback) var(--ease-out);
 }
 
-@media (hover: hover) {
-  .dragHandle:hover .dragPill {
-    background: var(--muted);
-  }
-}
-
-.popover[data-dragging='true'] .dragPill {
-  background: var(--muted);
-}
-
 .popoverTopBar {
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr) 36px;
   align-items: center;
   flex: none;
+  height: 20px;
   padding: var(--space-1) var(--space-2) 0;
   cursor: grab;
   touch-action: none;
+  transition: height var(--motion-move) var(--ease-out);
+}
+
+.popoverTopBar[data-has-close='true'] {
+  height: 40px;
 }
 
 .popoverTopBar .dragPill {
@@ -97,9 +91,24 @@
   }
 }
 
+.popover[data-dragging='true'] .dragPill {
+  background: var(--muted);
+}
+
 .topCloseButton {
   grid-column: 3;
   justify-self: end;
+}
+
+.chromeButton {
+  animation: chromeButtonIn var(--motion-feedback) var(--ease-out) backwards;
+}
+
+@keyframes chromeButtonIn {
+  from {
+    opacity: 0;
+    transform: scale(0.84);
+  }
 }
 
 .mobileTopBar {
@@ -178,10 +187,6 @@
   padding: var(--space-1) var(--space-3) var(--space-3);
 }
 
-.conversation:not(:last-child) {
-  border-block-end: var(--stroke-width) solid var(--border);
-}
-
 .mobileSheet .conversation {
   padding: var(--space-2) 0 var(--space-3);
 }
@@ -190,6 +195,14 @@
   display: grid;
   gap: var(--space-2-5);
   min-width: 0;
+  animation: panelItemIn var(--motion-move) var(--ease-out) backwards;
+}
+
+@keyframes panelItemIn {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-1));
+  }
 }
 
 .userMessage {
@@ -227,6 +240,27 @@
   gap: var(--space-2);
 }
 
+.actionsReveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--motion-move) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out);
+}
+
+.actionsReveal[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.actionsRevealInner {
+  min-height: 0;
+  overflow: hidden;
+  padding: 3px;
+  margin: -3px;
+}
+
 .workingRow {
   display: inline-flex;
   align-items: center;
@@ -234,6 +268,7 @@
   min-height: 28px;
   color: var(--muted);
   font-size: var(--font-small);
+  animation: panelItemIn var(--motion-move) var(--ease-out) backwards;
 }
 
 .workingSpinner {
@@ -277,13 +312,44 @@
   }
 }
 
-.failedTurn {
+.failedDeck {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-2-5);
+  padding: var(--space-3);
+  border-radius: var(--radius-panel);
+  background: var(--ground);
+  animation: panelItemIn var(--motion-move) var(--ease-out) backwards;
+}
+
+.failedSheet {
+  display: grid;
+  gap: var(--space-1);
   padding: var(--space-2-5) var(--space-3);
-  border: var(--stroke-width) solid var(--border-strong);
-  border-radius: var(--radius-control);
-  background: var(--raised);
+  border-radius: var(--radius-group);
+  background: var(--surface);
+}
+
+.failedHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.failedIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-circle);
+  background: var(--negative-bg);
+  color: var(--negative);
+}
+
+.failedIcon svg {
+  width: 13px;
+  height: 13px;
 }
 
 .failedTitle {
@@ -291,6 +357,7 @@
   color: var(--negative);
   font-size: var(--font-small);
   font-weight: var(--weight-semibold);
+  line-height: var(--leading-control);
 }
 
 .failedReason {
@@ -298,6 +365,31 @@
   color: var(--muted);
   font-size: var(--font-id);
   line-height: var(--leading-body);
+}
+
+.composerReveal {
+  display: grid;
+  flex: none;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--motion-move) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out);
+}
+
+.composerReveal[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.composerRevealInner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mobileSheet .composerReveal[data-open='true'] .composerRevealInner {
+  padding: 3px;
+  margin: -3px;
 }
 
 .minimalComposer {
@@ -308,7 +400,8 @@
   padding: var(--space-2) var(--space-2-5) var(--space-2-5) var(--space-3);
 }
 
-.popover[data-has-conversation='true'] .minimalComposer {
+.popover .composerReveal[data-has-conversation='true'] .minimalComposer {
+  border-block-start: var(--stroke-width) solid var(--border);
   padding-top: var(--space-2-5);
 }
 
@@ -353,6 +446,7 @@
 }
 
 .minimalTextarea:disabled {
+  background: transparent;
   color: var(--muted);
   cursor: not-allowed;
 }
@@ -379,6 +473,31 @@
   height: 20px;
 }
 
+.actionIconStack {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+
+.actionIconSlot {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(0.72);
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-feedback) var(--ease-out);
+}
+
+.actionIconSlot[data-visible='true'] {
+  opacity: 1;
+  transform: scale(1);
+}
+
 .errorBanner {
   display: flex;
   flex-wrap: wrap;
@@ -386,11 +505,11 @@
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-2-5) var(--space-3);
-  border: var(--stroke-width) solid var(--border-strong);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-group);
   background: var(--negative-bg);
   color: var(--negative);
   font-size: var(--font-small);
+  animation: panelItemIn var(--motion-move) var(--ease-out) backwards;
 }
 
 .errorBanner p {
@@ -404,6 +523,7 @@
   padding: var(--space-3);
   border-radius: var(--radius-panel);
   background: var(--ground);
+  animation: panelItemIn var(--motion-move) var(--ease-out) backwards;
 }
 
 .diffHeader {
@@ -903,6 +1023,7 @@
 }
 
 @media (max-width: 639px) {
+  .failedDeck,
   .diffDeck {
     border-radius: var(--radius-control);
     padding: var(--space-2-5);
@@ -924,15 +1045,25 @@
 
 @media (prefers-reduced-motion: reduce) {
   .popover,
+  .popoverTopBar,
   .dragPill,
+  .composerReveal,
+  .actionsReveal,
   .mobileSheet .minimalComposer,
+  .actionIconSlot,
   .diffFilterPill,
   .diffRatioSegment,
   .diffRelayGate {
     transition: none;
   }
 
+  .chromeButton,
+  .turnGroup,
+  .workingRow,
   .workingSpinner,
+  .diffDeck,
+  .failedDeck,
+  .errorBanner,
   .diffRow {
     animation: none;
   }
