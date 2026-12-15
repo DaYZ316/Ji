@@ -453,7 +453,7 @@
   --account-beat: 60ms;
   --account-exit-beat: 40ms;
   --account-connector-duration: var(--motion-resize);
-  --account-exit-duration: calc(var(--motion-move) + var(--account-exit-beat) * 7);
+  --account-exit-duration: calc(var(--motion-move) + var(--account-exit-beat) * 8);
 
   position: relative;
   display: flex;
@@ -1283,7 +1283,7 @@
   opacity: 0;
   pointer-events: none;
   transition:
-    opacity var(--motion-move) var(--ease-out) calc(var(--account-exit-beat) * 7),
+    opacity var(--motion-move) var(--ease-out) calc(var(--account-exit-beat) * 8),
     display var(--account-exit-duration) allow-discrete;
 }
 
@@ -1668,7 +1668,7 @@
 }
 
 .accountPanel:not([hidden]) .accountLogout {
-  animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 8);
+  animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 9);
 }
 
 .accountPanel:not([hidden]) .accountAdmin a:nth-child(3),
@@ -1679,6 +1679,11 @@
 .accountPanel:not([hidden]) .accountAdmin a:nth-child(4),
 .accountPanel:not([hidden]) .accountAdmin a:nth-child(4)::before {
   animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 7);
+}
+
+.accountPanel:not([hidden]) .accountAdmin a:nth-child(5),
+.accountPanel:not([hidden]) .accountAdmin a:nth-child(5)::before {
+  animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 8);
 }
 
 /* Current page highlight spreads from its station as the row arrives, text turning with it.
@@ -1753,36 +1758,40 @@
   transition: transform var(--motion-move) var(--ease-out) var(--account-exit-delay, 0ms);
 }
 
-.accountPanel[hidden] .accountAdmin a:nth-child(4) {
+.accountPanel[hidden] .accountAdmin a:nth-child(5) {
   --account-exit-delay: var(--account-exit-beat);
 }
 
-.accountPanel[hidden] .accountAdmin a:nth-child(3) {
+.accountPanel[hidden] .accountAdmin a:nth-child(4) {
   --account-exit-delay: calc(var(--account-exit-beat) * 2);
 }
 
-.accountPanel[hidden] .accountAdmin a:nth-child(2) {
+.accountPanel[hidden] .accountAdmin a:nth-child(3) {
   --account-exit-delay: calc(var(--account-exit-beat) * 3);
 }
 
-.accountPanel[hidden] .accountAdmin a:nth-child(1) {
+.accountPanel[hidden] .accountAdmin a:nth-child(2) {
   --account-exit-delay: calc(var(--account-exit-beat) * 4);
 }
 
-.accountPanel[hidden] .accountLinks > a:nth-child(2) {
+.accountPanel[hidden] .accountAdmin a:nth-child(1) {
   --account-exit-delay: calc(var(--account-exit-beat) * 5);
 }
 
-.accountPanel[hidden] .accountLinks > a:nth-child(1) {
+.accountPanel[hidden] .accountLinks > a:nth-child(2) {
   --account-exit-delay: calc(var(--account-exit-beat) * 6);
 }
 
-.accountPanel[hidden] .accountIdentity {
+.accountPanel[hidden] .accountLinks > a:nth-child(1) {
   --account-exit-delay: calc(var(--account-exit-beat) * 7);
 }
 
+.accountPanel[hidden] .accountIdentity {
+  --account-exit-delay: calc(var(--account-exit-beat) * 8);
+}
+
 .accountPanel[hidden] .accountCheckinMenu {
-  --account-exit-delay: calc(var(--account-exit-beat) * 6.5);
+  --account-exit-delay: calc(var(--account-exit-beat) * 7.5);
 }
 
 @keyframes accountTraceIn {
