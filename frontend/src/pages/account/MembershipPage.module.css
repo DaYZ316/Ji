@@ -328,15 +328,15 @@
   gap: var(--space-1);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-control);
-  background: var(--primary);
-  color: var(--button-hover-foreground);
+  background: var(--raised);
+  color: var(--ink);
 }
 
 .directCautionTitle {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  color: var(--button-hover-foreground);
+  color: var(--ink);
   font-size: var(--font-small);
   font-weight: var(--weight-semibold);
   line-height: 1.35;
@@ -346,13 +346,61 @@
   flex: none;
   width: 16px;
   height: 16px;
-  color: var(--button-hover-foreground);
+  color: var(--muted);
 }
 
 .directCautionBody {
-  color: var(--button-hover-foreground);
+  color: var(--muted);
   font-size: var(--font-id);
   line-height: var(--leading-body);
+}
+
+.packGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: stretch;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.packCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-6);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.packCard .cardTitleGroup h3 {
+  color: var(--ink);
+  font-size: var(--font-lead);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
+}
+
+.packPoints {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-body);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.packSummary {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
+  text-wrap: pretty;
+}
+
+.packCard .cardAction {
+  margin-top: auto;
 }
 
 .referenceNote {
@@ -962,11 +1010,13 @@
 }
 
 @media (max-width: 767px) {
-  .tierGrid {
+  .tierGrid,
+  .packGrid {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .tierCard {
+  .tierCard,
+  .packCard {
     gap: var(--space-4);
     padding: var(--space-5);
   }
@@ -1001,6 +1051,7 @@
 
 @media (max-width: 639px) {
   .tierCard,
+  .packCard,
   .comparisonPanel {
     padding: var(--panel-padding);
   }

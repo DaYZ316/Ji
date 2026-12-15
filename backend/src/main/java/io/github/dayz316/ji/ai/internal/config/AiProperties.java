@@ -324,10 +324,13 @@ public record AiProperties(
     public record Points(
         long freeWelcome,
         long freeDaily,
-        long goMonthly,
+        long goCycle,
         long goDaily,
-        long plusMonthly,
+        long plusCycle,
         long plusDaily,
+        long directWelcome,
+        long directDaily,
+        int cycleDays,
         int dailyTtlDays,
         long inputPer1k,
         long outputPer1k,
@@ -335,13 +338,16 @@ public record AiProperties(
         long fastFixedPoints
     ) {
         static Points defaults() {
-            return new Points(500, 5, 3000, 15, 10000, 50, 7, 1, 2, 1, 1);
+            return new Points(600, 15, 2000, 50, 7000, 150, 1000, 30, 7, 7, 1, 2, 1, 1);
         }
 
         void validate() {
-            if (freeWelcome < 0 || freeDaily < 0 || goMonthly < 0 || goDaily < 0
-                || plusMonthly < 0 || plusDaily < 0) {
+            if (freeWelcome < 0 || freeDaily < 0 || goCycle < 0 || goDaily < 0
+                || plusCycle < 0 || plusDaily < 0 || directWelcome < 0 || directDaily < 0) {
                 throw new IllegalStateException("AI_POINTS_* grants must be zero or positive");
+            }
+            if (cycleDays < 1) {
+                throw new IllegalStateException("AI_POINTS_CYCLE_DAYS must be at least 1");
             }
             if (dailyTtlDays < 1) {
                 throw new IllegalStateException("AI_POINTS_DAILY_TTL_DAYS must be at least 1");

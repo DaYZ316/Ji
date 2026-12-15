@@ -145,17 +145,19 @@ export default {
   aiUpgrade: {
     quotaTitle: 'Available Jio credits used up',
     quotaDescription:
-      'Come back tomorrow to claim your daily bonus credits (7-day validity, no balance cap), or upgrade for larger monthly allowances and custom channels.',
+      'Come back tomorrow to claim your daily bonus credits (7-day validity, no cap), redeem a permanent credit top-up pack, or upgrade your plan.',
     byokTitle: 'Unlock custom third-party channels',
     byokDescription:
       'Custom API Key connections are available on Plus or permanent Direct plans. Most users will find Go or Plus easiest out of the box.',
     deepTitle: 'Get more Jio credits & channel options',
     deepDescription:
-      'Upgrade to Go or Plus for generous monthly and daily Jio credits, or choose permanent Direct if you prefer managing your own API keys.',
-    benefitsGo: 'Go (¥6/mo): 3,000 monthly + 15 daily credits (7-day TTL) for weekly plans & meals',
-    benefitsPlus: 'Plus (¥18/mo): 10,000 monthly + 50 daily credits (7-day TTL) + BYOK channels',
+      'Upgrade to Go or Plus for generous 7-day cycle credits, redeem a permanent credit pack, or choose Direct if you prefer managing your own API keys.',
+    benefitsGo:
+      'Go (¥6/mo): 2,000 every 7 days + 50 daily credits (7-day TTL) for weekly plans & meals',
+    benefitsPlus:
+      'Plus (¥18/mo): 7,000 every 7 days + 150 daily credits (7-day TTL) + BYOK channels',
     benefitsDirect:
-      'Direct (¥38 permanent): Permanent BYOK access with no points limit (no official credits; API key setup required)',
+      'Direct (¥68 permanent): Permanent BYOK access (0 spend) plus 1,000 backup official credits & 30 daily',
     dismiss: 'Maybe later',
     upgrade: 'View plans',
   },

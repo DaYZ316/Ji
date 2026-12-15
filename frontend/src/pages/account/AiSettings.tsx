@@ -461,7 +461,7 @@ function AiPlanCard({
   const baseRemaining = plan.baseRemainingPoints ?? 0
   const totalAvailable = plan.totalPoints ?? 0
   const gaugeTotal = plan.usesPoints
-    ? Math.max(baseTotal + plan.dailyRemainingPoints, totalAvailable)
+    ? Math.max(baseTotal + plan.dailyRemainingPoints + plan.topupRemainingPoints, totalAvailable)
     : null
   const gaugeUsed = gaugeTotal === null ? 0 : Math.max(0, gaugeTotal - totalAvailable)
 
@@ -509,10 +509,12 @@ function AiPlanCard({
                     </svg>
                     {plan.tier === 'FREE'
                       ? t(($) => $.plan.baseQuota)
-                      : t(($) => $.plan.monthlyQuota)}
+                      : plan.tier === 'DIRECT'
+                        ? t(($) => $.plan.directEmergencyQuota)
+                        : t(($) => $.plan.cycleQuota, { days: plan.cycleDays })}
                   </dt>
                   <dd>
-                    {plan.tier === 'FREE'
+                    {plan.tier === 'FREE' || plan.tier === 'DIRECT'
                       ? t(($) => $.plan.welcomeQuotaValue, {
                           remaining: formatNumber(baseRemaining, locale),
                           total: formatNumber(baseTotal, locale),
@@ -523,6 +525,35 @@ function AiPlanCard({
                         })}
                   </dd>
                 </div>
+                {plan.topupRemainingPoints > 0 && (
+                  <div>
+                    <dt>
+                      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                        <rect
+                          x="2.5"
+                          y="3.5"
+                          width="11"
+                          height="9"
+                          rx="2"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                        />
+                        <path
+                          d="M5.5 8h5M8 5.5v5"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                      {t(($) => $.plan.topupQuota)}
+                    </dt>
+                    <dd>
+                      {t(($) => $.plan.topupQuotaValue, {
+                        remaining: formatNumber(plan.topupRemainingPoints, locale),
+                      })}
+                    </dd>
+                  </div>
+                )}
                 <div>
                   <dt>
                     <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -624,7 +655,7 @@ function AiPlanCard({
               </dt>
               <dd data-available={plan.byokEnabled || undefined}>
                 {plan.byokEnabled
-                  ? !plan.officialEnabled
+                  ? plan.tier === 'DIRECT'
                     ? t(($) => $.plan.permanentAvailable)
                     : t(($) => $.plan.available)
                   : t(($) => $.plan.plusOrDirectOnly)}

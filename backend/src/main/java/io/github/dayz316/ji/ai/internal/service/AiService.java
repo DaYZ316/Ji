@@ -94,14 +94,10 @@ public class AiService {
     }
 
     /**
-     * Fails fast for accounts without AI access or Direct accounts missing a custom connection so
-     * queued work is not created and then denied.
+     * Verifies whether the account is allowed to invoke AI capabilities before queuing work.
      */
     public void requireUse(UUID user) {
         access.requireUse(user);
-        if (!access.canUseOfficial(user) && connections.selectedTarget(user).connectionId() == null) {
-            throw problem(400, "AI_BYOK_CONNECTION_REQUIRED");
-        }
     }
 
     public Connection save(UUID user, UUID id, Input input) {

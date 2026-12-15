@@ -265,3 +265,7 @@ V51 新增 `membership_redemption_code` 表，按 SHA-256 摘要（`code_hash` �
 ## 训练一键记录标记（V52）
 
 V52 为 `workout` 表增量增加 `quick_logged boolean not null default false`，标识记录是否由训练计划按设定一键生成（`false` 表示普通计时训练与历史存量行）。设 5 秒锁等待与 30 秒语句超时；业务规则见[训练模块](../../../../../../docs/training.md)。
+
+## 积分兑换码与永久加油包批次（V54）
+
+V54 放宽 `ai_point_grant_type_check` 至 `0..3`（纳入 `TOPUP_PACK=3` 永久积分加油包批次），并新增 `ai_point_redemption_code` 表保存直购积分加油包兑换码（SHA-256 摘要 `code_hash` 唯一、`code_mask` 掩码、`points` 范围 `100..1,000,000`、`status` `0..2`，`created_by` / `redeemed_by` 使用 `ON DELETE SET NULL` 兼容账号自助注销）。设 5 秒锁等待与 30 秒语句超时；业务规则见[AI 接入](../../../../../../docs/ai.md)。

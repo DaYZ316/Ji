@@ -64,7 +64,7 @@ import static org.mockito.Mockito.when;
     "AI_BUILTIN_API_KEY=report-test-secret", "AI_BUILTIN_MODEL=report-model",
     "AI_LIMIT_MEMBER_BUILTIN=100", "AI_LIMIT_PREMIUM_BUILTIN=100",
     "AI_POINTS_FREE_WELCOME=5", "AI_POINTS_FREE_DAILY=1",
-    "AI_POINTS_GO_MONTHLY=100", "AI_POINTS_PLUS_MONTHLY=200"
+    "AI_POINTS_GO_CYCLE=100", "AI_POINTS_PLUS_CYCLE=200"
 })
 class AiWorkoutReportTests extends InfrastructureTestSupport {
     private static final String VALID_REPORT_JSON = """

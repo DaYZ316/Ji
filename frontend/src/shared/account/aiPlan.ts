@@ -22,6 +22,8 @@ export type AiPlan = {
   usedPoints: number
   periodStart: string | null
   periodEnd: string | null
+  cycleDays: number
+  topupRemainingPoints: number
   fastAiEnabled: boolean
   freeDailyFastLimit: number
   freeDailyFastUsed: number
@@ -37,7 +39,7 @@ export type DailyBonusClaim = {
   plan: AiPlan
 }
 
-export type PointGrantType = 'FREE_WELCOME' | 'SUBSCRIPTION_MONTHLY' | 'DAILY_BONUS'
+export type PointGrantType = 'FREE_WELCOME' | 'SUBSCRIPTION_MONTHLY' | 'DAILY_BONUS' | 'TOPUP_PACK'
 
 export type PointGrantStatus = 'ACTIVE' | 'DEPLETED' | 'EXPIRED' | 'INACTIVE'
 
@@ -47,6 +49,13 @@ export type PointsBilling = {
   minPerRequest: number
   fastFixedPoints: number
   dailyTtlDays: number
+  cycleDays: number
+}
+
+export type PointRedemptionResult = {
+  grantedPoints: number
+  codeMask: string
+  plan: AiPlan
 }
 
 export type PointGrantItem = {
@@ -180,6 +189,13 @@ export const claimDailyBonus = (signal?: AbortSignal) =>
 
 export const loadPointsLedger = (signal?: AbortSignal) =>
   requestJson<PointsLedger>('/api/v1/ai/points', { signal })
+
+export const redeemPointCode = (code: string, signal?: AbortSignal) =>
+  requestJson<PointRedemptionResult>('/api/v1/ai/points/redeem', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+    signal,
+  })
 
 /**
  * Loads the plan once per signed-in account, shares it via queryCache, retries transient failures

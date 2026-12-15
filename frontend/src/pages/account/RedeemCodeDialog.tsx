@@ -1,24 +1,34 @@
-import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { type PointRedemptionResult, redeemPointCode } from '@/shared/account/aiPlan'
 import { type Membership, redeemMembershipCode, type Tier } from '@/shared/api/account'
 import { ApiError, describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
+import { formatNumber } from '@/shared/i18n/format'
+import { getLocale } from '@/shared/i18n/i18n'
 import { Button } from '@/shared/ui/Button'
 import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { FloatingField } from '@/shared/ui/FloatingField'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
+import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
 import styles from './RedeemCodeDialog.module.css'
 
+export type RedeemCodeMode = 'membership' | 'points'
+
 export type RedeemCodeDialogProps = {
   open: boolean
+  initialMode?: RedeemCodeMode
+  allowModeSwitch?: boolean
   suggestedTier?: Tier
+  suggestedPackPoints?: number
   initialConfirmSwitch?: boolean
   onClose: () => void
-  onRedeemed: (membership: Membership) => void
+  onRedeemed?: (membership: Membership) => void
+  onPointsRedeemed?: (result: PointRedemptionResult) => void
 }
 
 function formatCodeInput(raw: string): string {
@@ -35,16 +45,22 @@ function formatCodeInput(raw: string): string {
 
 export function RedeemCodeDialog({
   open,
+  initialMode = 'membership',
+  allowModeSwitch = true,
   suggestedTier,
+  suggestedPackPoints,
   initialConfirmSwitch = false,
   onClose,
   onRedeemed,
+  onPointsRedeemed,
 }: RedeemCodeDialogProps) {
   const { t } = useTranslation('account')
+  const locale = getLocale()
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const descriptionId = useId()
   const [closing, setClosing] = useState(false)
+  const [mode, setMode] = useState<RedeemCodeMode>(initialMode)
   const [code, setCode] = useState('')
   const [needsSwitchConfirm, setNeedsSwitchConfirm] = useState(false)
   const [switchConfirmed, setSwitchConfirmed] = useState(initialConfirmSwitch)
@@ -53,7 +69,7 @@ export function RedeemCodeDialog({
   const fieldErrors = useFieldErrors(['code'])
   useErrorNotification('redeem-membership', submitError)
 
-  const finishClose = useCallback(() => {
+  function finishClose() {
     setClosing(false)
     setCode('')
     setNeedsSwitchConfirm(false)
@@ -61,9 +77,9 @@ export function RedeemCodeDialog({
     setSubmitError(undefined)
     fieldErrors.clear()
     onClose()
-  }, [fieldErrors, onClose])
+  }
 
-  const beginClose = useCallback(() => {
+  function beginClose() {
     if (submitting || closing) return
     const reduced =
       typeof window !== 'undefined' &&
@@ -74,7 +90,7 @@ export function RedeemCodeDialog({
       return
     }
     setClosing(true)
-  }, [closing, finishClose, submitting])
+  }
 
   useEffect(() => {
     const node = dialog.current
@@ -93,13 +109,27 @@ export function RedeemCodeDialog({
   if (typeof document === 'undefined' || !open) return null
 
   const badgeLabel =
-    suggestedTier === 'MEMBER'
-      ? 'Go'
-      : suggestedTier === 'PREMIUM'
-        ? 'Plus'
-        : suggestedTier === 'DIRECT'
-          ? 'Direct'
-          : t(($) => $.membership.redeemDialog.badge)
+    mode === 'points'
+      ? suggestedPackPoints
+        ? t(($) => $.membership.redeemDialog.pointsPackBadge, {
+            points: formatNumber(suggestedPackPoints, locale),
+          })
+        : t(($) => $.membership.redeemDialog.pointsBadge)
+      : suggestedTier === 'MEMBER'
+        ? 'Go'
+        : suggestedTier === 'PREMIUM'
+          ? 'Plus'
+          : suggestedTier === 'DIRECT'
+            ? 'Direct'
+            : t(($) => $.membership.redeemDialog.badge)
+
+  function handleModeChange(nextMode: string) {
+    if (submitting) return
+    setMode(nextMode as RedeemCodeMode)
+    setNeedsSwitchConfirm(false)
+    setSubmitError(undefined)
+    fieldErrors.clear()
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -108,10 +138,19 @@ export function RedeemCodeDialog({
     fieldErrors.clear()
     setSubmitting(true)
     try {
-      const membership = await redeemMembershipCode(code.trim(), switchConfirmed)
-      onRedeemed(membership)
+      if (mode === 'points') {
+        const result = await redeemPointCode(code.trim())
+        onPointsRedeemed?.(result)
+      } else {
+        const membership = await redeemMembershipCode(code.trim(), switchConfirmed)
+        onRedeemed?.(membership)
+      }
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'REDEMPTION_SWITCH_CONFIRM_REQUIRED') {
+      if (
+        mode === 'membership' &&
+        error instanceof ApiError &&
+        error.code === 'REDEMPTION_SWITCH_CONFIRM_REQUIRED'
+      ) {
         setNeedsSwitchConfirm(true)
         setSwitchConfirmed(false)
       } else if (error instanceof ApiError && error.code === 'REDEMPTION_CODE_INVALID') {
@@ -156,11 +195,30 @@ export function RedeemCodeDialog({
       </div>
 
       <h2 id={titleId} className={styles.title}>
-        {t(($) => $.membership.redeemDialog.title)}
+        {mode === 'points'
+          ? t(($) => $.membership.redeemDialog.pointsTitle)
+          : t(($) => $.membership.redeemDialog.title)}
       </h2>
       <p id={descriptionId} className={styles.description}>
-        {t(($) => $.membership.redeemDialog.description)}
+        {mode === 'points'
+          ? t(($) => $.membership.redeemDialog.pointsDescription)
+          : t(($) => $.membership.redeemDialog.description)}
       </p>
+
+      {allowModeSwitch && (
+        <div className={styles.modeSwitch}>
+          <SegmentedControl
+            label={t(($) => $.membership.redeemDialog.modeLabel)}
+            value={mode}
+            options={[
+              { value: 'membership', label: t(($) => $.membership.redeemDialog.modeMembership) },
+              { value: 'points', label: t(($) => $.membership.redeemDialog.modePoints) },
+            ]}
+            onChange={handleModeChange}
+            variant="option"
+          />
+        </div>
+      )}
 
       <form
         className={styles.form}
@@ -169,7 +227,13 @@ export function RedeemCodeDialog({
         onSubmit={(event) => void handleSubmit(event)}
       >
         <div className={styles.field}>
-          <FloatingField label={t(($) => $.membership.redeemDialog.codeLabel)}>
+          <FloatingField
+            label={
+              mode === 'points'
+                ? t(($) => $.membership.redeemDialog.pointsCodeLabel)
+                : t(($) => $.membership.redeemDialog.codeLabel)
+            }
+          >
             <input
               id="membership-redeem-code"
               type="text"
@@ -190,7 +254,7 @@ export function RedeemCodeDialog({
           <FieldFeedback name="code" error={fieldErrors.fields.code} />
         </div>
 
-        {needsSwitchConfirm && (
+        {mode === 'membership' && needsSwitchConfirm && (
           <div className={styles.switchBox}>
             <p>{t(($) => $.membership.redeemDialog.switchWarning)}</p>
             <label className={styles.switchCheck}>
@@ -224,7 +288,7 @@ export function RedeemCodeDialog({
             disabled={
               submitting ||
               code.replace(/[^A-Z0-9]/g, '').length !== 16 ||
-              (needsSwitchConfirm && !switchConfirmed)
+              (mode === 'membership' && needsSwitchConfirm && !switchConfirmed)
             }
           >
             {t(($) => $.membership.redeemDialog.confirm)}

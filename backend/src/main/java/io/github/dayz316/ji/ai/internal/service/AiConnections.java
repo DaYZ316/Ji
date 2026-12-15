@@ -96,8 +96,8 @@ public class AiConnections {
     public Settings settings(UUID user) {
         var s = selections.selectOne(new QueryWrapper<AiSelection>().eq("user_id", user));
         var builtin = official.builtin();
-        boolean officialAllowed = access.canUseOfficial(user);
         boolean byokAllowed = access.canByok(user);
+        boolean isDirect = !access.admin(user) && access.tier(user) == io.github.dayz316.ji.membership.api.MembershipTier.DIRECT;
         List<Connection> saved = byokAllowed
             ? connections.selectList(new QueryWrapper<AiConnection>().eq("user_id", user)
                 .orderByAsc("created_at")).stream().map(this::view).toList()
@@ -105,20 +105,24 @@ public class AiConnections {
         Selection selection;
         if (!byokAllowed) {
             selection = new Selection(Source.BUILTIN, null);
-        } else if (!officialAllowed) {
-            boolean hasSelectedConnection = s != null && s.source == Source.BYOK.code()
-                && s.connectionId != null
-                && saved.stream().anyMatch(item -> item.id().equals(s.connectionId));
-            if (hasSelectedConnection) {
-                selection = new Selection(Source.BYOK, s.connectionId);
-            } else if (!saved.isEmpty()) {
-                selection = new Selection(Source.BYOK, saved.getFirst().id());
+        } else if (s != null) {
+            if (s.source == Source.BYOK.code()) {
+                boolean validConnection = s.connectionId != null
+                    && saved.stream().anyMatch(item -> item.id().equals(s.connectionId));
+                if (validConnection) {
+                    selection = new Selection(Source.BYOK, s.connectionId);
+                } else if (isDirect && !saved.isEmpty()) {
+                    selection = new Selection(Source.BYOK, saved.getFirst().id());
+                } else {
+                    selection = new Selection(Source.BUILTIN, null);
+                }
             } else {
-                selection = new Selection(Source.BYOK, null);
+                selection = new Selection(Source.BUILTIN, null);
             }
+        } else if (isDirect && !saved.isEmpty()) {
+            selection = new Selection(Source.BYOK, saved.getFirst().id());
         } else {
-            selection = s == null ? new Selection(Source.BUILTIN, null)
-                : new Selection(s.source == 0 ? Source.BUILTIN : Source.BYOK, s.connectionId);
+            selection = new Selection(Source.BUILTIN, null);
         }
         return new Settings(selection,
             new Builtin(builtin.enabled(), builtin.name(), builtin.model()),
@@ -186,7 +190,7 @@ public class AiConnections {
             }
             if (id == null) {
                 connections.insert(c);
-                if (!access.canUseOfficial(user)) {
+                if (!access.admin(user) && access.tier(user) == io.github.dayz316.ji.membership.api.MembershipTier.DIRECT) {
                     var current = selections.selectOne(new QueryWrapper<AiSelection>().eq("user_id", user));
                     if (current == null) {
                         var row = new AiSelection();
@@ -233,7 +237,7 @@ public class AiConnections {
         tx.executeWithoutResult(status -> {
             users.lockExisting(user);
             owned(user, id);
-            if (!access.canUseOfficial(user)) {
+            if (!access.admin(user) && access.tier(user) == io.github.dayz316.ji.membership.api.MembershipTier.DIRECT) {
                 var current = selections.selectOne(new QueryWrapper<AiSelection>().eq("user_id", user));
                 if (current != null && id.equals(current.connectionId)) {
                     var replacement = connections.selectOne(new QueryWrapper<AiConnection>()
@@ -242,7 +246,8 @@ public class AiConnections {
                         selections.update(null, new UpdateWrapper<AiSelection>().eq("user_id", user)
                             .set("source", Source.BYOK.code()).set("connection_id", replacement.id));
                     } else {
-                        selections.delete(new QueryWrapper<AiSelection>().eq("user_id", user));
+                        selections.update(null, new UpdateWrapper<AiSelection>().eq("user_id", user)
+                            .set("source", Source.BUILTIN.code()).set("connection_id", null));
                     }
                 }
             } else {

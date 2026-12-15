@@ -173,12 +173,15 @@ app:
         builtin: ${AI_LIMIT_DIRECT_BUILTIN:}
       builtin-global: ${AI_LIMIT_BUILTIN_GLOBAL:}
     points:
-      free-welcome: ${AI_POINTS_FREE_WELCOME:500}
-      free-daily: ${AI_POINTS_FREE_DAILY:5}
-      go-monthly: ${AI_POINTS_GO_MONTHLY:3000}
-      go-daily: ${AI_POINTS_GO_DAILY:15}
-      plus-monthly: ${AI_POINTS_PLUS_MONTHLY:10000}
-      plus-daily: ${AI_POINTS_PLUS_DAILY:50}
+      free-welcome: ${AI_POINTS_FREE_WELCOME:600}
+      free-daily: ${AI_POINTS_FREE_DAILY:15}
+      go-cycle: ${AI_POINTS_GO_CYCLE:2000}
+      go-daily: ${AI_POINTS_GO_DAILY:50}
+      plus-cycle: ${AI_POINTS_PLUS_CYCLE:7000}
+      plus-daily: ${AI_POINTS_PLUS_DAILY:150}
+      direct-welcome: ${AI_POINTS_DIRECT_WELCOME:1000}
+      direct-daily: ${AI_POINTS_DIRECT_DAILY:30}
+      cycle-days: ${AI_POINTS_CYCLE_DAYS:7}
       daily-ttl-days: ${AI_POINTS_DAILY_TTL_DAYS:7}
       input-per-1k: ${AI_POINTS_INPUT_PER_1K:1}
       output-per-1k: ${AI_POINTS_OUTPUT_PER_1K:2}

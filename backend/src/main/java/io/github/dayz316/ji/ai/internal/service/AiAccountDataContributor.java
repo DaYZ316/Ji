@@ -14,6 +14,7 @@ import io.github.dayz316.ji.ai.internal.entity.AiNotification;
 import io.github.dayz316.ji.ai.internal.entity.AiPlanOperation;
 import io.github.dayz316.ji.ai.internal.entity.AiPlanSession;
 import io.github.dayz316.ji.ai.internal.entity.AiPointGrant;
+import io.github.dayz316.ji.ai.internal.entity.AiPointRedemptionCode;
 import io.github.dayz316.ji.ai.internal.entity.AiResearchUsage;
 import io.github.dayz316.ji.ai.internal.entity.AiSelection;
 import io.github.dayz316.ji.ai.internal.entity.AiTaskEntry;
@@ -30,6 +31,7 @@ import io.github.dayz316.ji.ai.internal.mapper.AiNotificationMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiPlanOperationMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiPlanSessionMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiPointGrantMapper;
+import io.github.dayz316.ji.ai.internal.mapper.AiPointRedemptionCodeMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiResearchUsageMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiSelectionMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiTaskEntryMapper;
@@ -61,6 +63,7 @@ public class AiAccountDataContributor implements AccountDataExporter, AccountDat
     private final AiConnectionMapper connections;
     private final AiSelectionMapper selections;
     private final AiPointGrantMapper pointGrants;
+    private final AiPointRedemptionCodeMapper pointCodes;
     private final AiDailyUsageMapper dailyUsage;
     private final AiConnectionUsageMapper connectionUsage;
     private final AiResearchUsageMapper researchUsage;
@@ -78,6 +81,7 @@ public class AiAccountDataContributor implements AccountDataExporter, AccountDat
                                     AiConnectionMapper connections,
                                     AiSelectionMapper selections,
                                     AiPointGrantMapper pointGrants,
+                                    AiPointRedemptionCodeMapper pointCodes,
                                     AiDailyUsageMapper dailyUsage,
                                     AiConnectionUsageMapper connectionUsage,
                                     AiResearchUsageMapper researchUsage,
@@ -94,6 +98,7 @@ public class AiAccountDataContributor implements AccountDataExporter, AccountDat
         this.connections = connections;
         this.selections = selections;
         this.pointGrants = pointGrants;
+        this.pointCodes = pointCodes;
         this.dailyUsage = dailyUsage;
         this.connectionUsage = connectionUsage;
         this.researchUsage = researchUsage;
@@ -296,6 +301,8 @@ public class AiAccountDataContributor implements AccountDataExporter, AccountDat
         connections.delete(new QueryWrapper<AiConnection>().eq("user_id", userId));
         agentPreferences.delete(new QueryWrapper<AiAgentPreference>().eq("user_id", userId));
         pointGrants.delete(new QueryWrapper<AiPointGrant>().eq("user_id", userId));
+        pointCodes.update(null, new UpdateWrapper<AiPointRedemptionCode>().eq("created_by", userId).set("created_by", null));
+        pointCodes.update(null, new UpdateWrapper<AiPointRedemptionCode>().eq("redeemed_by", userId).set("redeemed_by", null));
         dailyUsage.delete(new QueryWrapper<AiDailyUsage>().eq("user_id", userId));
         connectionUsage.delete(new QueryWrapper<AiConnectionUsage>().eq("user_id", userId));
         researchUsage.delete(new QueryWrapper<AiResearchUsage>().eq("user_id", userId));

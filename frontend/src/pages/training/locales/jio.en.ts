@@ -821,7 +821,7 @@ export default {
     pointsTooltip:
       '{{remaining}} available ({{base}} base + {{daily}} daily bonus, {{days}}-day TTL used first)',
     pointsTooltipWithReset:
-      '{{remaining}} available ({{base}} monthly + {{daily}} daily bonus, {{days}}-day TTL used first), resets {{date}}',
+      '{{remaining}} available ({{base}} cycle + {{daily}} daily bonus, {{days}}-day TTL used first), resets every {{cycleDays}}d on {{date}}',
     unlimited: 'Unlimited',
     adminUnlimited: 'Administrator accounts are not limited by membership credits',
     balance: 'Available balance',

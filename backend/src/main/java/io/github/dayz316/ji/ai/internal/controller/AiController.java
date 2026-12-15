@@ -1,10 +1,13 @@
 package io.github.dayz316.ji.ai.internal.controller;
 
+import io.github.dayz316.ji.ai.internal.service.AiPointRedemptionService;
 import io.github.dayz316.ji.ai.internal.service.AiQuotaService;
 import io.github.dayz316.ji.ai.internal.service.AiService;
 import io.github.dayz316.ji.ai.internal.service.AiUsageService;
 import io.github.dayz316.ji.shared.api.ApiProblem;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -20,11 +23,14 @@ public class AiController {
     private final AiService ai;
     private final AiUsageService usage;
     private final AiQuotaService quotas;
+    private final AiPointRedemptionService pointCodes;
 
-    public AiController(AiService ai, AiUsageService usage, AiQuotaService quotas) {
+    public AiController(AiService ai, AiUsageService usage, AiQuotaService quotas,
+                        AiPointRedemptionService pointCodes) {
         this.ai = ai;
         this.usage = usage;
         this.quotas = quotas;
+        this.pointCodes = pointCodes;
     }
 
     @GetMapping("/settings")
@@ -45,6 +51,17 @@ public class AiController {
     @GetMapping("/points")
     public PointsLedger points(@AuthenticationPrincipal UUID user) {
         return ai.pointsLedger(user);
+    }
+
+    @PostMapping("/points/redeem")
+    public PointRedemptionResult redeemPoints(@AuthenticationPrincipal UUID user,
+                                              @Valid @RequestBody RedeemPointsRequest body) {
+        return pointCodes.redeem(user, body.code());
+    }
+
+    public record RedeemPointsRequest(
+        @NotBlank(message = "{validation.required}") @Size(max = 64, message = "{validation.textLength}") String code
+    ) {
     }
 
     @PostMapping("/connections")

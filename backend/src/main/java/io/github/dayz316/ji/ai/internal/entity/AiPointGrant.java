@@ -12,6 +12,7 @@ public class AiPointGrant {
     public static final int TYPE_FREE_WELCOME = 0;
     public static final int TYPE_SUBSCRIPTION_MONTHLY = 1;
     public static final int TYPE_DAILY_BONUS = 2;
+    public static final int TYPE_TOPUP_PACK = 3;
 
     @TableId(type = IdType.INPUT)
     public UUID id;

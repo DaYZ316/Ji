@@ -103,6 +103,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 return new Match("refresh", "ip:" + resolveClientIp(request), settings.refresh());
             }
         }
+        if ("POST".equalsIgnoreCase(method)
+            && ("/api/v1/membership/redeem".equals(path) || "/api/v1/ai/points/redeem".equals(path))) {
+            return new Match("membership_redeem", resolveSubject(request), settings.membershipRedeem());
+        }
         if (isWriteMethod(method) && path.startsWith("/api/v1/ai/")
             && !path.endsWith("/stop") && !path.endsWith("/read") && !path.endsWith("/feedback")) {
             return new Match("ai_write", resolveSubject(request), settings.aiWrite());
@@ -116,9 +120,6 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
         if ("DELETE".equalsIgnoreCase(method) && "/api/v1/users/me".equals(path)) {
             return new Match("account_delete", resolveSubject(request), settings.accountDelete());
-        }
-        if ("POST".equalsIgnoreCase(method) && "/api/v1/membership/redeem".equals(path)) {
-            return new Match("membership_redeem", resolveSubject(request), settings.membershipRedeem());
         }
         return null;
     }

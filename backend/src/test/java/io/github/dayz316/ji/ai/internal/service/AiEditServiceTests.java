@@ -97,8 +97,8 @@ class AiEditServiceTests {
         when(ai.selectedTarget(USER, Workload.FAST_STRUCTURED)).thenReturn(new Target(Source.BUILTIN, null));
         when(ai.plan(any())).thenReturn(new Plan(
             MembershipTier.MEMBER, true, true, false, true, false,
-            100L, 100L, 3000L, 0L, 15L, 7, null, 3000L, 0L, NOW, NOW.plusSeconds(86400),
-            true, 0, 0, null, 1L, false, true));
+            100L, 100L, 2000L, 0L, 50L, 7, null, 2000L, 0L, NOW, NOW.plusSeconds(86400),
+            7, 0L, true, 0, 0, null, 1L, false, true));
         when(users.language(USER)).thenReturn("zh-CN");
         when(catalog.planningCandidates(eq(USER), anyList(), anyList(), anyList(), anyList()))
             .thenReturn(new CandidatePool(List.of(

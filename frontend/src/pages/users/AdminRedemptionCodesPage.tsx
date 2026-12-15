@@ -4,6 +4,8 @@ import { tierName } from '@/shared/account/labels'
 import type { Tier } from '@/shared/api/account'
 import { describeError } from '@/shared/api/client'
 import type { ErrorDescription } from '@/shared/api/errors'
+import { formatNumber } from '@/shared/i18n/format'
+import { getLocale } from '@/shared/i18n/i18n'
 import { AdminNavigation } from '@/shared/layout/AdminNavigation'
 import { Shell } from '@/shared/layout/Shell'
 import { date } from '@/shared/lib/date'
@@ -30,19 +32,27 @@ import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
 import { AdminOnly } from './AdminOnly'
 import {
+  type CreatedPointCode,
   type CreatedRedemptionCode,
+  createPointCodes,
   createRedemptionCodes,
+  getPointCodes,
   getRedemptionCodes,
+  type PointCodePage,
+  type PointCodeView,
   type RedemptionCodePage,
   type RedemptionCodeStatus,
   type RedemptionCodeView,
+  revokePointCode,
   revokeRedemptionCode,
 } from './api'
 import styles from './AdminRedemptionCodesPage.module.css'
 
 type PaidTier = Exclude<Tier, 'FREE'>
+type CodeKind = 'membership' | 'points'
 
 const paidTiers: readonly PaidTier[] = ['MEMBER', 'PREMIUM', 'DIRECT']
+const POINT_PRESETS = [3000, 10000, 30000] as const
 
 export function AdminRedemptionCodesPage() {
   return (
@@ -59,32 +69,40 @@ function RedemptionCodesContent() {
   const { t } = useTranslation('users')
   const { t: commonText } = useTranslation('common')
   const { t: exerciseText } = useTranslation('exercises')
+  const locale = getLocale()
   const toast = useToast()
   const headingReveal = useReveal<HTMLDivElement>()
   const generatorReveal = useReveal<HTMLElement>()
   const listReveal = useReveal<HTMLElement>()
 
+  const [codeKind, setCodeKind] = useState<CodeKind>('membership')
   const [tier, setTier] = useState<PaidTier>('MEMBER')
   const [durationDays, setDurationDays] = useState('30')
+  const [pointsAmount, setPointsAmount] = useState('10000')
   const [count, setCount] = useState('5')
   const [batchNote, setBatchNote] = useState('')
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState<ErrorDescription>()
   const [createdItems, setCreatedItems] = useState<CreatedRedemptionCode[]>([])
-  const fieldErrors = useFieldErrors(['durationDays', 'count', 'batchNote'])
+  const [createdPointItems, setCreatedPointItems] = useState<CreatedPointCode[]>([])
+  const fieldErrors = useFieldErrors(['durationDays', 'points', 'count', 'batchNote'])
   useErrorNotification('admin-redemption-create', createError)
 
   const [statusFilter, setStatusFilter] = useState<RedemptionCodeStatus | ''>('')
   const [tierFilter, setTierFilter] = useState<PaidTier | ''>('')
   const [page, setPage] = useState(0)
   const [data, setData] = useState<RedemptionCodePage>()
+  const [pointData, setPointData] = useState<PointCodePage>()
   const [loading, setLoading] = useState(true)
   const [listError, setListError] = useState<ErrorDescription>()
   const [refreshRev, setRefreshRev] = useState(0)
-  useStartupTask('admin-redemption-codes', !!data || !!listError)
+  useStartupTask(
+    'admin-redemption-codes',
+    codeKind === 'membership' ? !!data || !!listError : !!pointData || !!listError,
+  )
   useErrorNotification('admin-redemption-list', listError)
 
-  const [revokingItem, setRevokingItem] = useState<RedemptionCodeView | null>(null)
+  const [revokingItem, setRevokingItem] = useState<RedemptionCodeView | PointCodeView | null>(null)
   const [revokingBusy, setRevokingBusy] = useState(false)
   const [revokeError, setRevokeError] = useState<ErrorDescription>()
   useErrorNotification('admin-redemption-revoke', revokeError)
@@ -100,29 +118,62 @@ function RedemptionCodesContent() {
 
   useEffect(() => {
     const controller = new AbortController()
-    getRedemptionCodes(
-      {
-        status: statusFilter,
-        tier: tierFilter,
-        page,
-        size: 20,
-      },
-      controller.signal,
-    )
-      .then((result) => {
-        if (!controller.signal.aborted) {
-          setData(result)
-          setListError(undefined)
-        }
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setListError(describeError(error))
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false)
-      })
+    if (codeKind === 'membership') {
+      getRedemptionCodes(
+        {
+          status: statusFilter,
+          tier: tierFilter,
+          page,
+          size: 20,
+        },
+        controller.signal,
+      )
+        .then((result) => {
+          if (!controller.signal.aborted) {
+            setData(result)
+            setListError(undefined)
+          }
+        })
+        .catch((error: unknown) => {
+          if (!controller.signal.aborted) setListError(describeError(error))
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false)
+        })
+    } else {
+      getPointCodes(
+        {
+          status: statusFilter,
+          page,
+          size: 20,
+        },
+        controller.signal,
+      )
+        .then((result) => {
+          if (!controller.signal.aborted) {
+            setPointData(result)
+            setListError(undefined)
+          }
+        })
+        .catch((error: unknown) => {
+          if (!controller.signal.aborted) setListError(describeError(error))
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false)
+        })
+    }
     return () => controller.abort()
-  }, [statusFilter, tierFilter, page, refreshRev])
+  }, [codeKind, statusFilter, tierFilter, page, refreshRev])
+
+  function handleKindChange(nextKind: CodeKind) {
+    if (nextKind === codeKind || creating) return
+    setCodeKind(nextKind)
+    setCreateError(undefined)
+    setListError(undefined)
+    fieldErrors.clear()
+    setPage(0)
+    setLoading(true)
+  }
 
   async function handleGenerate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -130,17 +181,27 @@ function RedemptionCodesContent() {
     setCreateError(undefined)
     fieldErrors.clear()
     const parsedCount = Number.parseInt(count, 10)
-    const parsedDays = tier === 'DIRECT' ? null : Number.parseInt(durationDays, 10)
 
     setCreating(true)
     try {
-      const result = await createRedemptionCodes({
-        tier,
-        durationDays: parsedDays,
-        count: parsedCount,
-        batchNote: batchNote.trim() || undefined,
-      })
-      setCreatedItems(result.items)
+      if (codeKind === 'membership') {
+        const parsedDays = tier === 'DIRECT' ? null : Number.parseInt(durationDays, 10)
+        const result = await createRedemptionCodes({
+          tier,
+          durationDays: parsedDays,
+          count: parsedCount,
+          batchNote: batchNote.trim() || undefined,
+        })
+        setCreatedItems(result.items)
+      } else {
+        const parsedPoints = Number.parseInt(pointsAmount, 10)
+        const result = await createPointCodes({
+          points: parsedPoints,
+          count: parsedCount,
+          batchNote: batchNote.trim() || undefined,
+        })
+        setCreatedPointItems(result.items)
+      }
       setPage(0)
       setLoading(true)
       setRefreshRev((value) => value + 1)
@@ -152,7 +213,9 @@ function RedemptionCodesContent() {
   }
 
   async function handleCopyAll() {
-    const text = createdItems.map((item) => item.code).join('\n')
+    const text = (codeKind === 'membership' ? createdItems : createdPointItems)
+      .map((item) => item.code)
+      .join('\n')
     try {
       await navigator.clipboard.writeText(text)
       toast.show({
@@ -175,7 +238,11 @@ function RedemptionCodesContent() {
     setRevokingBusy(true)
     setRevokeError(undefined)
     try {
-      await revokeRedemptionCode(target.id)
+      if (codeKind === 'membership') {
+        await revokeRedemptionCode(target.id)
+      } else {
+        await revokePointCode(target.id)
+      }
       setRevokingItem(null)
       setLoading(true)
       setRefreshRev((value) => value + 1)
@@ -191,7 +258,7 @@ function RedemptionCodesContent() {
     }
   }
 
-  const tableHead = (
+  const membershipTableHead = (
     <thead>
       <tr>
         <th scope="col">{t(($) => $.redemptionCodes.codeMask)}</th>
@@ -205,6 +272,24 @@ function RedemptionCodesContent() {
       </tr>
     </thead>
   )
+
+  const pointTableHead = (
+    <thead>
+      <tr>
+        <th scope="col">{t(($) => $.redemptionCodes.codeMask)}</th>
+        <th scope="col">{t(($) => $.redemptionCodes.pointAmountColumn)}</th>
+        <th scope="col">{t(($) => $.redemptionCodes.status)}</th>
+        <th scope="col">{t(($) => $.redemptionCodes.note)}</th>
+        <th scope="col">{t(($) => $.redemptionCodes.redeemedBy)}</th>
+        <th scope="col">{t(($) => $.redemptionCodes.createdAt)}</th>
+        <th scope="col">{t(($) => $.redemptionCodes.actions)}</th>
+      </tr>
+    </thead>
+  )
+
+  const activeCreatedCount =
+    codeKind === 'membership' ? createdItems.length : createdPointItems.length
+  const activePageData = codeKind === 'membership' ? data : pointData
 
   return (
     <>
@@ -225,13 +310,30 @@ function RedemptionCodesContent() {
       </div>
       <p className={styles.intro}>{t(($) => $.redemptionCodes.description)}</p>
 
+      <div className={styles.kindBar}>
+        <SegmentedControl
+          label={t(($) => $.redemptionCodes.kindLabel)}
+          value={codeKind}
+          options={[
+            { value: 'membership', label: t(($) => $.redemptionCodes.kindMembership) },
+            { value: 'points', label: t(($) => $.redemptionCodes.kindPoints) },
+          ]}
+          onChange={(value) => handleKindChange(value as CodeKind)}
+          variant="option"
+        />
+      </div>
+
       <section
         ref={generatorReveal}
         className={styles.generatorPanel}
         aria-labelledby="redemption-generator-title"
       >
         <div className={styles.sectionHeader}>
-          <h2 id="redemption-generator-title">{t(($) => $.redemptionCodes.generatorTitle)}</h2>
+          <h2 id="redemption-generator-title">
+            {codeKind === 'membership'
+              ? t(($) => $.redemptionCodes.generatorTitle)
+              : t(($) => $.redemptionCodes.pointsGeneratorTitle)}
+          </h2>
         </div>
 
         <form
@@ -240,41 +342,90 @@ function RedemptionCodesContent() {
           onInputCapture={fieldErrors.onInput}
           onSubmit={(event) => void handleGenerate(event)}
         >
-          <div className={styles.tierRow}>
-            <span className={styles.tierLabel}>{t(($) => $.redemptionCodes.tier)}</span>
-            <SegmentedControl
-              label={t(($) => $.redemptionCodes.tier)}
-              value={tier}
-              options={paidTiers.map((value) => ({ value, label: tierName(value) }))}
-              onChange={(value) => setTier(value as PaidTier)}
-              variant="option"
-            />
-            {tier === 'DIRECT' && (
-              <p className={styles.permanentNote}>{t(($) => $.redemptionCodes.durationPermanent)}</p>
-            )}
-          </div>
+          {codeKind === 'membership' ? (
+            <div className={styles.tierRow}>
+              <span className={styles.tierLabel}>{t(($) => $.redemptionCodes.tier)}</span>
+              <SegmentedControl
+                label={t(($) => $.redemptionCodes.tier)}
+                value={tier}
+                options={paidTiers.map((value) => ({ value, label: tierName(value) }))}
+                onChange={(value) => setTier(value as PaidTier)}
+                variant="option"
+              />
+              {tier === 'DIRECT' && (
+                <p className={styles.permanentNote}>
+                  {t(($) => $.redemptionCodes.durationPermanent)}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className={styles.tierRow}>
+              <span className={styles.tierLabel}>{t(($) => $.redemptionCodes.pointPresets)}</span>
+              <div className={styles.presetRow}>
+                {POINT_PRESETS.map((preset) => (
+                  <Button
+                    key={preset}
+                    type="button"
+                    size="sm"
+                    width="auto"
+                    variant={pointsAmount === String(preset) ? 'primary' : 'secondary'}
+                    disabled={creating}
+                    onClick={() => {
+                      setPointsAmount(String(preset))
+                      fieldErrors.clear('points')
+                    }}
+                  >
+                    +{formatNumber(preset, locale)}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className={styles.generatorFields}>
-            {tier !== 'DIRECT' && (
+            {codeKind === 'membership' ? (
+              tier !== 'DIRECT' && (
+                <div className={styles.field}>
+                  <NumberField
+                    id="redemption-create-days"
+                    label={t(($) => $.redemptionCodes.durationDays)}
+                    unit={t(($) => $.redemptionCodes.daysUnit)}
+                    picker={false}
+                    min={1}
+                    max={3650}
+                    step={1}
+                    required
+                    value={durationDays}
+                    onValueChange={(value) => {
+                      setDurationDays(value)
+                      fieldErrors.clear('durationDays')
+                    }}
+                    disabled={creating}
+                    {...fieldErrors.props('durationDays')}
+                  />
+                  <FieldFeedback name="durationDays" error={fieldErrors.fields.durationDays} />
+                </div>
+              )
+            ) : (
               <div className={styles.field}>
                 <NumberField
-                  id="redemption-create-days"
-                  label={t(($) => $.redemptionCodes.durationDays)}
-                  unit={t(($) => $.redemptionCodes.daysUnit)}
+                  id="redemption-create-points"
+                  label={t(($) => $.redemptionCodes.pointAmount)}
+                  unit={t(($) => $.redemptionCodes.pointsUnit)}
                   picker={false}
-                  min={1}
-                  max={3650}
-                  step={1}
+                  min={100}
+                  max={1000000}
+                  step={100}
                   required
-                  value={durationDays}
+                  value={pointsAmount}
                   onValueChange={(value) => {
-                    setDurationDays(value)
-                    fieldErrors.clear('durationDays')
+                    setPointsAmount(value)
+                    fieldErrors.clear('points')
                   }}
                   disabled={creating}
-                  {...fieldErrors.props('durationDays')}
+                  {...fieldErrors.props('points')}
                 />
-                <FieldFeedback name="durationDays" error={fieldErrors.fields.durationDays} />
+                <FieldFeedback name="points" error={fieldErrors.fields.points} />
               </div>
             )}
 
@@ -333,11 +484,11 @@ function RedemptionCodesContent() {
           </div>
         </form>
 
-        {createdItems.length > 0 && (
+        {activeCreatedCount > 0 && (
           <div className={styles.createdBox} role="region" aria-live="polite">
             <div className={styles.createdHeader}>
               <div>
-                <h3>{t(($) => $.redemptionCodes.createdTitle, { count: createdItems.length })}</h3>
+                <h3>{t(($) => $.redemptionCodes.createdTitle, { count: activeCreatedCount })}</h3>
                 <p className={styles.createdHint}>{t(($) => $.redemptionCodes.createdHint)}</p>
               </div>
               <Button
@@ -352,17 +503,27 @@ function RedemptionCodesContent() {
               </Button>
             </div>
             <ul className={styles.createdList}>
-              {createdItems.map((item) => (
-                <li key={item.id} className={styles.createdItem}>
-                  <code className={styles.createdCode}>{item.code}</code>
-                  <span className={styles.createdMeta}>
-                    {tierName(item.tier)}
-                    {item.durationDays != null
-                      ? ` · ${t(($) => $.redemptionCodes.durationDaysShort, { days: item.durationDays })}`
-                      : ''}
-                  </span>
-                </li>
-              ))}
+              {codeKind === 'membership'
+                ? createdItems.map((item) => (
+                    <li key={item.id} className={styles.createdItem}>
+                      <code className={styles.createdCode}>{item.code}</code>
+                      <span className={styles.createdMeta}>
+                        {tierName(item.tier)}
+                        {item.durationDays != null
+                          ? ` · ${t(($) => $.redemptionCodes.durationDaysShort, { days: item.durationDays })}`
+                          : ''}
+                      </span>
+                    </li>
+                  ))
+                : createdPointItems.map((item) => (
+                    <li key={item.id} className={styles.createdItem}>
+                      <code className={styles.createdCode}>{item.code}</code>
+                      <span className={styles.createdMeta}>
+                        +{formatNumber(item.points, locale)}{' '}
+                        {t(($) => $.redemptionCodes.pointsUnit)}
+                      </span>
+                    </li>
+                  ))}
             </ul>
           </div>
         )}
@@ -377,7 +538,9 @@ function RedemptionCodesContent() {
         <div className={styles.listHeading}>
           <h2 id="redemption-list-title">{t(($) => $.redemptionCodes.listTitle)}</h2>
           <span className={styles.count} role="status">
-            {data ? t(($) => $.redemptionCodes.total, { count: data.totalElements }) : ''}
+            {activePageData
+              ? t(($) => $.redemptionCodes.total, { count: activePageData.totalElements })
+              : ''}
           </span>
         </div>
 
@@ -401,26 +564,28 @@ function RedemptionCodesContent() {
             </FloatingField>
           </div>
 
-          <div className={styles.filterField}>
-            <FloatingField label={t(($) => $.redemptionCodes.tierFilter)}>
-              <SearchSelect
-                id="redemption-filter-tier"
-                value={tierFilter}
-                onChange={(event) => {
-                  setLoading(true)
-                  setTierFilter(event.target.value as PaidTier | '')
-                  setPage(0)
-                }}
-              >
-                <option value="">{t(($) => $.redemptionCodes.allTiers)}</option>
-                <option value="MEMBER">{tierName('MEMBER')}</option>
-                <option value="PREMIUM">{tierName('PREMIUM')}</option>
-                <option value="DIRECT">{tierName('DIRECT')}</option>
-              </SearchSelect>
-            </FloatingField>
-          </div>
+          {codeKind === 'membership' && (
+            <div className={styles.filterField}>
+              <FloatingField label={t(($) => $.redemptionCodes.tierFilter)}>
+                <SearchSelect
+                  id="redemption-filter-tier"
+                  value={tierFilter}
+                  onChange={(event) => {
+                    setLoading(true)
+                    setTierFilter(event.target.value as PaidTier | '')
+                    setPage(0)
+                  }}
+                >
+                  <option value="">{t(($) => $.redemptionCodes.allTiers)}</option>
+                  <option value="MEMBER">{tierName('MEMBER')}</option>
+                  <option value="PREMIUM">{tierName('PREMIUM')}</option>
+                  <option value="DIRECT">{tierName('DIRECT')}</option>
+                </SearchSelect>
+              </FloatingField>
+            </div>
+          )}
 
-          {(statusFilter || tierFilter) && (
+          {(statusFilter || (codeKind === 'membership' && tierFilter)) && (
             <Button
               variant="secondary"
               motion="rise"
@@ -437,22 +602,24 @@ function RedemptionCodesContent() {
           )}
         </div>
 
-        {!data && !listError && (
+        {!activePageData && !listError && (
           <div className={styles.loading}>
-            <Table label={t(($) => $.redemptionCodes.caption)}>{tableHead}</Table>
+            <Table label={t(($) => $.redemptionCodes.caption)}>
+              {codeKind === 'membership' ? membershipTableHead : pointTableHead}
+            </Table>
             <ContentSkeleton label={t(($) => $.redemptionCodes.loading)} variant="list" />
           </div>
         )}
 
-        {data && data.items.length === 0 && (
+        {activePageData && activePageData.items.length === 0 && (
           <p className={styles.state}>
             {page > 0 ? t(($) => $.redemptionCodes.outOfRange) : t(($) => $.redemptionCodes.empty)}
           </p>
         )}
 
-        {data && data.items.length > 0 && (
+        {codeKind === 'membership' && data && data.items.length > 0 && (
           <Table label={t(($) => $.redemptionCodes.caption)}>
-            {tableHead}
+            {membershipTableHead}
             <tbody>
               {data.items.map((item) => (
                 <tr key={item.id}>
@@ -502,17 +669,67 @@ function RedemptionCodesContent() {
           </Table>
         )}
 
-        {data && (
+        {codeKind === 'points' && pointData && pointData.items.length > 0 && (
+          <Table label={t(($) => $.redemptionCodes.pointsCaption)}>
+            {pointTableHead}
+            <tbody>
+              {pointData.items.map((item) => (
+                <tr key={item.id}>
+                  <td data-label={t(($) => $.redemptionCodes.codeMask)}>
+                    <span className={styles.codeMask}>{item.codeMask}</span>
+                  </td>
+                  <td
+                    className="numeric"
+                    data-label={t(($) => $.redemptionCodes.pointAmountColumn)}
+                  >
+                    +{formatNumber(item.points, locale)} {t(($) => $.redemptionCodes.pointsUnit)}
+                  </td>
+                  <td data-label={t(($) => $.redemptionCodes.status)}>
+                    <span className={styles.status} data-state={item.status}>
+                      {t(($) => $.redemptionCodes.statuses[item.status])}
+                    </span>
+                  </td>
+                  <td className={styles.noteCell} data-label={t(($) => $.redemptionCodes.note)}>
+                    {item.batchNote || '—'}
+                  </td>
+                  <td data-label={t(($) => $.redemptionCodes.redeemedBy)}>
+                    {item.redeemedByUsername ?? item.redeemedBy ?? '—'}
+                  </td>
+                  <td className="numeric" data-label={t(($) => $.redemptionCodes.createdAt)}>
+                    {date(item.createdAt)}
+                  </td>
+                  <td>
+                    {item.status === 'ACTIVE' ? (
+                      <Button
+                        variant="danger-soft"
+                        size="sm"
+                        width="compact"
+                        className={styles.rowAction}
+                        onClick={() => setRevokingItem(item)}
+                      >
+                        {t(($) => $.redemptionCodes.revoke)}
+                      </Button>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+
+        {activePageData && (
           <Pagination
             className={styles.pagination}
             label={t(($) => $.redemptionCodes.pagination)}
             page={page}
-            totalPages={data.totalPages}
+            totalPages={activePageData.totalPages}
             onPageChange={(next) => {
               setLoading(true)
               setPage(next)
             }}
-            summary={t(($) => $.redemptionCodes.total, { count: data.totalElements })}
+            summary={t(($) => $.redemptionCodes.total, { count: activePageData.totalElements })}
           />
         )}
       </section>

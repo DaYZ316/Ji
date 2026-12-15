@@ -316,7 +316,7 @@ export default {
   membership: {
     title: 'Membership plans',
     description:
-      'Choose an official Jio credit plan for your training cadence, or unlock permanent BYOK direct routing',
+      'Choose a 7-day reset credit plan, unlock permanent BYOK direct routing, or stack permanent credit packs',
     plansAria: 'Membership plans',
     role: 'Account role',
     status: 'Subscription status',
@@ -324,7 +324,9 @@ export default {
     permanent: 'Permanent',
     cardLiveCredits: '{{total}} credits left',
     pointsBreakdownWelcome: 'Welcome {{base}} · 7d bonus {{daily}}',
-    pointsBreakdownMonthly: 'Cycle {{base}} · 7d bonus {{daily}}',
+    pointsBreakdownDirect: 'Emergency {{base}} · 7d bonus {{daily}}',
+    pointsBreakdownCycle: 'Cycle {{base}} · 7d bonus {{daily}}',
+    pointsBreakdownTopup: 'Pack {{topup}}',
     directChannelValue: 'Direct BYOK routing · Permanent',
     adminChannelValue: 'Admin dual channel · Unlimited',
     recommended: 'Recommended',
@@ -342,20 +344,32 @@ export default {
     redeemSuccessTitle: '{{tier}} plan activated',
     redeemSuccessExpires: 'Subscription active until {{date}}; official credits updated',
     redeemSuccessPermanent: 'Permanent Direct pass active; configure your BYOK channels anytime',
+    redeemPointsSuccessTitle: 'Added +{{points}} permanent credits',
+    redeemPointsSuccessBody:
+      'Total available credits are now {{total}}; top-up packs never expire and are spent last',
     referenceNote:
-      'Self-service Go / Plus / Direct activation via redemption codes is available now; online checkout is not yet open and server state governs actual access',
+      'Self-service Go / Plus / Direct and credit pack activation via redemption codes is available now; online checkout is not yet open and server state governs actual access',
     account: 'Profile',
     manageAi: 'Manage Jio & channels',
     redeemDialog: {
-      badge: 'Redeem code',
+      badge: 'Membership code',
+      pointsBadge: 'Credit pack code',
+      pointsPackBadge: 'Pack · {{points}} credits',
+      modeLabel: 'Redemption code type',
+      modeMembership: 'Membership',
+      modePoints: 'Credit pack',
       close: 'Close redemption dialog',
       title: 'Redeem membership code',
+      pointsTitle: 'Redeem credit top-up pack',
       description:
         'Enter a 16-character redemption code (XXXX-XXXX-XXXX-XXXX) to activate or extend your membership',
+      pointsDescription:
+        'Enter a 16-character credit pack code to add never-expiring official credits across any membership tier',
       codeLabel: 'Membership code',
+      pointsCodeLabel: 'Credit pack code',
       codePlaceholder: 'XXXX-XXXX-XXXX-XXXX',
       switchWarning:
-        'Switching into or out of permanent Direct changes official credit eligibility and BYOK channel routing',
+        'Switching into or out of permanent Direct changes BYOK routing eligibility and 7-day cycle credit rules',
       switchConfirmLabel: 'I understand the routing rules and want to apply this membership switch',
       cancel: 'Cancel',
       submitting: 'Redeeming…',
@@ -367,15 +381,15 @@ export default {
         price: '¥0',
         cycle: 'Free trial',
         summary: 'Try full Jio training planning and daily meal tracking out of the box',
-        primaryQuota: '500',
+        primaryQuota: '600',
         primaryQuotaLabel: 'One-time welcome credits',
-        dailyQuota: '+5',
+        dailyQuota: '+15',
         dailyQuotaLabel: 'Daily bonus (7-day TTL)',
         features: [
           { label: 'Full access to Jio deep conversations and program planning', included: true },
           { label: '1 credit per light task (meal parse, swaps, recaps)', included: true },
           {
-            label: '500 never-expiring welcome credits plus 5 daily bonus credits',
+            label: '600 never-expiring welcome credits plus 15 daily bonus credits',
             included: true,
           },
           { label: 'Custom third-party API key channels (BYOK) not included', included: false },
@@ -385,14 +399,14 @@ export default {
         tag: 'Everyday value',
         price: '¥6',
         cycle: '/ mo',
-        summary: 'Covers ~7 training plans or a full month of AI weekly scheduling',
-        primaryQuota: '3,000',
-        primaryQuotaLabel: 'Monthly official credits',
-        dailyQuota: '+15',
+        summary: '2,000 credits refreshed every 7 days for steady weekly training & nutrition',
+        primaryQuota: '2,000',
+        primaryQuotaLabel: 'Every 7 days',
+        dailyQuota: '+50',
         dailyQuotaLabel: 'Daily bonus (7-day TTL)',
         features: [
-          { label: '3,000 official credits reset every subscription month', included: true },
-          { label: '15 daily bonus credits (7-day TTL, spent first, uncapped)', included: true },
+          { label: '2,000 official credits reset every 7 days (~8,570 / mo)', included: true },
+          { label: '50 daily bonus credits (7-day TTL, spent first, uncapped)', included: true },
           {
             label: '1 credit per light task, ready out of the box with zero setup',
             included: true,
@@ -404,14 +418,14 @@ export default {
         tag: 'Power & flexibility',
         price: '¥18',
         cycle: '/ mo',
-        summary: 'Built for frequent periodized planning with both official Jio and BYOK channels',
-        primaryQuota: '10,000',
-        primaryQuotaLabel: 'Monthly official credits',
-        dailyQuota: '+50',
+        summary: '7,000 credits every 7 days plus custom BYOK channels for intensive coaching',
+        primaryQuota: '7,000',
+        primaryQuotaLabel: 'Every 7 days',
+        dailyQuota: '+150',
         dailyQuotaLabel: 'Daily bonus (7-day TTL)',
         features: [
           {
-            label: '10,000 monthly credits plus 50 daily bonus credits (7-day TTL)',
+            label: '7,000 credits reset every 7 days plus 150 daily bonus credits',
             included: true,
           },
           {
@@ -426,38 +440,79 @@ export default {
         ],
       },
       DIRECT: {
-        tag: 'Self-managed',
-        price: '¥38',
+        tag: 'Permanent BYOK + fallback',
+        price: '¥68',
         cycle: '/ once',
-        summary: 'One-time permanent BYOK pass with no monthly fee or credit limits',
+        summary: 'One-time permanent BYOK pass while keeping official credits for backup',
+        primaryQuota: '∞ · 1,000',
+        primaryQuotaLabel: 'BYOK / Backup',
+        dailyQuota: '+30',
+        dailyQuotaLabel: 'Daily backup (7-day TTL)',
         features: [
           {
-            label:
-              'Permanent custom third-party model channels (BYOK) with no monthly fee or credit cap',
+            label: 'Permanent custom third-party model channels (BYOK) with zero Ji credit spend',
             included: true,
           },
           {
-            label: 'Built for users managing their own API keys across third-party providers',
+            label: 'Includes 1,000 permanent official backup credits + 30 daily bonus credits',
             included: true,
           },
           {
             label:
-              'Official Jio channel and credit system disabled; all requests route to your providers',
+              'Auto-selects your first connection while letting you switch to official fallback',
+            included: true,
+          },
+          {
+            label: 'Does not include Go / Plus 7-day recurring credit cycles',
             included: false,
           },
         ],
-        cautionTitle: 'Setup notice',
+        cautionTitle: 'Setup tip',
         cautionBody:
-          'Direct includes no official compute or credits; configure your own API key, endpoint, and model, or choose Go / Plus for instant access',
+          'Built for developers managing their own API keys: primary requests use your provider at zero Ji spend, with official Jio ready as backup',
+      },
+    },
+    packs: {
+      title: 'Credit top-up packs',
+      note: 'Never expire, stack across every tier, and spend last via FEFO — redeem via code today',
+      redeemButton: 'Redeem credit code',
+      permanentBadge: 'Never expires',
+      redeemAction: 'Redeem credit code',
+      adminNotNeeded: 'Unlimited for admins',
+      items: {
+        starter: {
+          tag: 'Quick boost',
+          title: 'Starter pack',
+          price: '¥6',
+          cycle: '/ once',
+          pointsLabel: '3,000 permanent credits',
+          summary: 'Top up extra program plans or deep recaps anytime without expiring',
+        },
+        standard: {
+          tag: 'Flexible favorite',
+          title: 'Standard pack',
+          price: '¥18',
+          cycle: '/ once',
+          pointsLabel: '10,000 permanent credits',
+          summary: 'Prefer pay-as-you-go over a recurring plan? Ideal for steady months',
+        },
+        bulk: {
+          tag: 'Best value pack',
+          title: 'Bulk pack',
+          price: '¥48',
+          cycle: '/ once',
+          pointsLabel: '30,000 permanent credits',
+          summary: 'Lowest cost per official credit with zero API key setup required',
+        },
       },
     },
     directDialog: {
       badge: 'Direct · Permanent BYOK',
-      priceBadge: '¥38 / once',
+      priceBadge: '¥68 / once',
       close: 'Close dialog',
       title: 'Are you familiar with configuring third-party AI APIs',
       description:
-        'Direct includes no official Jio compute or credits; after activation you must purchase API credits from a provider and configure your API key, endpoint URL, protocol, and default model in settings',
+        'Direct includes permanent BYOK access plus 1,000 backup official credits and 30 daily bonus credits; for primary usage, configure your own API key, endpoint URL, protocol, and default model in settings',
       channelsLabel: 'Supported built-in presets and custom routing',
       customChannel: 'Custom provider (any compatible endpoint)',
       protocolsLabel: 'Supported protocols',
@@ -466,7 +521,7 @@ export default {
     },
     comparison: {
       title: 'Plan comparison',
-      note: 'Compare official credit pools, channel routing, and task billing across all four tiers',
+      note: 'Compare 7-day credit cycles, official backup, channel routing, and billing across all four tiers',
       featureColumn: 'Capability',
       mobileSwitchLabel: 'Select a plan to compare',
       included: 'Included',
@@ -474,24 +529,29 @@ export default {
       rows: [
         {
           label: 'Reference price',
-          values: { FREE: '¥0 Free', MEMBER: '¥6 / mo', PREMIUM: '¥18 / mo', DIRECT: '¥38 Once' },
+          values: { FREE: '¥0 Free', MEMBER: '¥6 / mo', PREMIUM: '¥18 / mo', DIRECT: '¥68 Once' },
         },
         {
-          label: 'Base / monthly official credits',
+          label: 'Base / 7-day cycle official credits',
           values: {
-            FREE: '500 welcome',
-            MEMBER: '3,000 / mo',
-            PREMIUM: '10,000 / mo',
-            DIRECT: 'No points',
+            FREE: '600 welcome',
+            MEMBER: '2,000 / 7d',
+            PREMIUM: '7,000 / 7d',
+            DIRECT: '1,000 backup',
           },
         },
         {
           label: 'Daily bonus credits (7-day TTL)',
-          values: { FREE: '5 / day', MEMBER: '15 / day', PREMIUM: '50 / day', DIRECT: '—' },
+          values: {
+            FREE: '15 / day',
+            MEMBER: '50 / day',
+            PREMIUM: '150 / day',
+            DIRECT: '30 / day',
+          },
         },
         {
           label: 'Official Jio AI channel',
-          values: { FREE: true, MEMBER: true, PREMIUM: true, DIRECT: false },
+          values: { FREE: true, MEMBER: true, PREMIUM: true, DIRECT: true },
         },
         {
           label: 'Light task billing (meals / swaps / recaps)',
@@ -499,7 +559,7 @@ export default {
             FREE: '1 pt / call',
             MEMBER: '1 pt / call',
             PREMIUM: '1 pt / call',
-            DIRECT: 'Your provider',
+            DIRECT: '1 pt official · 0 BYOK',
           },
         },
         {
@@ -516,34 +576,34 @@ export default {
             FREE: 'N/A',
             MEMBER: 'N/A',
             PREMIUM: '0 spent',
-            DIRECT: 'No points',
+            DIRECT: '0 spent',
           },
         },
       ],
     },
     faq: {
       title: 'Credits & billing rules',
-      note: 'How dual-pool FEFO deduction, task pricing, and routing differ across tiers',
+      note: 'How 7-day cycle resets, 4-stage FEFO deduction, and credit top-up packs work',
       items: [
         {
-          question: 'In what order are dual-pool credits deducted',
+          question: 'Why do Go and Plus reset every 7 days',
           answer:
-            'Ji uses FEFO (First-Expired, First-Out) deduction: 7-day daily bonus credits are spent first, followed by monthly subscription credits, and finally permanent Free welcome credits so bonus points are least likely to expire unused',
+            'Ji training schedules and weekly metabolism calibrations run on a 7-day cadence. Weekly resets let Go (2,000 / 7d) and Plus (7,000 / 7d) provide much higher total allowances while replenishing reliably every week',
         },
         {
-          question: 'How many credits do light tasks vs deep chats use',
+          question: 'In what order are credits and top-up packs deducted',
           answer:
-            'Structured light tasks (meal parsing, refinement, exercise swaps, set adjustments, and workout recaps) cost a flat 1 credit per call; deep Jio chats and program drafting scale with input and output tokens (default 1 pt / 1K input, 2 pts / 1K output, minimum 1 credit)',
+            'Ji follows strict FEFO (First-Expired, First-Out) deduction: 1. 7-day daily bonus credits → 2. Current 7-day subscription cycle credits → 3. Permanent welcome/backup credits → 4. Permanent top-up packs (spent last)',
         },
         {
           question: 'What is the difference between Plus and Direct BYOK',
           answer:
-            'Plus keeps 10,000 monthly official credits while letting you switch freely to your own BYOK connections at zero official credit cost; Direct is a one-time permanent pass that disables official Jio channels and points, tailored for users who exclusively use their own API keys',
+            'Plus pairs 7,000 official credits every 7 days with custom BYOK channels; Direct is a one-time ¥68 permanent pass for unlimited BYOK (0 official credit spend) plus 1,000 permanent backup credits and 30 daily bonus credits',
         },
         {
-          question: 'How can a membership tier be activated or changed right now',
+          question: 'How can a membership tier or credit pack be activated right now',
           answer:
-            'You can redeem a membership code directly on this page to activate or extend Go, Plus, or Direct, or have an administrator update your tier; online checkout is not yet open and active access follows live server state',
+            'You can redeem 16-character membership codes (Go, Plus, Direct) or credit pack codes directly on this page, or have an administrator update your tier; online checkout is not yet open and active access follows live server state',
         },
       ],
     },

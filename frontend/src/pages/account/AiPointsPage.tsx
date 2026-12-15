@@ -23,13 +23,14 @@ import { date } from '@/shared/lib/date'
 import { usePullRefresh } from '@/shared/lib/pageRefresh'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { BackLink } from '@/shared/ui/BackLink'
-import { ButtonLink } from '@/shared/ui/Button'
+import { Button, ButtonLink } from '@/shared/ui/Button'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
+import { RedeemCodeDialog } from './RedeemCodeDialog'
 import styles from './AiPointsPage.module.css'
 
 type PointsTab = 'all' | 'daily' | 'official' | 'usage'
@@ -74,9 +75,19 @@ function ExpiryCountdown({ value }: { value: string }) {
   )
 }
 
-function grantTitle(item: PointGrantItem, t: TFunction<'ai'>): string {
+function grantTitle(item: PointGrantItem, t: TFunction<'ai'>, cycleDays: number): string {
   if (item.type === 'FREE_WELCOME') {
+    if (item.grantKey === 'direct_welcome') {
+      return t(($) => $.pointsPage.grantTypes.directWelcome)
+    }
     return t(($) => $.pointsPage.grantTypes.welcome)
+  }
+  if (item.type === 'TOPUP_PACK') {
+    const parts = item.grantKey.split(':')
+    const mask = parts[1] ?? ''
+    return mask
+      ? t(($) => $.pointsPage.grantTypes.topupWithMask, { mask })
+      : t(($) => $.pointsPage.grantTypes.topup)
   }
   if (item.type === 'DAILY_BONUS') {
     const day = item.grantKey.startsWith('daily:') ? item.grantKey.slice('daily:'.length) : ''
@@ -85,6 +96,7 @@ function grantTitle(item: PointGrantItem, t: TFunction<'ai'>): string {
       : t(($) => $.pointsPage.grantTypes.daily)
   }
   const parts = item.grantKey.split(':')
+  const isCycle = parts[0] === 'cycle'
   const tierPart = parts[1]
   const startPart = parts[2]
   const label =
@@ -93,6 +105,15 @@ function grantTitle(item: PointGrantItem, t: TFunction<'ai'>): string {
       : tierPart === 'PREMIUM'
         ? 'Plus'
         : t(($) => $.pointsPage.grantTypes.monthlyFallback)
+  if (isCycle) {
+    return startPart
+      ? t(($) => $.pointsPage.grantTypes.cycleWithTierDate, {
+          tier: label,
+          days: cycleDays,
+          date: startPart,
+        })
+      : t(($) => $.pointsPage.grantTypes.cycleWithTier, { tier: label, days: cycleDays })
+  }
   return startPart
     ? t(($) => $.pointsPage.grantTypes.monthlyWithTierDate, { tier: label, date: startPart })
     : t(($) => $.pointsPage.grantTypes.monthlyWithTier, { tier: label })
@@ -224,21 +245,24 @@ function PoolProgressCard({
 
 function GrantListRow({
   item,
+  cycleDays,
   locale,
   t,
 }: {
   item: PointGrantItem
+  cycleDays: number
   locale: ReturnType<typeof getLocale>
   t: TFunction<'ai'>
 }) {
   const tone = progressTone(item.remaining, item.amount, item.status)
   const percentUsed = item.amount > 0 ? Math.round((item.used / item.amount) * 100) : 0
+  const title = grantTitle(item, t, cycleDays)
 
   return (
     <li className={styles.grantRow} data-status={item.status}>
       <div className={styles.grantHead}>
         <div className={styles.grantTitleGroup}>
-          <strong className={styles.grantTitle}>{grantTitle(item, t)}</strong>
+          <strong className={styles.grantTitle}>{title}</strong>
           <span className={styles.statusTag} data-status={item.status}>
             {grantStatusLabel(item.status, t)}
           </span>
@@ -260,7 +284,7 @@ function GrantListRow({
             max={Math.max(item.amount, 1)}
             value={item.used}
             aria-label={t(($) => $.pointsPage.pools.progressAria, {
-              title: grantTitle(item, t),
+              title,
               used: formatNumber(item.used, locale),
               total: formatNumber(item.amount, locale),
             })}
@@ -354,6 +378,7 @@ export function AiPointsPage() {
   const [error, setError] = useState<ErrorDescription>()
   const [tab, setTab] = useState<PointsTab>('all')
   const [claiming, setClaiming] = useState(false)
+  const [redeemOpen, setRedeemOpen] = useState(false)
   const controller = useRef<AbortController | null>(null)
   const claimAbort = useRef<AbortController | null>(null)
 
@@ -475,6 +500,14 @@ export function AiPointsPage() {
       : (plan?.dailyRemainingPoints ?? 0)
   const dailyPoolUsed = Math.max(0, dailyPoolTotal - dailyPoolRemaining)
 
+  const topupGrants = (ledger?.grants ?? []).filter((item) => item.type === 'TOPUP_PACK')
+  const topupPoolTotal = topupGrants.reduce((sum, item) => sum + item.amount, 0)
+  const topupPoolRemaining =
+    topupGrants.length > 0
+      ? topupGrants.reduce((sum, item) => sum + item.remaining, 0)
+      : (plan?.topupRemainingPoints ?? 0)
+  const topupPoolUsed = Math.max(0, topupPoolTotal - topupPoolRemaining)
+
   const filteredGrants = (ledger?.grants ?? []).filter((item) => {
     if (tab === 'daily') return item.type === 'DAILY_BONUS'
     if (tab === 'official') return item.type !== 'DAILY_BONUS'
@@ -505,10 +538,15 @@ export function AiPointsPage() {
                 </LoadingButton>
               )}
               {!plan?.admin && (
-                <ButtonLink variant="secondary" width="auto" to="/membership">
-                  {t(($) => $.plan.upgrade)}
-                  <ArrowIcon direction="up-right" />
-                </ButtonLink>
+                <>
+                  <Button variant="secondary" width="auto" onClick={() => setRedeemOpen(true)}>
+                    {t(($) => $.pointsPage.redeemCode)}
+                  </Button>
+                  <ButtonLink variant="secondary" width="auto" to="/membership">
+                    {t(($) => $.plan.upgrade)}
+                    <ArrowIcon direction="up-right" />
+                  </ButtonLink>
+                </>
               )}
             </div>
           )
@@ -572,7 +610,9 @@ export function AiPointsPage() {
                       <dt>
                         {plan.tier === 'FREE'
                           ? t(($) => $.plan.baseQuota)
-                          : t(($) => $.plan.monthlyQuota)}
+                          : plan.tier === 'DIRECT'
+                            ? t(($) => $.plan.directEmergencyQuota)
+                            : t(($) => $.plan.cycleQuota, { days: plan.cycleDays })}
                       </dt>
                       <dd>{formatNumber(baseRemaining, locale)}</dd>
                     </div>
@@ -580,6 +620,12 @@ export function AiPointsPage() {
                       <dt>{t(($) => $.pointsPage.overview.dailyPoolLabel)}</dt>
                       <dd>{formatNumber(plan.dailyRemainingPoints, locale)}</dd>
                     </div>
+                    {plan.topupRemainingPoints > 0 && (
+                      <div>
+                        <dt>{t(($) => $.plan.topupQuota)}</dt>
+                        <dd>{formatNumber(plan.topupRemainingPoints, locale)}</dd>
+                      </div>
+                    )}
                     <div>
                       <dt>
                         {plan.nextDailyExpiryAt
@@ -631,6 +677,9 @@ export function AiPointsPage() {
                         })}
                       </LoadingButton>
                     )}
+                    <Button variant="secondary" width="auto" onClick={() => setRedeemOpen(true)}>
+                      {t(($) => $.pointsPage.redeemCode)}
+                    </Button>
                     <ButtonLink variant="secondary" width="auto" to="/membership">
                       {t(($) => $.pointsPage.exhausted.redeem)}
                     </ButtonLink>
@@ -647,17 +696,25 @@ export function AiPointsPage() {
                     title={
                       plan.tier === 'FREE'
                         ? t(($) => $.pointsPage.pools.welcomeTitle)
-                        : t(($) => $.pointsPage.pools.monthlyTitle)
+                        : plan.tier === 'DIRECT'
+                          ? t(($) => $.pointsPage.pools.directTitle)
+                          : t(($) => $.pointsPage.pools.cycleTitle, { days: billing.cycleDays })
                     }
                     subtitle={
                       plan.tier === 'FREE'
                         ? t(($) => $.pointsPage.pools.welcomeSubtitle)
-                        : plan.periodStart && plan.periodEnd
-                          ? t(($) => $.pointsPage.pools.monthlySubtitle, {
-                              start: formatDate(plan.periodStart, locale, { dateStyle: 'medium' }),
-                              end: formatDate(plan.periodEnd, locale, { dateStyle: 'medium' }),
-                            })
-                          : t(($) => $.pointsPage.pools.monthlySubtitleFallback)
+                        : plan.tier === 'DIRECT'
+                          ? t(($) => $.pointsPage.pools.directSubtitle)
+                          : plan.periodStart && plan.periodEnd
+                            ? t(($) => $.pointsPage.pools.monthlySubtitle, {
+                                start: formatDate(plan.periodStart, locale, {
+                                  dateStyle: 'medium',
+                                }),
+                                end: formatDate(plan.periodEnd, locale, { dateStyle: 'medium' }),
+                              })
+                            : t(($) => $.pointsPage.pools.cycleSubtitleFallback, {
+                                days: billing.cycleDays,
+                              })
                     }
                     used={baseUsed}
                     total={baseTotal}
@@ -712,6 +769,23 @@ export function AiPointsPage() {
                     locale={locale}
                     t={t}
                   />
+                  {(topupGrants.length > 0 || plan.topupRemainingPoints > 0) && (
+                    <PoolProgressCard
+                      title={t(($) => $.pointsPage.pools.topupTitle)}
+                      subtitle={t(($) => $.pointsPage.pools.topupSubtitle)}
+                      used={topupPoolUsed}
+                      total={Math.max(topupPoolTotal, topupPoolRemaining)}
+                      remaining={topupPoolRemaining}
+                      tone={
+                        topupPoolRemaining <= 0
+                          ? 'muted'
+                          : progressTone(topupPoolRemaining, Math.max(topupPoolTotal, 1))
+                      }
+                      meta={<span>{t(($) => $.pointsPage.pools.topupNote)}</span>}
+                      locale={locale}
+                      t={t}
+                    />
+                  )}
                 </div>
               )}
 
@@ -721,6 +795,7 @@ export function AiPointsPage() {
                   <p>
                     {t(($) => $.pointsPage.rules.officialBody, {
                       days: billing.dailyTtlDays,
+                      cycleDays: billing.cycleDays,
                     })}
                   </p>
                 </div>
@@ -787,7 +862,13 @@ export function AiPointsPage() {
               ) : (
                 <ul className={styles.recordsList}>
                   {filteredGrants.map((item) => (
-                    <GrantListRow key={item.id} item={item} locale={locale} t={t} />
+                    <GrantListRow
+                      key={item.id}
+                      item={item}
+                      cycleDays={billing.cycleDays}
+                      locale={locale}
+                      t={t}
+                    />
                   ))}
                 </ul>
               )}
@@ -795,6 +876,30 @@ export function AiPointsPage() {
           </>
         )}
       </div>
+
+      {redeemOpen && (
+        <RedeemCodeDialog
+          open
+          initialMode="points"
+          allowModeSwitch={false}
+          onClose={() => setRedeemOpen(false)}
+          onPointsRedeemed={(result) => {
+            setRedeemOpen(false)
+            announceAiPlanRefresh(result.plan)
+            const abort = controller.current
+            if (abort && !abort.signal.aborted) {
+              void refreshLedger(abort.signal)
+            }
+            toast.show({
+              id: 'points-redeemed',
+              tone: 'success',
+              title: t(($) => $.pointsPage.redeemedToast, {
+                points: formatNumber(result.grantedPoints, locale),
+              }),
+            })
+          }}
+        />
+      )}
     </Shell>
   )
 }

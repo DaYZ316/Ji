@@ -47,11 +47,11 @@ public class AiAccess {
     }
 
     public boolean canUseOfficial(UUID user) {
-        return admin(user) || tier(user) != MembershipTier.DIRECT;
+        return true;
     }
 
     public boolean usesPoints(UUID user) {
-        return !admin(user) && tier(user) != MembershipTier.DIRECT;
+        return !admin(user);
     }
 
     public boolean canByok(UUID user) {

@@ -1,5 +1,6 @@
 package io.github.dayz316.ji.ai.internal.service;
 
+import com.baomidou.mybatisplus.annotation.EnumValue;
 import io.github.dayz316.ji.membership.api.MembershipTier;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -186,9 +187,9 @@ public final class AiModels {
 
     /**
      * The current plan and its official-channel credit pools. Points are granted via
-     * {@code ai_point_grant} (Free welcome, subscription monthly, and rolling daily bonus).
-     * {@code totalPoints} and {@code monthlyPoints} are null for administrators and Direct accounts
-     * that do not use official credits.
+     * {@code ai_point_grant} (Free welcome / Direct emergency, 7-day subscription cycle, rolling
+     * daily bonus, and permanent top-up packs). {@code totalPoints} and {@code monthlyPoints} are
+     * null for administrators that do not use official credits.
      */
     public record Plan(
         MembershipTier tier,
@@ -208,6 +209,8 @@ public final class AiModels {
         long usedPoints,
         Instant periodStart,
         Instant periodEnd,
+        int cycleDays,
+        long topupRemainingPoints,
         boolean fastAiEnabled,
         int freeDailyFastLimit,
         int freeDailyFastUsed,
@@ -222,7 +225,7 @@ public final class AiModels {
     }
 
     public enum GrantType {
-        FREE_WELCOME, SUBSCRIPTION_MONTHLY, DAILY_BONUS
+        FREE_WELCOME, SUBSCRIPTION_MONTHLY, DAILY_BONUS, TOPUP_PACK
     }
 
     public enum GrantStatus {
@@ -234,8 +237,44 @@ public final class AiModels {
         long outputPer1k,
         long minPerRequest,
         long fastFixedPoints,
-        int dailyTtlDays
+        int dailyTtlDays,
+        int cycleDays
     ) {
+    }
+
+    public enum PointCodeStatus {
+        ACTIVE(0),
+        REDEEMED(1),
+        REVOKED(2);
+
+        @SuppressWarnings("FieldCanBeLocal") // MyBatis reads @EnumValue reflectively.
+        @EnumValue
+        private final int code;
+
+        PointCodeStatus(int code) {
+            this.code = code;
+        }
+    }
+
+    public record PointRedemptionResult(long grantedPoints, String codeMask, Plan plan) {
+    }
+
+    public record CreatePointCodeBatchInput(long points, int count, Instant expiresAt, String batchNote) {
+    }
+
+    public record CreatedPointCode(UUID id, String code, String codeMask, long points, Instant expiresAt,
+                                   String batchNote, Instant createdAt) {
+    }
+
+    public record CreatePointCodeBatchResult(List<CreatedPointCode> items) {
+    }
+
+    public record PointCodeView(UUID id, String codeMask, long points, PointCodeStatus status, String batchNote,
+                                Instant expiresAt, UUID createdBy, String createdByUsername, Instant createdAt,
+                                UUID redeemedBy, String redeemedByUsername, Instant redeemedAt, Instant revokedAt) {
+    }
+
+    public record PointCodePage(List<PointCodeView> items, int page, int size, long totalElements, int totalPages) {
     }
 
     public record PointGrantItem(

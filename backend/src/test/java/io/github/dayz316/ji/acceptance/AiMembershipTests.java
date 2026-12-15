@@ -1,14 +1,18 @@
 package io.github.dayz316.ji.acceptance;
 
+import io.github.dayz316.ji.ai.internal.service.AiModels.CreatePointCodeBatchInput;
 import io.github.dayz316.ji.ai.internal.service.AiModels.GrantStatus;
 import io.github.dayz316.ji.ai.internal.service.AiModels.GrantType;
 import io.github.dayz316.ji.ai.internal.service.AiModels.Input;
+import io.github.dayz316.ji.ai.internal.service.AiModels.PointCodeStatus;
 import io.github.dayz316.ji.ai.internal.service.AiModels.Selection;
 import io.github.dayz316.ji.ai.internal.service.AiModels.Source;
 import io.github.dayz316.ji.ai.internal.service.AiModels.Target;
 import io.github.dayz316.ji.ai.internal.service.AiModels.Workload;
+import io.github.dayz316.ji.ai.internal.service.AiPointRedemptionService;
 import io.github.dayz316.ji.ai.internal.service.AiService;
 import io.github.dayz316.ji.ai.internal.service.AiUpstream;
+import io.github.dayz316.ji.identity.internal.service.IdentityAdministration;
 import io.github.dayz316.ji.identity.internal.service.IdentityService;
 import io.github.dayz316.ji.membership.api.MembershipTier;
 import io.github.dayz316.ji.membership.internal.service.MembershipService;
@@ -45,8 +49,10 @@ import static org.mockito.Mockito.when;
     "AI_BUILTIN_ENABLED=true", "AI_BUILTIN_BASE_URL=https://example.com/v1",
     "AI_BUILTIN_API_KEY=membership-secret", "AI_BUILTIN_MODEL=membership-model",
     "AI_POINTS_FREE_WELCOME=2", "AI_POINTS_FREE_DAILY=2",
-    "AI_POINTS_GO_MONTHLY=5", "AI_POINTS_GO_DAILY=3",
-    "AI_POINTS_PLUS_MONTHLY=20", "AI_POINTS_PLUS_DAILY=6",
+    "AI_POINTS_GO_CYCLE=5", "AI_POINTS_GO_DAILY=3",
+    "AI_POINTS_PLUS_CYCLE=20", "AI_POINTS_PLUS_DAILY=6",
+    "AI_POINTS_DIRECT_WELCOME=4", "AI_POINTS_DIRECT_DAILY=2",
+    "AI_POINTS_CYCLE_DAYS=7",
     "AI_POINTS_DAILY_TTL_DAYS=7",
     "AI_POINTS_INPUT_PER_1K=1", "AI_POINTS_OUTPUT_PER_1K=2", "AI_POINTS_MIN_REQUEST=1",
     "AI_POINTS_FAST_FIXED=1"
@@ -57,7 +63,11 @@ class AiMembershipTests extends InfrastructureTestSupport {
     @Autowired
     AiService ai;
     @Autowired
+    AiPointRedemptionService pointCodes;
+    @Autowired
     IdentityService identity;
+    @Autowired
+    IdentityAdministration identityAdmin;
     @Autowired
     MembershipService membership;
     @Autowired
@@ -220,40 +230,36 @@ class AiMembershipTests extends InfrastructureTestSupport {
     }
 
     @Test
-    void directIsPermanentByokOnlyCancelsPointsAndRequiresConnection() {
+    void directKeepsOfficialFallbackAndAutoSelectsFirstByokConnection() {
         UUID user = user();
         grant(user, MembershipTier.DIRECT);
         var plan = ai.plan(user);
         assertEquals(MembershipTier.DIRECT, plan.tier());
         assertTrue(plan.aiEnabled());
-        assertFalse(plan.officialEnabled());
+        assertTrue(plan.officialEnabled());
         assertTrue(plan.byokEnabled());
-        assertFalse(plan.usesPoints());
+        assertTrue(plan.usesPoints());
         assertFalse(plan.dailyClaimedToday());
-        assertFalse(plan.dailyClaimable());
-        assertNull(plan.totalPoints());
-        assertNull(plan.monthlyPoints());
+        assertTrue(plan.dailyClaimable());
+        assertEquals(4L, plan.totalPoints());
+        assertEquals(4L, plan.baseRemainingPoints());
+        assertEquals(4L, plan.monthlyPoints());
+        assertEquals(2L, plan.dailyGrantPoints());
         assertEquals(0L, plan.dailyRemainingPoints());
+        assertNull(plan.periodEnd());
 
-        var claimDirect = assertThrows(ApiProblem.class, () -> ai.claimDailyBonus(user));
-        assertEquals(403, claimDirect.status);
-        assertEquals("AI_DAILY_BONUS_UNAVAILABLE", claimDirect.code);
+        // Official fallback works out of the box and deducts daily bonus before emergency credits.
+        var claimed = ai.claimDailyBonus(user);
+        assertEquals(2L, claimed.grantedPoints());
+        assertEquals(6L, claimed.plan().totalPoints());
 
-        // Switching to BUILTIN or calling BUILTIN is forbidden.
-        var selectBuiltin = assertThrows(ApiProblem.class, () -> ai.select(user, new Selection(Source.BUILTIN, null)));
-        assertEquals(403, selectBuiltin.status);
-        assertEquals("AI_BYOK_ONLY", selectBuiltin.code);
+        when(upstream.complete(anyString(), anyString(), eq("membership-model"), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("official-fallback", 10L, 10L));
+        assertEquals("official-fallback", ai.generateFast(user, ai.selectedTarget(user, Workload.FAST_STRUCTURED),
+            List.of(new AiUpstream.Message("user", "hi")), System.nanoTime() + 5_000_000_000L, s -> s));
+        assertEquals(5L, ai.plan(user).totalPoints());
 
-        var useBuiltin = assertThrows(ApiProblem.class, () -> ai.models(user, new Target(Source.BUILTIN, null)));
-        assertEquals(403, useBuiltin.status);
-        assertEquals("AI_BYOK_ONLY", useBuiltin.code);
-
-        // Starting work before configuring any BYOK connection fails fast.
-        var missingConn = assertThrows(ApiProblem.class, () -> ai.requireUse(user));
-        assertEquals(400, missingConn.status);
-        assertEquals("AI_BYOK_CONNECTION_REQUIRED", missingConn.code);
-
-        // Adding the first connection auto-selects BYOK; deleting it never falls back to BUILTIN.
+        // Adding the first connection auto-selects BYOK; BYOK consumes 0 official credits.
         var first = ai.save(user, null, new Input("First", "https://example.com/v1", "first-model", "sk-first"));
         assertEquals(Source.BYOK, ai.settings(user).selection().source());
         assertEquals(first.id(), ai.settings(user).selection().connectionId());
@@ -262,15 +268,95 @@ class AiMembershipTests extends InfrastructureTestSupport {
             .thenReturn(new AiUpstream.Completion("direct-ok", 500L, 200L));
         assertEquals("direct-ok", ai.generateFast(user, ai.selectedTarget(user, Workload.FAST_STRUCTURED),
             List.of(new AiUpstream.Message("user", "hi")), System.nanoTime() + 5_000_000_000L, s -> s));
-        assertNull(ai.plan(user).totalPoints());
+        assertEquals(5L, ai.plan(user).totalPoints());
 
+        // Direct users can manually switch back to official fallback or keep using BYOK.
+        ai.select(user, new Selection(Source.BUILTIN, null));
+        assertEquals(Source.BUILTIN, ai.settings(user).selection().source());
+
+        ai.select(user, new Selection(Source.BYOK, first.id()));
         var second = ai.save(user, null, new Input("Second", "https://example.com/v1", "second-model", "sk-second"));
         ai.delete(user, first.id());
         assertEquals(second.id(), ai.settings(user).selection().connectionId());
 
+        // Deleting the last connection falls back cleanly to BUILTIN instead of failing.
         ai.delete(user, second.id());
-        assertEquals(Source.BYOK, ai.settings(user).selection().source());
+        assertEquals(Source.BUILTIN, ai.settings(user).selection().source());
         assertNull(ai.settings(user).selection().connectionId());
+        assertDoesNotThrow(() -> ai.requireUse(user));
+    }
+
+    @Test
+    void goResetsCycleCreditsEverySevenDays() {
+        UUID user = user();
+        grant(user, MembershipTier.MEMBER);
+        var firstCycle = ai.plan(user);
+        assertEquals(7, firstCycle.cycleDays());
+        assertEquals(5L, firstCycle.totalPoints());
+
+        when(upstream.complete(anyString(), anyString(), eq("membership-model"), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("ok", 10L, 10L));
+        for (int i = 0; i < 5; i++) {
+            ai.generateFast(user, ai.selectedTarget(user, Workload.FAST_STRUCTURED),
+                List.of(new AiUpstream.Message("user", "hi")), System.nanoTime() + 5_000_000_000L, s -> s);
+        }
+        assertEquals(0L, ai.plan(user).totalPoints());
+
+        clock.time = START_TIME.plus(Duration.ofDays(7));
+        var nextCycle = ai.plan(user);
+        assertEquals(5L, nextCycle.totalPoints());
+        assertEquals(5L, nextCycle.baseRemainingPoints());
+    }
+
+    @Test
+    void topupPackCodesRedeemAcrossTiersAndSpendLastInFefo() {
+        UUID admin = user();
+        identityAdmin.promote(admin);
+
+        UUID user = user();
+        var batch = pointCodes.createBatch(admin, new CreatePointCodeBatchInput(1000L, 3, null, "pack-test"));
+        assertEquals(3, batch.items().size());
+        String code1 = batch.items().get(0).code();
+        String code2 = batch.items().get(1).code();
+        UUID code3Id = batch.items().get(2).id();
+        pointCodes.revoke(code3Id);
+
+        var revokedErr = assertThrows(ApiProblem.class,
+            () -> pointCodes.redeem(user, batch.items().get(2).code()));
+        assertEquals("REDEMPTION_CODE_REVOKED", revokedErr.code);
+
+        var adminErr = assertThrows(ApiProblem.class, () -> pointCodes.redeem(admin, code2));
+        assertEquals(403, adminErr.status);
+        assertEquals("AI_POINTS_REDEEM_UNAVAILABLE", adminErr.code);
+
+        var redeemed = pointCodes.redeem(user, code1);
+        assertEquals(1000L, redeemed.grantedPoints());
+        assertEquals(1000L, redeemed.plan().topupRemainingPoints());
+        // Free welcome (2) + Topup (1000) = 1002.
+        assertEquals(1002L, redeemed.plan().totalPoints());
+
+        var duplicateErr = assertThrows(ApiProblem.class, () -> pointCodes.redeem(user, code1));
+        assertEquals("REDEMPTION_CODE_USED", duplicateErr.code);
+
+        // Drain the 2 free welcome points first; topup pack remains untouched at 1000.
+        when(upstream.complete(anyString(), anyString(), eq("membership-model"), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("ok", 10L, 10L));
+        for (int i = 0; i < 2; i++) {
+            ai.generateFast(user, ai.selectedTarget(user, Workload.FAST_STRUCTURED),
+                List.of(new AiUpstream.Message("user", "hi")), System.nanoTime() + 5_000_000_000L, s -> s);
+        }
+        var afterWelcome = ai.plan(user);
+        assertEquals(0L, afterWelcome.baseRemainingPoints());
+        assertEquals(1000L, afterWelcome.topupRemainingPoints());
+        assertEquals(1000L, afterWelcome.totalPoints());
+
+        // Next call consumes from the topup pack.
+        ai.generateFast(user, ai.selectedTarget(user, Workload.FAST_STRUCTURED),
+            List.of(new AiUpstream.Message("user", "hi")), System.nanoTime() + 5_000_000_000L, s -> s);
+        assertEquals(999L, ai.plan(user).topupRemainingPoints());
+
+        var listed = pointCodes.list(PointCodeStatus.REDEEMED, 0, 20);
+        assertTrue(listed.totalElements() >= 1L);
     }
 
     @Test

@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AiPointsTests {
     private static final AiProperties.Points POINTS = new AiProperties.Points(
-        500, 5, 3000, 15, 10000, 50, 7, 1, 2, 1, 1);
+        600, 15, 2000, 50, 7000, 150, 1000, 30, 7, 7, 1, 2, 1, 1);
 
     private static MembershipView active(Instant startsAt) {
         return new MembershipView(MembershipTier.MEMBER, MembershipStatus.ACTIVE, MembershipTier.MEMBER, startsAt, null);
@@ -57,34 +57,35 @@ class AiPointsTests {
     }
 
     @Test
-    void windowFollowsTheSubscriptionMonthAndClampsShortMonths() {
+    void windowFollowsSevenDayCyclesAnchoredOnStartDate() {
         var zone = ZoneId.of("Asia/Shanghai");
-        var startsAt = LocalDate.of(2026, 1, 31).atStartOfDay(zone).toInstant();
-        assertEquals(new AiQuotaLedger.PointsWindow(LocalDate.of(2026, 1, 31), LocalDate.of(2026, 2, 28)),
-            AiQuotaLedger.pointsWindow(active(startsAt), LocalDate.of(2026, 2, 1)));
-        assertEquals(new AiQuotaLedger.PointsWindow(LocalDate.of(2026, 2, 28), LocalDate.of(2026, 3, 31)),
-            AiQuotaLedger.pointsWindow(active(startsAt), LocalDate.of(2026, 2, 28)));
-        assertEquals(new AiQuotaLedger.PointsWindow(LocalDate.of(2026, 2, 28), LocalDate.of(2026, 3, 31)),
-            AiQuotaLedger.pointsWindow(active(startsAt), LocalDate.of(2026, 3, 30)));
-        assertEquals(new AiQuotaLedger.PointsWindow(LocalDate.of(2026, 3, 31), LocalDate.of(2026, 4, 30)),
-            AiQuotaLedger.pointsWindow(active(startsAt), LocalDate.of(2026, 3, 31)));
-        assertNull(AiQuotaLedger.pointsWindow(active(startsAt), LocalDate.of(2026, 1, 30)));
+        var startsAt = LocalDate.of(2026, 1, 29).atStartOfDay(zone).toInstant();
+        assertEquals(new AiQuotaLedger.PointsWindow(LocalDate.of(2026, 1, 29), LocalDate.of(2026, 2, 5)),
+            AiQuotaLedger.pointsWindow(active(startsAt), LocalDate.of(2026, 1, 29), 7));
+        assertEquals(new AiQuotaLedger.PointsWindow(LocalDate.of(2026, 1, 29), LocalDate.of(2026, 2, 5)),
+            AiQuotaLedger.pointsWindow(active(startsAt), LocalDate.of(2026, 2, 4), 7));
+        assertEquals(new AiQuotaLedger.PointsWindow(LocalDate.of(2026, 2, 5), LocalDate.of(2026, 2, 12)),
+            AiQuotaLedger.pointsWindow(active(startsAt), LocalDate.of(2026, 2, 5), 7));
+        assertEquals(new AiQuotaLedger.PointsWindow(LocalDate.of(2026, 2, 12), LocalDate.of(2026, 2, 19)),
+            AiQuotaLedger.pointsWindow(active(startsAt), LocalDate.of(2026, 2, 12), 7));
+        assertNull(AiQuotaLedger.pointsWindow(active(startsAt), LocalDate.of(2026, 1, 28), 7));
     }
 
     @Test
     void windowRequiresAnActiveSubscription() {
         var expired = new MembershipView(MembershipTier.FREE, MembershipStatus.EXPIRED, MembershipTier.MEMBER,
             Instant.parse("2026-01-01T00:00:00Z"), Instant.parse("2026-02-01T00:00:00Z"));
-        assertNull(AiQuotaLedger.pointsWindow(expired, LocalDate.of(2026, 2, 2)));
+        assertNull(AiQuotaLedger.pointsWindow(expired, LocalDate.of(2026, 2, 2), 7));
         var none = new MembershipView(MembershipTier.FREE, MembershipStatus.NONE, null, null, null);
-        assertNull(AiQuotaLedger.pointsWindow(none, LocalDate.of(2026, 2, 2)));
+        assertNull(AiQuotaLedger.pointsWindow(none, LocalDate.of(2026, 2, 2), 7));
     }
 
     @Test
-    void grantTypeAndStatusReflectRemainingExpiryAndActiveMonthlyKey() {
+    void grantTypeAndStatusReflectRemainingExpiryAndActiveCycleKey() {
         assertEquals(GrantType.FREE_WELCOME, AiQuotaLedger.grantTypeOf(AiPointGrant.TYPE_FREE_WELCOME));
         assertEquals(GrantType.SUBSCRIPTION_MONTHLY, AiQuotaLedger.grantTypeOf(AiPointGrant.TYPE_SUBSCRIPTION_MONTHLY));
         assertEquals(GrantType.DAILY_BONUS, AiQuotaLedger.grantTypeOf(AiPointGrant.TYPE_DAILY_BONUS));
+        assertEquals(GrantType.TOPUP_PACK, AiQuotaLedger.grantTypeOf(AiPointGrant.TYPE_TOPUP_PACK));
 
         Instant now = Instant.parse("2026-12-04T08:00:00Z");
 
@@ -104,22 +105,38 @@ class AiPointsTests {
         expired.expiresAt = now;
         assertEquals(GrantStatus.EXPIRED, AiQuotaLedger.resolveGrantStatus(expired, null, now));
 
-        var inactiveMonthly = new AiPointGrant();
-        inactiveMonthly.grantType = AiPointGrant.TYPE_SUBSCRIPTION_MONTHLY;
-        inactiveMonthly.grantKey = "monthly:MEMBER:2026-11-01";
-        inactiveMonthly.amount = 3000L;
-        inactiveMonthly.remaining = 1200L;
-        inactiveMonthly.expiresAt = now.plusSeconds(3600);
-        assertEquals(GrantStatus.INACTIVE, AiQuotaLedger.resolveGrantStatus(inactiveMonthly, "monthly:PREMIUM:2026-12-01", now));
-        assertEquals(GrantStatus.INACTIVE, AiQuotaLedger.resolveGrantStatus(inactiveMonthly, null, now));
-        assertEquals(GrantStatus.ACTIVE, AiQuotaLedger.resolveGrantStatus(inactiveMonthly, "monthly:MEMBER:2026-11-01", now));
+        var inactiveCycle = new AiPointGrant();
+        inactiveCycle.grantType = AiPointGrant.TYPE_SUBSCRIPTION_MONTHLY;
+        inactiveCycle.grantKey = "cycle:MEMBER:2026-11-27";
+        inactiveCycle.amount = 2000L;
+        inactiveCycle.remaining = 1200L;
+        inactiveCycle.expiresAt = now.plusSeconds(3600);
+        assertEquals(GrantStatus.INACTIVE, AiQuotaLedger.resolveGrantStatus(inactiveCycle, "cycle:PREMIUM:2026-12-04", now));
+        assertEquals(GrantStatus.INACTIVE, AiQuotaLedger.resolveGrantStatus(inactiveCycle, null, now));
+        assertEquals(GrantStatus.ACTIVE, AiQuotaLedger.resolveGrantStatus(inactiveCycle, "cycle:MEMBER:2026-11-27", now));
+
+        var legacyMonthly = new AiPointGrant();
+        legacyMonthly.grantType = AiPointGrant.TYPE_SUBSCRIPTION_MONTHLY;
+        legacyMonthly.grantKey = "monthly:MEMBER:2026-11-01";
+        legacyMonthly.amount = 3000L;
+        legacyMonthly.remaining = 1000L;
+        legacyMonthly.expiresAt = now.plusSeconds(3600);
+        assertEquals(GrantStatus.INACTIVE, AiQuotaLedger.resolveGrantStatus(legacyMonthly, "cycle:MEMBER:2026-12-04", now));
 
         var welcome = new AiPointGrant();
         welcome.grantType = AiPointGrant.TYPE_FREE_WELCOME;
         welcome.grantKey = "welcome";
-        welcome.amount = 500L;
-        welcome.remaining = 500L;
+        welcome.amount = 600L;
+        welcome.remaining = 600L;
         welcome.expiresAt = null;
         assertEquals(GrantStatus.ACTIVE, AiQuotaLedger.resolveGrantStatus(welcome, null, now));
+
+        var topup = new AiPointGrant();
+        topup.grantType = AiPointGrant.TYPE_TOPUP_PACK;
+        topup.grantKey = "topup:ABCD-****-****-EFGH:12345678";
+        topup.amount = 3000L;
+        topup.remaining = 3000L;
+        topup.expiresAt = null;
+        assertEquals(GrantStatus.ACTIVE, AiQuotaLedger.resolveGrantStatus(topup, null, now));
     }
 }

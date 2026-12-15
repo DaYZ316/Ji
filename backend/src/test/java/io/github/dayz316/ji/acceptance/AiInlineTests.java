@@ -71,7 +71,7 @@ import static org.mockito.Mockito.when;
     "AI_BUILTIN_API_KEY=inline-test-secret", "AI_BUILTIN_MODEL=inline-model",
     "AI_LIMIT_MEMBER_BUILTIN=100", "AI_LIMIT_PREMIUM_BUILTIN=100",
     "AI_POINTS_FREE_WELCOME=2", "AI_POINTS_FREE_DAILY=1",
-    "AI_POINTS_GO_MONTHLY=100", "AI_POINTS_PLUS_MONTHLY=200"
+    "AI_POINTS_GO_CYCLE=100", "AI_POINTS_PLUS_CYCLE=200"
 })
 class AiInlineTests extends InfrastructureTestSupport {
     @Autowired
@@ -796,6 +796,10 @@ class AiInlineTests extends InfrastructureTestSupport {
             "平板卧推", "Flat Bench Press", List.of(), List.of(Muscle.CHEST), List.of(Muscle.TRICEPS),
             List.of(Equipment.BARBELL), Category.STRENGTH, RecordType.WEIGHT_REPS,
             "控制下放", null, null, null));
+        Detail directBench = exercises.save(direct, null, new Input(
+            "平板卧推", "Flat Bench Press", List.of(), List.of(Muscle.CHEST), List.of(Muscle.TRICEPS),
+            List.of(Equipment.BARBELL), Category.STRENGTH, RecordType.WEIGHT_REPS,
+            "控制下放", null, null, null));
         Detail bench = exercises.save(plus, null, new Input(
             "平板卧推", "Flat Bench Press", List.of(), List.of(Muscle.CHEST), List.of(Muscle.TRICEPS),
             List.of(Equipment.BARBELL), Category.STRENGTH, RecordType.WEIGHT_REPS,
@@ -809,15 +813,15 @@ class AiInlineTests extends InfrastructureTestSupport {
             "focusMuscles", List.of("CHEST"),
             "instruction", "每周两次推练优先胸肌");
 
-        // Direct without a configured BYOK connection fails fast before upstream.
-        var directResp = post(direct, "/ai/inline/program-draft", req);
-        assertEquals(400, directResp.statusCode(), directResp.body());
-        assertEquals("AI_BYOK_CONNECTION_REQUIRED", json(directResp).get("code").asString());
-        verifyNoInteractions(upstream);
-
         String draftTemplate = """
             {"scheduleName":"上肢推拉四天周计划","notes":"聚焦胸肌容量","rationale":"兼顾力量渐进与末周减载","plans":[{"key":"push-a","name":"推日 A","notes":"主项卧推","exercises":[{"exerciseId":"%s","sets":4,"reps":8,"weight":60,"restSeconds":120,"notes":"控制离心"}]}],"days":[{"dayOfWeek":1,"dayType":"TRAINING","planKey":"push-a","label":"推日 A"},{"dayOfWeek":2,"dayType":"REST","planKey":null,"label":"休息"},{"dayOfWeek":3,"dayType":"REST","planKey":null,"label":"休息"},{"dayOfWeek":4,"dayType":"TRAINING","planKey":"push-a","label":"推日 B"},{"dayOfWeek":5,"dayType":"REST","planKey":null,"label":"休息"},{"dayOfWeek":6,"dayType":"REST","planKey":null,"label":"休息"},{"dayOfWeek":7,"dayType":"REST","planKey":null,"label":"休息"}]}
             """;
+
+        // Direct without a configured BYOK connection falls back cleanly to official emergency credits.
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion(draftTemplate.formatted(directBench.id()), 120L, 90L));
+        var directResp = post(direct, "/ai/inline/program-draft", req);
+        assertEquals(200, directResp.statusCode(), directResp.body());
 
         // Free user with welcome/daily points can also run DEEP_AGENT program-draft.
         when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))

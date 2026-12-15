@@ -720,7 +720,7 @@ export default {
     pointsTooltip:
       '总可用 {{remaining}} 积分（基础 {{base}} + 每日赠送 {{daily}}，每日赠送 {{days}} 天有效优先消耗）',
     pointsTooltipWithReset:
-      '总可用 {{remaining}} 积分（本月 {{base}} + 每日赠送 {{daily}}，每日赠送 {{days}} 天有效优先消耗），月度重置于 {{date}}',
+      '总可用 {{remaining}} 积分（本周期 {{base}} + 每日赠送 {{daily}}，每日赠送 {{days}} 天有效优先消耗），每 {{cycleDays}} 天重置，下次重置于 {{date}}',
     unlimited: '不限积分',
     adminUnlimited: '管理员账号不受会员积分限制',
     balance: '账户可用余额',

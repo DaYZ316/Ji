@@ -19,7 +19,7 @@ import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { useReveal, useRevealState } from '@/shared/ui/reveal/useReveal'
 import { TextButton } from '@/shared/ui/TextButton'
 import { useToast } from '@/shared/ui/toast/toastContext'
-import { RedeemCodeDialog } from './RedeemCodeDialog'
+import { RedeemCodeDialog, type RedeemCodeMode } from './RedeemCodeDialog'
 import { useAccountData } from './useAccountData'
 import styles from './MembershipPage.module.css'
 
@@ -237,7 +237,10 @@ export function MembershipPage() {
   const plan = useAiPlan(signedIn ? data?.user.id : undefined)
   const [directDialogOpen, setDirectDialogOpen] = useState(false)
   const [redeemState, setRedeemState] = useState<{
+    mode: RedeemCodeMode
+    allowModeSwitch?: boolean
     suggestedTier?: Tier
+    suggestedPackPoints?: number
     initialConfirmSwitch?: boolean
   } | null>(null)
   const [selectedCompareTier, setSelectedCompareTier] = useState<Tier | null>(null)
@@ -245,11 +248,25 @@ export function MembershipPage() {
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
 
   const { ref: gridRef, revealed: gridRevealed } = useRevealState<HTMLUListElement>()
+  const packsReveal = useReveal<HTMLElement>()
   const comparisonReveal = useReveal<HTMLElement>()
   const faqReveal = useReveal<HTMLElement>()
 
   function openRedeem(suggestedTier?: Tier, initialConfirmSwitch = false) {
-    setRedeemState({ suggestedTier, initialConfirmSwitch })
+    setRedeemState({
+      mode: 'membership',
+      allowModeSwitch: !suggestedTier,
+      suggestedTier,
+      initialConfirmSwitch,
+    })
+  }
+
+  function openPointRedeem(suggestedPackPoints?: number) {
+    setRedeemState({
+      mode: 'points',
+      allowModeSwitch: !suggestedPackPoints,
+      suggestedPackPoints,
+    })
   }
 
   const officialTiers = [
@@ -303,9 +320,49 @@ export function MembershipPage() {
     price: t(($) => $.membership.tiers.DIRECT.price),
     cycle: t(($) => $.membership.tiers.DIRECT.cycle),
     summary: t(($) => $.membership.tiers.DIRECT.summary),
+    primaryQuota: t(($) => $.membership.tiers.DIRECT.primaryQuota),
+    primaryQuotaLabel: t(($) => $.membership.tiers.DIRECT.primaryQuotaLabel),
+    dailyQuota: t(($) => $.membership.tiers.DIRECT.dailyQuota),
+    dailyQuotaLabel: t(($) => $.membership.tiers.DIRECT.dailyQuotaLabel),
     features: t(($) => $.membership.tiers.DIRECT.features, { returnObjects: true }),
     actionLabel: t(($) => $.membership.selectDirect),
   }
+
+  const creditPacks = [
+    {
+      id: 'starter' as const,
+      recommended: false,
+      pointsAmount: 3000,
+      tag: t(($) => $.membership.packs.items.starter.tag),
+      title: t(($) => $.membership.packs.items.starter.title),
+      price: t(($) => $.membership.packs.items.starter.price),
+      cycle: t(($) => $.membership.packs.items.starter.cycle),
+      pointsLabel: t(($) => $.membership.packs.items.starter.pointsLabel),
+      summary: t(($) => $.membership.packs.items.starter.summary),
+    },
+    {
+      id: 'standard' as const,
+      recommended: true,
+      pointsAmount: 10000,
+      tag: t(($) => $.membership.packs.items.standard.tag),
+      title: t(($) => $.membership.packs.items.standard.title),
+      price: t(($) => $.membership.packs.items.standard.price),
+      cycle: t(($) => $.membership.packs.items.standard.cycle),
+      pointsLabel: t(($) => $.membership.packs.items.standard.pointsLabel),
+      summary: t(($) => $.membership.packs.items.standard.summary),
+    },
+    {
+      id: 'bulk' as const,
+      recommended: false,
+      pointsAmount: 30000,
+      tag: t(($) => $.membership.packs.items.bulk.tag),
+      title: t(($) => $.membership.packs.items.bulk.title),
+      price: t(($) => $.membership.packs.items.bulk.price),
+      cycle: t(($) => $.membership.packs.items.bulk.cycle),
+      pointsLabel: t(($) => $.membership.packs.items.bulk.pointsLabel),
+      summary: t(($) => $.membership.packs.items.bulk.summary),
+    },
+  ]
 
   const comparisonRows = t(($) => $.membership.comparison.rows, { returnObjects: true })
   const faqItems = t(($) => $.membership.faq.items, { returnObjects: true })
@@ -429,24 +486,31 @@ export function MembershipPage() {
             <p className={styles.currentMetaPrimary}>
               {plan.admin
                 ? t(($) => $.membership.adminChannelValue)
-                : !plan.usesPoints
-                  ? t(($) => $.membership.directChannelValue)
-                  : t(($) => $.membership.cardLiveCredits, {
-                      total: formatNumber(plan.totalPoints ?? 0, locale),
-                    })}
+                : t(($) => $.membership.cardLiveCredits, {
+                    total: formatNumber(plan.totalPoints ?? 0, locale),
+                  })}
             </p>
           )}
           {plan && !plan.admin && plan.usesPoints && (
             <p className={styles.currentMetaSub}>
-              {plan.tier === 'FREE'
-                ? t(($) => $.membership.pointsBreakdownWelcome, {
-                    base: formatNumber(plan.baseRemainingPoints ?? 0, locale),
-                    daily: formatNumber(plan.dailyRemainingPoints, locale),
-                  })
-                : t(($) => $.membership.pointsBreakdownMonthly, {
+              {!plan.periodEnd
+                ? plan.tier === 'DIRECT'
+                  ? t(($) => $.membership.pointsBreakdownDirect, {
+                      base: formatNumber(plan.baseRemainingPoints ?? 0, locale),
+                      daily: formatNumber(plan.dailyRemainingPoints, locale),
+                    })
+                  : t(($) => $.membership.pointsBreakdownWelcome, {
+                      base: formatNumber(plan.baseRemainingPoints ?? 0, locale),
+                      daily: formatNumber(plan.dailyRemainingPoints, locale),
+                    })
+                : t(($) => $.membership.pointsBreakdownCycle, {
                     base: formatNumber(plan.baseRemainingPoints ?? 0, locale),
                     daily: formatNumber(plan.dailyRemainingPoints, locale),
                   })}
+              {plan.topupRemainingPoints > 0 &&
+                ` · ${t(($) => $.membership.pointsBreakdownTopup, {
+                  topup: formatNumber(plan.topupRemainingPoints, locale),
+                })}`}
             </p>
           )}
           {showStatusLine && (
@@ -605,6 +669,17 @@ export function MembershipPage() {
 
               <div className={styles.cardAction}>{renderTierAction('DIRECT')}</div>
 
+              <dl className={styles.quotaStrip}>
+                <div>
+                  <dt>{directTier.primaryQuotaLabel}</dt>
+                  <dd>{directTier.primaryQuota}</dd>
+                </div>
+                <div>
+                  <dt>{directTier.dailyQuotaLabel}</dt>
+                  <dd>{directTier.dailyQuota}</dd>
+                </div>
+              </dl>
+
               <div className={styles.directCaution}>
                 <p className={styles.directCautionTitle}>
                   <CautionGlyph />
@@ -629,6 +704,87 @@ export function MembershipPage() {
           </ul>
 
           <p className={styles.referenceNote}>{t(($) => $.membership.referenceNote)}</p>
+        </section>
+
+        <section ref={packsReveal} className={styles.section} aria-labelledby="credit-packs-title">
+          <div className={styles.sectionHeader}>
+            <div>
+              <h2 id="credit-packs-title">{t(($) => $.membership.packs.title)}</h2>
+              <p>{t(($) => $.membership.packs.note)}</p>
+            </div>
+            {signedIn && !plan?.admin && (
+              <Button variant="secondary" width="auto" onClick={() => openPointRedeem()}>
+                {t(($) => $.membership.packs.redeemButton)}
+              </Button>
+            )}
+          </div>
+
+          <ul className={styles.packGrid}>
+            {creditPacks.map((pack) => (
+              <li
+                key={pack.id}
+                className={styles.packCard}
+                data-recommended={pack.recommended || undefined}
+              >
+                <div className={styles.cardTop}>
+                  <div className={styles.cardTitleGroup}>
+                    <h3>{pack.title}</h3>
+                    <span className={styles.tierTag}>{pack.tag}</span>
+                  </div>
+                  <div className={styles.badgeCluster}>
+                    {pack.recommended ? (
+                      <span className={styles.recommendedPill}>
+                        {t(($) => $.membership.recommended)}
+                      </span>
+                    ) : (
+                      <span className={styles.parallelPill}>
+                        {t(($) => $.membership.packs.permanentBadge)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className={styles.priceBlock}>
+                  <div className={styles.priceLine}>
+                    <strong className={styles.priceValue}>{pack.price}</strong>
+                    <span className={styles.priceCycle}>{pack.cycle}</span>
+                  </div>
+                  <p className={styles.packPoints}>{pack.pointsLabel}</p>
+                  <p className={styles.packSummary}>{pack.summary}</p>
+                </div>
+
+                <div className={styles.cardAction}>
+                  {!signedIn ? (
+                    <ButtonLink
+                      variant={pack.recommended ? 'accent' : 'primary'}
+                      width="full"
+                      to="/login?returnTo=%2Fmembership"
+                    >
+                      <ArrowButtonContent
+                        direction="right"
+                        label={t(($) => $.membership.packs.redeemAction)}
+                      />
+                    </ButtonLink>
+                  ) : plan?.admin ? (
+                    <Button variant="secondary" width="full" disabled>
+                      {t(($) => $.membership.packs.adminNotNeeded)}
+                    </Button>
+                  ) : (
+                    <Button
+                      variant={pack.recommended ? 'accent' : 'primary'}
+                      width="full"
+                      onClick={() => openPointRedeem(pack.pointsAmount)}
+                    >
+                      <ArrowButtonContent
+                        direction="right"
+                        label={t(($) => $.membership.packs.redeemAction)}
+                      />
+                    </Button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section
@@ -821,7 +977,10 @@ export function MembershipPage() {
       {redeemState && (
         <RedeemCodeDialog
           open
+          initialMode={redeemState.mode}
+          allowModeSwitch={redeemState.allowModeSwitch}
           suggestedTier={redeemState.suggestedTier}
+          suggestedPackPoints={redeemState.suggestedPackPoints}
           initialConfirmSwitch={redeemState.initialConfirmSwitch}
           onClose={() => setRedeemState(null)}
           onRedeemed={(membership) => {
@@ -840,6 +999,22 @@ export function MembershipPage() {
                     date: date(membership.expiresAt),
                   })
                 : t(($) => $.membership.redeemSuccessPermanent),
+            })
+          }}
+          onPointsRedeemed={(result) => {
+            invalidateTags(['account', 'account:ai-plan'])
+            window.dispatchEvent(new CustomEvent('ji:agent-data-updated'))
+            announceAiPlanRefresh(result.plan)
+            setRedeemState(null)
+            toast.show({
+              id: 'points-redeemed',
+              tone: 'success',
+              title: t(($) => $.membership.redeemPointsSuccessTitle, {
+                points: formatNumber(result.grantedPoints, locale),
+              }),
+              description: t(($) => $.membership.redeemPointsSuccessBody, {
+                total: formatNumber(result.plan.totalPoints ?? result.grantedPoints, locale),
+              }),
             })
           }}
         />

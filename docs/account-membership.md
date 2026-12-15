@@ -97,7 +97,7 @@ GitHub 接入已实现，OAuth App 已注册并保存线上 / 本地两条精确
 
 - `FREE`（Free）＜ `MEMBER`（Go）＜ `PREMIUM`（Plus）为积分递进路线（Plus 包含 Go 资格）；`DIRECT`（Direct）为**平行的永久第三方直连路线**，`MembershipTier.includes` 仅包含自身与 `FREE`，不包含 `MEMBER` 或 `PREMIUM`。会员不等于管理员。
 - 新用户没有订阅，按 Free 计算。会员模块内部 `MembershipService` 保留 `current`、`hasAtLeast`、`require`。跨模块读取使用 `api` 中的 `MembershipQueries`，不能直接访问内部服务或仓储。
-- 当前 AI 权益（2026-11-28 四档重构）：Free（¥0 参考）含一次性 500 体验积分与每日 5 积分（7 天有效）；Go（¥6/月参考）含每月 3,000 积分与每日 15 积分，仅官方渠道；Plus（¥18/月参考）含每月 10,000 积分、每日 50 积分并开放自定义渠道；Direct（¥38 永久参考）永久开放自定义渠道，取消官方积分并停用官方渠道，详见[AI 接入](ai.md#会员-ai-权益双层路由与-fefo-双池积分2026-11-28-更新)。
+- 当前 AI 权益（2026-12-15 四档与 7 天周期重置升级）：Free（¥0 参考）含一次性 600 永久体验积分与每日 15 积分（滚动 7 天有效）；Go（¥6/月参考）含每 7 天 2,000 积分与每日 50 积分，仅官方渠道；Plus（¥18/月参考）含每 7 天 7,000 积分、每日 150 积分并开放自定义渠道；Direct（¥68 永久参考）永久开放自定义渠道（自有 0 消耗）并保留官方应急兜底（1,000 永久应急分 + 每日 30 积分），全档位另支持永久积分加油包兑换叠加，详见[AI 接入](ai.md#会员-ai-权益双层路由与-fefo-积分账本2026-12-15-更新)。
 - 会员等级只决定权益，账号角色（USER / ADMIN）独立；管理员维护 AI 官方渠道时保留例外，不代表拥有 Plus / Direct 订阅。
 - 公开 `MembershipView` 与 `MembershipStatus` 提供稳定的状态类型，HTTP 字段和值保持不变。目录与依赖约束见[架构约定](architecture.md)。
 - 没有面向普通用户的开通或等级修改 HTTP 接口，不能使用前端等级作为授权依据。
@@ -148,14 +148,15 @@ GET /api/v1/admin/users/{id} 返回 user（账号信息及 latestStatusChange）
 - **自助永久注销**：`DELETE /api/v1/users/me` 仅开放普通 `USER` 账号调用，管理员账号受保护禁止通过网页端自删（403）；校验 CSRF、确认输入，按固定顺序经 `identity::api.AccountDataPurger` SPI 在事务中依次清理 `ai`、`nutrition`、`training`、`membership`、`oauth_identity`、会话与用户记录（并清理/置空兑换码用户外键引用），提交后撤销本地刷新 Cookie 并在事务外尽力删除 Cloudflare R2 托管头像，受限流（`account_delete`）保护；设置页 `/account#security-title` 提供导出与注销确认弹窗入口。
 - **密码找回边界**：无本地密码的第三方登录账号仅可从个人中心重新授权**同一个已绑定 OAuth 身份**来补设本地密码；不提供邮件、短信找回或管理员代重置密码，登录页与设置页明确展示该恢复规则。
 
-### 会员兑换码自助开通与管理（V51，2026-12-11）
+### 会员与积分兑换码自助开通与管理（V51 / V54，2026-12-15 更新）
 
-- **用户自助核销**：`POST /api/v1/membership/redeem`（需登录、CSRF 与 `membership_redeem` 限流保护）校验并核销 16 位不混肴字符兑换码（忽略大小写与连字符）。在锁用户并更新兑换码状态为 `REDEEMED`（防并发重复兑换）后创建或续期订阅：
-  - 同档位（Go / Plus）有效期内续期保留原 `startsAt` 锚点并顺延 `expiresAt`，避免触发重复月度积分发放；
+- **会员方案码核销**：`POST /api/v1/membership/redeem`（需登录、CSRF 与 `membership_redeem` 限流保护）校验并核销 16 位不混肴字符兑换码（忽略大小写与连字符）。在锁用户并更新兑换码状态为 `REDEEMED`（防并发重复兑换）后创建或续期订阅：
+  - 同档位（Go / Plus）有效期内续期保留原 `startsAt` 锚点并顺延 `expiresAt`，避免触发同一 7 天周期内重复发分；
   - 禁止从活跃 `PREMIUM`（Plus）降级核销 `MEMBER`（Go）兑换码；
-  - 切换进入或离开 `DIRECT` 永久方案涉及官方积分与 BYOK 路由变更，须传 `confirmSwitch=true`，否则返回 `REDEMPTION_SWITCH_CONFIRM_REQUIRED` 由前端勾选确认后重试；
-  - `/membership` 页面已将原不可用提示替换为可直接核销兑换码的弹窗入口（含 Direct 确认后衔接兑换），核销后即时刷新账户、会员与积分账本缓存。
-- **管理员兑换码后台**：`POST /api/v1/admin/membership/codes`（单次 1–50 个；`MEMBER`/`PREMIUM` 须指定 1–3650 天，`DIRECT` 时长为永久）、`GET /api/v1/admin/membership/codes`（按状态与方案分页筛选，支持脱敏掩码 `XXXX-****-****-XXXX` 与兑换人用户名展示）与 `DELETE /api/v1/admin/membership/codes/{id}`（作废未使用码）均仅限 `ADMIN`；管理后台提供 `/admin/redemption-codes` 页面生成并一次性展示明文批次及复制全部。
+  - 切换进入或离开 `DIRECT` 永久方案涉及 BYOK 路由与 7 天周期规则变更，须传 `confirmSwitch=true`，否则返回 `REDEMPTION_SWITCH_CONFIRM_REQUIRED` 由前端勾选确认后重试；
+  - `/membership` 页面提供会员码与积分码弹窗核销入口（含 Direct 确认后衔接兑换），核销后即时刷新账户、会员与积分账本缓存。
+- **积分加油包兑换码（V54）**：`POST /api/v1/ai/points/redeem`（需登录、CSRF，在 `RateLimitFilter` 中复用 `membership_redeem` 严格限流；管理员返回 403）支持任意普通用户跨档位核销 16 位积分码，向 `ai_point_grant` 写入永久有效的 `TOPUP_PACK`（面额 100–1,000,000 积分，参考档 ¥6/3,000、¥18/10,000、¥48/30,000），在 FEFO 扣费中最后消耗。
+- **管理员兑换码后台**：会员码接口 `POST /api/v1/admin/membership/codes`（单次 1–50 个；`MEMBER`/`PREMIUM` 须指定 1–3650 天，`DIRECT` 时长为永久）、`GET /api/v1/admin/membership/codes`、`DELETE /api/v1/admin/membership/codes/{id}` 与积分加油码接口 `POST /api/v1/admin/ai/point-codes`、`GET /api/v1/admin/ai/point-codes`、`DELETE /api/v1/admin/ai/point-codes/{id}` 均仅限 `ADMIN`；管理后台 `/admin/redemption-codes` 通过分段切换统一管理两类兑换码的批量生成、复制全部与作废。
 
 ### 管理员调整会员等级（2026-11-19；2026-11-28 更新）
 

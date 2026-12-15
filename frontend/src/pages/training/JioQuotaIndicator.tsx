@@ -106,6 +106,7 @@ function OfficialPointsBadge({ userId }: { userId: string }) {
         base: formattedBase,
         daily: formattedDaily,
         days: plan.dailyTtlDays,
+        cycleDays: plan.cycleDays,
         date: date(plan.periodEnd),
       })
     : t(($) => $.quota.pointsTooltip, {

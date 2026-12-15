@@ -59,14 +59,14 @@ export default {
       price: '¥18',
       cycle: '/ mo',
       summary:
-        '10,000 monthly official credits + 50 daily bonus credits, with free switching between official and BYOK channels',
+        '7,000 official credits every 7 days + 150 daily bonus credits, with free switching between official and BYOK channels',
     },
     direct: {
       name: 'Direct',
-      price: '¥38',
+      price: '¥68',
       cycle: '/ lifetime',
       summary:
-        'One-time permanent unlock for third-party BYOK channels with no Ji credit limits (official credits excluded)',
+        'One-time permanent BYOK unlock with 1,000 backup official credits and 30 daily bonus credits',
     },
     officialNote:
       'If you do not need custom channels yet, switch back and use Jio Official AI directly',

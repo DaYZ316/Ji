@@ -1,19 +1,18 @@
 # AI 接入
 
-## 会员 AI 权益、双层路由与 FEFO 双池积分（2026-11-28 更新）
+## 会员 AI 权益、双层路由与 FEFO 积分账本（2026-12-15 更新）
 
 - 会员等级沿用数据中的 `FREE / MEMBER / PREMIUM / DIRECT`，界面统一显示为 `Free / Go / Plus / Direct`。权益由后端按当前订阅与账号角色判定，前端名称和按钮状态不作为授权依据。
 - **双层工作负载与主渠道统一（V41 / V45）**：内部划分 `FAST_STRUCTURED`（结构化轻量请求：`meal-parse`、`meal-refine`、`exercise-substitutes`、`set-adjustment`、`workout-reports`）与 `DEEP_AGENT`（深度推理与重编排：对话 Agent、`program-draft` 周期草案、旧规划会话）。两者统一跟随用户当前选中的主渠道与模型（官方当前激活渠道 / 内置服务或 Plus / Direct BYOK 主连接）；2026-11-27（V45）已移除独立的「设为轻量」渠道覆盖选择。
-- **Free（¥0 参考）**：开放全部 `FAST_STRUCTURED` 与 `DEEP_AGENT` 官方 AI 能力，不开放自定义渠道（对应请求返回 403 `AI_PLAN_REQUIRES_PLUS`）。注册后首次活跃懒发放一次性 **500 体验积分**（`FREE_WELCOME`，永久有效，不随 90 天清理回收），并按 `Asia/Shanghai` 自然日提供 **5 积分/日**签到奖励（`DAILY_BONUS`，默认滚动 7 天有效，全功能通用、无余额封顶，需用户手动签到领取后才入账）。
-- **Go（`MEMBER`，¥6/月参考）**：仅使用官方「小迹官方 AI」，不能新增、编辑、切换或调用自带密钥连接，相关请求返回 403 `AI_PLAN_REQUIRES_PLUS`。每月获得 **3,000 积分**（订阅月有效）+ **15 积分/日**签到奖励（滚动 7 天有效，无余额封顶）。
-- **Plus（`PREMIUM`，¥18/月参考）**：开放现有自定义渠道（BYOK）与更多官方积分，每月 **10,000 积分**（订阅月有效）+ **50 积分/日**签到奖励（滚动 7 天有效，无余额封顶）。自定义渠道消耗用户自己的服务商额度，不计入迹的官方积分。
-- **Direct（`DIRECT`，¥38 永久买断参考）**：永久开放第三方渠道（BYOK），**取消积分制度并关闭官方渠道**。后端拒绝 `BUILTIN` 选择或调用（返回 403 `AI_BYOK_ONLY`）；未配置个人连接时提前返回 400 `AI_BYOK_CONNECTION_REQUIRED`，新增首条连接自动激活，删除最后一条连接不再回落为 `BUILTIN`。管理员账号保留双通道与不限积分维护例外。
-- **FEFO 积分批次账本与计价规则（V46；2026-12-03 每日签到改为手动领取）**：所有发放记录存入 `ai_point_grant`（按 `(user_id, grant_key)` 幂等；`FREE_WELCOME` 与 `SUBSCRIPTION_MONTHLY` 在读取或调用时自动同步，`DAILY_BONUS` 不再自动发放，改为通过 `POST /api/v1/ai/daily-bonus/claim` 手动签到入账；同日已领取后升级自动补差当日赠送额度；撤销订阅或降级立即停用原订阅月批次）。扣费按 **FEFO（先到期先扣）** 顺序依次扣除：`DAILY_BONUS`（7 天滚动）→ `SUBSCRIPTION_MONTHLY`（当期订阅月）→ `FREE_WELCOME`（永久）。`FAST_STRUCTURED` 轻量请求官方渠道固定每次 **1 积分**；`DEEP_AGENT` 按上游返回的 Token 折算：`积分 = max(1, ceil((输入 Token × 输入倍率 + 输出 Token × 输出倍率) / 1000))`，默认输入 1 分/K、输出 2 分/K、每次至少 1 分。请求开始前在用户锁内检查总可用积分 ≥ 预占分并先占 1 分，响应后按实际 Token 补差（超出剩余积分时扣至 0 不变负，下一次请求返回 429 `AI_QUOTA_EXCEEDED`）；上游未返回 Token 或请求失败时仍保留已占的 1 分，不估算也不退款。BYOK 与管理员不扣积分。
-- 当日官方来源调用次数、Token 与实耗积分继续按日汇总 `ai_daily_usage`；`ai_point_grant` 仅由定时清理任务分批删除已过期超过 90 天的历史批次（`expires_at IS NOT NULL`），永久 `FREE_WELCOME` 行永不清理。原有 `AI_LIMIT_*` 每日次数限制（含 `AI_LIMIT_DIRECT_*`）继续保留为可选运维上限，默认空值不限额。
-- `GET /api/v1/ai/settings` 的 `plan` 与 `GET /api/v1/ai/plan` 返回等级、`aiEnabled`、`officialEnabled`、`byokEnabled`、`usesPoints`、`admin`、`totalPoints`、`baseRemainingPoints`、`baseTotalPoints`、`dailyRemainingPoints`、`dailyGrantPoints`、`dailyTtlDays`、`nextDailyExpiryAt`、月度基准、窗口起止及 `dailyClaimedToday` / `dailyClaimable`（兼容旧字段并附带双池明细）。`POST /api/v1/ai/daily-bonus/claim`（登录、CSRF）按自然日幂等入账并返回 `{grantedPoints, alreadyClaimed, plan}`；不适用积分方案的账号（管理员、`DIRECT`）返回 403 `AI_DAILY_BONUS_UNAVAILABLE`。`GET /api/v1/ai/points` 返回积分账本明细（`plan`、`billing` 计价参数、`grants` 官方与每日签到批次及过期/消耗状态、`dailyUsage` 近 30 天官方渠道按日消耗与 Token），供大模型服务积分明细页 `/account/ai/points` 展示（可从页头账号菜单总积分或设置页「当前方案」进入）。
-- 小迹任务与旧规划会话在创建前先经 `AiService.requireUse` 检查渠道就绪状态（如 Direct 缺少个人连接则直接阻断），避免先建任务再异步失败；已发出的上游请求沿用请求开始时的判定。管理员官方渠道的模型发现与连接测试继续计入用量，但不受积分拦截。
-- 配置：`AI_POINTS_FREE_WELCOME`（500）、`AI_POINTS_FREE_DAILY`（5）、`AI_POINTS_GO_MONTHLY`（3000）、`AI_POINTS_GO_DAILY`（15）、`AI_POINTS_PLUS_MONTHLY`（10000）、`AI_POINTS_PLUS_DAILY`（50）、`AI_POINTS_DAILY_TTL_DAYS`（7）、`AI_POINTS_INPUT_PER_1K`、`AI_POINTS_OUTPUT_PER_1K`、`AI_POINTS_MIN_REQUEST`、`AI_POINTS_FAST_FIXED`。积分与窗口由后端计算，不新增前端可写字段、支付或购买入口。
-- 定向检查见[积分方案记录](verification/2026-11-19-ai-membership-points.md)；真实订阅开通、页面体验与迁移执行仍待验收。
+- **Free（¥0 参考）**：开放全部 `FAST_STRUCTURED` 与 `DEEP_AGENT` 官方 AI 能力，不开放自定义渠道（对应请求返回 403 `AI_PLAN_REQUIRES_PLUS`）。注册后首次活跃懒发放一次性 **600 体验积分**（`FREE_WELCOME`，永久有效，不随 90 天清理回收），并按 `Asia/Shanghai` 自然日提供 **15 积分/日**签到奖励（`DAILY_BONUS`，默认滚动 7 天有效，全功能通用、无余额封顶，需用户手动签到领取后才入账）。
+- **Go（`MEMBER`，¥6/月参考）**：仅使用官方「小迹官方 AI」，不能新增、编辑、切换或调用自带密钥连接，相关请求返回 403 `AI_PLAN_REQUIRES_PLUS`。按订阅生效日起每 **7 天**自动重置 **2,000 积分**（`cycle:MEMBER:*`，当周期有效）+ **50 积分/日**签到奖励（滚动 7 天有效，无余额封顶）。
+- **Plus（`PREMIUM`，¥18/月参考）**：开放自定义渠道（BYOK）与官方积分双通道，按订阅生效日起每 **7 天**自动重置 **7,000 积分**（`cycle:PREMIUM:*`，当周期有效）+ **150 积分/日**签到奖励（滚动 7 天有效，无余额封顶）。自定义渠道消耗用户自己的服务商额度，不计入迹的官方积分。
+- **Direct（`DIRECT`，¥68 永久买断参考）**：永久开放第三方渠道（BYOK，0 官方积分消耗），并**保留小迹官方渠道作为应急兜底**：懒发放一次性 **1,000 永久官方应急积分**（`direct_welcome`，`TYPE_FREE_WELCOME`，永久有效）+ **30 积分/日**签到奖励（滚动 7 天有效），不发放 7 天循环订阅池。新增首条个人连接自动激活 BYOK，支持自由切换回官方渠道；删除最后一条连接时平滑回退 `BUILTIN` 而不再报错。管理员账号保留双通道与不限积分维护例外。
+- **永久积分加油包与四级 FEFO 账本（V46 / V54）**：所有发放记录存入 `ai_point_grant`（按 `(user_id, grant_key)` 幂等；`welcome`、`direct_welcome` 与每 7 天 `cycle:*` 在读取或调用时自动同步；`DAILY_BONUS` 通过 `POST /api/v1/ai/daily-bonus/claim` 手动签到入账，同日升级自动补差；`TOPUP_PACK`（`grant_type = 3`）通过 `POST /api/v1/ai/points/redeem` 核销 16 位积分码入账，参考档 ¥6/3,000、¥18/10,000、¥48/30,000，永久有效且跨档位保留；撤销或切换订阅立即停用原周期批次，历史 `monthly:*` 批次自动标记 `INACTIVE`）。扣费按 **四级 FEFO（先到期先扣）** 顺序依次扣除：`DAILY_BONUS`（7 天滚动）→ `SUBSCRIPTION_MONTHLY`（当期 7 天周期 `cycle:*`）→ `FREE_WELCOME`（`welcome` / `direct_welcome` 永久体验与应急分）→ `TOPUP_PACK`（永久积分加油包最后消耗）。`FAST_STRUCTURED` 轻量请求官方渠道固定每次 **1 积分**；`DEEP_AGENT` 按上游 Token 折算：`积分 = max(1, ceil((输入 Token × 输入倍率 + 输出 Token × 输出倍率) / 1000))`，默认输入 1 分/K、输出 2 分/K、每次至少 1 分。请求开始前在用户锁内检查总可用积分 ≥ 预占分并先占 1 分，响应后按实际 Token 补差（超出剩余积分时扣至 0 不变负，下一次请求返回 429 `AI_QUOTA_EXCEEDED`）；上游未返回 Token 或请求失败时仍保留已占的 1 分，不估算也不退款。BYOK 与管理员不扣积分。
+- 当日官方来源调用次数、Token 与实耗积分继续按日汇总 `ai_daily_usage`；`ai_point_grant` 仅由定时清理任务分批删除已过期超过 90 天的历史批次（`expires_at IS NOT NULL`），永久 `FREE_WELCOME` 与 `TOPUP_PACK` 行永不清理。原有 `AI_LIMIT_*` 每日次数限制（含 `AI_LIMIT_DIRECT_*`）继续保留为可选运维上限，默认空值不限额。
+- `GET /api/v1/ai/settings` 的 `plan` 与 `GET /api/v1/ai/plan` 返回等级、`aiEnabled`、`officialEnabled`、`byokEnabled`、`usesPoints`、`admin`、`totalPoints`、`baseRemainingPoints`、`baseTotalPoints`、`dailyRemainingPoints`、`dailyGrantPoints`、`dailyTtlDays`、`nextDailyExpiryAt`、周期基准（`monthlyPoints`）、窗口起止（`periodStart` / `periodEnd`）、`cycleDays`、`topupRemainingPoints` 及 `dailyClaimedToday` / `dailyClaimable`。`POST /api/v1/ai/daily-bonus/claim`（登录、CSRF）按自然日幂等入账；`POST /api/v1/ai/points/redeem`（登录、CSRF，复用 `membership_redeem` 限流）核销积分加油码并返回 `{grantedPoints, codeMask, plan}`（管理员返回 403 `AI_POINTS_REDEEM_UNAVAILABLE`）。`GET /api/v1/ai/points` 返回积分账本明细（`plan`、`billing` 含 `cycleDays`、`grants` 与 `dailyUsage`），供 `/account/ai/points` 展示并支持直接兑换积分码。
+- 管理员积分兑换码接口 `/api/v1/admin/ai/point-codes`（`POST ""`、`GET ""`、`DELETE "/{id}"`，仅 `ADMIN`）与会员码共用 `/admin/redemption-codes` 管理页面。
+- 配置：`AI_POINTS_FREE_WELCOME`（600）、`AI_POINTS_FREE_DAILY`（15）、`AI_POINTS_GO_CYCLE`（2000）、`AI_POINTS_GO_DAILY`（50）、`AI_POINTS_PLUS_CYCLE`（7000）、`AI_POINTS_PLUS_DAILY`（150）、`AI_POINTS_DIRECT_WELCOME`（1000）、`AI_POINTS_DIRECT_DAILY`（30）、`AI_POINTS_CYCLE_DAYS`（7）、`AI_POINTS_DAILY_TTL_DAYS`（7）、`AI_POINTS_INPUT_PER_1K`、`AI_POINTS_OUTPUT_PER_1K`、`AI_POINTS_MIN_REQUEST`、`AI_POINTS_FAST_FIXED`。积分与窗口由后端计算，不新增前端可写字段或在线支付入口。
 
 ## 官方渠道管理（2026-11-17）
 
@@ -400,7 +399,7 @@ match；遵循当前用户可见性及请求语言。匹配缺失或存在歧义
 
 ## 当前能力
 
-AI 使用范围按四档会员方案与 FEFO 双池积分账本控制：Free（500 永久体验积分 + 每日签到 +5）、Go（每月 3,000 官方积分 + 每日 +15）与 Plus（每月 10,000 官方积分 + 每日 +50，可切换多套 BYOK）均可使用小迹全部能力，Direct 永久买断并仅使用自带密钥（BYOK，无积分制）；连接管理与额度明细入口位于 `/account#ai` 与 `/account/ai/points`，积分耗尽时可在顶栏与积分页直接签到、兑换升级或切换 BYOK。提供配置管理、主渠道切换、模型列表及固定内容的非流式生成测试。当前小迹通过上文
+AI 使用范围按四档会员方案与四级 FEFO 积分账本控制：Free（600 永久体验积分 + 每日签到 +15）、Go（每 7 天 2,000 官方积分 + 每日 +50）、Plus（每 7 天 7,000 官方积分 + 每日 +150，可切换多套 BYOK）与 Direct（¥68 永久买断 BYOK 直连 0 消耗 + 1,000 永久官方应急分 + 每日 +30 兜底）均可使用小迹全部能力，且全档位支持兑换永久积分加油包（¥6/3,000、¥18/10,000、¥48/30,000）；连接管理与额度明细入口位于 `/account#ai` 与 `/account/ai/points`，积分耗尽时可在顶栏与积分页直接签到、兑换积分码、升级或切换 BYOK。提供配置管理、主渠道切换、模型列表及固定内容的非流式生成测试。当前小迹通过上文
 Agent 工具提供自由对话、单次及整周训练业务操作（含周课表排期 `weekly_schedule_get` / `weekly_plan_apply` / `weekly_schedule_update`，共享 10 份模板上限与 `RuntimeSkills` `2026-11-27.1` 处方规范），并在训练中提供无状态嵌入式平替与组间调重、练后按需持久化全面练后报告；饮食一句话 / 识图拆解已接入同一无状态入口。`/training/plans/ai` 支持 `?mode=single|weekly|cycle` 切换单次条件、整周对话引导或 4–8 周可视化周期编排工作台（支持 `program-draft` 直出草案、实时 10–20 组肌群容量核对与一键保存激活）。真实模型生成质量与页面体验仍待验收。
 
 - **跨语言事实接地与服务端资料注水（2026-11-27）**：`PrescriptionRules.conditions()` 实行「本轮用户原文（`USER`） > 服务端权威个人资料注水/规范化（`PROFILE`） > 本地化保守默认值（`DEFAULT`）」。沿用个人资料中已存在的条件时，模型可直接省略对应 fact key 由后端从权威资料自动填充；若模型携带资料 `evidence` 并对中文资料 `value` 做了翻译或改写，服务端自动规范化为权威资料值，不再触发 `UNGROUNDED_EVIDENCE` 误杀。非关键默认条件、试重说明及写回计划的动作备注，以及 `memory_create` / `memory_update` 与家庭/健身房器械规则同步支持英文对话与表达。
@@ -480,9 +479,11 @@ Anthropic / Responses 编码见上文。内置服务默认未启用，不影响�
 | AI_LIMIT_DIRECT_BYOK / AI_LIMIT_DIRECT_BUILTIN       | 可选每日次数上限；默认空值，Direct 仅开放 BYOK                                         |
 | AI_LIMIT_USER_UUID_BYOK / AI_LIMIT_USER_UUID_BUILTIN | UUID 替换为大写用户 UUID，短横线改下划线；覆盖等级默认值                               |
 | AI_LIMIT_BUILTIN_GLOBAL                              | 内置服务所有用户共享的可选每日次数上限                                                 |
-| AI_POINTS_FREE_WELCOME / AI_POINTS_FREE_DAILY        | 500 / 5；Free 一次性永久体验积分及每日签到赠分                                         |
-| AI_POINTS_GO_MONTHLY / AI_POINTS_GO_DAILY            | 3000 / 15；Go 月度官方积分及每日签到赠分                                               |
-| AI_POINTS_PLUS_MONTHLY / AI_POINTS_PLUS_DAILY        | 10000 / 50；Plus 月度官方积分及每日签到赠分                                            |
+| AI_POINTS_FREE_WELCOME / AI_POINTS_FREE_DAILY        | 600 / 15；Free 一次性永久体验积分及每日签到赠分                                        |
+| AI_POINTS_GO_CYCLE / AI_POINTS_GO_DAILY              | 2000 / 50；Go 每周期官方积分及每日签到赠分                                             |
+| AI_POINTS_PLUS_CYCLE / AI_POINTS_PLUS_DAILY          | 7000 / 150；Plus 每周期官方积分及每日签到赠分                                          |
+| AI_POINTS_DIRECT_WELCOME / AI_POINTS_DIRECT_DAILY    | 1000 / 30；Direct 一次性官方应急积分及每日签到赠分                                     |
+| AI_POINTS_CYCLE_DAYS                                 | 7；Go / Plus 官方积分重置周期天数                                                      |
 | AI_POINTS_DAILY_TTL_DAYS                             | 7；每日签到赠分滚动有效天数                                                            |
 | AI_POINTS_FAST_FIXED                                 | 1；轻量结构化任务（`FAST_STRUCTURED`）每次固定积分                                     |
 | AI_POINTS_INPUT_PER_1K / AI_POINTS_OUTPUT_PER_1K     | 1 / 2；深度对话（`DEEP_AGENT`）每 1000 个输入 / 输出 Token 的积分倍率                  |
@@ -512,7 +513,8 @@ Anthropic / Responses 编码见上文。内置服务默认未启用，不影响�
 | 接口                        | 用途                                                               |
 |-----------------------------|--------------------------------------------------------------------|
 | GET /settings               | 脱敏配置、来源、预设、内置状态及当前方案                           |
-| GET /plan                   | 当前等级、AI / 自定义渠道权益、月度积分与窗口                      |
+| GET /plan                   | 当前等级、AI / 自定义渠道权益、7 天周期积分、加油包余额与窗口      |
+| POST /points/redeem         | 核销 16 位积分加油包兑换码并入账永久积分                           |
 | POST /connections           | 保存配置                                                           |
 | PUT /connections/{id}       | 修改本人配置                                                       |
 | DELETE /connections/{id}    | 删除本人配置                                                       |

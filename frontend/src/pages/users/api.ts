@@ -195,3 +195,80 @@ export function revokeRedemptionCode(id: string, signal?: AbortSignal) {
     signal,
   })
 }
+
+export type CreatedPointCode = {
+  id: string
+  code: string
+  codeMask: string
+  points: number
+  expiresAt: string | null
+  batchNote: string | null
+  createdAt: string
+}
+
+export type CreatePointCodeBatchInput = {
+  points: number
+  count: number
+  batchNote?: string
+}
+
+export type CreatePointCodeBatchResult = {
+  items: CreatedPointCode[]
+}
+
+export type PointCodeView = {
+  id: string
+  codeMask: string
+  points: number
+  status: RedemptionCodeStatus
+  batchNote: string | null
+  expiresAt: string | null
+  createdBy: string | null
+  createdByUsername: string | null
+  createdAt: string
+  redeemedBy: string | null
+  redeemedByUsername: string | null
+  redeemedAt: string | null
+  revokedAt: string | null
+}
+
+export type PointCodePage = {
+  items: PointCodeView[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+}
+
+export function createPointCodes(input: CreatePointCodeBatchInput, signal?: AbortSignal) {
+  return requestJson<CreatePointCodeBatchResult>('/api/v1/admin/ai/point-codes', {
+    method: 'POST',
+    body: JSON.stringify(input),
+    signal,
+  })
+}
+
+export function getPointCodes(
+  params: {
+    status: RedemptionCodeStatus | ''
+    page: number
+    size?: number
+  },
+  signal?: AbortSignal,
+) {
+  const search = new URLSearchParams({
+    page: String(params.page),
+    size: String(params.size ?? 20),
+  })
+  if (params.status) search.set('status', params.status)
+  return requestJson<PointCodePage>('/api/v1/admin/ai/point-codes?' + search.toString(), {
+    signal,
+  })
+}
+
+export function revokePointCode(id: string, signal?: AbortSignal) {
+  return requestJson<void>('/api/v1/admin/ai/point-codes/' + encodeURIComponent(id), {
+    method: 'DELETE',
+    signal,
+  })
+}
