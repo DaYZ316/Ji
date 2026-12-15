@@ -115,7 +115,6 @@ export function ExerciseDetail({
   useEffect(() => {
     if (!showProgress || !id) return
     const key = exerciseStatsPath(id, statsDays)
-    if (statsRevision === 0 && readQuery<ExerciseStats>(key)?.fresh) return
     const controller = new AbortController()
     fetchQuery(key, (signal) => fetchExerciseStats(id, statsDays, signal), {
       staleMs: 60_000,

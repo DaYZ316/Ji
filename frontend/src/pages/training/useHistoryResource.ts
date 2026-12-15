@@ -70,7 +70,6 @@ export function useHistoryResource<T>(
   useEffect(() => {
     if (!path || cache?.has(path)) return
     const activePolicy = !cache ? historyCachePolicy(path) : undefined
-    if (activePolicy && revision === 0 && readQuery<T>(path)?.fresh) return
     const controller = new AbortController()
     const request = activePolicy
       ? fetchQuery(path, (signal) => requestJson<T>(path, { signal }), {

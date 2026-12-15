@@ -39,9 +39,6 @@ export function useTrainingResource<T>(path: string) {
   useStartupTask('training:' + path, !!current?.loaded)
   useEffect(() => {
     const activePolicy = trainingCachePolicy(path)
-    if (activePolicy && revision === 0 && readQuery<T>(path)?.fresh) {
-      return
-    }
     const controller = new AbortController()
     const request = activePolicy
       ? fetchQuery(path, (signal) => requestJson<T>(path, { signal }), {
@@ -56,12 +53,17 @@ export function useTrainingResource<T>(path: string) {
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted)
-          setResult({
+          setResult((previous) => ({
             path,
-            data: activePolicy ? readQuery<T>(path)?.data : undefined,
+            data:
+              previous?.path === path
+                ? previous.data
+                : activePolicy
+                  ? readQuery<T>(path)?.data
+                  : undefined,
             loaded: true,
             error: describeError(error),
-          })
+          }))
       })
     return () => controller.abort()
   }, [path, revision])

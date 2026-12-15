@@ -78,10 +78,6 @@ function useSharedOptionalQuery<T>(
 
   useEffect(() => {
     if (!enabled) return
-    const existing = readQuery<T>(path)
-    if (revision === 0 && existing?.fresh) {
-      return
-    }
     const controller = new AbortController()
     fetchQuery(path, (signal) => requestJson<T>(path, { signal }), {
       staleMs,
@@ -95,7 +91,11 @@ function useSharedOptionalQuery<T>(
       })
       .catch(() => {
         if (!controller.signal.aborted) {
-          setResult({ path, data: readQuery<T>(path)?.data, loaded: true })
+          setResult((previous) => ({
+            path,
+            data: previous?.path === path ? previous.data : readQuery<T>(path)?.data,
+            loaded: true,
+          }))
         }
       })
     return () => controller.abort()

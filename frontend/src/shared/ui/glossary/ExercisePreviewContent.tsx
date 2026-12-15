@@ -169,8 +169,6 @@ export function ExercisePreviewContent({
   const [metaState, setMetaState] = useState<{ key: string; data?: Metadata }>()
 
   useEffect(() => {
-    const existing = readQuery<ExerciseDetail>(detailKey)
-    if (existing?.fresh) return
     const controller = new AbortController()
     fetchQuery(detailKey, (signal) => requestJson<ExerciseDetail>(detailPath, { signal }), {
       staleMs: 30_000,
@@ -194,8 +192,6 @@ export function ExercisePreviewContent({
   }, [detailKey, detailPath])
 
   useEffect(() => {
-    const existing = readQuery<Metadata>(metaKey)
-    if (existing?.fresh) return
     const controller = new AbortController()
     fetchQuery(metaKey, (signal) => requestJson<Metadata>(METADATA_PATH, { signal }), {
       staleMs: Infinity,

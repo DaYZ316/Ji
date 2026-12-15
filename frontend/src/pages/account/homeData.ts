@@ -201,10 +201,6 @@ function useHomeResource<T>(
   }, [events])
 
   useEffect(() => {
-    const existing = readQuery<T>(path)
-    if (revision === 0 && existing?.fresh) {
-      return
-    }
     const controller = new AbortController()
     fetchQuery(path, (signal) => requestJson<T>(path, { signal }), {
       staleMs,
@@ -218,12 +214,12 @@ function useHomeResource<T>(
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
-          setResult({
+          setResult((previous) => ({
             path,
-            data: readQuery<T>(path)?.data,
+            data: previous?.path === path ? previous.data : readQuery<T>(path)?.data,
             loaded: true,
             error: describeError(error),
-          })
+          }))
         }
       })
     return () => controller.abort()

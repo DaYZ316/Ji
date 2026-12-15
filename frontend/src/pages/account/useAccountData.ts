@@ -32,11 +32,6 @@ export function useAccountData(enabled = true) {
   useErrorNotification('account-data', enabled ? error : undefined)
   useEffect(() => {
     if (!enabled) return
-    const cachedUser = readQuery<User>(USER_KEY)
-    const cachedMembership = readQuery<Membership>(MEMBERSHIP_KEY)
-    if (revision === 0 && cachedUser?.fresh && cachedMembership?.fresh) {
-      return
-    }
     const controller = new AbortController()
     const force = revision > 0
     Promise.all([

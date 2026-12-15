@@ -266,7 +266,6 @@ export function useAiPlan(userId: string | undefined) {
     if (!userId) return
     const force = forceNextRef.current
     forceNextRef.current = false
-    if (revision === 0 && !force && readQuery<AiPlan>(AI_PLAN_KEY)?.fresh) return
     const controller = new AbortController()
     let retryTimer: ReturnType<typeof setTimeout> | undefined
     fetchQuery(AI_PLAN_KEY, (signal) => loadAiPlan(signal), {

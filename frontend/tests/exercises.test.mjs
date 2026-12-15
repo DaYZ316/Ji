@@ -294,3 +294,26 @@ test('official exercise metadata hits session cache per language and skips unrel
   unmount()
   clearQueryCache()
 })
+
+test('fresh exercise cache hits hydrate local state so idle expiry keeps rendered data', async () => {
+  const { clearQueryCache, writeQuery } = await import('../src/shared/api/queryCache.ts')
+  clearQueryCache()
+  reset()
+  const path = '/api/v1/exercises?view=OFFICIAL&page=0'
+  writeQuery(
+    `zh-CN|${path}`,
+    { items: [{ id: 'bench', name: '卧推' }], totalElements: 1, totalPages: 1 },
+    { staleMs: 30_000, maxAgeMs: 1_000, tags: ['exercises:list'] },
+  )
+
+  const initial = render(() => useExerciseResource(path, 'zh-CN'))
+  assert.equal(initial.data.items[0].id, 'bench')
+  await flush()
+  assert.equal(requests.length, 0)
+
+  clearQueryCache()
+  const afterExpiry = render(() => useExerciseResource(path, 'zh-CN'))
+  assert.equal(afterExpiry.data.items[0].id, 'bench')
+  unmount()
+  clearQueryCache()
+})

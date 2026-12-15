@@ -54,10 +54,6 @@ export function useExerciseResource<T>(path: string | undefined, locale?: string
   useErrorNotification('exercise-load-' + (path || ''), error)
   useEffect(() => {
     if (!path) return
-    if (cacheable) {
-      const existing = readQuery<T>(cacheKey)
-      if (revision === 0 && existing?.fresh) return
-    }
     const controller = new AbortController()
     const request = cacheable
       ? fetchQuery(cacheKey, (signal) => requestJson<T>(path, { signal }), {

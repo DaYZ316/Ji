@@ -38,8 +38,6 @@ export function ExerciseIndexProvider({
   useEffect(() => {
     if (!userId) return
     const key = indexCacheKey(userId)
-    const existing = readQuery<ExerciseIndexItem[]>(key)
-    if (revision === 0 && existing?.fresh) return
 
     const controller = new AbortController()
     fetchQuery(key, (signal) => fetchExerciseIndex(signal), {

@@ -75,6 +75,7 @@ frontend/src/
   `JioTrustMenu` 确认选择后等待新值绘制）。
 - Promise 使用 await 或明确的失败处理。只有被调用函数内部已经处理失败时才使用 void；不要用 void
   作为忽略错误的修复手段。参考 [React Effect 清理](https://react.dev/reference/react/useEffect)。
+- 使用 `queryCache` 的数据 Hook 可以在渲染期同步读取 `readQuery` 避免首帧骨架闪烁，但不要在 `useEffect` 中因 `readQuery(key)?.fresh` 提前 `return` 而跳过写入组件本地状态；直接调用 `fetchQuery`（未传 `force` 时新鲜命中会零网络返回）把结果水合进本地 state，并在失败回退时优先保留同路径已加载的 `previous.data`，防止页面静置超过 `maxAgeMs` 后因重新渲染（如窗口重新聚焦）丢失数据并永久卡在骨架加载态（2026-12-15 排查）。
 - 原生 fetch 仅允许出现在[请求内核](../frontend/src/shared/api/client.ts)。页面调用语义明确的 API 函数，传递
   AbortSignal，不复制基础地址、授权、CSRF、刷新、超时和 ProblemDetail 解析。
 - 保留现有路由、API 路径、DTO、浏览器存储键和品牌地址。认证请求内核当前同时承担会话协调，目录整理不重写该机制；前端权限展示不能代替后端授权。

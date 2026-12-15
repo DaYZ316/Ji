@@ -413,3 +413,56 @@ test('new M1 workout stats, command, and inline AI callers target expected endpo
   assert.equal(calls[3].path, '/api/v1/ai/inline/exercise-substitutes')
   assert.equal(calls[4].path, '/api/v1/ai/inline/set-adjustment')
 })
+
+test('fresh queryCache hits hydrate local state and stay loaded after idle cache expiration', async () => {
+  const { clearQueryCache, writeQuery } = await import('../src/shared/api/queryCache.ts')
+  clearQueryCache()
+  reset()
+  writeQuery('/api/v1/training-plans', [{ id: 'p1', name: 'Push' }], {
+    staleMs: 30_000,
+    maxAgeMs: 1_000,
+    tags: ['training:plans'],
+  })
+
+  const initial = render(() => useTrainingResource('/api/v1/training-plans'))
+  assert.equal(initial.loaded, true)
+  assert.deepEqual(initial.data, [{ id: 'p1', name: 'Push' }])
+  await flush()
+  assert.equal(calls.length, 0)
+
+  clearQueryCache()
+  const afterExpiry = render(() => useTrainingResource('/api/v1/training-plans'))
+  assert.equal(afterExpiry.loaded, true)
+  assert.deepEqual(afterExpiry.data, [{ id: 'p1', name: 'Push' }])
+
+  responder = async () => {
+    throw new TypeError('offline')
+  }
+  globalThis.window.dispatchEvent(new Event('ji:agent-data-updated'))
+  render(() => useTrainingResource('/api/v1/training-plans'))
+  await flush()
+  const afterFailedRefresh = render(() => useTrainingResource('/api/v1/training-plans'))
+  assert.equal(afterFailedRefresh.loaded, true)
+  assert.deepEqual(afterFailedRefresh.data, [{ id: 'p1', name: 'Push' }])
+  unmount()
+
+  reset()
+  clearQueryCache()
+  const historyPath = '/api/v1/workouts/calendar?month=2026-12&timeZone=Asia%2FShanghai'
+  writeQuery(
+    historyPath,
+    { month: '2026-12', days: [{ date: '2026-12-15', recordCount: 1, completedSets: 4 }] },
+    { staleMs: 60_000, maxAgeMs: 1_000, tags: ['training:history', 'progress:training'] },
+  )
+  const historyInitial = render(() => useHistoryResource(historyPath, 0))
+  assert.equal(historyInitial.loaded, true)
+  await flush()
+  assert.equal(calls.length, 0)
+
+  clearQueryCache()
+  const historyAfterExpiry = render(() => useHistoryResource(historyPath, 0))
+  assert.equal(historyAfterExpiry.loaded, true)
+  assert.equal(historyAfterExpiry.data.month, '2026-12')
+  unmount()
+  clearQueryCache()
+})
