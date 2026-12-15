@@ -19,7 +19,7 @@ import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { useReveal, useRevealState } from '@/shared/ui/reveal/useReveal'
 import { TextButton } from '@/shared/ui/TextButton'
 import { useToast } from '@/shared/ui/toast/toastContext'
-import { RedeemCodeDialog, type RedeemCodeMode } from './RedeemCodeDialog'
+import { RedeemCodeDialog, type RedeemCodeMode } from '@/shared/account/RedeemCodeDialog'
 import { useAccountData } from './useAccountData'
 import styles from './MembershipPage.module.css'
 

@@ -15,6 +15,7 @@ export default {
       minutesLeft: '{{minutes}}m left',
       expiresTooltip: 'Expires {{date}}',
     },
+    viewPlans: 'View membership plans',
   },
   picker: {
     searchOptions: 'Type to filter options',
@@ -61,6 +62,7 @@ export default {
     flyway: 'Flyway migrations',
     officialAi: 'System model services',
     redemptionCodes: 'Redemption codes',
+    redeemCode: 'Redeem code',
     membership: 'Membership',
     users: 'Users',
     skip: 'Skip to main content',

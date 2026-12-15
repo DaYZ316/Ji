@@ -15,6 +15,7 @@ export default {
       minutesLeft: '剩 {{minutes}} 分钟',
       expiresTooltip: '到期 {{date}}',
     },
+    viewPlans: '查看会员方案',
   },
   picker: {
     searchOptions: '输入以匹配选项',
@@ -61,6 +62,7 @@ export default {
     flyway: 'Flyway 迁移',
     officialAi: '系统模型服务',
     redemptionCodes: '兑换码',
+    redeemCode: '兑换码',
     membership: '会员',
     users: '用户列表',
     skip: '跳到主要内容',

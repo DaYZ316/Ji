@@ -30,7 +30,7 @@ import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
-import { RedeemCodeDialog } from './RedeemCodeDialog'
+import { RedeemCodeDialog } from '@/shared/account/RedeemCodeDialog'
 import styles from './AiPointsPage.module.css'
 
 type PointsTab = 'all' | 'daily' | 'official' | 'usage'

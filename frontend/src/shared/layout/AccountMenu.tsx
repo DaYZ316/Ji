@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { getMembership, type Membership } from '@/shared/api/account'
 import { logout } from '@/shared/api/client'
 import { describeError, type ErrorDescription } from '@/shared/api/errors'
-import { fetchQuery, readQuery } from '@/shared/api/queryCache'
+import { fetchQuery, invalidateTags, readQuery } from '@/shared/api/queryCache'
 import {
   announceAiPlanRefresh,
   claimDailyBonus,
@@ -13,6 +13,8 @@ import {
   isDailyCheckinDismissed,
   subscribeAiPlan,
 } from '@/shared/account/aiPlan'
+import { tierName } from '@/shared/account/labels'
+import { RedeemCodeDialog } from '@/shared/account/RedeemCodeDialog'
 import { formatNumber } from '@/shared/i18n/format'
 import { getLocale } from '@/shared/i18n/i18n'
 import { date } from '@/shared/lib/date'
@@ -123,6 +125,7 @@ export function AccountMenu() {
   const { open: jioOpen, displayMode: jioDisplayMode, setToolbarHost, plan } = useJio()
   const { user, error } = useCurrentUser()
   const { t } = useTranslation('common')
+  const { t: accountText } = useTranslation('account')
   const location = useLocation()
   const [arrival] = useState(() => location.state as MenuState)
   const arrivedClosing = arrival?.accountMenuClosing === true
@@ -147,9 +150,10 @@ export function AccountMenu() {
   const [leaving, setLeaving] = useState(false)
   const [logoutError, setLogoutError] = useState<ErrorDescription>()
   const [checkinOpen, setCheckinOpen] = useState(false)
+  const [redeemOpen, setRedeemOpen] = useState(false)
   const [claiming, setClaiming] = useState(false)
   const [checkinError, setCheckinError] = useState<ErrorDescription>()
-  if ((jioOpen || open) && checkinOpen) {
+  if ((jioOpen || open || redeemOpen) && checkinOpen) {
     setCheckinOpen(false)
   }
   const navigate = useNavigate()
@@ -207,8 +211,8 @@ export function AccountMenu() {
         : undefined
   const identityBadgeTooltip =
     activeExpiresAt && membershipTerm
-      ? t(($) => $.membership.term.expiresTooltip, { date: date(activeExpiresAt) })
-      : ''
+      ? `${t(($) => $.membership.term.expiresTooltip, { date: date(activeExpiresAt) })} · ${t(($) => $.membership.viewPlans)}`
+      : t(($) => $.membership.viewPlans)
   const label = [t(($) => $.navigation.account), displayName].filter(Boolean).join(' · ')
   const checkinDayKey = plan?.freeDailyResetsAt ?? 'today'
   const checkinBadgeCount =
@@ -358,7 +362,7 @@ export function AccountMenu() {
   }, [])
 
   useEffect(() => {
-    if (!user?.id || !plan?.dailyClaimable || jioOpen || open || arrivedClosing) return
+    if (!user?.id || !plan?.dailyClaimable || jioOpen || open || arrivedClosing || redeemOpen) return
     const sessionKey = `${user.id}:${checkinDayKey}`
     if (autoShownCheckins.has(sessionKey)) return
     if (isDailyCheckinDismissed(user.id, checkinDayKey)) return
@@ -396,7 +400,7 @@ export function AccountMenu() {
       window.clearTimeout(timer)
       observer?.disconnect()
     }
-  }, [user?.id, plan?.dailyClaimable, checkinDayKey, jioOpen, open, arrivedClosing])
+  }, [user?.id, plan?.dailyClaimable, checkinDayKey, jioOpen, open, arrivedClosing, redeemOpen])
 
   useEffect(() => {
     if (!checkinOpen) return
@@ -610,11 +614,16 @@ export function AccountMenu() {
                 <strong>{displayName}</strong>
                 {identityBadge && (
                   <Tooltip content={identityBadgeTooltip} side="bottom">
-                    <span
+                    <NavLink
+                      to="/membership"
+                      state={{ accountMenuClosing: true }}
                       className={styles.accountRole}
                       data-admin={isAdmin || undefined}
                       data-paid={isPaidTier || undefined}
-                      tabIndex={identityBadgeTooltip ? 0 : undefined}
+                      onClick={(event) => {
+                        stayOnCurrentPage(event)
+                        setOpen(false)
+                      }}
                     >
                       <span>{identityBadge}</span>
                       {membershipTerm && (
@@ -625,7 +634,7 @@ export function AccountMenu() {
                           <span className={styles.accountRoleTerm}>{membershipTerm}</span>
                         </>
                       )}
-                    </span>
+                    </NavLink>
                   </Tooltip>
                 )}
               </span>
@@ -717,6 +726,9 @@ export function AccountMenu() {
             >
               {t(($) => $.navigation.settings)}
             </NavLink>
+            <button type="button" aria-haspopup="dialog" onClick={() => setRedeemOpen(true)}>
+              {t(($) => $.navigation.redeemCode)}
+            </button>
             {user?.role === 'ADMIN' && (
               <div className={styles.accountAdmin}>
                 <NavLink
@@ -808,6 +820,46 @@ export function AccountMenu() {
           </LoadingButton>
         </div>
       </dialog>
+      {redeemOpen && (
+        <RedeemCodeDialog
+          open
+          onClose={() => setRedeemOpen(false)}
+          onRedeemed={(nextMembership) => {
+            invalidateTags(['account', 'account:membership'])
+            window.dispatchEvent(new CustomEvent('ji:agent-data-updated'))
+            announceAiPlanRefresh()
+            setRedeemOpen(false)
+            toast.show({
+              id: 'membership-redeemed',
+              tone: 'success',
+              title: accountText(($) => $.membership.redeemSuccessTitle, {
+                tier: tierName(nextMembership.tier),
+              }),
+              description: nextMembership.expiresAt
+                ? accountText(($) => $.membership.redeemSuccessExpires, {
+                    date: date(nextMembership.expiresAt),
+                  })
+                : accountText(($) => $.membership.redeemSuccessPermanent),
+            })
+          }}
+          onPointsRedeemed={(result) => {
+            invalidateTags(['account', 'account:ai-plan'])
+            window.dispatchEvent(new CustomEvent('ji:agent-data-updated'))
+            announceAiPlanRefresh(result.plan)
+            setRedeemOpen(false)
+            toast.show({
+              id: 'points-redeemed',
+              tone: 'success',
+              title: accountText(($) => $.membership.redeemPointsSuccessTitle, {
+                points: formatNumber(result.grantedPoints, locale),
+              }),
+              description: accountText(($) => $.membership.redeemPointsSuccessBody, {
+                total: formatNumber(result.plan.totalPoints ?? result.grantedPoints, locale),
+              }),
+            })
+          }}
+        />
+      )}
     </div>
   )
 }

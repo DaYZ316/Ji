@@ -453,7 +453,7 @@
   --account-beat: 60ms;
   --account-exit-beat: 40ms;
   --account-connector-duration: var(--motion-resize);
-  --account-exit-duration: calc(var(--motion-move) + var(--account-exit-beat) * 8);
+  --account-exit-duration: calc(var(--motion-move) + var(--account-exit-beat) * 9);
 
   position: relative;
   display: flex;
@@ -1283,7 +1283,7 @@
   opacity: 0;
   pointer-events: none;
   transition:
-    opacity var(--motion-move) var(--ease-out) calc(var(--account-exit-beat) * 8),
+    opacity var(--motion-move) var(--ease-out) calc(var(--account-exit-beat) * 9),
     display var(--account-exit-duration) allow-discrete;
 }
 
@@ -1399,12 +1399,12 @@
   font-size: var(--font-id);
   font-weight: var(--weight-medium);
   line-height: var(--leading-heading);
+  text-decoration: none;
   white-space: nowrap;
-}
-
-.accountRole:focus-visible {
-  outline: var(--stroke-width) solid var(--primary);
-  outline-offset: var(--stroke-width);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
 }
 
 .accountRoleSep {
@@ -1428,12 +1428,34 @@
   font-weight: var(--weight-semibold);
 }
 
+.accountRole:is(:hover, :focus-visible) {
+  background: var(--primary);
+  color: var(--button-hover-foreground);
+}
+
+.accountRole:is([data-paid], [data-admin]):is(:hover, :focus-visible) {
+  background: var(--primary-hover);
+  color: var(--button-hover-foreground);
+}
+
+.accountRole:active {
+  background: var(--primary-pressed);
+  color: var(--button-hover-foreground);
+  transform: scale(var(--press-scale));
+}
+
+.accountRole:focus-visible {
+  outline: var(--stroke-width) solid var(--primary);
+  outline-offset: var(--stroke-width);
+}
+
 .accountLinks {
   display: grid;
   gap: var(--space-0-5);
 }
 
 .accountLinks a,
+.accountLinks button,
 .accountLogout {
   position: relative;
   z-index: 1;
@@ -1449,12 +1471,24 @@
   transition: color var(--motion-feedback) var(--ease-out);
 }
 
-.accountLinks a {
+.accountLinks a,
+.accountLinks button {
   isolation: isolate;
   padding-inline-end: calc(var(--account-track-inset) + var(--space-4));
 }
 
+.accountLinks button {
+  justify-content: flex-start;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  line-height: inherit;
+  text-align: start;
+  text-transform: none;
+}
+
 .accountLinks a:lang(en),
+.accountLinks button:lang(en),
 .accountLogout:lang(en) {
   font-weight: var(--button-font-weight-en);
 }
@@ -1472,7 +1506,8 @@
 }
 
 /* Station: hollow ring on the line, solid when it is the current page. */
-.accountLinks a::before {
+.accountLinks a::before,
+.accountLinks button::before {
   content: '';
   position: absolute;
   top: 50%;
@@ -1490,7 +1525,8 @@
     transform var(--motion-move) var(--ease-out);
 }
 
-.accountLinks a:is(:hover, :focus-visible, [aria-current='page']) {
+.accountLinks a:is(:hover, :focus-visible, [aria-current='page']),
+.accountLinks button:is(:hover, :focus-visible) {
   border-color: transparent;
   background: transparent;
 }
@@ -1500,11 +1536,13 @@
 }
 
 /* Hover keeps the background unchanged and highlights text in brand orange. */
-.accountLinks a:not([aria-current='page']):is(:hover, :focus-visible) {
+.accountLinks a:not([aria-current='page']):is(:hover, :focus-visible),
+.accountLinks button:is(:hover, :focus-visible) {
   color: var(--primary);
 }
 
-.accountLinks a:not([aria-current='page']):is(:hover, :focus-visible)::before {
+.accountLinks a:not([aria-current='page']):is(:hover, :focus-visible)::before,
+.accountLinks button:is(:hover, :focus-visible)::before {
   background: var(--primary);
 }
 
@@ -1517,7 +1555,8 @@
   background: currentcolor;
 }
 
-.accountLinks a:is(:hover, :focus-visible)::before {
+.accountLinks a:is(:hover, :focus-visible)::before,
+.accountLinks button:is(:hover, :focus-visible)::before {
   transform: translateY(-50%) scale(1.25);
 }
 
@@ -1526,11 +1565,19 @@
   transform: none;
 }
 
+.accountLinks button:active {
+  border-color: transparent;
+  background: transparent;
+  color: var(--primary);
+  transform: none;
+}
+
 .accountLinks a[aria-current='page']:active::after {
   background: var(--button-active-background);
 }
 
 .accountLinks a:focus-visible,
+.accountLinks button:focus-visible,
 .accountLogout:focus-visible {
   outline: var(--stroke-width) solid var(--primary);
   outline-offset: var(--stroke-width);
@@ -1631,11 +1678,17 @@
 }
 
 .accountPanel:not([hidden])
-  :where(.accountIdentity, .accountLinks a, .accountCheckinMenu, .accountLogout) {
+  :where(
+    .accountIdentity,
+    .accountLinks a,
+    .accountLinks button,
+    .accountCheckinMenu,
+    .accountLogout
+  ) {
   animation: accountRowIn var(--motion-move) var(--ease-out) backwards;
 }
 
-.accountPanel:not([hidden]) .accountLinks a::before {
+.accountPanel:not([hidden]) .accountLinks :is(a, button)::before {
   animation: accountNodeIn var(--motion-move) var(--ease-out) backwards;
 }
 
@@ -1653,14 +1706,19 @@
   animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 3);
 }
 
+.accountPanel:not([hidden]) .accountLinks > button:nth-child(3),
+.accountPanel:not([hidden]) .accountLinks > button:nth-child(3)::before {
+  animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 4);
+}
+
 .accountPanel:not([hidden]) .accountAdmin a:nth-child(1),
 .accountPanel:not([hidden]) .accountAdmin a:nth-child(1)::before {
-  animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 4);
+  animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 5);
 }
 
 .accountPanel:not([hidden]) .accountAdmin a:nth-child(2),
 .accountPanel:not([hidden]) .accountAdmin a:nth-child(2)::before {
-  animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 5);
+  animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 6);
 }
 
 .accountPanel:not([hidden]) .accountCheckinMenu {
@@ -1668,22 +1726,22 @@
 }
 
 .accountPanel:not([hidden]) .accountLogout {
-  animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 9);
+  animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 10);
 }
 
 .accountPanel:not([hidden]) .accountAdmin a:nth-child(3),
 .accountPanel:not([hidden]) .accountAdmin a:nth-child(3)::before {
-  animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 6);
+  animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 7);
 }
 
 .accountPanel:not([hidden]) .accountAdmin a:nth-child(4),
 .accountPanel:not([hidden]) .accountAdmin a:nth-child(4)::before {
-  animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 7);
+  animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 8);
 }
 
 .accountPanel:not([hidden]) .accountAdmin a:nth-child(5),
 .accountPanel:not([hidden]) .accountAdmin a:nth-child(5)::before {
-  animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 8);
+  animation-delay: calc(var(--account-connector-duration) + var(--account-beat) * 9);
 }
 
 /* Current page highlight spreads from its station as the row arrives, text turning with it.
@@ -1748,12 +1806,13 @@
   transition: transform var(--account-exit-duration) var(--ease-out);
 }
 
-.accountPanel[hidden] :is(.accountIdentity, .accountLinks a, .accountCheckinMenu, .accountLogout) {
+.accountPanel[hidden]
+  :is(.accountIdentity, .accountLinks a, .accountLinks button, .accountCheckinMenu, .accountLogout) {
   opacity: 0;
   transition: opacity var(--motion-move) var(--ease-out) var(--account-exit-delay, 0ms);
 }
 
-.accountPanel[hidden] .accountLinks a::before {
+.accountPanel[hidden] .accountLinks :is(a, button)::before {
   transform: translateY(-50%) scale(0);
   transition: transform var(--motion-move) var(--ease-out) var(--account-exit-delay, 0ms);
 }
@@ -1778,20 +1837,24 @@
   --account-exit-delay: calc(var(--account-exit-beat) * 5);
 }
 
-.accountPanel[hidden] .accountLinks > a:nth-child(2) {
+.accountPanel[hidden] .accountLinks > button:nth-child(3) {
   --account-exit-delay: calc(var(--account-exit-beat) * 6);
 }
 
-.accountPanel[hidden] .accountLinks > a:nth-child(1) {
+.accountPanel[hidden] .accountLinks > a:nth-child(2) {
   --account-exit-delay: calc(var(--account-exit-beat) * 7);
 }
 
-.accountPanel[hidden] .accountIdentity {
+.accountPanel[hidden] .accountLinks > a:nth-child(1) {
   --account-exit-delay: calc(var(--account-exit-beat) * 8);
 }
 
+.accountPanel[hidden] .accountIdentity {
+  --account-exit-delay: calc(var(--account-exit-beat) * 9);
+}
+
 .accountPanel[hidden] .accountCheckinMenu {
-  --account-exit-delay: calc(var(--account-exit-beat) * 7.5);
+  --account-exit-delay: calc(var(--account-exit-beat) * 8.5);
 }
 
 @keyframes accountTraceIn {
@@ -2675,8 +2738,16 @@
   .accountPanel,
   .accountPanel[hidden],
   .accountPanel[hidden] .accountTrack::before,
-  .accountPanel[hidden] :is(.accountIdentity, .accountLinks a, .accountCheckinMenu, .accountLogout),
-  .accountPanel[hidden] .accountLinks a::before,
+  .accountPanel[hidden]
+    :is(
+      .accountIdentity,
+      .accountLinks a,
+      .accountLinks button,
+      .accountCheckinMenu,
+      .accountLogout
+    ),
+  .accountPanel[hidden] .accountLinks :is(a, button)::before,
+  .accountRole,
   .accountCheckinBadge,
   .accountCheckinPanel,
   .accountCheckinPanel[hidden],
@@ -2721,13 +2792,20 @@
   }
 
   .accountAvatar:is(:hover, :focus-visible, [aria-expanded='true']) .accountFace,
-  .accountAvatar:active .accountFace {
+  .accountAvatar:active .accountFace,
+  .accountRole:active {
     transform: none;
   }
 
   .accountPanel:not([hidden])
-    :is(.accountIdentity, .accountLinks a, .accountCheckinMenu, .accountLogout),
-  .accountPanel:not([hidden]) :is(.accountTrack, .accountLinks a)::before {
+    :is(
+      .accountIdentity,
+      .accountLinks a,
+      .accountLinks button,
+      .accountCheckinMenu,
+      .accountLogout
+    ),
+  .accountPanel:not([hidden]) :is(.accountTrack, .accountLinks a, .accountLinks button)::before {
     animation: none;
   }
 
@@ -2743,6 +2821,7 @@
 
   .accountMenu::after,
   .accountLinks a,
+  .accountLinks button,
   .accountLinks a:is([aria-current='page'], [data-previous]),
   .accountLinks a::after,
   .accountLogout,
