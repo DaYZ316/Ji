@@ -209,6 +209,10 @@ export default {
     countUnit: 'meals',
     edit: 'Edit “{{name}}”',
     delete: 'Delete “{{name}}”',
+    saveAsTemplate: 'Save “{{name}}” as favorite',
+    savedAsTemplateLabel: '“{{name}}” saved as favorite',
+    savingAsTemplate: 'Saving as favorite',
+    savedAsTemplate: 'Saved “{{name}}” as a favorite',
     editAction: 'Edit',
     deleteAction: 'Delete',
     showItems: 'Show items ({{count}})',
@@ -227,7 +231,8 @@ export default {
   },
   templates: {
     title: 'My favorites',
-    empty: 'Tick “Also save as a favorite” when confirming a meal to reuse it later',
+    empty:
+      'Click “Save as favorite” on a meal, or tick “Also save as a favorite” when logging manually, to reuse it later',
     capacity: '{{count}}',
     capacityLimit: '/ 50',
     log: 'Log one',

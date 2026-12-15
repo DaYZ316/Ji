@@ -2611,7 +2611,8 @@
 .mealRow:is(
     :hover,
     :has(:focus-visible),
-    :has([data-edit-split-open='true'], [data-ai-edit-active='true'])
+    :has([data-edit-split-open='true'], [data-ai-edit-active='true']),
+    [data-busy='true']
   )
   .mealKcal,
 .favoriteRow:is(
@@ -2627,7 +2628,8 @@
 .mealRow:is(
     :hover,
     :has(:focus-visible),
-    :has([data-edit-split-open='true'], [data-ai-edit-active='true'])
+    :has([data-edit-split-open='true'], [data-ai-edit-active='true']),
+    [data-busy='true']
   )
   .mealActions,
 .favoriteRow:is(
@@ -2639,6 +2641,47 @@
   .favoriteActions {
   opacity: 1;
   pointer-events: auto;
+}
+
+.mealFavoriteIcon {
+  display: block;
+  width: 18px;
+  height: 18px;
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    fill var(--motion-feedback) var(--ease-out),
+    transform var(--motion-feedback) var(--ease-out);
+}
+
+.mealFavoriteButton[data-saved='true'] .mealFavoriteIcon {
+  color: var(--primary);
+  fill: var(--primary);
+}
+
+.mealFavoriteButton:not(:disabled):is(:focus-visible, :active, [data-touch-hover])
+  .mealFavoriteIcon {
+  color: currentColor;
+  transform: scale(1.06);
+}
+
+.mealFavoriteButton[data-saved='true']:not(:disabled):is(
+    :focus-visible,
+    :active,
+    [data-touch-hover]
+  )
+  .mealFavoriteIcon {
+  fill: currentColor;
+}
+
+@media (hover: hover) {
+  .mealFavoriteButton:not(:disabled):hover .mealFavoriteIcon {
+    color: currentColor;
+    transform: scale(1.06);
+  }
+
+  .mealFavoriteButton[data-saved='true']:not(:disabled):hover .mealFavoriteIcon {
+    fill: currentColor;
+  }
 }
 
 .mealItemsDrawer {
@@ -3161,7 +3204,8 @@
   .mealRow:is(
       :hover,
       :has(:focus-visible),
-      :has([data-edit-split-open='true'], [data-ai-edit-active='true'])
+      :has([data-edit-split-open='true'], [data-ai-edit-active='true']),
+      [data-busy='true']
     )
     .mealKcal,
   .favoriteRow .favoriteKcal,
@@ -3179,7 +3223,8 @@
   .mealRow:is(
       :hover,
       :has(:focus-visible),
-      :has([data-edit-split-open='true'], [data-ai-edit-active='true'])
+      :has([data-edit-split-open='true'], [data-ai-edit-active='true']),
+      [data-busy='true']
     )
     .mealActions,
   .favoriteRow .favoriteActions,
@@ -3340,7 +3385,8 @@
   .mealRow:is(
       :hover,
       :has(:focus-visible),
-      :has([data-edit-split-open='true'], [data-ai-edit-active='true'])
+      :has([data-edit-split-open='true'], [data-ai-edit-active='true']),
+      [data-busy='true']
     )
     .mealKcal,
   .favoriteRow .favoriteKcal,
@@ -3358,7 +3404,8 @@
   .mealRow:is(
       :hover,
       :has(:focus-visible),
-      :has([data-edit-split-open='true'], [data-ai-edit-active='true'])
+      :has([data-edit-split-open='true'], [data-ai-edit-active='true']),
+      [data-busy='true']
     )
     .mealActions,
   .favoriteRow .favoriteActions,
@@ -3607,6 +3654,7 @@
   .favoriteRow .favoriteToggle,
   .mealKcal,
   .mealActions,
+  .mealFavoriteIcon,
   .favoriteKcal,
   .favoriteActions,
   .mealItemsDrawer,
@@ -3627,6 +3675,11 @@
   .textLineBottom,
   .textCursor {
     transition: none;
+  }
+
+  .mealFavoriteButton:not(:disabled):is(:hover, :focus-visible, :active, [data-touch-hover])
+    .mealFavoriteIcon {
+    transform: none;
   }
 }
 

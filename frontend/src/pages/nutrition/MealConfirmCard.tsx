@@ -704,42 +704,46 @@ export function MealConfirmCard({
           />
         </FloatingField>
 
-        <Checkbox
-          className={styles.favoriteCheck}
-          checked={draft.saveAsTemplate}
-          disabled={locked}
-          onChange={(event) => {
-            const checked = event.currentTarget.checked
-            onChange({ ...draft, saveAsTemplate: checked })
-            if (checked) {
-              requestAnimationFrame(() => templateInputRef.current?.focus())
-            }
-          }}
-        >
-          {t(($) => $.confirm.saveAsTemplate)}
-        </Checkbox>
+        {!draft.id && (
+          <>
+            <Checkbox
+              className={styles.favoriteCheck}
+              checked={draft.saveAsTemplate}
+              disabled={locked}
+              onChange={(event) => {
+                const checked = event.currentTarget.checked
+                onChange({ ...draft, saveAsTemplate: checked })
+                if (checked) {
+                  requestAnimationFrame(() => templateInputRef.current?.focus())
+                }
+              }}
+            >
+              {t(($) => $.confirm.saveAsTemplate)}
+            </Checkbox>
 
-        <div
-          className={styles.collapsibleSlot}
-          data-open={draft.saveAsTemplate ? 'true' : undefined}
-          aria-hidden={!draft.saveAsTemplate || undefined}
-          inert={!draft.saveAsTemplate || undefined}
-        >
-          <div className={styles.collapsibleInner}>
-            <div className={styles.templateNameSlot}>
-              <FloatingField label={t(($) => $.confirm.templateName)}>
-                <input
-                  ref={templateInputRef}
-                  value={draft.templateName}
-                  maxLength={100}
-                  disabled={locked || !draft.saveAsTemplate}
-                  placeholder={t(($) => $.confirm.templateNamePlaceholder)}
-                  onChange={(event) => onChange({ ...draft, templateName: event.target.value })}
-                />
-              </FloatingField>
+            <div
+              className={styles.collapsibleSlot}
+              data-open={draft.saveAsTemplate ? 'true' : undefined}
+              aria-hidden={!draft.saveAsTemplate || undefined}
+              inert={!draft.saveAsTemplate || undefined}
+            >
+              <div className={styles.collapsibleInner}>
+                <div className={styles.templateNameSlot}>
+                  <FloatingField label={t(($) => $.confirm.templateName)}>
+                    <input
+                      ref={templateInputRef}
+                      value={draft.templateName}
+                      maxLength={100}
+                      disabled={locked || !draft.saveAsTemplate}
+                      placeholder={t(($) => $.confirm.templateNamePlaceholder)}
+                      onChange={(event) => onChange({ ...draft, templateName: event.target.value })}
+                    />
+                  </FloatingField>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
+          </>
+        )}
 
         {error && (
           <p className={styles.composerError} role="alert">

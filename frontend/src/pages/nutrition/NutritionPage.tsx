@@ -25,6 +25,7 @@ import {
   announceNutritionUpdated,
   announceWeightUpdated,
   createMeal,
+  createTemplate,
   currentTimeZone,
   deleteMeal,
   deleteTemplate,
@@ -48,7 +49,7 @@ import {
 } from '@/shared/nutrition/api'
 import { CalorieRing } from '@/shared/nutrition/CalorieRing'
 import { MacroSplitBar } from '@/shared/nutrition/MacroSplitBar'
-import { sumItems } from '@/shared/nutrition/oilMath'
+import { sumItems, toMealItemInputs } from '@/shared/nutrition/oilMath'
 import { AddIcon } from '@/shared/ui/AddIcon'
 import { AnimatedNumber } from '@/shared/ui/AnimatedNumber'
 import { ArrowButtonContent } from '@/shared/ui/ArrowButtonContent'
@@ -180,6 +181,8 @@ export function NutritionPage() {
   const [refining, setRefining] = useState(false)
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [savingTemplateMealId, setSavingTemplateMealId] = useState<string | null>(null)
+  const [savedTemplateMealIds, setSavedTemplateMealIds] = useState<string[]>([])
   const [loggingTemplateId, setLoggingTemplateId] = useState<string | null>(null)
   const [mealExpandOverride, setMealExpandOverride] = useState<{
     scope: string
@@ -747,6 +750,36 @@ export function NutritionPage() {
       setActionError(describeError(error))
     } finally {
       setDeleting(false)
+    }
+  }
+
+  async function saveMealAsFavorite(meal: Meal) {
+    if (savingTemplateMealId !== null || meal.items.length === 0) return
+    setSavingTemplateMealId(meal.id)
+    try {
+      await createTemplate({
+        operationId: crypto.randomUUID(),
+        occurredAt: new Date().toISOString(),
+        name: meal.title.trim().slice(0, 100),
+        defaultMealType: meal.mealType,
+        oilLevel: meal.oilLevel,
+        items: toMealItemInputs(meal.items),
+        version: 0,
+      })
+      setSavedTemplateMealIds((current) =>
+        current.includes(meal.id) ? current : [...current, meal.id],
+      )
+      setActionError(undefined)
+      toast.show({
+        id: 'nutrition-template-saved',
+        tone: 'success',
+        title: t(($) => $.timeline.savedAsTemplate, { name: meal.title }),
+      })
+      refresh()
+    } catch (error: unknown) {
+      setActionError(describeError(error))
+    } finally {
+      setSavingTemplateMealId(null)
     }
   }
 
@@ -1788,6 +1821,8 @@ export function NutritionPage() {
                   >
                     {meals.map((meal, index) => {
                       const expanded = expandedMealId === meal.id
+                      const isSavingTemplate = savingTemplateMealId === meal.id
+                      const isSavedTemplate = savedTemplateMealIds.includes(meal.id)
                       const shares = macroShares(
                         meal.totals.proteinG,
                         meal.totals.carbsG,
@@ -1815,6 +1850,7 @@ export function NutritionPage() {
                           className={styles.mealRow}
                           data-expanded={expanded || undefined}
                           data-expandable={meal.items.length > 0 || undefined}
+                          data-busy={isSavingTemplate || undefined}
                           onClick={
                             meal.items.length > 0
                               ? () =>
@@ -1879,6 +1915,54 @@ export function NutritionPage() {
                                   className={styles.mealActions}
                                   onClick={(event) => event.stopPropagation()}
                                 >
+                                  {meal.items.length > 0 && (
+                                    <Tooltip
+                                      content={
+                                        isSavedTemplate
+                                          ? t(($) => $.timeline.savedAsTemplateLabel, {
+                                              name: meal.title,
+                                            })
+                                          : t(($) => $.timeline.saveAsTemplate, {
+                                              name: meal.title,
+                                            })
+                                      }
+                                    >
+                                      <LoadingButton
+                                        type="button"
+                                        variant="secondary"
+                                        shape="circle"
+                                        size="sm"
+                                        className={styles.mealFavoriteButton}
+                                        data-saved={isSavedTemplate || undefined}
+                                        busy={isSavingTemplate}
+                                        busyLabel={t(($) => $.timeline.savingAsTemplate)}
+                                        disabled={savingTemplateMealId !== null}
+                                        aria-label={
+                                          isSavedTemplate
+                                            ? t(($) => $.timeline.savedAsTemplateLabel, {
+                                                name: meal.title,
+                                              })
+                                            : t(($) => $.timeline.saveAsTemplate, {
+                                                name: meal.title,
+                                              })
+                                        }
+                                        onClick={() => void saveMealAsFavorite(meal)}
+                                      >
+                                        <svg
+                                          className={styles.mealFavoriteIcon}
+                                          viewBox="0 0 24 24"
+                                          fill="none"
+                                          stroke="currentColor"
+                                          strokeWidth="1.7"
+                                          strokeLinecap="round"
+                                          strokeLinejoin="round"
+                                          aria-hidden="true"
+                                        >
+                                          <path d="M12 3.8l2.45 4.96 5.48.8-3.97 3.87.94 5.46L12 16.3l-4.9 2.59.94-5.46-3.97-3.87 5.48-.8L12 3.8Z" />
+                                        </svg>
+                                      </LoadingButton>
+                                    </Tooltip>
+                                  )}
                                   <EditActionMenu
                                     variant="icon"
                                     targetType="MEAL"
