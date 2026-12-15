@@ -199,18 +199,40 @@ export function AiEditDialog() {
   const [input, setInput] = useState('')
   const [optimisticInstruction, setOptimisticInstruction] = useState<string | null>(null)
   const [composing, setComposing] = useState(false)
+  const [refiningProposalId, setRefiningProposalId] = useState<string | null>(null)
 
   const desktopOpen = open && !isMobile
   const hasConversation = Boolean(
     loadingProposal || proposal || optimisticInstruction || error || staleConflict,
   )
+  const isReady = proposal?.status === 'READY' && !submitting
+  const isRefining = Boolean(isReady && proposal && refiningProposalId === proposal.id)
+  const showComposer = !isReady || isRefining
+
+  const focusAndSelectTextarea = useCallback(() => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const node = textareaRef.current
+        if (!node) return
+        node.focus({ preventScroll: true })
+        node.setSelectionRange(0, node.value.length)
+      })
+    })
+  }, [])
 
   const beginClose = useCallback(() => {
     if (confirming || discarding || stopping) return
     setInput('')
     setOptimisticInstruction(null)
+    setRefiningProposalId(null)
     closeDialog()
   }, [confirming, discarding, stopping, closeDialog])
+
+  const handleCancelRefine = useCallback(() => {
+    if (submitting || confirming || discarding || stopping) return
+    setRefiningProposalId(null)
+    setInput('')
+  }, [submitting, confirming, discarding, stopping])
 
   // Focus the compose textarea right after the floating mini-window opens.
   useEffect(() => {
@@ -228,6 +250,7 @@ export function AiEditDialog() {
     const frame = requestAnimationFrame(() => {
       lastHandledAdjustTokenRef.current = adjustToken
       const latestInstruction = proposal.turns.at(-1)?.instruction ?? ''
+      setRefiningProposalId(proposal.id)
       setInput(latestInstruction)
       requestAnimationFrame(() => {
         const node = textareaRef.current
@@ -300,6 +323,7 @@ export function AiEditDialog() {
     anchorEl,
     hasConversation,
     hasDiffView,
+    showComposer,
     proposal?.status,
     proposal?.turnCount,
     optimisticInstruction,
@@ -307,15 +331,19 @@ export function AiEditDialog() {
     staleConflict,
   ])
 
-  // Keep outside clicks open; only Escape dismisses the desktop floating mini-window.
+  // Keep outside clicks open; only Escape dismisses the desktop floating mini-window (or exits refine mode).
   useEffect(() => {
     if (!desktopOpen) return
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
-      if (confirming || discarding || stopping) return
+      if (submitting || confirming || discarding || stopping) return
       event.preventDefault()
       event.stopPropagation()
+      if (isRefining) {
+        handleCancelRefine()
+        return
+      }
       beginClose()
       if (anchorEl?.isConnected) {
         anchorEl.focus({ preventScroll: true })
@@ -326,7 +354,17 @@ export function AiEditDialog() {
     return () => {
       window.removeEventListener('keydown', onKeyDown, true)
     }
-  }, [desktopOpen, anchorEl, confirming, discarding, stopping, beginClose])
+  }, [
+    desktopOpen,
+    anchorEl,
+    submitting,
+    confirming,
+    discarding,
+    stopping,
+    isRefining,
+    handleCancelRefine,
+    beginClose,
+  ])
 
   const handleDragStart = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || !panelRef.current) return
@@ -425,6 +463,7 @@ export function AiEditDialog() {
     const ok = proposal ? await submitRefine(trimmed) : await submitInstruction(trimmed)
     if (ok) {
       setOptimisticInstruction(null)
+      setRefiningProposalId(null)
     } else {
       setOptimisticInstruction(null)
       setInput(trimmed)
@@ -439,20 +478,31 @@ export function AiEditDialog() {
     const result = await stopCurrent()
     setOptimisticInstruction(null)
     if (!result?.stopped) return
+    if (result.proposal?.status === 'READY') {
+      setRefiningProposalId(result.proposal.id)
+    } else {
+      setRefiningProposalId(null)
+    }
     if (!input.trim() && interruptedInstruction) {
       setInput(interruptedInstruction)
-      requestAnimationFrame(() => {
-        const node = textareaRef.current
-        if (!node) return
-        node.focus({ preventScroll: true })
-        node.setSelectionRange(0, node.value.length)
-      })
+      focusAndSelectTextarea()
     } else {
       requestAnimationFrame(() => {
-        textareaRef.current?.focus({ preventScroll: true })
+        requestAnimationFrame(() => {
+          textareaRef.current?.focus({ preventScroll: true })
+        })
       })
     }
-  }, [proposal, stopping, confirming, discarding, optimisticInstruction, stopCurrent, input])
+  }, [
+    proposal,
+    stopping,
+    confirming,
+    discarding,
+    optimisticInstruction,
+    stopCurrent,
+    input,
+    focusAndSelectTextarea,
+  ])
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key !== 'Enter' || event.shiftKey || composing || event.nativeEvent.isComposing) {
@@ -593,64 +643,58 @@ export function AiEditDialog() {
               {isReadyTurn && proposal && (
                 <>
                   <AiEditDiffView diffs={proposal.diffs} />
-                  <div className={styles.turnActions}>
-                    {showJumpLink && (
-                      <TextButton
+                  {!isRefining && (
+                    <div className={styles.turnActions}>
+                      {showJumpLink && (
+                        <TextButton
+                          size="sm"
+                          tone="brand"
+                          onClick={() => void navigate(proposal.routePath)}
+                        >
+                          <span>{t(($) => $.aiEdit.goToTarget)}</span>
+                          <ArrowIcon direction="up-right" />
+                        </TextButton>
+                      )}
+                      <LoadingButton
+                        variant="secondary"
                         size="sm"
-                        tone="brand"
-                        onClick={() => void navigate(proposal.routePath)}
+                        busy={discarding}
+                        busyLabel={t(($) => $.aiEdit.discarding)}
+                        disabled={confirming || submitting}
+                        onClick={() => void discardCurrent()}
                       >
-                        <span>{t(($) => $.aiEdit.goToTarget)}</span>
-                        <ArrowIcon direction="up-right" />
-                      </TextButton>
-                    )}
-                    <LoadingButton
-                      variant="secondary"
-                      size="sm"
-                      busy={discarding}
-                      busyLabel={t(($) => $.aiEdit.discarding)}
-                      disabled={confirming || submitting}
-                      onClick={() => void discardCurrent()}
-                    >
-                      {t(($) => $.aiEdit.discard)}
-                    </LoadingButton>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={
-                        submitting ||
-                        confirming ||
-                        discarding ||
-                        proposal.turnCount >= proposal.maxTurns
-                      }
-                      onClick={() => {
-                        if (input.trim()) {
-                          void handleSubmit()
-                          return
+                        {t(($) => $.aiEdit.discard)}
+                      </LoadingButton>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={
+                          submitting ||
+                          confirming ||
+                          discarding ||
+                          proposal.turnCount >= proposal.maxTurns
                         }
-                        const latestInstruction = proposal.turns.at(-1)?.instruction ?? ''
-                        setInput(latestInstruction)
-                        requestAnimationFrame(() => {
-                          const node = textareaRef.current
-                          if (!node) return
-                          node.focus({ preventScroll: true })
-                          node.setSelectionRange(0, node.value.length)
-                        })
-                      }}
-                    >
-                      {t(($) => $.aiEdit.adjustRetry)}
-                    </Button>
-                    <LoadingButton
-                      variant="primary"
-                      size="sm"
-                      busy={confirming}
-                      busyLabel={t(($) => $.aiEdit.confirming)}
-                      disabled={submitting || discarding}
-                      onClick={() => void confirmCurrent()}
-                    >
-                      {t(($) => $.aiEdit.confirm)}
-                    </LoadingButton>
-                  </div>
+                        onClick={() => {
+                          const latestInstruction = proposal.turns.at(-1)?.instruction ?? ''
+                          setRefiningProposalId(proposal.id)
+                          setInput(latestInstruction)
+                          focusAndSelectTextarea()
+                        }}
+                      >
+                        {t(($) => $.aiEdit.adjustRetry)}
+                      </Button>
+                      <LoadingButton
+                        variant="primary"
+                        size="sm"
+                        busy={confirming}
+                        busyLabel={t(($) => $.aiEdit.confirming)}
+                        disabled={submitting || discarding}
+                        onClick={() => void confirmCurrent()}
+                      >
+                        {t(($) => $.aiEdit.confirm)}
+                      </LoadingButton>
+                    </div>
+                  )}
                 </>
               )}
             </div>
@@ -666,7 +710,7 @@ export function AiEditDialog() {
     ? t(($) => $.aiEdit.refinePlaceholder)
     : t(($) => $.aiEdit.inputPlaceholder)
 
-  const composerContent = (
+  const composerContent = showComposer ? (
     <div className={styles.minimalComposer}>
       <textarea
         ref={textareaRef}
@@ -683,16 +727,32 @@ export function AiEditDialog() {
         onKeyDown={handleKeyDown}
       />
       <div className={styles.minimalActions}>
-        <Button
-          variant="ghost"
-          shape="circle"
-          size="sm"
-          aria-label={t(($) => $.close)}
-          disabled={confirming || discarding || stopping}
-          onClick={beginClose}
-        >
-          <CloseIcon />
-        </Button>
+        {isRefining ? (
+          <Button
+            type="button"
+            className={styles.composerAction}
+            variant="ghost"
+            shape="circle"
+            size="sm"
+            aria-label={t(($) => $.aiEdit.back)}
+            disabled={submitting || confirming || discarding || stopping}
+            onClick={handleCancelRefine}
+          >
+            <JioActionIcon name="back" />
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            shape="circle"
+            size="sm"
+            aria-label={t(($) => $.close)}
+            disabled={confirming || discarding || stopping}
+            onClick={beginClose}
+          >
+            <CloseIcon />
+          </Button>
+        )}
         {isGenerating ? (
           <Button
             type="button"
@@ -724,7 +784,7 @@ export function AiEditDialog() {
         )}
       </div>
     </div>
-  )
+  ) : null
 
   if (typeof document === 'undefined') return null
 

@@ -769,6 +769,7 @@ export default {
     turnsCounter: '临时微调第 {{current}} / {{max}} 轮（确认后即销毁）',
     refineAction: '继续微调',
     adjustRetry: '调整重问',
+    back: '返回',
     confirm: '确认修改',
     confirming: '正在应用…',
     discard: '放弃',

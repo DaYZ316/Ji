@@ -874,6 +874,7 @@ export default {
     turnsCounter: 'Temporary turn {{current}} / {{max}} (destroyed on confirm)',
     refineAction: 'Refine',
     adjustRetry: 'Adjust & Retry',
+    back: 'Back',
     confirm: 'Confirm Edit',
     confirming: 'Applying…',
     discard: 'Discard',
