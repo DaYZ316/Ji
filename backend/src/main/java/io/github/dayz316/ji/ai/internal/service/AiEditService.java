@@ -46,6 +46,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
@@ -130,7 +131,7 @@ public class AiEditService {
         String targetKey = targetKey(targetId);
 
         LoadedTarget loaded = loadTarget(user, targetType, targetId, zone, instruction);
-        Instant now = clock.instant();
+        Instant now = now();
         Locale locale = resolveLocale(user);
 
         AiEditProposal row = tx.execute(status -> {
@@ -192,7 +193,7 @@ public class AiEditService {
         if (instruction.isEmpty()) {
             throw problem(400, "AI_INVALID");
         }
-        Instant now = clock.instant();
+        Instant now = now();
         Locale locale = resolveLocale(user);
 
         AiEditProposal updated = tx.execute(status -> {
@@ -248,13 +249,18 @@ public class AiEditService {
 
     public EditProposalView rebase(UUID user, UUID id) {
         Target target = ensureAiReady(user);
-        Instant now = clock.instant();
+        Instant now = now();
         Locale locale = resolveLocale(user);
 
-        AiEditProposal row = ownedProposal(user, id, now);
-        if (row.status == EditProposalStatus.GENERATING.code()) {
-            throw problem(409, "AI_EDIT_GENERATING");
-        }
+        AiEditProposal row = tx.execute(status -> {
+            users.lockExisting(user);
+            markStaleGeneratingAsFailed(user, now);
+            var found = ownedProposal(user, id, now);
+            if (found.status == EditProposalStatus.GENERATING.code()) {
+                throw problem(409, "AI_EDIT_GENERATING");
+            }
+            return found;
+        });
         EditTargetType targetType = EditTargetType.fromCode(row.targetType);
         ZoneId zone = parseZone(row.timeZone);
         List<EditTurnView> existingTurns = readTurns(row.turnsJson);
@@ -265,6 +271,7 @@ public class AiEditService {
 
         AiEditProposal updated = tx.execute(status -> {
             users.lockExisting(user);
+            markStaleGeneratingAsFailed(user, now);
             var locked = ownedProposal(user, id, now);
             if (locked.status == EditProposalStatus.GENERATING.code()) {
                 throw problem(409, "AI_EDIT_GENERATING");
@@ -305,7 +312,7 @@ public class AiEditService {
     }
 
     public ConfirmEditResponse confirm(UUID user, UUID id) {
-        Instant now = clock.instant();
+        Instant now = now();
         AiEditProposal row = tx.execute(status -> {
             users.lockExisting(user);
             markStaleGeneratingAsFailed(user, now);
@@ -346,7 +353,7 @@ public class AiEditService {
     }
 
     public void discard(UUID user, UUID id) {
-        Instant now = clock.instant();
+        Instant now = now();
         tx.executeWithoutResult(status -> {
             users.lockExisting(user);
             var row = proposals.selectOne(new QueryWrapper<AiEditProposal>()
@@ -365,7 +372,7 @@ public class AiEditService {
     }
 
     public List<EditProposalView> listPending(UUID user) {
-        Instant now = clock.instant();
+        Instant now = now();
         List<AiEditProposal> rows = tx.execute(status -> {
             markStaleGeneratingAsFailed(user, now);
             return proposals.selectList(new QueryWrapper<AiEditProposal>()
@@ -377,7 +384,7 @@ public class AiEditService {
     }
 
     public EditProposalView get(UUID user, UUID id) {
-        Instant now = clock.instant();
+        Instant now = now();
         AiEditProposal row = tx.execute(status -> {
             markStaleGeneratingAsFailed(user, now);
             return ownedProposal(user, id, now);
@@ -386,7 +393,7 @@ public class AiEditService {
     }
 
     public void cleanup() {
-        Instant now = clock.instant();
+        Instant now = now();
         for (int batch = 0; batch < 10; batch++) {
             var expired = proposals.selectList(new QueryWrapper<AiEditProposal>()
                 .select("id")
@@ -440,7 +447,7 @@ public class AiEditService {
         boolean english = "en".equalsIgnoreCase(locale.getLanguage());
         try {
             var context = new LinkedHashMap<String, Object>();
-            context.put("today", clock.instant().atZone(zone).toLocalDate().toString());
+            context.put("today", now().atZone(zone).toLocalDate().toString());
             context.put("timeZone", zone.getId());
             context.put("originalState", loaded.beforeSnapshot());
             if (previousDraft != null) {
@@ -467,7 +474,7 @@ public class AiEditService {
                 throw problem(400, "AI_EDIT_NO_CHANGES");
             }
 
-            Instant now = clock.instant();
+            Instant now = now();
             var updatedTurns = new ArrayList<EditTurnView>(turns.size());
             for (int i = 0; i < turns.size(); i++) {
                 var item = turns.get(i);
@@ -483,7 +490,7 @@ public class AiEditService {
                 var current = proposals.selectOne(new QueryWrapper<AiEditProposal>()
                     .eq("id", proposalId)
                     .eq("user_id", user));
-                if (current == null || !expectedUpdatedAt.equals(current.updatedAt)
+                if (current == null || !sameInstant(expectedUpdatedAt, current.updatedAt)
                     || current.status != EditProposalStatus.GENERATING.code()) {
                     return;
                 }
@@ -503,10 +510,15 @@ public class AiEditService {
                     current.targetName, "READY", null);
             });
         } catch (RuntimeException ex) {
-            String code = ex instanceof ApiProblem p ? p.code : "AI_GENERATION_FAILED";
-            log.warn("AI quick edit generation failed for proposalId={}, targetType={}, code={}",
-                proposalId, targetType, code);
-            markFailed(proposalId, user, targetType, targetId, loaded.targetName(), expectedUpdatedAt, code);
+            if (ex instanceof ApiProblem p) {
+                log.warn("AI quick edit generation failed for proposalId={}, targetType={}, code={}",
+                    proposalId, targetType, p.code);
+                markFailed(proposalId, user, targetType, targetId, loaded.targetName(), expectedUpdatedAt, p.code);
+            } else {
+                log.warn("AI quick edit generation failed for proposalId={}, targetType={}, code=AI_GENERATION_FAILED",
+                    proposalId, targetType, ex);
+                markFailed(proposalId, user, targetType, targetId, loaded.targetName(), expectedUpdatedAt, "AI_GENERATION_FAILED");
+            }
         } finally {
             if (previousLocale == null) {
                 LocaleContextHolder.resetLocaleContext();
@@ -518,25 +530,32 @@ public class AiEditService {
 
     private void markFailed(UUID proposalId, UUID user, EditTargetType targetType, UUID targetId,
                             String targetName, Instant expectedUpdatedAt, String code) {
-        Instant now = clock.instant();
-        tx.executeWithoutResult(status -> {
-            users.lockExisting(user);
-            var current = proposals.selectOne(new QueryWrapper<AiEditProposal>()
-                .eq("id", proposalId)
-                .eq("user_id", user));
-            if (current == null || !expectedUpdatedAt.equals(current.updatedAt)
-                || current.status != EditProposalStatus.GENERATING.code()) {
-                return;
+        Instant now = now();
+        boolean interrupted = Thread.interrupted();
+        try {
+            tx.executeWithoutResult(status -> {
+                users.lockExisting(user);
+                var current = proposals.selectOne(new QueryWrapper<AiEditProposal>()
+                    .eq("id", proposalId)
+                    .eq("user_id", user));
+                if (current == null || !sameInstant(expectedUpdatedAt, current.updatedAt)
+                    || current.status != EditProposalStatus.GENERATING.code()) {
+                    return;
+                }
+                proposals.update(null, new UpdateWrapper<AiEditProposal>()
+                    .eq("id", proposalId)
+                    .eq("user_id", user)
+                    .set("status", EditProposalStatus.FAILED.code())
+                    .set("failure_code", truncate(code, 80))
+                    .set("updated_at", now)
+                    .set("expires_at", now.plus(PROPOSAL_TTL)));
+                chatUpdates.aiEditEventInTx(user, proposalId, targetType.name(), targetId, targetName, "FAILED", code);
+            });
+        } finally {
+            if (interrupted) {
+                Thread.currentThread().interrupt();
             }
-            proposals.update(null, new UpdateWrapper<AiEditProposal>()
-                .eq("id", proposalId)
-                .eq("user_id", user)
-                .set("status", EditProposalStatus.FAILED.code())
-                .set("failure_code", truncate(code, 80))
-                .set("updated_at", now)
-                .set("expires_at", now.plus(PROPOSAL_TTL)));
-            chatUpdates.aiEditEventInTx(user, proposalId, targetType.name(), targetId, targetName, "FAILED", code);
-        });
+        }
     }
 
     private void markStaleGeneratingAsFailed(UUID user, Instant now) {
@@ -977,7 +996,7 @@ public class AiEditService {
         WorkoutRecordEditAiOutput output = strictDecode(content, WorkoutRecordEditAiOutput.class);
         Session session = loaded.workoutSession();
         LocalDate origDate = session.startedAt().atZone(zone).toLocalDate();
-        LocalDate today = clock.instant().atZone(zone).toLocalDate();
+        LocalDate today = now().atZone(zone).toLocalDate();
 
         LocalDate nextDate = output.date() == null ? origDate : output.date();
         if (nextDate.isBefore(MIN_DATE) || nextDate.isAfter(today)) {
@@ -1079,7 +1098,7 @@ public class AiEditService {
 
     private GeneratedProposal buildMealProposal(LoadedTarget loaded, String content, ZoneId zone, boolean english) {
         MealEditAiOutput output = strictDecode(content, MealEditAiOutput.class);
-        LocalDate today = clock.instant().atZone(zone).toLocalDate();
+        LocalDate today = now().atZone(zone).toLocalDate();
         if (output.mealDate().isBefore(MIN_DATE) || output.mealDate().isAfter(today.plusDays(1))) {
             throw problem(502, "AI_RESPONSE_INVALID");
         }
@@ -2032,6 +2051,16 @@ public class AiEditService {
             + (english ? "C " : "碳 ") + fmtDecimal(item.path("carbsG").decimalValue()) + "g / "
             + (english ? "F " : "脂 ") + fmtDecimal(item.path("fatG").decimalValue()) + "g";
         return grams + " · " + cal + " (" + macros + ")";
+    }
+
+    private Instant now() {
+        return clock.instant().truncatedTo(ChronoUnit.MICROS);
+    }
+
+    private static boolean sameInstant(Instant expected, Instant actual) {
+        return expected != null
+            && actual != null
+            && expected.truncatedTo(ChronoUnit.MICROS).equals(actual.truncatedTo(ChronoUnit.MICROS));
     }
 
     private Target ensureAiReady(UUID user) {

@@ -50,6 +50,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.concurrent.AbstractExecutorService;
 import java.util.concurrent.ExecutorService;
@@ -409,6 +410,84 @@ class AiEditServiceTests {
         when(proposals.selectList(any())).thenReturn(List.of(expiredRow));
         service.cleanup();
         verify(proposals).deleteByIds(List.of(expiredRow.id));
+    }
+
+    @Test
+    void nanosecondClockMatchesMicrosecondTruncatedDatabaseUpdatedAt() {
+        Instant nanoNow = Instant.parse("2026-12-14T08:00:00.123456789Z");
+        Instant microNow = nanoNow.truncatedTo(ChronoUnit.MICROS);
+        AiEditService nanoService = new AiEditService(
+            ai, TestConfig.properties(TestConfig.stream(false, "", "")), proposals, training, adjustments,
+            catalog, nutrition, users, chatUpdates, VALIDATOR_FACTORY.getValidator(), JSON,
+            Clock.fixed(nanoNow, ZoneOffset.UTC), new NoOpTransactionManager(), new DirectExecutorService());
+
+        UUID planId = UUID.randomUUID();
+        var originalPlan = new TrainingModels.Plan(
+            planId, "背部训练", "", 2L, microNow,
+            List.of(new PlanItem(UUID.randomUUID(), EX_BENCH, "杠铃卧推", RecordType.WEIGHT_REPS, 90, "", null,
+                List.of(new TrainingModels.Target(new Values(10, new BigDecimal("60"), null, null), null, SetType.NORMAL, null)))));
+        when(training.plan(USER, planId)).thenReturn(originalPlan);
+        when(proposals.selectCount(any())).thenReturn(0L);
+
+        List<AiEditProposal> inserted = new ArrayList<>();
+        when(proposals.insert(any(AiEditProposal.class))).thenAnswer(inv -> {
+            AiEditProposal p = inv.getArgument(0);
+            inserted.add(p);
+            return 1;
+        });
+        when(proposals.selectOne(any())).thenAnswer(inv -> {
+            if (inserted.isEmpty()) {
+                return null;
+            }
+            AiEditProposal stored = inserted.getFirst();
+            AiEditProposal dbRow = new AiEditProposal();
+            dbRow.id = stored.id;
+            dbRow.userId = stored.userId;
+            dbRow.targetType = stored.targetType;
+            dbRow.targetId = stored.targetId;
+            dbRow.targetKey = stored.targetKey;
+            dbRow.targetName = stored.targetName;
+            dbRow.timeZone = stored.timeZone;
+            dbRow.baseVersion = stored.baseVersion;
+            dbRow.status = stored.status;
+            dbRow.turnCount = stored.turnCount;
+            dbRow.summary = stored.summary;
+            dbRow.beforeJson = stored.beforeJson;
+            dbRow.turnsJson = stored.turnsJson;
+            dbRow.createdAt = stored.createdAt.truncatedTo(ChronoUnit.MICROS);
+            dbRow.updatedAt = stored.updatedAt.truncatedTo(ChronoUnit.MICROS);
+            dbRow.expiresAt = stored.expiresAt.truncatedTo(ChronoUnit.MICROS);
+            return dbRow;
+        });
+
+        stubFastJson("""
+            {
+              "summary": "调整为哑铃飞鸟",
+              "name": "背部训练",
+              "notes": "",
+              "exercises": [
+                {
+                  "exerciseId": "%s",
+                  "restSeconds": 60,
+                  "notes": "",
+                  "sets": [{"values":{"reps":12,"weight":12,"durationSeconds":null,"distanceMeters":null},"restSeconds":null,"setType":"NORMAL","rpe":null}]
+                }
+              ]
+            }
+            """.formatted(EX_FLY));
+
+        var created = nanoService.submit(USER, new CreateEditRequest(
+            EditTargetType.TRAINING_PLAN, planId, "改成哑铃飞鸟", "Asia/Shanghai"));
+        assertEquals(microNow, inserted.getFirst().updatedAt);
+        verify(chatUpdates).aiEditEventInTx(eq(USER), eq(created.id()), eq("TRAINING_PLAN"), eq(planId), eq("背部训练"), eq("READY"), isNull());
+
+        inserted.clear();
+        when(ai.generateFast(eq(USER), any(), anyList(), anyLong(), any()))
+            .thenThrow(new RuntimeException("upstream failed"));
+
+        var failed = nanoService.submit(USER, new CreateEditRequest(
+            EditTargetType.TRAINING_PLAN, planId, "再改一次", "Asia/Shanghai"));
+        verify(chatUpdates).aiEditEventInTx(eq(USER), eq(failed.id()), eq("TRAINING_PLAN"), eq(planId), eq("背部训练"), eq("FAILED"), eq("AI_GENERATION_FAILED"));
     }
 
     @SuppressWarnings("unchecked")
