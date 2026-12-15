@@ -1,7 +1,7 @@
 .button {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--space-2);
 }
 
 .iconOnly {
@@ -27,7 +27,7 @@
 }
 
 .pendingBadge {
-  padding: 1px var(--space-1-5);
+  padding: 1px var(--space-2);
   border-radius: var(--radius-label);
   background: var(--primary);
   color: var(--button-hover-foreground);

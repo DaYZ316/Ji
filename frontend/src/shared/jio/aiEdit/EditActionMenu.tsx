@@ -226,6 +226,7 @@ export function EditActionMenu({
   const triggerRef = useRef<HTMLButtonElement>(null)
   const trayRef = useRef<HTMLDivElement>(null)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [tooltipOpen, setTooltipOpen] = useState(false)
   const [portalHost, setPortalHost] = useState<HTMLElement | null>(null)
   const prevPathnameRef = useRef(pathname)
 
@@ -239,12 +240,14 @@ export function EditActionMenu({
 
   const closeTray = useCallback(() => {
     setMenuOpen(false)
+    setTooltipOpen(false)
   }, [])
 
   const openTray = useCallback(() => {
     if (disabled) return
     const host = triggerRef.current?.closest('dialog') ?? document.body
     setPortalHost(host)
+    setTooltipOpen(false)
     setMenuOpen(true)
     window.dispatchEvent(new CustomEvent(SPLIT_OPEN_EVENT, { detail: { id: trayId } }))
   }, [disabled, trayId])
@@ -493,7 +496,11 @@ export function EditActionMenu({
     ) : (
       <span className={styles.iconHost} data-edit-split-open={menuOpen || undefined}>
         {tooltip ? (
-          <Tooltip content={tooltip} open={menuOpen ? false : undefined}>
+          <Tooltip
+            content={tooltip}
+            open={menuOpen ? false : tooltipOpen}
+            onOpenChange={(next) => setTooltipOpen(menuOpen ? false : next)}
+          >
             {iconButton}
           </Tooltip>
         ) : (

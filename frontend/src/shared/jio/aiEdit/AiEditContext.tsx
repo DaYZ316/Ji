@@ -76,10 +76,44 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
   const [error, setError] = useState<ErrorDescription>()
 
   const activeProposalIdRef = useRef<string | undefined>(undefined)
+  const activeTargetRef = useRef<AiEditTargetRequest | undefined>(undefined)
+  const submittingRef = useRef(false)
 
   useEffect(() => {
     activeProposalIdRef.current = open ? proposal?.id : undefined
-  }, [open, proposal?.id])
+    activeTargetRef.current = open ? target : undefined
+  }, [open, proposal?.id, target])
+
+  const attachMatchingFromList = useCallback((list: AiEditProposal[]) => {
+    const currentId = activeProposalIdRef.current
+    if (currentId) {
+      const matched = list.find((item) => item.id === currentId)
+      if (matched) setProposal(matched)
+      return
+    }
+    const currentTarget = activeTargetRef.current
+    if (currentTarget) {
+      const matched = list.find((item) =>
+        matchesTarget(item, currentTarget.targetType, currentTarget.targetId),
+      )
+      if (matched) setProposal(matched)
+    }
+  }, [])
+
+  const syncPendingForTarget = useCallback(
+    async (targetToMatch: { targetType: AiEditTargetType; targetId?: string | null }) => {
+      try {
+        const list = await listPendingAiEdits()
+        setPendingEdits(list)
+        return list.find((item) =>
+          matchesTarget(item, targetToMatch.targetType, targetToMatch.targetId),
+        )
+      } catch {
+        return undefined
+      }
+    },
+    [],
+  )
 
   useEffect(() => {
     if (!userId) {
@@ -92,11 +126,7 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
         .then((list) => {
           if (abort.signal.aborted) return
           setPendingEdits(list)
-          const currentId = activeProposalIdRef.current
-          if (currentId) {
-            const matched = list.find((item) => item.id === currentId)
-            if (matched) setProposal(matched)
-          }
+          attachMatchingFromList(list)
         })
         .catch(() => undefined)
     }
@@ -108,7 +138,7 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
       window.removeEventListener('ji:ai-edit-updated', load)
       window.removeEventListener('ji:jio-notifications', load)
     }
-  }, [userId])
+  }, [userId, attachMatchingFromList])
 
   useEffect(() => {
     const actionableId =
@@ -138,11 +168,7 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
         .then((list) => {
           if (abort.signal.aborted) return
           setPendingEdits(list)
-          const currentId = activeProposalIdRef.current
-          if (currentId) {
-            const matched = list.find((item) => item.id === currentId)
-            if (matched) setProposal(matched)
-          }
+          attachMatchingFromList(list)
           const resolved = Array.from(watchedIds).some((id) => {
             const found = list.find((item) => item.id === id)
             return !found || found.status !== 'GENERATING'
@@ -158,7 +184,7 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
       abort.abort()
       clearInterval(timer)
     }
-  }, [userId, generatingIdsKey])
+  }, [userId, generatingIdsKey, attachMatchingFromList])
 
   const hasPendingFor = useCallback(
     (targetType: AiEditTargetType, targetId?: string | null) =>
@@ -195,15 +221,34 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
             setProposal(fresh)
             setPendingEdits((old) => old.map((item) => (item.id === fresh.id ? fresh : item)))
           })
-          .catch(() => undefined)
+          .catch((failure: unknown) => {
+            if (failure instanceof ApiError && failure.status === 404) {
+              setPendingEdits((old) => old.filter((item) => item.id !== existing.id))
+              if (activeProposalIdRef.current === existing.id) {
+                setProposal(undefined)
+              }
+            }
+          })
           .finally(() => setLoadingProposal(false))
       } else {
         setProposal(undefined)
         setLoadingProposal(false)
         setOpen(true)
+        void syncPendingForTarget(nextTarget).then((matched) => {
+          if (!matched) return
+          const currentTarget = activeTargetRef.current
+          if (
+            !activeProposalIdRef.current &&
+            currentTarget &&
+            currentTarget.targetType === nextTarget.targetType &&
+            (currentTarget.targetId ?? null) === (nextTarget.targetId ?? null)
+          ) {
+            setProposal(matched)
+          }
+        })
       }
     },
-    [pendingEdits],
+    [pendingEdits, syncPendingForTarget],
   )
 
   const openProposal = useCallback(
@@ -280,9 +325,10 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
 
   const submitInstruction = useCallback(
     async (instruction: string) => {
-      if (!target || submitting) return false
+      if (!target || submitting || submittingRef.current) return false
       const trimmed = instruction.trim()
       if (!trimmed) return false
+      submittingRef.current = true
       setSubmitting(true)
       setError(undefined)
       setStaleConflict(false)
@@ -301,20 +347,37 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
         announceAiPlanRefresh()
         return true
       } catch (failure: unknown) {
+        if (failure instanceof ApiError && failure.code === 'AI_EDIT_GENERATING') {
+          const matched = await syncPendingForTarget(target)
+          if (matched) {
+            const currentTarget = activeTargetRef.current
+            if (
+              currentTarget &&
+              currentTarget.targetType === target.targetType &&
+              (currentTarget.targetId ?? null) === (target.targetId ?? null)
+            ) {
+              setProposal(matched)
+              setError(undefined)
+            }
+            return false
+          }
+        }
         handleApiFailure(failure)
         return false
       } finally {
+        submittingRef.current = false
         setSubmitting(false)
       }
     },
-    [target, submitting, handleApiFailure],
+    [target, submitting, handleApiFailure, syncPendingForTarget],
   )
 
   const submitRefine = useCallback(
     async (instruction: string) => {
-      if (!proposal || submitting) return false
+      if (!proposal || submitting || submittingRef.current) return false
       const trimmed = instruction.trim()
       if (!trimmed) return false
+      submittingRef.current = true
       setSubmitting(true)
       setError(undefined)
       setStaleConflict(false)
@@ -325,17 +388,32 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
         announceAiPlanRefresh()
         return true
       } catch (failure: unknown) {
+        if (failure instanceof ApiError && failure.code === 'AI_EDIT_GENERATING') {
+          const matched = await syncPendingForTarget({
+            targetType: proposal.targetType,
+            targetId: proposal.targetId,
+          })
+          if (matched) {
+            if (activeProposalIdRef.current === proposal.id || activeProposalIdRef.current === matched.id) {
+              setProposal(matched)
+              setError(undefined)
+            }
+            return false
+          }
+        }
         handleApiFailure(failure)
         return false
       } finally {
+        submittingRef.current = false
         setSubmitting(false)
       }
     },
-    [proposal, submitting, handleApiFailure],
+    [proposal, submitting, handleApiFailure, syncPendingForTarget],
   )
 
   const submitRebase = useCallback(async () => {
-    if (!proposal || submitting) return
+    if (!proposal || submitting || submittingRef.current) return
+    submittingRef.current = true
     setSubmitting(true)
     setError(undefined)
     setStaleConflict(false)
@@ -345,11 +423,25 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
       setPendingEdits((old) => old.map((item) => (item.id === next.id ? next : item)))
       announceAiPlanRefresh()
     } catch (failure: unknown) {
+      if (failure instanceof ApiError && failure.code === 'AI_EDIT_GENERATING') {
+        const matched = await syncPendingForTarget({
+          targetType: proposal.targetType,
+          targetId: proposal.targetId,
+        })
+        if (matched) {
+          if (activeProposalIdRef.current === proposal.id || activeProposalIdRef.current === matched.id) {
+            setProposal(matched)
+            setError(undefined)
+          }
+          return
+        }
+      }
       handleApiFailure(failure)
     } finally {
+      submittingRef.current = false
       setSubmitting(false)
     }
-  }, [proposal, submitting, handleApiFailure])
+  }, [proposal, submitting, handleApiFailure, syncPendingForTarget])
 
   const confirmProposal = useCallback(
     async (proposalId: string) => {
