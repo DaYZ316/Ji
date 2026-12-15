@@ -150,15 +150,17 @@ export function DeleteAccountDialog({
     >
       <div className={styles.top}>
         <span className={styles.badge}>{t(($) => $.settings.deleteDialog.badge)}</span>
-        <button
+        <Button
           type="button"
-          className={styles.close}
+          variant="ghost"
+          shape="circle"
+          size="sm"
           aria-label={t(($) => $.settings.deleteDialog.close)}
           disabled={deleting}
           onClick={beginClose}
         >
           <CloseIcon />
-        </button>
+        </Button>
       </div>
 
       <h2 id={titleId} className={styles.title}>

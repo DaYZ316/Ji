@@ -834,38 +834,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.dialogClose {
-  display: inline-grid;
-  place-items: center;
-  width: var(--space-8);
-  height: var(--space-8);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-circle);
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  transition: color var(--motion-feedback) var(--ease-out);
-}
-
-.dialogClose:hover,
-.dialogClose:focus-visible {
-  background: transparent;
-  border-color: transparent;
-  color: var(--ink);
-  transform: none;
-}
-
-.dialogClose:focus-visible {
-  outline: var(--focus-width) solid var(--primary);
-  outline-offset: var(--focus-offset);
-}
-
-.dialogClose svg {
-  width: var(--space-4);
-  height: var(--space-4);
-}
-
 .dialogTitle {
   margin: 0 0 var(--space-4);
   color: var(--ink);
@@ -1075,8 +1043,7 @@
   .dialog,
   .dialog::backdrop,
   .dialog[data-closing='true'],
-  .dialog[data-closing='true']::backdrop,
-  .dialogClose {
+  .dialog[data-closing='true']::backdrop {
     animation: none;
     transition: none;
   }

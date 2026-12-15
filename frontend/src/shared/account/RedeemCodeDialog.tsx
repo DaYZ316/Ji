@@ -183,15 +183,17 @@ export function RedeemCodeDialog({
     >
       <div className={styles.top}>
         <span className={styles.badge}>{badgeLabel}</span>
-        <button
+        <Button
           type="button"
-          className={styles.close}
+          variant="ghost"
+          shape="circle"
+          size="sm"
           aria-label={t(($) => $.membership.redeemDialog.close)}
           disabled={submitting}
           onClick={beginClose}
         >
           <CloseIcon />
-        </button>
+        </Button>
       </div>
 
       <h2 id={titleId} className={styles.title}>

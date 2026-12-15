@@ -158,14 +158,16 @@ function DirectConfirmDialog({
             {t(($) => $.membership.directDialog.priceBadge)}
           </span>
         </div>
-        <button
+        <Button
           type="button"
-          className={styles.dialogClose}
+          variant="ghost"
+          shape="circle"
+          size="sm"
           aria-label={t(($) => $.membership.directDialog.close)}
           onClick={beginClose}
         >
           <CloseIcon />
-        </button>
+        </Button>
       </div>
 
       <h2 id={titleId} className={styles.dialogTitle}>

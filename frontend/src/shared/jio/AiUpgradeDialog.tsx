@@ -97,14 +97,16 @@ export function AiUpgradeDialog({ open, reason, onClose }: AiUpgradeDialogProps)
           <JioIcon state="idle" className={styles.mark} />
           <span className={styles.tierBadge}>Go / Plus / Direct</span>
         </div>
-        <button
+        <Button
           type="button"
-          className={styles.closeButton}
+          variant="ghost"
+          shape="circle"
+          size="sm"
           aria-label={t(($) => $.aiUpgrade.dismiss)}
           onClick={beginClose}
         >
           <CloseIcon />
-        </button>
+        </Button>
       </div>
 
       <h2 id={titleId} className={styles.title}>

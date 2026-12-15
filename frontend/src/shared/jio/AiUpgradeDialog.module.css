@@ -57,36 +57,6 @@
   text-transform: uppercase;
 }
 
-.closeButton {
-  display: inline-grid;
-  place-items: center;
-  width: var(--space-8);
-  height: var(--space-8);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-circle);
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  transition: color var(--motion-feedback) var(--ease-out);
-}
-
-.closeButton:hover,
-.closeButton:focus-visible {
-  background: transparent;
-  color: var(--ink);
-}
-
-.closeButton:focus-visible {
-  outline: var(--focus-width) solid var(--primary);
-  outline-offset: var(--focus-offset);
-}
-
-.closeButton svg {
-  width: var(--space-4);
-  height: var(--space-4);
-}
-
 .title {
   margin: 0;
   color: var(--ink);
@@ -218,9 +188,5 @@
   .dialog[data-closing='true'],
   .dialog[data-closing='true']::backdrop {
     animation: none;
-  }
-
-  .closeButton {
-    transition: none;
   }
 }
