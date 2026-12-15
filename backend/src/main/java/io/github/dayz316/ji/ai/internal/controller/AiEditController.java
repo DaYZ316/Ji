@@ -4,6 +4,7 @@ import io.github.dayz316.ji.ai.internal.service.AiEditModels.ConfirmEditResponse
 import io.github.dayz316.ji.ai.internal.service.AiEditModels.CreateEditRequest;
 import io.github.dayz316.ji.ai.internal.service.AiEditModels.EditProposalView;
 import io.github.dayz316.ji.ai.internal.service.AiEditModels.RefineEditRequest;
+import io.github.dayz316.ji.ai.internal.service.AiEditModels.StopEditResponse;
 import io.github.dayz316.ji.ai.internal.service.AiEditService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -62,6 +63,11 @@ public class AiEditController {
     @PostMapping("/{id}/confirm")
     public ConfirmEditResponse confirm(@AuthenticationPrincipal UUID user, @PathVariable UUID id) {
         return edits.confirm(user, id);
+    }
+
+    @PostMapping("/{id}/stop")
+    public StopEditResponse stop(@AuthenticationPrincipal UUID user, @PathVariable UUID id) {
+        return edits.stop(user, id);
     }
 
     @DeleteMapping("/{id}")

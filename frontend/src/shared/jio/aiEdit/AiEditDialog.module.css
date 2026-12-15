@@ -327,6 +327,15 @@
   gap: var(--space-1);
 }
 
+.composerAction {
+  flex: none;
+}
+
+.composerAction svg {
+  width: 20px;
+  height: 20px;
+}
+
 .errorBanner {
   display: flex;
   flex-wrap: wrap;

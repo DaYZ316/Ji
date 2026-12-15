@@ -395,7 +395,7 @@ match；遵循当前用户可见性及请求语言。匹配缺失或存在歧义
 - **修改前后对比与确认前临时微调**：V53 新增单张临时表 `ai_edit_proposal`（同一用户同一对象仅保留 1 份，全局最多 5 份），仅在未确认期间暂存 `before_json`、`after_json`、`diff_json`、`apply_payload` 与最多 6 轮的 `turns_json`；每次微调始终以原始 `before_json` 对比最新 `after_json` 输出结构化差异。
 - **立即物理销毁**：用户点击 **「确认修改」**（通过 `TrainingAgentAccess`、`TrainingAdjustments.applyPatch` 或 `NutritionAgentAccess` 写入成功后）或点击 **「放弃」** 时，后端**立即物理 `DELETE` 整行 `ai_edit_proposal`**，前端同步清空本地对话状态；超 24 小时未处理的遗弃提案由定时清理任务分批物理删除，注销账号同步清理。
 - **离页通知联动与版本冲突保护**：提交后尚未确认或放弃即关闭小窗 / 离开页面时，该待确认方案纳入 `ChatUpdates.unread` 并在顶栏通知面板顶部「待确认的小迹编辑」展示，点击通知**原地弹出对比小窗**（可跳转原页面、继续微调、确认或放弃）；确认时若目标版本号已被手动更新则返回 `409 AI_EDIT_STALE`，支持一键基于最新内容重新生成（进行中训练走 `applyPatch` 并发安全合入，已开始/完成组自动跳过并提示）。`AiEditService` 统一将时间戳截断至微秒（`ChronoUnit.MICROS`）再持久化与比较乐观锁 `updated_at`，避免 Linux JVM 纳秒精度与 PostgreSQL `timestamptz` 微秒精度差异导致异步写回 `READY` / `FAILED` 被静默跳过。
-- **接口（前缀 `/api/v1/ai/edits`）**：`GET /pending`、`GET /{id}`、`POST ""`（202）、`POST /{id}/refine`（202）、`POST /{id}/rebase`（202）、`POST /{id}/confirm`（200）、`DELETE /{id}`（204）。
+- **接口（前缀 `/api/v1/ai/edits`）**：`GET /pending`、`GET /{id}`、`POST ""`（202）、`POST /{id}/refine`（202）、`POST /{id}/rebase`（202）、`POST /{id}/confirm`（200）、`POST /{id}/stop`（200）、`DELETE /{id}`（204）。生成中小窗底部沿用与小迹侧栏相同的发送 / 中断同一主按钮逻辑（发送态按 `send`、生成中按 `stop`）：首次生成中点击中断会取消后台生成并销毁临时提案，同时保持小窗打开并回填原指令以便改写重发；多轮微调中点击中断会回退到上一轮已就绪的对比方案。
 
 ## 当前能力
 

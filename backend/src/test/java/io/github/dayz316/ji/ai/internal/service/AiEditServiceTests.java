@@ -53,8 +53,11 @@ import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.concurrent.AbstractExecutorService;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -488,6 +491,147 @@ class AiEditServiceTests {
         var failed = nanoService.submit(USER, new CreateEditRequest(
             EditTargetType.TRAINING_PLAN, planId, "再改一次", "Asia/Shanghai"));
         verify(chatUpdates).aiEditEventInTx(eq(USER), eq(failed.id()), eq("TRAINING_PLAN"), eq(planId), eq("背部训练"), eq("FAILED"), eq("AI_GENERATION_FAILED"));
+    }
+
+    @Test
+    void stopDuringTurnOneGenerationCancelsTaskAndDiscardsProposal() throws Exception {
+        UUID planId = UUID.randomUUID();
+        var originalPlan = new TrainingModels.Plan(
+            planId, "胸部训练", "", 1L, NOW,
+            List.of(new PlanItem(UUID.randomUUID(), EX_BENCH, "杠铃卧推", RecordType.WEIGHT_REPS, 90, "", null,
+                List.of(new TrainingModels.Target(new Values(10, new BigDecimal("60"), null, null), null, SetType.NORMAL, null)))));
+        when(training.plan(USER, planId)).thenReturn(originalPlan);
+        when(proposals.selectCount(any())).thenReturn(0L);
+
+        List<AiEditProposal> stored = new ArrayList<>();
+        when(proposals.insert(any(AiEditProposal.class))).thenAnswer(inv -> {
+            AiEditProposal p = inv.getArgument(0);
+            stored.add(p);
+            return 1;
+        });
+        when(proposals.selectOne(any())).thenAnswer(inv -> stored.isEmpty() ? null : stored.getFirst());
+        when(proposals.delete(any())).thenAnswer(inv -> {
+            stored.clear();
+            return 1;
+        });
+
+        CountDownLatch entered = new CountDownLatch(1);
+        CountDownLatch exited = new CountDownLatch(1);
+        AtomicBoolean wasInterrupted = new AtomicBoolean(false);
+        when(ai.generateFast(eq(USER), any(), anyList(), anyLong(), any())).thenAnswer(inv -> {
+            entered.countDown();
+            try {
+                Thread.sleep(5000);
+            } catch (InterruptedException ex) {
+                wasInterrupted.set(true);
+                Thread.currentThread().interrupt();
+                throw new RuntimeException("interrupted", ex);
+            } finally {
+                exited.countDown();
+            }
+            return null;
+        });
+
+        ExecutorService asyncExecutor = Executors.newSingleThreadExecutor();
+        try {
+            var asyncService = new AiEditService(
+                ai, TestConfig.properties(TestConfig.stream(false, "", "")), proposals, training, adjustments,
+                catalog, nutrition, users, chatUpdates, VALIDATOR_FACTORY.getValidator(), JSON,
+                Clock.fixed(NOW, ZoneOffset.UTC), new NoOpTransactionManager(), asyncExecutor);
+
+            var created = asyncService.submit(USER, new CreateEditRequest(
+                EditTargetType.TRAINING_PLAN, planId, "改成哑铃卧推", "Asia/Shanghai"));
+            assertTrue(entered.await(2, TimeUnit.SECONDS));
+
+            var stopped = asyncService.stop(USER, created.id());
+            assertTrue(stopped.stopped());
+            assertNull(stopped.proposal());
+            assertTrue(stored.isEmpty());
+            assertTrue(exited.await(2, TimeUnit.SECONDS));
+            assertTrue(wasInterrupted.get());
+
+            verify(chatUpdates).aiEditEventInTx(eq(USER), eq(created.id()), eq("TRAINING_PLAN"), eq(planId), eq("胸部训练"), eq("DISCARDED"), isNull());
+            verify(chatUpdates, never()).aiEditEventInTx(eq(USER), eq(created.id()), any(), any(), any(), eq("FAILED"), any());
+        } finally {
+            asyncExecutor.shutdownNow();
+        }
+    }
+
+    @Test
+    void stopDuringRefineRestoresPreviousReadyProposal() throws Exception {
+        UUID proposalId = UUID.randomUUID();
+        UUID planId = UUID.randomUUID();
+        AiEditProposal row = new AiEditProposal();
+        row.id = proposalId;
+        row.userId = USER;
+        row.targetType = EditTargetType.TRAINING_PLAN.code();
+        row.targetId = planId;
+        row.targetKey = planId.toString();
+        row.targetName = "胸部训练";
+        row.timeZone = "Asia/Shanghai";
+        row.baseVersion = 1L;
+        row.status = EditProposalStatus.GENERATING.code();
+        row.turnCount = 2;
+        row.summary = "第一轮修改说明";
+        row.beforeJson = "{}";
+        row.afterJson = "{\"name\":\"胸部训练\"}";
+        row.diffJson = "[{\"group\":\"动作\",\"label\":\"杠铃卧推\",\"kind\":\"CHANGED\",\"before\":\"60kg\",\"after\":\"65kg\",\"details\":[]}]";
+        row.applyPayload = "{\"name\":\"胸部训练\",\"notes\":\"\",\"exercises\":[]}";
+        row.turnsJson = JSON.writeValueAsString(List.of(
+            new EditTurnView(1, "卧推加到65kg", "第一轮修改说明", NOW.minusSeconds(30)),
+            new EditTurnView(2, "再加一组飞鸟", "", NOW)));
+        row.createdAt = NOW.minusSeconds(30);
+        row.updatedAt = NOW;
+        row.expiresAt = NOW.plusSeconds(3600);
+
+        when(proposals.selectOne(any())).thenReturn(row);
+
+        var stopped = service.stop(USER, proposalId);
+        assertTrue(stopped.stopped());
+        assertNotNull(stopped.proposal());
+        assertEquals(EditProposalStatus.READY, stopped.proposal().status());
+        assertEquals(1, stopped.proposal().turnCount());
+        assertEquals(1, stopped.proposal().turns().size());
+        assertEquals("卧推加到65kg", stopped.proposal().turns().getFirst().instruction());
+        verify(proposals, never()).delete(any());
+        verify(chatUpdates).aiEditEventInTx(eq(USER), eq(proposalId), eq("TRAINING_PLAN"), eq(planId), eq("胸部训练"), eq("READY"), isNull());
+    }
+
+    @Test
+    void stopWhenAlreadyReadyReturnsUnstoppedCurrentProposal() {
+        UUID proposalId = UUID.randomUUID();
+        UUID planId = UUID.randomUUID();
+        AiEditProposal row = new AiEditProposal();
+        row.id = proposalId;
+        row.userId = USER;
+        row.targetType = EditTargetType.TRAINING_PLAN.code();
+        row.targetId = planId;
+        row.targetKey = planId.toString();
+        row.targetName = "胸部训练";
+        row.timeZone = "Asia/Shanghai";
+        row.baseVersion = 1L;
+        row.status = EditProposalStatus.READY.code();
+        row.turnCount = 1;
+        row.summary = "第一轮修改说明";
+        row.beforeJson = "{}";
+        row.afterJson = "{\"name\":\"胸部训练\"}";
+        row.diffJson = "[]";
+        row.applyPayload = "{}";
+        row.turnsJson = JSON.writeValueAsString(List.of(
+            new EditTurnView(1, "卧推加到65kg", "第一轮修改说明", NOW)));
+        row.createdAt = NOW;
+        row.updatedAt = NOW;
+        row.expiresAt = NOW.plusSeconds(3600);
+
+        when(proposals.selectOne(any())).thenReturn(row);
+
+        var stopped = service.stop(USER, proposalId);
+        assertFalse(stopped.stopped());
+        assertNotNull(stopped.proposal());
+        assertEquals(EditProposalStatus.READY, stopped.proposal().status());
+        verify(proposals, times(1)).update(isNull(), any());
+        verify(proposals, never()).delete(any());
+        verify(chatUpdates, never()).aiEditEventInTx(any(), any(), any(), any(), any(), any(), any());
     }
 
     @SuppressWarnings("unchecked")

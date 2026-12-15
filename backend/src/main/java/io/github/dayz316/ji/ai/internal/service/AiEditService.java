@@ -48,8 +48,12 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -84,6 +88,7 @@ public class AiEditService {
     private final Clock clock;
     private final TransactionTemplate tx;
     private final ExecutorService taskExecutor;
+    private final ConcurrentHashMap<UUID, RunningGeneration> running = new ConcurrentHashMap<>();
 
     public AiEditService(AiService ai,
                          AiProperties properties,
@@ -369,6 +374,59 @@ public class AiEditService {
             proposals.delete(new QueryWrapper<AiEditProposal>().eq("id", id).eq("user_id", user));
             chatUpdates.aiEditEventInTx(user, id, targetType.name(), row.targetId, row.targetName, "DISCARDED", null);
         });
+        cancelRunning(id);
+    }
+
+    public StopEditResponse stop(UUID user, UUID id) {
+        Instant now = now();
+        StopEditResponse response = tx.execute(status -> {
+            users.lockExisting(user);
+            markStaleGeneratingAsFailed(user, now);
+            var row = proposals.selectOne(new QueryWrapper<AiEditProposal>()
+                .eq("id", id)
+                .eq("user_id", user));
+            if (row == null || !row.expiresAt.isAfter(now)) {
+                if (row != null) {
+                    proposals.deleteById(row.id);
+                }
+                return new StopEditResponse(false, null);
+            }
+            if (row.status != EditProposalStatus.GENERATING.code()) {
+                return new StopEditResponse(false, toView(row));
+            }
+            EditTargetType targetType = EditTargetType.fromCode(row.targetType);
+            boolean hasPreviousDraft = row.afterJson != null && row.diffJson != null && row.applyPayload != null;
+            if (hasPreviousDraft) {
+                var turns = new ArrayList<>(readTurns(row.turnsJson));
+                if (turns.size() > 1 && (turns.getLast().summary() == null || turns.getLast().summary().isBlank())) {
+                    turns.removeLast();
+                }
+                String encodedTurns = json.writeValueAsString(turns);
+                Instant expiresAt = now.plus(PROPOSAL_TTL);
+                proposals.update(null, new UpdateWrapper<AiEditProposal>()
+                    .eq("id", id)
+                    .eq("user_id", user)
+                    .set("status", EditProposalStatus.READY.code())
+                    .set("turn_count", turns.size())
+                    .set("turns_json", encodedTurns)
+                    .set("failure_code", null)
+                    .set("updated_at", now)
+                    .set("expires_at", expiresAt));
+                row.status = EditProposalStatus.READY.code();
+                row.turnCount = turns.size();
+                row.turnsJson = encodedTurns;
+                row.failureCode = null;
+                row.updatedAt = now;
+                row.expiresAt = expiresAt;
+                chatUpdates.aiEditEventInTx(user, id, targetType.name(), row.targetId, row.targetName, "READY", null);
+                return new StopEditResponse(true, toView(row));
+            }
+            proposals.delete(new QueryWrapper<AiEditProposal>().eq("id", id).eq("user_id", user));
+            chatUpdates.aiEditEventInTx(user, id, targetType.name(), row.targetId, row.targetName, "DISCARDED", null);
+            return new StopEditResponse(true, null);
+        });
+        cancelRunning(id);
+        return response == null ? new StopEditResponse(false, null) : response;
     }
 
     public List<EditProposalView> listPending(UUID user) {
@@ -421,13 +479,30 @@ public class AiEditService {
                                ZoneId zone,
                                Locale locale,
                                Instant expectedUpdatedAt) {
+        var run = new RunningGeneration(new AtomicBoolean(), new AtomicReference<>());
+        var previous = running.put(proposalId, run);
+        if (previous != null) {
+            previous.cancel();
+        }
         try {
-            taskExecutor.submit(RequestIds.wrap(() ->
+            Future<?> submitted = taskExecutor.submit(RequestIds.wrap(() ->
                 runGeneration(proposalId, user, target, targetType, targetId, loaded, previousDraft,
-                    turns, zone, locale, expectedUpdatedAt)));
+                    turns, zone, locale, expectedUpdatedAt, run)));
+            run.future().set(submitted);
+            if (run.stopRequested().get()) {
+                submitted.cancel(true);
+            }
         } catch (RejectedExecutionException ex) {
+            running.remove(proposalId, run);
             markFailed(proposalId, user, targetType, targetId, loaded.targetName(), expectedUpdatedAt, "AI_UPSTREAM_BUSY");
             throw problem(503, "AI_UPSTREAM_BUSY").retryAfter(5);
+        }
+    }
+
+    private void cancelRunning(UUID proposalId) {
+        var active = running.remove(proposalId);
+        if (active != null) {
+            active.cancel();
         }
     }
 
@@ -441,11 +516,15 @@ public class AiEditService {
                                List<EditTurnView> turns,
                                ZoneId zone,
                                Locale locale,
-                               Instant expectedUpdatedAt) {
+                               Instant expectedUpdatedAt,
+                               RunningGeneration run) {
         LocaleContext previousLocale = LocaleContextHolder.getLocaleContext();
         LocaleContextHolder.setLocale(locale);
         boolean english = "en".equalsIgnoreCase(locale.getLanguage());
         try {
+            if (run.stopRequested().get() || Thread.currentThread().isInterrupted()) {
+                return;
+            }
             var context = new LinkedHashMap<String, Object>();
             context.put("today", now().atZone(zone).toLocalDate().toString());
             context.put("timeZone", zone.getId());
@@ -510,6 +589,10 @@ public class AiEditService {
                     current.targetName, "READY", null);
             });
         } catch (RuntimeException ex) {
+            if (run.stopRequested().get() || Thread.currentThread().isInterrupted()) {
+                log.debug("AI quick edit generation stopped for proposalId={}, targetType={}", proposalId, targetType);
+                return;
+            }
             if (ex instanceof ApiProblem p) {
                 log.warn("AI quick edit generation failed for proposalId={}, targetType={}, code={}",
                     proposalId, targetType, p.code);
@@ -520,6 +603,7 @@ public class AiEditService {
                 markFailed(proposalId, user, targetType, targetId, loaded.targetName(), expectedUpdatedAt, "AI_GENERATION_FAILED");
             }
         } finally {
+            running.remove(proposalId, run);
             if (previousLocale == null) {
                 LocaleContextHolder.resetLocaleContext();
             } else {
@@ -2256,5 +2340,15 @@ public class AiEditService {
     private record NormalizedMeals(
         List<MealItemInput> inputs,
         List<Map<String, Object>> itemSnapshots) {
+    }
+
+    private record RunningGeneration(AtomicBoolean stopRequested, AtomicReference<Future<?>> future) {
+        void cancel() {
+            stopRequested.set(true);
+            Future<?> submitted = future.get();
+            if (submitted != null) {
+                submitted.cancel(true);
+            }
+        }
     }
 }

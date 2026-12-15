@@ -132,6 +132,11 @@ public final class AiEditModels {
         List<String> notices) {
     }
 
+    public record StopEditResponse(
+        boolean stopped,
+        EditProposalView proposal) {
+    }
+
     // --- Structured AI Outputs (strict JSON) ---
 
     public record TargetValuesAi(

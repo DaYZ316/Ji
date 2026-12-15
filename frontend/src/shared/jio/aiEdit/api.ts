@@ -56,6 +56,11 @@ export type ConfirmAiEditResult = {
   notices: string[]
 }
 
+export type StopAiEditResult = {
+  stopped: boolean
+  proposal: AiEditProposal | null
+}
+
 export type CreateAiEditInput = {
   targetType: AiEditTargetType
   targetId?: string | null
@@ -104,6 +109,12 @@ export const rebaseAiEdit = (id: string, signal?: AbortSignal) =>
 
 export const confirmAiEdit = (id: string, signal?: AbortSignal) =>
   requestJson<ConfirmAiEditResult>('/api/v1/ai/edits/' + encodeURIComponent(id) + '/confirm', {
+    method: 'POST',
+    signal,
+  })
+
+export const stopAiEdit = (id: string, signal?: AbortSignal) =>
+  requestJson<StopAiEditResult>('/api/v1/ai/edits/' + encodeURIComponent(id) + '/stop', {
     method: 'POST',
     signal,
   })

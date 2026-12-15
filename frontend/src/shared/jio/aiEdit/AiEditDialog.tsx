@@ -172,6 +172,7 @@ export function AiEditDialog() {
     submitting,
     confirming,
     discarding,
+    stopping,
     adjustToken,
     staleConflict,
     error,
@@ -181,6 +182,7 @@ export function AiEditDialog() {
     submitRebase,
     confirmCurrent,
     discardCurrent,
+    stopCurrent,
   } = useAiEdit()
 
   const baseId = useId()
@@ -204,11 +206,11 @@ export function AiEditDialog() {
   )
 
   const beginClose = useCallback(() => {
-    if (confirming || discarding) return
+    if (confirming || discarding || stopping) return
     setInput('')
     setOptimisticInstruction(null)
     closeDialog()
-  }, [confirming, discarding, closeDialog])
+  }, [confirming, discarding, stopping, closeDialog])
 
   // Focus the compose textarea right after the floating mini-window opens.
   useEffect(() => {
@@ -311,7 +313,7 @@ export function AiEditDialog() {
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
-      if (confirming || discarding) return
+      if (confirming || discarding || stopping) return
       event.preventDefault()
       event.stopPropagation()
       beginClose()
@@ -324,7 +326,7 @@ export function AiEditDialog() {
     return () => {
       window.removeEventListener('keydown', onKeyDown, true)
     }
-  }, [desktopOpen, anchorEl, confirming, discarding, beginClose])
+  }, [desktopOpen, anchorEl, confirming, discarding, stopping, beginClose])
 
   const handleDragStart = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || !panelRef.current) return
@@ -402,9 +404,22 @@ export function AiEditDialog() {
     proposal.routePath !== location.pathname,
   )
 
+  const isGenerating = proposal?.status === 'GENERATING'
+  const reachedMaxTurns = Boolean(
+    proposal && !isGenerating && proposal.turnCount >= proposal.maxTurns,
+  )
+  const textareaDisabled =
+    submitting ||
+    confirming ||
+    discarding ||
+    stopping ||
+    (loadingProposal && !proposal) ||
+    reachedMaxTurns
+  const canSend = !textareaDisabled && !isGenerating && Boolean(input.trim())
+
   const handleSubmit = useCallback(async () => {
     const trimmed = input.trim()
-    if (!trimmed || submitting || confirming || discarding) return
+    if (!trimmed || textareaDisabled || isGenerating) return
     setOptimisticInstruction(trimmed)
     setInput('')
     const ok = proposal ? await submitRefine(trimmed) : await submitInstruction(trimmed)
@@ -414,7 +429,30 @@ export function AiEditDialog() {
       setOptimisticInstruction(null)
       setInput(trimmed)
     }
-  }, [input, submitting, confirming, discarding, proposal, submitRefine, submitInstruction])
+  }, [input, textareaDisabled, isGenerating, proposal, submitRefine, submitInstruction])
+
+  const handleStop = useCallback(async () => {
+    if (!proposal || proposal.status !== 'GENERATING' || stopping || confirming || discarding) {
+      return
+    }
+    const interruptedInstruction = proposal.turns.at(-1)?.instruction ?? optimisticInstruction ?? ''
+    const result = await stopCurrent()
+    setOptimisticInstruction(null)
+    if (!result?.stopped) return
+    if (!input.trim() && interruptedInstruction) {
+      setInput(interruptedInstruction)
+      requestAnimationFrame(() => {
+        const node = textareaRef.current
+        if (!node) return
+        node.focus({ preventScroll: true })
+        node.setSelectionRange(0, node.value.length)
+      })
+    } else {
+      requestAnimationFrame(() => {
+        textareaRef.current?.focus({ preventScroll: true })
+      })
+    }
+  }, [proposal, stopping, confirming, discarding, optimisticInstruction, stopCurrent, input])
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key !== 'Enter' || event.shiftKey || composing || event.nativeEvent.isComposing) {
@@ -524,23 +562,7 @@ export function AiEditDialog() {
             <div className={styles.assistantTurn}>
               {replyText && <JioMarkdown text={replyText} compact />}
 
-              {isGeneratingTurn && (
-                <>
-                  {renderWorkingIndicator(t(($) => $.aiEdit.generating))}
-                  {proposal && (
-                    <div className={styles.turnActions}>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        disabled={discarding}
-                        onClick={() => void discardCurrent()}
-                      >
-                        {t(($) => $.aiEdit.discard)}
-                      </Button>
-                    </div>
-                  )}
-                </>
-              )}
+              {isGeneratingTurn && renderWorkingIndicator(t(($) => $.aiEdit.generating))}
 
               {isFailedTurn && proposal && (
                 <div className={styles.failedTurn}>
@@ -640,12 +662,6 @@ export function AiEditDialog() {
     </div>
   ) : null
 
-  const composerDisabled =
-    submitting ||
-    confirming ||
-    discarding ||
-    proposal?.status === 'GENERATING' ||
-    Boolean(proposal && proposal.turnCount >= proposal.maxTurns)
   const composerPlaceholder = proposal
     ? t(($) => $.aiEdit.refinePlaceholder)
     : t(($) => $.aiEdit.inputPlaceholder)
@@ -658,7 +674,7 @@ export function AiEditDialog() {
         rows={2}
         maxLength={500}
         value={input}
-        disabled={composerDisabled}
+        disabled={textareaDisabled}
         placeholder={composerPlaceholder}
         aria-label={composerPlaceholder}
         onChange={(event) => setInput(event.target.value)}
@@ -672,24 +688,40 @@ export function AiEditDialog() {
           shape="circle"
           size="sm"
           aria-label={t(($) => $.close)}
-          disabled={confirming || discarding}
+          disabled={confirming || discarding || stopping}
           onClick={beginClose}
         >
           <CloseIcon />
         </Button>
-        <LoadingButton
-          type="button"
-          variant="primary"
-          shape="circle"
-          size="sm"
-          busy={submitting}
-          busyLabel={t(($) => $.sending)}
-          disabled={composerDisabled || !input.trim()}
-          aria-label={submitting ? t(($) => $.sending) : t(($) => $.send)}
-          onClick={() => void handleSubmit()}
-        >
-          <JioActionIcon name="send" />
-        </LoadingButton>
+        {isGenerating ? (
+          <Button
+            type="button"
+            className={styles.composerAction}
+            variant="primary"
+            shape="circle"
+            size="sm"
+            disabled={stopping || confirming || discarding}
+            aria-label={t(($) => $.stop)}
+            onClick={() => void handleStop()}
+          >
+            <JioActionIcon name="stop" />
+          </Button>
+        ) : (
+          <LoadingButton
+            type="button"
+            className={styles.composerAction}
+            variant="primary"
+            shape="circle"
+            size="sm"
+            busy={submitting}
+            busyLabel={t(($) => $.sending)}
+            disabled={!canSend}
+            aria-label={submitting ? t(($) => $.sending) : t(($) => $.send)}
+            onClick={() => void handleSubmit()}
+          >
+            <JioActionIcon name="send" />
+          </LoadingButton>
+        )}
       </div>
     </div>
   )

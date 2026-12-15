@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { ErrorDescription } from '@/shared/api/errors'
-import type { AiEditProposal, AiEditTargetType } from './api'
+import type { AiEditProposal, AiEditTargetType, StopAiEditResult } from './api'
 
 export type AiEditTargetRequest = {
   targetType: AiEditTargetType
@@ -20,6 +20,7 @@ export type AiEditContextValue = {
   submitting: boolean
   confirming: boolean
   discarding: boolean
+  stopping: boolean
   busyProposalId: string | null
   adjustToken: number
   staleConflict: boolean
@@ -41,6 +42,7 @@ export type AiEditContextValue = {
   submitRebase: () => Promise<void>
   confirmCurrent: () => Promise<void>
   discardCurrent: () => Promise<void>
+  stopCurrent: () => Promise<StopAiEditResult | null>
   confirmProposal: (proposalId: string) => Promise<void>
   discardProposal: (proposalId: string) => Promise<void>
   clearError: () => void

@@ -12,6 +12,7 @@ import { useToast } from '@/shared/ui/toast/toastContext'
 import {
   type AiEditProposal,
   type AiEditTargetType,
+  type StopAiEditResult,
   confirmAiEdit,
   createAiEdit,
   currentBrowserTimeZone,
@@ -20,6 +21,7 @@ import {
   listPendingAiEdits,
   rebaseAiEdit,
   refineAiEdit,
+  stopAiEdit,
 } from './api'
 
 import { AiEditContext, type AiEditContextValue, type AiEditTargetRequest } from './context'
@@ -70,6 +72,7 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
   const [submitting, setSubmitting] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [discarding, setDiscarding] = useState(false)
+  const [stopping, setStopping] = useState(false)
   const [busyProposalId, setBusyProposalId] = useState<string | null>(null)
   const [adjustToken, setAdjustToken] = useState(0)
   const [staleConflict, setStaleConflict] = useState(false)
@@ -325,7 +328,7 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
 
   const submitInstruction = useCallback(
     async (instruction: string) => {
-      if (!target || submitting || submittingRef.current) return false
+      if (!target || submitting || stopping || submittingRef.current) return false
       const trimmed = instruction.trim()
       if (!trimmed) return false
       submittingRef.current = true
@@ -369,12 +372,12 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
         setSubmitting(false)
       }
     },
-    [target, submitting, handleApiFailure, syncPendingForTarget],
+    [target, submitting, stopping, handleApiFailure, syncPendingForTarget],
   )
 
   const submitRefine = useCallback(
     async (instruction: string) => {
-      if (!proposal || submitting || submittingRef.current) return false
+      if (!proposal || submitting || stopping || submittingRef.current) return false
       const trimmed = instruction.trim()
       if (!trimmed) return false
       submittingRef.current = true
@@ -411,11 +414,11 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
         setSubmitting(false)
       }
     },
-    [proposal, submitting, handleApiFailure, syncPendingForTarget],
+    [proposal, submitting, stopping, handleApiFailure, syncPendingForTarget],
   )
 
   const submitRebase = useCallback(async () => {
-    if (!proposal || submitting || submittingRef.current) return
+    if (!proposal || submitting || stopping || submittingRef.current) return
     submittingRef.current = true
     setSubmitting(true)
     setError(undefined)
@@ -447,11 +450,11 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
       submittingRef.current = false
       setSubmitting(false)
     }
-  }, [proposal, submitting, handleApiFailure, syncPendingForTarget])
+  }, [proposal, submitting, stopping, handleApiFailure, syncPendingForTarget])
 
   const confirmProposal = useCallback(
     async (proposalId: string) => {
-      if (!proposalId || confirming || discarding) return
+      if (!proposalId || confirming || discarding || stopping) return
       setConfirming(true)
       setBusyProposalId(proposalId)
       if (activeProposalIdRef.current === proposalId) {
@@ -513,12 +516,12 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
         setBusyProposalId(null)
       }
     },
-    [confirming, discarding, handleApiFailure, openProposal, toast, t],
+    [confirming, discarding, stopping, handleApiFailure, openProposal, toast, t],
   )
 
   const discardProposal = useCallback(
     async (proposalId: string) => {
-      if (!proposalId || confirming || discarding) return
+      if (!proposalId || confirming || discarding || stopping) return
       setDiscarding(true)
       setBusyProposalId(proposalId)
       if (activeProposalIdRef.current === proposalId) {
@@ -557,7 +560,7 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
         setBusyProposalId(null)
       }
     },
-    [confirming, discarding, handleApiFailure, toast],
+    [confirming, discarding, stopping, handleApiFailure, toast],
   )
 
   const confirmCurrent = useCallback(async () => {
@@ -566,14 +569,70 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
   }, [proposal, confirmProposal])
 
   const discardCurrent = useCallback(async () => {
-    if (!proposal || confirming || discarding) {
-      setOpen(false)
-      setProposal(undefined)
-      setTarget(undefined)
+    if (!proposal || confirming || discarding || stopping) {
+      if (!confirming && !discarding && !stopping) {
+        setOpen(false)
+        setProposal(undefined)
+        setTarget(undefined)
+      }
       return
     }
     await discardProposal(proposal.id)
-  }, [proposal, confirming, discarding, discardProposal])
+  }, [proposal, confirming, discarding, stopping, discardProposal])
+
+  const stopCurrent = useCallback(async (): Promise<StopAiEditResult | null> => {
+    if (!proposal || confirming || discarding || stopping) return null
+    const proposalId = proposal.id
+    setStopping(true)
+    setBusyProposalId(proposalId)
+    if (activeProposalIdRef.current === proposalId) {
+      setError(undefined)
+    }
+    try {
+      const result = await stopAiEdit(proposalId)
+      if (result.proposal) {
+        const nextProposal = result.proposal
+        setPendingEdits((old) => {
+          const exists = old.some((item) => item.id === nextProposal.id)
+          return exists
+            ? old.map((item) => (item.id === nextProposal.id ? nextProposal : item))
+            : [nextProposal, ...old]
+        })
+        if (activeProposalIdRef.current === proposalId) {
+          setProposal(nextProposal)
+        }
+      } else {
+        setPendingEdits((old) => old.filter((item) => item.id !== proposalId))
+        if (activeProposalIdRef.current === proposalId) {
+          setActiveAiEditId(null)
+          setProposal(undefined)
+          setStaleConflict(false)
+        }
+      }
+      window.dispatchEvent(new CustomEvent('ji:jio-notifications'))
+      return result
+    } catch (failure: unknown) {
+      if (failure instanceof ApiError && failure.status === 404) {
+        setPendingEdits((old) => old.filter((item) => item.id !== proposalId))
+        if (activeProposalIdRef.current === proposalId) {
+          setActiveAiEditId(null)
+          setProposal(undefined)
+          setStaleConflict(false)
+        }
+        window.dispatchEvent(new CustomEvent('ji:jio-notifications'))
+        return { stopped: false, proposal: null }
+      }
+      if (activeProposalIdRef.current === proposalId) {
+        handleApiFailure(failure)
+      } else {
+        toast.showError({ id: 'ai-edit-error', error: describeError(failure) })
+      }
+      return null
+    } finally {
+      setStopping(false)
+      setBusyProposalId(null)
+    }
+  }, [proposal, confirming, discarding, stopping, handleApiFailure, toast])
 
   const clearError = useCallback(() => setError(undefined), [])
 
@@ -588,6 +647,7 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
       submitting,
       confirming,
       discarding,
+      stopping,
       busyProposalId,
       adjustToken,
       staleConflict,
@@ -602,6 +662,7 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
       submitRebase,
       confirmCurrent,
       discardCurrent,
+      stopCurrent,
       confirmProposal,
       discardProposal,
       clearError,
@@ -616,6 +677,7 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
       submitting,
       confirming,
       discarding,
+      stopping,
       busyProposalId,
       adjustToken,
       staleConflict,
@@ -630,6 +692,7 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
       submitRebase,
       confirmCurrent,
       discardCurrent,
+      stopCurrent,
       confirmProposal,
       discardProposal,
       clearError,
