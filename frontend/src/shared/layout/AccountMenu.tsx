@@ -751,6 +751,14 @@ export function AccountMenu() {
                 >
                   {t(($) => $.navigation.officialAi)}
                 </NavLink>
+                <NavLink
+                  to="/admin/redemption-codes"
+                  data-previous={previous('/admin/redemption-codes')}
+                  state={closingState}
+                  onClick={stayOnCurrentPage}
+                >
+                  {t(($) => $.navigation.redemptionCodes)}
+                </NavLink>
               </div>
             )}
           </nav>
