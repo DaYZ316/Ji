@@ -2,7 +2,42 @@ import styles from './GlobalScrollbar.module.css'
 import { scrollbarVisibility } from './scrollbarVisibility'
 
 type Axis = 'vertical' | 'horizontal'
+type CornerRadius = { x: number; y: number }
 const overlay = '[data-scrollbar-overlay]'
+
+function parseCornerRadius(value: string): CornerRadius {
+  const parts = value.trim().split(/\s+/)
+  const parsePx = (token: string | undefined) => {
+    const num = Number.parseFloat(token ?? '')
+    return Number.isFinite(num) && num > 0 ? num : 0
+  }
+  const x = parsePx(parts[0])
+  const y = parts.length > 1 ? parsePx(parts[1]) : x
+  return { x, y }
+}
+
+function innerCorner(
+  radiusValue: string,
+  borderXWidth: string,
+  borderYWidth: string,
+  scaleX: number,
+  scaleY: number,
+): CornerRadius {
+  const raw = parseCornerRadius(radiusValue)
+  const bx = Number.parseFloat(borderXWidth) || 0
+  const by = Number.parseFloat(borderYWidth) || 0
+  return {
+    x: Math.max(0, raw.x - bx) * scaleX,
+    y: Math.max(0, raw.y - by) * scaleY,
+  }
+}
+
+function cornerIntrusion(edgeGap: number, crossRadius: number, axisRadius: number): number {
+  if (axisRadius <= 0 || edgeGap >= crossRadius) return 0
+  if (crossRadius <= 0 || edgeGap <= 0) return axisRadius
+  const ratio = (crossRadius - edgeGap) / crossRadius
+  return axisRadius * (1 - Math.sqrt(Math.max(0, 1 - ratio * ratio)))
+}
 
 function createScrollbar(scroller: HTMLElement, axis: Axis, label: string, wake: () => void) {
   const horizontal = axis === 'horizontal'
@@ -60,17 +95,51 @@ function createScrollbar(scroller: HTMLElement, axis: Axis, label: string, wake:
   }
   const update = () => {
     const rect = scroller.getBoundingClientRect()
-    let borderRadius = getComputedStyle(scroller).borderRadius
-    let left = Math.max(0, rect.left + scroller.clientLeft)
-    let top = Math.max(0, rect.top + scroller.clientTop)
-    let right = Math.min(
-      document.documentElement.clientWidth,
-      rect.left + scroller.clientLeft + scroller.clientWidth,
+    const scrollerCss = getComputedStyle(scroller)
+    const scaleX = scroller.offsetWidth > 0 ? rect.width / scroller.offsetWidth : 1
+    const scaleY = scroller.offsetHeight > 0 ? rect.height / scroller.offsetHeight : 1
+    const x = rect.left + scroller.clientLeft * scaleX
+    const y = rect.top + scroller.clientTop * scaleY
+    const width = scroller.clientWidth * scaleX
+    const height = scroller.clientHeight * scaleY
+
+    let left = Math.max(0, x)
+    let top = Math.max(0, y)
+    let right = Math.min(document.documentElement.clientWidth, x + width)
+    let bottom = Math.min(document.documentElement.clientHeight, y + height)
+
+    let tl = innerCorner(
+      scrollerCss.borderTopLeftRadius,
+      scrollerCss.borderLeftWidth,
+      scrollerCss.borderTopWidth,
+      scaleX,
+      scaleY,
     )
-    let bottom = Math.min(
-      document.documentElement.clientHeight,
-      rect.top + scroller.clientTop + scroller.clientHeight,
+    let tr = innerCorner(
+      scrollerCss.borderTopRightRadius,
+      scrollerCss.borderRightWidth,
+      scrollerCss.borderTopWidth,
+      scaleX,
+      scaleY,
     )
+    let br = innerCorner(
+      scrollerCss.borderBottomRightRadius,
+      scrollerCss.borderRightWidth,
+      scrollerCss.borderBottomWidth,
+      scaleX,
+      scaleY,
+    )
+    let bl = innerCorner(
+      scrollerCss.borderBottomLeftRadius,
+      scrollerCss.borderLeftWidth,
+      scrollerCss.borderBottomWidth,
+      scaleX,
+      scaleY,
+    )
+
+    let startInset = horizontal ? bl.x : tr.y
+    let endInset = horizontal ? br.x : br.y
+
     for (
       let parent = scroller.parentElement;
       parent && parent !== document.body;
@@ -78,45 +147,101 @@ function createScrollbar(scroller: HTMLElement, axis: Axis, label: string, wake:
     ) {
       const css = getComputedStyle(parent)
       const bounds = parent.getBoundingClientRect()
-      // A rounded frame often wraps a square scroll area (for example a select).
-      // Mirror its corners when both boxes share the same clipping boundary.
-      if (
-        css.overflowX !== 'visible' &&
-        css.overflowY !== 'visible' &&
-        Math.abs(bounds.left + parent.clientLeft - rect.left - scroller.clientLeft) < 1 &&
-        Math.abs(bounds.top + parent.clientTop - rect.top - scroller.clientTop) < 1 &&
-        Math.abs(parent.clientWidth - scroller.clientWidth) < 1 &&
-        Math.abs(parent.clientHeight - scroller.clientHeight) < 1
-      )
-        borderRadius = css.borderRadius
+      const pScaleX = parent.offsetWidth > 0 ? bounds.width / parent.offsetWidth : 1
+      const pScaleY = parent.offsetHeight > 0 ? bounds.height / parent.offsetHeight : 1
+      const pLeft = bounds.left + parent.clientLeft * pScaleX
+      const pTop = bounds.top + parent.clientTop * pScaleY
+      const pRight = pLeft + parent.clientWidth * pScaleX
+      const pBottom = pTop + parent.clientHeight * pScaleY
+
+      if (css.overflowX !== 'visible' && css.overflowY !== 'visible') {
+        const pTL = innerCorner(
+          css.borderTopLeftRadius,
+          css.borderLeftWidth,
+          css.borderTopWidth,
+          pScaleX,
+          pScaleY,
+        )
+        const pTR = innerCorner(
+          css.borderTopRightRadius,
+          css.borderRightWidth,
+          css.borderTopWidth,
+          pScaleX,
+          pScaleY,
+        )
+        const pBR = innerCorner(
+          css.borderBottomRightRadius,
+          css.borderRightWidth,
+          css.borderBottomWidth,
+          pScaleX,
+          pScaleY,
+        )
+        const pBL = innerCorner(
+          css.borderBottomLeftRadius,
+          css.borderLeftWidth,
+          css.borderBottomWidth,
+          pScaleX,
+          pScaleY,
+        )
+        const gapLeft = x - pLeft
+        const gapTop = y - pTop
+        const gapRight = pRight - (x + width)
+        const gapBottom = pBottom - (y + height)
+
+        if (Math.abs(gapTop) < 1 && Math.abs(gapLeft) < 1) tl = pTL
+        if (Math.abs(gapTop) < 1 && Math.abs(gapRight) < 1) tr = pTR
+        if (Math.abs(gapBottom) < 1 && Math.abs(gapRight) < 1) br = pBR
+        if (Math.abs(gapBottom) < 1 && Math.abs(gapLeft) < 1) bl = pBL
+
+        if (!horizontal) {
+          startInset = Math.max(
+            startInset,
+            Math.max(0, cornerIntrusion(gapRight, pTR.x, pTR.y) - Math.max(0, gapTop)),
+          )
+          endInset = Math.max(
+            endInset,
+            Math.max(0, cornerIntrusion(gapRight, pBR.x, pBR.y) - Math.max(0, gapBottom)),
+          )
+        } else {
+          startInset = Math.max(
+            startInset,
+            Math.max(0, cornerIntrusion(gapBottom, pBL.y, pBL.x) - Math.max(0, gapLeft)),
+          )
+          endInset = Math.max(
+            endInset,
+            Math.max(0, cornerIntrusion(gapBottom, pBR.y, pBR.x) - Math.max(0, gapRight)),
+          )
+        }
+      }
       if (css.overflowX !== 'visible') {
-        left = Math.max(left, bounds.left + parent.clientLeft)
-        right = Math.min(right, bounds.left + parent.clientLeft + parent.clientWidth)
+        left = Math.max(left, pLeft)
+        right = Math.min(right, pRight)
       }
       if (css.overflowY !== 'visible') {
-        top = Math.max(top, bounds.top + parent.clientTop)
-        bottom = Math.min(bottom, bounds.top + parent.clientTop + parent.clientHeight)
+        top = Math.max(top, pTop)
+        bottom = Math.min(bottom, pBottom)
       }
     }
-    const trackLength = Math.max(0, viewport())
+    const trackLength = Math.max(0, horizontal ? width : height)
+    const insetStart = Math.min(startInset, trackLength / 2)
+    const insetEnd = Math.min(endInset, Math.max(0, trackLength - insetStart))
+    const usableLength = Math.max(0, trackLength - insetStart - insetEnd)
     const length = Math.min(
-      trackLength,
-      Math.max(32, (trackLength * viewport()) / Math.max(1, viewport() + range())),
+      usableLength,
+      Math.max(32, (usableLength * viewport()) / Math.max(1, viewport() + range())),
     )
-    travel = trackLength - length
+    travel = Math.max(0, usableLength - length)
     const progress = range() > 0 ? Math.max(0, Math.min(1, position() / range())) : 0
-    const x = rect.left + scroller.clientLeft
-    const y = rect.top + scroller.clientTop
-    const width = scroller.clientWidth
-    const height = scroller.clientHeight
+    const borderRadius = `${Math.round(tl.x)}px ${Math.round(tr.x)}px ${Math.round(br.x)}px ${Math.round(bl.x)}px / ${Math.round(tl.y)}px ${Math.round(tr.y)}px ${Math.round(br.y)}px ${Math.round(bl.y)}px`
     const scrollable =
       range() > 1 &&
       trackLength > 0 &&
+      usableLength > 0 &&
       right > left &&
       bottom > top &&
-      getComputedStyle(scroller).visibility === 'visible' &&
+      scrollerCss.visibility === 'visible' &&
       !scroller.closest('[inert], [aria-hidden="true"], [data-open="false"]') &&
-      (horizontal ? y + height <= bottom : x + width <= right)
+      (horizontal ? y + height <= bottom + 0.5 : x + width <= right + 0.5)
     const persistent = alwaysVisible()
     thumb.dataset.scrollable = String(scrollable)
     thumb.dataset.alwaysVisible = String(persistent)
@@ -142,7 +267,7 @@ function createScrollbar(scroller: HTMLElement, axis: Axis, label: string, wake:
     }))
       track.style.setProperty(`--scrollbar-track-${key}`, `${value}px`)
     thumb.style.setProperty('--scrollbar-height', `${length}px`)
-    thumb.style.setProperty('--scrollbar-offset', `${progress * travel}px`)
+    thumb.style.setProperty('--scrollbar-offset', `${insetStart + progress * travel}px`)
     track.style.setProperty('--scrollbar-track-radius', borderRadius)
     thumb.setAttribute('aria-valuenow', String(Math.round(progress * 100)))
     track.hidden = false
