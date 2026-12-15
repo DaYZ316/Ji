@@ -789,6 +789,8 @@ export default {
     noticeReady: '修改方案已就绪，点击查看修改前后对比并确认',
     noticeFailed: '修改方案未能生成，点击重试或移除',
     diffCountChip: '{{count}} 处改动',
+    diffUnit: '处调整',
+    diffFilterGroup: '按改动类型筛选',
     reviewAction: '查看并确认',
     targets: {
       TRAINING_PLAN: '训练计划',

@@ -895,6 +895,8 @@ export default {
     noticeReady: 'Changes ready—click to review before/after and confirm',
     noticeFailed: 'Failed to generate edit—click to retry or remove',
     diffCountChip: '{{count}} changes',
+    diffUnit: 'edits',
+    diffFilterGroup: 'Filter by change type',
     reviewAction: 'Review',
     targets: {
       TRAINING_PLAN: 'Training Plan',
