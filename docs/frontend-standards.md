@@ -67,6 +67,7 @@ frontend/src/
 - 自定义 Hook 接收 DOM Ref 时，参数使用 `xxxRef` 或 `ref` 命名，保留明确的 `RefObject` 类型。当前 React Hooks 检查器按名称辅助识别
   Ref；2026-11-09 阅读页的 `track` 参数在 Effect 中测量 DOM 时被误判为修改 Hook 入参，改为 `trackRef` 后定向 ESLint
   通过，无需禁用不可变性规则或改变动画行为。
+- 自定义 Hook 返回给调用方合并或转发使用的 Ref 时，返回稳定的回调 Ref 而非内部 `RefObject`；调用方不要在渲染或回调中直接写 `hook.ref.current`，否则会触发 `react-hooks/immutability` / `react-hooks/refs`（2026-12-15 `useCircleHover` 排查）。
 - 分步表单以 `key` 按步骤重新挂载时，原触发按钮随旧表单卸载，焦点会落回页面开头；切步后应主动聚焦新步骤的首个字段。若导航发生在提交仍忙碌期间，
   `fieldset disabled` 会让聚焦静默失败，需等忙碌状态结束后再聚焦（2026-10-30 Welcome 资料步骤排查结论）。
 - `react-hooks/purity` 也会检查组件体内定义、由事件处理器调用的嵌套函数：`performance.now()`、`Date.now()`
