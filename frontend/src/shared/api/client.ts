@@ -519,6 +519,7 @@ export async function requestEvents(
   signal: AbortSignal,
   connectTimeoutMs = 15000,
   idleTimeoutMs = 35000,
+  onOpen?: () => void,
 ) {
   if (!path.startsWith('/api/v1/')) throw new RequestFailure('request', false)
   const started = epoch
@@ -548,6 +549,7 @@ export async function requestEvents(
       throw new RequestFailure('invalidResponse', false)
     }
     resetIdle()
+    onOpen?.()
     await readSse(
       response.body,
       (data, eventName) => {

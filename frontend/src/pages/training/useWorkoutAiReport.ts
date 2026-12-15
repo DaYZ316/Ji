@@ -4,6 +4,7 @@ import { describeError } from '@/shared/api/client'
 import { type ChatEvent, getNotices, readNotice } from '@/shared/jio/chatApi'
 import { useJio } from '@/shared/jio/context'
 import { registerActiveNoticeHandler } from '@/shared/jio/unread'
+import { useJioStreamStatus } from '@/shared/jio/useJioEvents'
 import {
   announceWorkoutReportUpdated,
   fetchWorkoutAiReportState,
@@ -46,6 +47,7 @@ export function useWorkoutAiReport({
   }, [toast])
 
   const jio = useJio()
+  const streamStatus = useJioStreamStatus()
   const fastAiEnabled = jio.fastAiEnabled ?? jio.aiEnabled
   const refreshAiPlan = jio.refreshPlan
 
@@ -66,6 +68,10 @@ export function useWorkoutAiReport({
           report: null,
           starting: false,
         }
+  const isGeneratingRef = useRef(false)
+  useEffect(() => {
+    isGeneratingRef.current = current.status === 'GENERATING'
+  }, [current.status])
 
   const refresh = useCallback(
     async (signal?: AbortSignal) => {
@@ -191,10 +197,17 @@ export function useWorkoutAiReport({
         }
       })
     }
+    const onReconnected = () => {
+      if (isGeneratingRef.current) {
+        void refresh()
+      }
+    }
     window.addEventListener('ji:jio-stream', onStream)
+    window.addEventListener('ji:jio-stream-reconnected', onReconnected)
     return () => {
       unregister()
       window.removeEventListener('ji:jio-stream', onStream)
+      window.removeEventListener('ji:jio-stream-reconnected', onReconnected)
     }
   }, [active, workoutId, refresh, refreshAiPlan, t])
 
@@ -218,12 +231,12 @@ export function useWorkoutAiReport({
     return () => abort.abort()
   }, [active, workoutId])
 
-  // 生成中兜底轮询（若 SSE 延迟或离线恢复）
+  // 仅在 SSE 降级时兜底轮询
   useEffect(() => {
-    if (!active || current.status !== 'GENERATING') return
+    if (!active || current.status !== 'GENERATING' || streamStatus !== 'degraded') return
     let cancelled = false
     const timerId = window.setInterval(() => {
-      if (cancelled) return
+      if (cancelled || document.visibilityState === 'hidden' || !navigator.onLine) return
       void fetchWorkoutAiReportState(workoutId)
         .then((res) => {
           if (cancelled || res.status === 'GENERATING') return
@@ -240,12 +253,12 @@ export function useWorkoutAiReport({
           }
         })
         .catch(() => undefined)
-    }, 3000)
+    }, 10000)
     return () => {
       cancelled = true
       window.clearInterval(timerId)
     }
-  }, [active, current.status, workoutId, cacheKey, refreshAiPlan])
+  }, [active, current.status, streamStatus, workoutId, cacheKey, refreshAiPlan])
 
   return {
     loaded: current.loaded,

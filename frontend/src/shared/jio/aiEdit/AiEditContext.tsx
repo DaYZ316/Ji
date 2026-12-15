@@ -5,8 +5,10 @@ import type { ErrorDescription } from '@/shared/api/errors'
 import { announceAiPlanRefresh } from '@/shared/account/aiPlan'
 import { announceNutritionUpdated } from '@/shared/nutrition/api'
 import { dispatchWeeklyScheduleUpdated } from '@/shared/training/weeklySchedule'
+import { type ChatEvent } from '@/shared/jio/chatApi'
 import { useJio } from '@/shared/jio/context'
 import { setActiveAiEditId } from '@/shared/jio/unread'
+import { getJioStreamStatus, useJioStreamStatus } from '@/shared/jio/useJioEvents'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import {
@@ -32,6 +34,40 @@ function matchesTarget(
   targetId?: string | null,
 ) {
   return item.targetType === targetType && (item.targetId ?? null) === (targetId ?? null)
+}
+
+function pickNewerProposal(
+  existing: AiEditProposal | undefined,
+  incoming: AiEditProposal,
+): AiEditProposal {
+  if (!existing || existing.id !== incoming.id) return incoming
+  const existingTime = Date.parse(existing.updatedAt)
+  const incomingTime = Date.parse(incoming.updatedAt)
+  if (Number.isFinite(existingTime) && Number.isFinite(incomingTime)) {
+    if (existingTime > incomingTime) return existing
+    if (
+      existingTime === incomingTime &&
+      existing.status !== 'GENERATING' &&
+      incoming.status === 'GENERATING'
+    ) {
+      return existing
+    }
+  }
+  return incoming
+}
+
+function upsertProposal(list: AiEditProposal[], incoming: AiEditProposal): AiEditProposal[] {
+  let found = false
+  const next: AiEditProposal[] = []
+  for (const item of list) {
+    if (item.id === incoming.id) {
+      next.push(pickNewerProposal(item, incoming))
+      found = true
+    } else if (!matchesTarget(item, incoming.targetType, incoming.targetId)) {
+      next.push(item)
+    }
+  }
+  return found ? next : [incoming, ...next]
 }
 
 function broadcastDomainRefresh(targetType: AiEditTargetType) {
@@ -62,6 +98,7 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
   const { t } = useTranslation('jio')
   const jio = useJio()
   const toast = useToast()
+  const streamStatus = useJioStreamStatus()
 
   const [pendingEdits, setPendingEdits] = useState<AiEditProposal[]>([])
   const [open, setOpen] = useState(false)
@@ -80,18 +117,36 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
 
   const activeProposalIdRef = useRef<string | undefined>(undefined)
   const activeTargetRef = useRef<AiEditTargetRequest | undefined>(undefined)
+  const proposalRef = useRef<AiEditProposal | undefined>(undefined)
+  const pendingEditsRef = useRef<AiEditProposal[]>([])
+  const initialLoadedRef = useRef(false)
+  const inFlightFetchRef = useRef(new Map<string, AbortController>())
+  const recentLocalStopRef = useRef<{ id: string; status: string; at: number } | null>(null)
   const submittingRef = useRef(false)
 
   useEffect(() => {
     activeProposalIdRef.current = open ? proposal?.id : undefined
     activeTargetRef.current = open ? target : undefined
-  }, [open, proposal?.id, target])
+    proposalRef.current = open ? proposal : undefined
+  }, [open, proposal, target])
+
+  useEffect(() => {
+    pendingEditsRef.current = pendingEdits
+  }, [pendingEdits])
+
+  const abortInFlightFetch = useCallback((proposalId: string) => {
+    const controller = inFlightFetchRef.current.get(proposalId)
+    if (controller) {
+      controller.abort()
+      inFlightFetchRef.current.delete(proposalId)
+    }
+  }, [])
 
   const attachMatchingFromList = useCallback((list: AiEditProposal[]) => {
     const currentId = activeProposalIdRef.current
     if (currentId) {
       const matched = list.find((item) => item.id === currentId)
-      if (matched) setProposal(matched)
+      if (matched) setProposal((prev) => pickNewerProposal(prev, matched))
       return
     }
     const currentTarget = activeTargetRef.current
@@ -99,7 +154,7 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
       const matched = list.find((item) =>
         matchesTarget(item, currentTarget.targetType, currentTarget.targetId),
       )
-      if (matched) setProposal(matched)
+      if (matched) setProposal((prev) => pickNewerProposal(prev, matched))
     }
   }, [])
 
@@ -107,7 +162,11 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
     async (targetToMatch: { targetType: AiEditTargetType; targetId?: string | null }) => {
       try {
         const list = await listPendingAiEdits()
-        setPendingEdits(list)
+        initialLoadedRef.current = true
+        setPendingEdits((old) => {
+          const oldMap = new Map(old.map((item) => [item.id, item]))
+          return list.map((item) => pickNewerProposal(oldMap.get(item.id), item))
+        })
         return list.find((item) =>
           matchesTarget(item, targetToMatch.targetType, targetToMatch.targetId),
         )
@@ -119,29 +178,141 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
   )
 
   useEffect(() => {
+    initialLoadedRef.current = false
     if (!userId) {
       setActiveAiEditId(null)
       return
     }
     const abort = new AbortController()
-    const load = () => {
+    const inFlightFetches = inFlightFetchRef.current
+
+    const refreshAll = (checkGeneratingResolution = false) => {
+      const watchedGeneratingIds = new Set<string>()
+      if (checkGeneratingResolution) {
+        for (const item of pendingEditsRef.current) {
+          if (item.status === 'GENERATING') watchedGeneratingIds.add(item.id)
+        }
+        if (proposalRef.current?.status === 'GENERATING') {
+          watchedGeneratingIds.add(proposalRef.current.id)
+        }
+      }
       void listPendingAiEdits(abort.signal)
         .then((list) => {
           if (abort.signal.aborted) return
-          setPendingEdits(list)
-          attachMatchingFromList(list)
+          initialLoadedRef.current = true
+          const oldMap = new Map(pendingEditsRef.current.map((item) => [item.id, item]))
+          const mergedList = list.map((item) => pickNewerProposal(oldMap.get(item.id), item))
+          setPendingEdits(mergedList)
+          attachMatchingFromList(mergedList)
+          if (checkGeneratingResolution && watchedGeneratingIds.size > 0) {
+            const resolved = Array.from(watchedGeneratingIds).some((id) => {
+              const found = mergedList.find((item) => item.id === id)
+              return !found || found.status !== 'GENERATING'
+            })
+            if (resolved) {
+              announceAiPlanRefresh()
+            }
+          }
         })
         .catch(() => undefined)
     }
-    load()
-    window.addEventListener('ji:ai-edit-updated', load)
-    window.addEventListener('ji:jio-notifications', load)
+
+    const onAiEditUpdated = (rawEvent: Event) => {
+      const detail = (rawEvent as CustomEvent<ChatEvent['data'] | undefined>).detail
+      const proposalId = typeof detail?.proposalId === 'string' ? detail.proposalId : undefined
+      const status = typeof detail?.status === 'string' ? detail.status : undefined
+      const targetType =
+        typeof detail?.targetType === 'string' ? (detail.targetType as AiEditTargetType) : undefined
+
+      if (!proposalId) {
+        refreshAll(true)
+        return
+      }
+
+      if (status === 'APPLIED' || status === 'DISCARDED') {
+        abortInFlightFetch(proposalId)
+        if (recentLocalStopRef.current?.id === proposalId) {
+          recentLocalStopRef.current = null
+        }
+        const wasTracked = pendingEditsRef.current.some((item) => item.id === proposalId)
+        setPendingEdits((old) => old.filter((item) => item.id !== proposalId))
+        if (activeProposalIdRef.current === proposalId) {
+          setActiveAiEditId(null)
+          setProposal(undefined)
+          setTarget(undefined)
+          setStaleConflict(false)
+          setOpen(false)
+        }
+        if (status === 'APPLIED' && wasTracked && targetType) {
+          broadcastDomainRefresh(targetType)
+        }
+        return
+      }
+
+      const recentStop = recentLocalStopRef.current
+      if (
+        recentStop &&
+        recentStop.id === proposalId &&
+        recentStop.status === status &&
+        Date.now() - recentStop.at < 5000
+      ) {
+        recentLocalStopRef.current = null
+        return
+      }
+
+      announceAiPlanRefresh()
+      abortInFlightFetch(proposalId)
+      const controller = new AbortController()
+      inFlightFetches.set(proposalId, controller)
+      void getAiEditProposal(proposalId, controller.signal)
+        .then((fresh) => {
+          if (controller.signal.aborted || abort.signal.aborted) return
+          setPendingEdits((old) => upsertProposal(old, fresh))
+          const currentTarget = activeTargetRef.current
+          if (
+            activeProposalIdRef.current === fresh.id ||
+            (!activeProposalIdRef.current &&
+              currentTarget &&
+              matchesTarget(fresh, currentTarget.targetType, currentTarget.targetId))
+          ) {
+            setProposal((prev) => pickNewerProposal(prev, fresh))
+          }
+        })
+        .catch((failure: unknown) => {
+          if (controller.signal.aborted || abort.signal.aborted) return
+          if (failure instanceof ApiError && failure.status === 404) {
+            setPendingEdits((old) => old.filter((item) => item.id !== proposalId))
+            if (activeProposalIdRef.current === proposalId) {
+              setActiveAiEditId(null)
+              setProposal(undefined)
+              setStaleConflict(false)
+            }
+          }
+        })
+        .finally(() => {
+          if (inFlightFetches.get(proposalId) === controller) {
+            inFlightFetches.delete(proposalId)
+          }
+        })
+    }
+
+    const onReconnected = () => {
+      refreshAll(true)
+    }
+
+    refreshAll(false)
+    window.addEventListener('ji:ai-edit-updated', onAiEditUpdated)
+    window.addEventListener('ji:jio-stream-reconnected', onReconnected)
     return () => {
       abort.abort()
-      window.removeEventListener('ji:ai-edit-updated', load)
-      window.removeEventListener('ji:jio-notifications', load)
+      for (const controller of inFlightFetches.values()) {
+        controller.abort()
+      }
+      inFlightFetches.clear()
+      window.removeEventListener('ji:ai-edit-updated', onAiEditUpdated)
+      window.removeEventListener('ji:jio-stream-reconnected', onReconnected)
     }
-  }, [userId, attachMatchingFromList])
+  }, [userId, attachMatchingFromList, abortInFlightFetch])
 
   useEffect(() => {
     const actionableId =
@@ -161,19 +332,22 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
     return Array.from(ids).sort().join(',')
   }, [pendingEdits, proposal])
 
-  // Keep polling background generation even when navigating across pages or closing the mini-window.
+  // Degraded-only fallback polling when SSE stream is unhealthy.
   useEffect(() => {
-    if (!userId || !generatingIdsKey) return
+    if (!userId || !generatingIdsKey || streamStatus !== 'degraded') return
     const watchedIds = new Set(generatingIdsKey.split(','))
     const abort = new AbortController()
     const poll = () => {
+      if (document.visibilityState === 'hidden' || !navigator.onLine) return
       void listPendingAiEdits(abort.signal)
         .then((list) => {
           if (abort.signal.aborted) return
-          setPendingEdits(list)
-          attachMatchingFromList(list)
+          const oldMap = new Map(pendingEditsRef.current.map((item) => [item.id, item]))
+          const mergedList = list.map((item) => pickNewerProposal(oldMap.get(item.id), item))
+          setPendingEdits(mergedList)
+          attachMatchingFromList(mergedList)
           const resolved = Array.from(watchedIds).some((id) => {
-            const found = list.find((item) => item.id === id)
+            const found = mergedList.find((item) => item.id === id)
             return !found || found.status !== 'GENERATING'
           })
           if (resolved) {
@@ -182,12 +356,12 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
         })
         .catch(() => undefined)
     }
-    const timer = setInterval(poll, 2500)
+    const timer = setInterval(poll, 10000)
     return () => {
       abort.abort()
       clearInterval(timer)
     }
-  }, [userId, generatingIdsKey, attachMatchingFromList])
+  }, [userId, generatingIdsKey, streamStatus, attachMatchingFromList])
 
   const hasPendingFor = useCallback(
     (targetType: AiEditTargetType, targetId?: string | null) =>
@@ -237,18 +411,20 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
         setProposal(undefined)
         setLoadingProposal(false)
         setOpen(true)
-        void syncPendingForTarget(nextTarget).then((matched) => {
-          if (!matched) return
-          const currentTarget = activeTargetRef.current
-          if (
-            !activeProposalIdRef.current &&
-            currentTarget &&
-            currentTarget.targetType === nextTarget.targetType &&
-            (currentTarget.targetId ?? null) === (nextTarget.targetId ?? null)
-          ) {
-            setProposal(matched)
-          }
-        })
+        if (!initialLoadedRef.current || getJioStreamStatus() === 'degraded') {
+          void syncPendingForTarget(nextTarget).then((matched) => {
+            if (!matched) return
+            const currentTarget = activeTargetRef.current
+            if (
+              !activeProposalIdRef.current &&
+              currentTarget &&
+              currentTarget.targetType === nextTarget.targetType &&
+              (currentTarget.targetId ?? null) === (nextTarget.targetId ?? null)
+            ) {
+              setProposal((prev) => pickNewerProposal(prev, matched))
+            }
+          })
+        }
       }
     },
     [pendingEdits, syncPendingForTarget],
@@ -342,11 +518,9 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
           instruction: trimmed,
           timeZone: target.timeZone ?? currentBrowserTimeZone(),
         })
-        setProposal(created)
-        setPendingEdits((old) => [
-          created,
-          ...old.filter((item) => !matchesTarget(item, created.targetType, created.targetId)),
-        ])
+        recentLocalStopRef.current = null
+        setProposal((prev) => pickNewerProposal(prev, created))
+        setPendingEdits((old) => upsertProposal(old, created))
         announceAiPlanRefresh()
         return true
       } catch (failure: unknown) {
@@ -386,8 +560,9 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
       setStaleConflict(false)
       try {
         const next = await refineAiEdit(proposal.id, trimmed)
-        setProposal(next)
-        setPendingEdits((old) => old.map((item) => (item.id === next.id ? next : item)))
+        recentLocalStopRef.current = null
+        setProposal((prev) => pickNewerProposal(prev, next))
+        setPendingEdits((old) => upsertProposal(old, next))
         announceAiPlanRefresh()
         return true
       } catch (failure: unknown) {
@@ -425,8 +600,9 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
     setStaleConflict(false)
     try {
       const next = await rebaseAiEdit(proposal.id)
-      setProposal(next)
-      setPendingEdits((old) => old.map((item) => (item.id === next.id ? next : item)))
+      recentLocalStopRef.current = null
+      setProposal((prev) => pickNewerProposal(prev, next))
+      setPendingEdits((old) => upsertProposal(old, next))
       announceAiPlanRefresh()
     } catch (failure: unknown) {
       if (failure instanceof ApiError && failure.code === 'AI_EDIT_GENERATING') {
@@ -461,7 +637,9 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
         setError(undefined)
       }
       try {
+        abortInFlightFetch(proposalId)
         const result = await confirmAiEdit(proposalId)
+        abortInFlightFetch(proposalId)
         setPendingEdits((old) => old.filter((item) => item.id !== proposalId))
         if (activeProposalIdRef.current === proposalId) {
           // Immediately purge all client-side temporary proposal and dialogue state.
@@ -516,7 +694,16 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
         setBusyProposalId(null)
       }
     },
-    [confirming, discarding, stopping, handleApiFailure, openProposal, toast, t],
+    [
+      confirming,
+      discarding,
+      stopping,
+      handleApiFailure,
+      openProposal,
+      abortInFlightFetch,
+      toast,
+      t,
+    ],
   )
 
   const discardProposal = useCallback(
@@ -528,7 +715,9 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
         setError(undefined)
       }
       try {
+        abortInFlightFetch(proposalId)
         await discardAiEdit(proposalId)
+        abortInFlightFetch(proposalId)
         setPendingEdits((old) => old.filter((item) => item.id !== proposalId))
         if (activeProposalIdRef.current === proposalId) {
           setActiveAiEditId(null)
@@ -540,6 +729,7 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
         window.dispatchEvent(new CustomEvent('ji:jio-notifications'))
       } catch (failure: unknown) {
         if (failure instanceof ApiError && failure.status === 404) {
+          abortInFlightFetch(proposalId)
           setPendingEdits((old) => old.filter((item) => item.id !== proposalId))
           if (activeProposalIdRef.current === proposalId) {
             setActiveAiEditId(null)
@@ -560,7 +750,7 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
         setBusyProposalId(null)
       }
     },
-    [confirming, discarding, stopping, handleApiFailure, toast],
+    [confirming, discarding, stopping, handleApiFailure, abortInFlightFetch, toast],
   )
 
   const confirmCurrent = useCallback(async () => {
@@ -589,17 +779,17 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
       setError(undefined)
     }
     try {
+      abortInFlightFetch(proposalId)
       const result = await stopAiEdit(proposalId)
+      abortInFlightFetch(proposalId)
       if (result.proposal) {
         const nextProposal = result.proposal
-        setPendingEdits((old) => {
-          const exists = old.some((item) => item.id === nextProposal.id)
-          return exists
-            ? old.map((item) => (item.id === nextProposal.id ? nextProposal : item))
-            : [nextProposal, ...old]
-        })
+        if (nextProposal.status === 'READY') {
+          recentLocalStopRef.current = { id: nextProposal.id, status: 'READY', at: Date.now() }
+        }
+        setPendingEdits((old) => upsertProposal(old, nextProposal))
         if (activeProposalIdRef.current === proposalId) {
-          setProposal(nextProposal)
+          setProposal((prev) => pickNewerProposal(prev, nextProposal))
         }
       } else {
         setPendingEdits((old) => old.filter((item) => item.id !== proposalId))
@@ -613,6 +803,7 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
       return result
     } catch (failure: unknown) {
       if (failure instanceof ApiError && failure.status === 404) {
+        abortInFlightFetch(proposalId)
         setPendingEdits((old) => old.filter((item) => item.id !== proposalId))
         if (activeProposalIdRef.current === proposalId) {
           setActiveAiEditId(null)
@@ -632,7 +823,7 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
       setStopping(false)
       setBusyProposalId(null)
     }
-  }, [proposal, confirming, discarding, stopping, handleApiFailure, toast])
+  }, [proposal, confirming, discarding, stopping, handleApiFailure, abortInFlightFetch, toast])
 
   const clearError = useCallback(() => setError(undefined), [])
 

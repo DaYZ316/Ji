@@ -75,6 +75,7 @@ export function chatEvents(
   cursor: string | undefined,
   receive: (event: ChatEvent) => void,
   signal: AbortSignal,
+  onOpen?: () => void,
 ) {
   return requestEvents(
     '/api/v1/ai/events' + (cursor === undefined ? '' : '?after=' + encodeURIComponent(cursor)),
@@ -95,5 +96,8 @@ export function chatEvents(
       receive(value as ChatEvent)
     },
     signal,
+    undefined,
+    undefined,
+    onOpen,
   )
 }

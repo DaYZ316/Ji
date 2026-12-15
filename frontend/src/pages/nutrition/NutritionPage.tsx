@@ -8,6 +8,7 @@ import type { ChatEvent } from '@/shared/jio/chatApi'
 import { useJio } from '@/shared/jio/context'
 import { EditActionMenu } from '@/shared/jio/aiEdit/EditActionMenu'
 import { registerActiveNoticeHandler } from '@/shared/jio/unread'
+import { useJioStreamStatus } from '@/shared/jio/useJioEvents'
 import { Shell } from '@/shared/layout/Shell'
 import { GlossaryText } from '@/shared/ui/glossary/GlossaryText'
 import { useIsMobile } from '@/shared/layout/useMobileViewport'
@@ -228,6 +229,7 @@ export function NutritionPage() {
   const refineController = useRef<AbortController | null>(null)
   const toastRef = useRef(toast)
   const jioRef = useRef(jio)
+  const streamStatus = useJioStreamStatus()
   const pendingMealLogsRef = useRef(pendingMealLogs)
   const captureSection = useRef<HTMLDivElement>(null)
   const profileTitleId = useId()
@@ -467,8 +469,8 @@ export function NutritionPage() {
   useEffect(() => {
     if (pendingMealLogs.length === 0) return
     let cancelled = false
-    const timerId = window.setInterval(() => {
-      if (cancelled) return
+    const reconcilePendingMealLogs = () => {
+      if (cancelled || document.visibilityState === 'hidden' || !navigator.onLine) return
       void fetchPendingMealLogs(date)
         .then((res) => {
           if (cancelled) return
@@ -482,12 +484,16 @@ export function NutritionPage() {
           }
         })
         .catch(() => undefined)
-    }, 4000)
+    }
+    window.addEventListener('ji:jio-stream-reconnected', reconcilePendingMealLogs)
+    const timerId =
+      streamStatus === 'degraded' ? window.setInterval(reconcilePendingMealLogs, 10000) : undefined
     return () => {
       cancelled = true
-      window.clearInterval(timerId)
+      window.removeEventListener('ji:jio-stream-reconnected', reconcilePendingMealLogs)
+      if (timerId !== undefined) window.clearInterval(timerId)
     }
-  }, [date, pendingMealLogs.length])
+  }, [date, pendingMealLogs.length, streamStatus])
 
   useEffect(
     () => () => {
