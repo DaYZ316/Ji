@@ -81,8 +81,7 @@
 
 .starStage {
   transform-origin: 12px 12px;
-  transform: translateY(calc(var(--icon-intent) * -1px))
-    rotate(calc(var(--icon-intent) * -10deg))
+  transform: translateY(calc(var(--icon-intent) * -1px)) rotate(calc(var(--icon-intent) * -10deg))
     scale(calc(1 + var(--icon-intent) * 0.06));
   transition: transform var(--motion-move) var(--ease-out);
 }
@@ -102,8 +101,7 @@
 .starCore {
   fill: var(--primary);
   transform-origin: 12px 12px;
-  transform: rotate(calc(var(--icon-intent) * 45deg))
-    scale(calc(1 + var(--icon-intent) * 0.16));
+  transform: rotate(calc(var(--icon-intent) * 45deg)) scale(calc(1 + var(--icon-intent) * 0.16));
   transition:
     fill var(--motion-feedback) var(--ease-out),
     opacity var(--motion-feedback) var(--ease-out),

@@ -74,10 +74,8 @@ export function ExerciseDetail({
   )
   const { data: meta } = useExerciseResource<Metadata>('/api/v1/exercises/metadata', getLocale())
   const [updated, setUpdated] = useState<{ locale: string; data: ExerciseDetail }>()
-  const [favoritePop, setFavoritePop] = useState(false)
-  useEffect(() => {
-    setFavoritePop(false)
-  }, [id])
+  const [favoritePopId, setFavoritePopId] = useState<string | null>(null)
+  const favoritePop = favoritePopId === id
   useEffect(() => {
     const refresh = () => setUpdated(undefined)
     return subscribeFavorites(refresh)
@@ -283,7 +281,7 @@ export function ExerciseDetail({
                         (signal) => setFavorite(id, nextFavorite, signal),
                         () => {
                           acceptUpdate({ ...data, favorite: nextFavorite })
-                          setFavoritePop(nextFavorite)
+                          setFavoritePopId(nextFavorite ? id : null)
                         },
                       )
                     }}
@@ -299,7 +297,7 @@ export function ExerciseDetail({
                     >
                       <g
                         className={styles.favoriteGlyph}
-                        onAnimationEnd={() => setFavoritePop(false)}
+                        onAnimationEnd={() => setFavoritePopId(null)}
                       >
                         <path
                           className={styles.favoriteBody}

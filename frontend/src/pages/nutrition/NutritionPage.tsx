@@ -1957,7 +1957,9 @@ export function NutritionPage() {
                                     tooltip={t(($) => $.timeline.edit, { name: meal.title })}
                                     onManualEdit={() => focusCapture(mealDraft(meal))}
                                   />
-                                  <Tooltip content={t(($) => $.timeline.delete, { name: meal.title })}>
+                                  <Tooltip
+                                    content={t(($) => $.timeline.delete, { name: meal.title })}
+                                  >
                                     <CircleDeleteButton
                                       size="sm"
                                       held={deleteOpen && deleteTarget?.id === meal.id}
@@ -2280,7 +2282,9 @@ export function NutritionPage() {
                                   >
                                     <CircleDeleteButton
                                       size="sm"
-                                      held={templateDeleteOpen && templateDelete?.id === template.id}
+                                      held={
+                                        templateDeleteOpen && templateDelete?.id === template.id
+                                      }
                                       aria-label={t(($) => $.templates.delete, {
                                         name: template.name,
                                       })}

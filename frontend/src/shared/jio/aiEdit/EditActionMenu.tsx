@@ -1,8 +1,8 @@
 import {
-  type ComponentProps,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
-  type Ref,
   useCallback,
   useEffect,
   useId,
@@ -115,32 +115,17 @@ function positionSplitTray(
   return true
 }
 
-function assignRef<T>(ref: Ref<T> | undefined, value: T | null) {
-  if (typeof ref === 'function') {
-    ref(value)
-  } else if (ref) {
-    ref.current = value
-  }
-}
-
-type SplitOrbBaseProps = {
+type SplitOrbProps = {
   open: boolean
   tone: 'ai' | 'manual'
+  to?: string
+  role?: string
+  'aria-label'?: string
+  onClick?: () => void
   children: ReactNode
 }
 
-type SplitOrbButtonProps = SplitOrbBaseProps &
-  Omit<ComponentProps<'button'>, 'children'> & {
-    to?: undefined
-  }
-
-type SplitOrbLinkProps = SplitOrbBaseProps &
-  Omit<ComponentProps<typeof Link>, 'children' | 'to'> & {
-    to: string
-  }
-
-function SplitOrb(props: SplitOrbButtonProps | SplitOrbLinkProps) {
-  const { open, tone, children } = props
+function SplitOrb({ open, tone, to, children, ...actionProps }: SplitOrbProps) {
   const circleHover = useCircleHover<HTMLElement>(false)
   const prevOpenRef = useRef(open)
 
@@ -153,104 +138,29 @@ function SplitOrb(props: SplitOrbButtonProps | SplitOrbLinkProps) {
   })
 
   const orbClassName = `${styles.orb} ${tone === 'ai' ? styles.orbAi : styles.orbManual}`
+  const hoverProps = {
+    ref: circleHover.ref,
+    'data-circle-hover': '',
+    'data-touch-hover-duration': circleHover['data-touch-hover-duration'],
+    className: orbClassName,
+    onPointerDown: (event: ReactPointerEvent<HTMLElement>) => circleHover.onPointerDown(event),
+    onMouseEnter: (event: ReactMouseEvent<HTMLElement>) => circleHover.onMouseEnter(event),
+    onMouseLeave: () => circleHover.onMouseLeave(),
+    onFocus: () => circleHover.onFocus(),
+    onBlur: () => circleHover.onBlur(),
+  }
 
-  if (typeof props.to === 'string') {
-    const {
-      open: _open,
-      tone: _tone,
-      children: _children,
-      className,
-      ref,
-      onPointerDown,
-      onMouseEnter,
-      onMouseLeave,
-      onFocus,
-      onBlur,
-      ...linkProps
-    } = props
+  if (typeof to === 'string') {
     return (
-      <Link
-        {...linkProps}
-        ref={(node) => {
-          circleHover.ref.current = node
-          assignRef(ref, node)
-        }}
-        data-circle-hover=""
-        data-touch-hover-duration={circleHover['data-touch-hover-duration']}
-        className={`${orbClassName}${className ? ' ' + className : ''}`}
-        onPointerDown={(event) => {
-          circleHover.onPointerDown(event)
-          onPointerDown?.(event)
-        }}
-        onMouseEnter={(event) => {
-          circleHover.onMouseEnter(event)
-          onMouseEnter?.(event)
-        }}
-        onMouseLeave={(event) => {
-          circleHover.onMouseLeave()
-          onMouseLeave?.(event)
-        }}
-        onFocus={(event) => {
-          circleHover.onFocus()
-          onFocus?.(event)
-        }}
-        onBlur={(event) => {
-          circleHover.onBlur()
-          onBlur?.(event)
-        }}
-      >
+      <Link {...actionProps} {...hoverProps} to={to}>
         <span className={styles.orbFill} aria-hidden="true" />
         <span className={styles.orbGlyph}>{children}</span>
       </Link>
     )
   }
 
-  const {
-    open: _open,
-    tone: _tone,
-    children: _children,
-    className,
-    ref,
-    onPointerDown,
-    onMouseEnter,
-    onMouseLeave,
-    onFocus,
-    onBlur,
-    ...buttonProps
-  } = props
-
   return (
-    <button
-      {...buttonProps}
-      ref={(node) => {
-        circleHover.ref.current = node
-        assignRef(ref, node)
-      }}
-      type={buttonProps.type ?? 'button'}
-      data-circle-hover=""
-      data-touch-hover-duration={circleHover['data-touch-hover-duration']}
-      className={`${orbClassName}${className ? ' ' + className : ''}`}
-      onPointerDown={(event) => {
-        circleHover.onPointerDown(event)
-        onPointerDown?.(event)
-      }}
-      onMouseEnter={(event) => {
-        circleHover.onMouseEnter(event)
-        onMouseEnter?.(event)
-      }}
-      onMouseLeave={(event) => {
-        circleHover.onMouseLeave()
-        onMouseLeave?.(event)
-      }}
-      onFocus={(event) => {
-        circleHover.onFocus()
-        onFocus?.(event)
-      }}
-      onBlur={(event) => {
-        circleHover.onBlur()
-        onBlur?.(event)
-      }}
-    >
+    <button {...actionProps} {...hoverProps} type="button">
       <span className={styles.orbFill} aria-hidden="true" />
       <span className={styles.orbGlyph}>{children}</span>
     </button>
@@ -581,10 +491,7 @@ export function EditActionMenu({
         {pending && <span className={styles.pendingBadge}>{t(($) => $.aiEdit.pendingShort)}</span>}
       </Button>
     ) : (
-      <span
-        className={styles.iconHost}
-        data-edit-split-open={menuOpen || undefined}
-      >
+      <span className={styles.iconHost} data-edit-split-open={menuOpen || undefined}>
         {tooltip ? (
           <Tooltip content={tooltip} open={menuOpen ? false : undefined}>
             {iconButton}

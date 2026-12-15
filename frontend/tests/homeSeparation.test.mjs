@@ -100,6 +100,7 @@ mock.module('../src/shared/account/aiPlan.ts', {
     announceAiPlanRefresh() {},
     subscribeAiPlan: () => () => {},
     claimDailyBonus: async () => ({ grantedPoints: 0, alreadyClaimed: true, plan: undefined }),
+    redeemPointCode: async () => ({ grantedPoints: 0, codeMask: '', plan: undefined }),
     isDailyCheckinDismissed: () => false,
     dismissDailyCheckin() {},
   },
@@ -232,7 +233,7 @@ test('public pricing renders four tiers anonymously without reading account or m
   assert.match(html, /role="tablist"/)
   assert.match(html, /role="tabpanel"/)
   assert.match(html, /role="tab"[^>]*aria-selected="true"[^>]*>Plus<\/button>/)
-  assert.match(html, /Free[\s\S]*¥0[\s\S]*Go[\s\S]*¥6[\s\S]*Plus[\s\S]*¥18[\s\S]*Direct[\s\S]*¥38/)
+  assert.match(html, /Free[\s\S]*¥0[\s\S]*Go[\s\S]*¥6[\s\S]*Plus[\s\S]*¥18[\s\S]*Direct[\s\S]*¥68/)
   assert.equal(accountReads, 0)
   assert.doesNotMatch(html, /PrivateAccount|currentPill|当前生效方案/)
 })

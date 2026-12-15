@@ -103,7 +103,7 @@
 .tray:popover-open .orbSlot {
   opacity: 1;
   pointer-events: auto;
-  transform: translate(var(--orb-x, 0px), var(--orb-y, 0px)) scale(1);
+  transform: translate(var(--orb-x, 0), var(--orb-y, 0)) scale(1);
   transition:
     opacity var(--motion-feedback) var(--ease-out) var(--orb-delay-open, 0ms),
     transform var(--motion-move) var(--ease-sprint) var(--orb-delay-open, 0ms);
@@ -152,9 +152,7 @@
 
 :global(:root[data-theme='dark']) .orb {
   background: var(--raised);
-  box-shadow:
-    0 6px 16px rgb(0 0 0 / 0.42),
-    0 1px 2px rgb(0 0 0 / 0.28);
+  box-shadow: var(--shadow-lg);
 }
 
 /* AI 圆球：橙色方向扫入，与品牌 Jio 徽标和圆形编辑按钮形成同源视觉语言 */
@@ -357,7 +355,7 @@
   }
 
   .orbSlot {
-    transform: translate(var(--orb-x, 0px), var(--orb-y, 0px));
+    transform: translate(var(--orb-x, 0), var(--orb-y, 0));
   }
 
   .orb,

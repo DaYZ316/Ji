@@ -126,7 +126,7 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
     }
     if (proposal?.status === 'GENERATING') ids.add(proposal.id)
     return Array.from(ids).sort().join(',')
-  }, [pendingEdits, proposal?.id, proposal?.status])
+  }, [pendingEdits, proposal])
 
   // Keep polling background generation even when navigating across pages or closing the mini-window.
   useEffect(() => {
@@ -207,11 +207,7 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
   )
 
   const openProposal = useCallback(
-    (
-      proposalId: string,
-      nextAnchorEl?: HTMLElement | null,
-      options?: { adjust?: boolean },
-    ) => {
+    (proposalId: string, nextAnchorEl?: HTMLElement | null, options?: { adjust?: boolean }) => {
       setError(undefined)
       setStaleConflict(false)
       setAnchorEl(nextAnchorEl ?? null)

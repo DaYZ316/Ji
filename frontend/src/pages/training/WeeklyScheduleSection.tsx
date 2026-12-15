@@ -1410,10 +1410,7 @@ function DayCanvas({
                 </Button>
               )}
               <Tooltip content={t(($) => $.weekly.editThisDay)}>
-                <CircleEditButton
-                  aria-label={t(($) => $.weekly.editThisDay)}
-                  onClick={onEditDay}
-                />
+                <CircleEditButton aria-label={t(($) => $.weekly.editThisDay)} onClick={onEditDay} />
               </Tooltip>
             </div>
           </div>

@@ -32,12 +32,13 @@ export function CircleDeleteButton({
 }: CircleDeleteButtonProps) {
   const circleHover = useCircleHover(held)
 
+  const hoverRef = circleHover.ref
   const mergedRef = useCallback(
     (node: HTMLButtonElement | null) => {
-      circleHover.ref.current = node
+      hoverRef(node)
       assignRef(ref, node)
     },
-    [circleHover.ref, ref],
+    [hoverRef, ref],
   )
 
   return (

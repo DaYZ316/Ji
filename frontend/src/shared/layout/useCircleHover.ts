@@ -2,7 +2,7 @@ import { type MouseEvent, type PointerEvent, useCallback, useEffect, useRef } fr
 import { TOUCH_HOVER_EVENT } from '@/shared/ui/touchHoverAction'
 
 export function useCircleHover<T extends HTMLElement = HTMLButtonElement>(held = false) {
-  const ref = useRef<T>(null)
+  const nodeRef = useRef<T>(null)
   const frame = useRef(0)
   const ratio = useRef(0)
   const hovered = useRef(false)
@@ -28,7 +28,7 @@ export function useCircleHover<T extends HTMLElement = HTMLButtonElement>(held =
     let previous = performance.now()
 
     function update(now: number) {
-      const button = ref.current
+      const button = nodeRef.current
       if (!button) return
       const target = held || hovered.current || focused.current || touchHovered.current ? 1 : 0
       ratio.current = reducedMotion
@@ -53,7 +53,7 @@ export function useCircleHover<T extends HTMLElement = HTMLButtonElement>(held =
 
   useEffect(() => {
     const root = document.documentElement
-    const button = ref.current
+    const button = nodeRef.current
     const trackPointer = (event: globalThis.MouseEvent) => {
       pointer.current = { x: event.clientX, y: event.clientY }
     }
@@ -63,7 +63,7 @@ export function useCircleHover<T extends HTMLElement = HTMLButtonElement>(held =
     }
     const syncHover = () => {
       if (root.hasAttribute('data-theme-transition')) return
-      const rect = ref.current?.getBoundingClientRect()
+      const rect = nodeRef.current?.getBoundingClientRect()
       const position = pointer.current
       hovered.current = Boolean(
         rect &&
@@ -89,8 +89,12 @@ export function useCircleHover<T extends HTMLElement = HTMLButtonElement>(held =
     }
   }, [animate])
 
+  const setRef = useCallback((node: T | null) => {
+    nodeRef.current = node
+  }, [])
+
   return {
-    ref,
+    ref: setRef,
     'data-circle-hover': '',
     'data-touch-hover-duration': held ? '0' : '380',
     onPointerDown(event: PointerEvent<T>) {
@@ -112,7 +116,7 @@ export function useCircleHover<T extends HTMLElement = HTMLButtonElement>(held =
       animate()
     },
     onFocus() {
-      focused.current = ref.current?.matches(':focus-visible') ?? false
+      focused.current = nodeRef.current?.matches(':focus-visible') ?? false
       animate()
     },
     onBlur() {

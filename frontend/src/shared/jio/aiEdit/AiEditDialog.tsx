@@ -13,7 +13,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useIsMobile } from '@/shared/layout/useMobileViewport'
 import { JioActionIcon } from '@/shared/jio/JioActionIcon'
-import { JioMarkdown } from '../JioMarkdown'
+import { JioMarkdown } from '@/shared/jio/JioMarkdown'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { BottomSheet } from '@/shared/ui/BottomSheet'
 import { Button } from '@/shared/ui/Button'
@@ -50,7 +50,11 @@ function applyAiEditPopoverPosition(
 
   const vw = window.innerWidth
   const vh = window.innerHeight
-  const targetWidth = hasDiff ? REVIEW_MAX_WIDTH : hasConversation ? CHAT_MAX_WIDTH : COMPOSE_MAX_WIDTH
+  const targetWidth = hasDiff
+    ? REVIEW_MAX_WIDTH
+    : hasConversation
+      ? CHAT_MAX_WIDTH
+      : COMPOSE_MAX_WIDTH
   const width = Math.min(targetWidth, vw - VIEWPORT_MARGIN * 2)
   const maxHeight = Math.max(240, Math.min(POPOVER_MAX_HEIGHT, vh - VIEWPORT_MARGIN * 2))
 
@@ -509,7 +513,10 @@ export function AiEditDialog() {
         const isReadyTurn = isLast && !turn.optimistic && proposal?.status === 'READY'
 
         return (
-          <div className={styles.turnGroup} key={`${turn.turn}-${turn.optimistic ? 'opt' : 'saved'}`}>
+          <div
+            className={styles.turnGroup}
+            key={`${turn.turn}-${turn.optimistic ? 'opt' : 'saved'}`}
+          >
             <div className={styles.userMessage}>
               <p className={styles.userBubble}>{turn.instruction}</p>
             </div>

@@ -308,11 +308,24 @@ public class AiQuotaLedger {
         return rows.stream()
             .filter(g -> g.grantType != AiPointGrant.TYPE_SUBSCRIPTION_MONTHLY
                 || (expectedCycleKey != null && expectedCycleKey.equals(g.grantKey)))
-            .sorted(Comparator.comparing((AiPointGrant g) -> g.expiresAt, Comparator.nullsLast(Comparator.naturalOrder()))
-                .thenComparingInt(g -> g.grantType != null && g.grantType == AiPointGrant.TYPE_TOPUP_PACK ? 1 : 0)
+            .sorted(Comparator.comparingInt((AiPointGrant g) -> grantDeductionRank(g.grantType))
+                .thenComparing(g -> g.expiresAt, Comparator.nullsLast(Comparator.naturalOrder()))
                 .thenComparing(g -> g.createdAt)
                 .thenComparing(g -> g.id))
             .toList();
+    }
+
+    private static int grantDeductionRank(Integer grantType) {
+        if (grantType == null) {
+            return 4;
+        }
+        return switch (grantType) {
+            case AiPointGrant.TYPE_DAILY_BONUS -> 0;
+            case AiPointGrant.TYPE_SUBSCRIPTION_MONTHLY -> 1;
+            case AiPointGrant.TYPE_FREE_WELCOME -> 2;
+            case AiPointGrant.TYPE_TOPUP_PACK -> 3;
+            default -> 4;
+        };
     }
 
     private void deductFefo(UUID user, MembershipView view, LocalDate today, Instant now,
