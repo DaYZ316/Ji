@@ -362,7 +362,8 @@ export function AccountMenu() {
   }, [])
 
   useEffect(() => {
-    if (!user?.id || !plan?.dailyClaimable || jioOpen || open || arrivedClosing || redeemOpen) return
+    if (!user?.id || !plan?.dailyClaimable || jioOpen || open || arrivedClosing || redeemOpen)
+      return
     const sessionKey = `${user.id}:${checkinDayKey}`
     if (autoShownCheckins.has(sessionKey)) return
     if (isDailyCheckinDismissed(user.id, checkinDayKey)) return

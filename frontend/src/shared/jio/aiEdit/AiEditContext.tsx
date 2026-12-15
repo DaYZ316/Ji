@@ -394,7 +394,10 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
             targetId: proposal.targetId,
           })
           if (matched) {
-            if (activeProposalIdRef.current === proposal.id || activeProposalIdRef.current === matched.id) {
+            if (
+              activeProposalIdRef.current === proposal.id ||
+              activeProposalIdRef.current === matched.id
+            ) {
               setProposal(matched)
               setError(undefined)
             }
@@ -429,7 +432,10 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
           targetId: proposal.targetId,
         })
         if (matched) {
-          if (activeProposalIdRef.current === proposal.id || activeProposalIdRef.current === matched.id) {
+          if (
+            activeProposalIdRef.current === proposal.id ||
+            activeProposalIdRef.current === matched.id
+          ) {
             setProposal(matched)
             setError(undefined)
           }

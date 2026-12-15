@@ -1807,7 +1807,13 @@
 }
 
 .accountPanel[hidden]
-  :is(.accountIdentity, .accountLinks a, .accountLinks button, .accountCheckinMenu, .accountLogout) {
+  :is(
+    .accountIdentity,
+    .accountLinks a,
+    .accountLinks button,
+    .accountCheckinMenu,
+    .accountLogout
+  ) {
   opacity: 0;
   transition: opacity var(--motion-move) var(--ease-out) var(--account-exit-delay, 0ms);
 }
