@@ -2241,11 +2241,7 @@ function Workout({ initial }: { initial: Session }) {
     primaryActionKind === 'finish' ||
     (primaryActionKind === 'start' && dockOvertime)
   const dockPrimaryIcon: 'play' | 'check' | 'flag' =
-    primaryActionKind === 'complete'
-      ? 'check'
-      : primaryActionKind === 'finish'
-        ? 'flag'
-        : 'play'
+    primaryActionKind === 'complete' ? 'check' : primaryActionKind === 'finish' ? 'flag' : 'play'
   const dockPrimaryShortLabel =
     primaryActionKind === 'resume'
       ? t(($) => $.dockActionResume)
