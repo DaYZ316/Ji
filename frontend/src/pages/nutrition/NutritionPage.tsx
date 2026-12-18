@@ -6,6 +6,7 @@ import type { ErrorDescription } from '@/shared/api/errors'
 import { getLocale } from '@/shared/i18n/i18n'
 import type { ChatEvent } from '@/shared/jio/chatApi'
 import { useJio } from '@/shared/jio/context'
+import { JioIcon } from '@/shared/jio/JioIcon'
 import { EditActionMenu } from '@/shared/jio/aiEdit/EditActionMenu'
 import { registerActiveNoticeHandler } from '@/shared/jio/unread'
 import { useJioStreamStatus } from '@/shared/jio/useJioEvents'
@@ -60,7 +61,6 @@ import { CloseIcon } from '@/shared/ui/CloseIcon'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
-import { LoadingState } from '@/shared/ui/LoadingState'
 import { NumberField } from '@/shared/ui/NumberField'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { CircleDeleteButton } from '@/shared/ui/CircleDeleteButton'
@@ -254,6 +254,13 @@ export function NutritionPage() {
   const todayJumpPresence = usePresence(date !== today, 220)
   const onboardingPresence = usePresence(Boolean(profile && profile.version === 0), 260)
   const weightEditorPresence = usePresence(weightEditorOpen, 220)
+  const pendingBannerPresence = usePresence(pendingMealLogs.length > 0, 240)
+  const [lastPendingCount, setLastPendingCount] = useState(1)
+  if (pendingMealLogs.length > 0 && pendingMealLogs.length !== lastPendingCount) {
+    setLastPendingCount(pendingMealLogs.length)
+  }
+  const pendingBannerCount =
+    pendingMealLogs.length > 0 ? pendingMealLogs.length : lastPendingCount
 
   function setDate(next: string | ((current: string) => string)) {
     const resolved = typeof next === 'function' ? next(date) : next
@@ -1751,13 +1758,39 @@ export function NutritionPage() {
                   )}
                 </div>
 
-                {pendingMealLogs.length > 0 && (
-                  <div className={styles.pendingLogBanner}>
-                    <LoadingState
-                      label={t(($) => $.composer.backgroundPending, {
-                        count: pendingMealLogs.length,
-                      })}
-                    />
+                {pendingBannerPresence.mounted && (
+                  <div
+                    className={styles.pendingLogSlot}
+                    data-closing={pendingBannerPresence.closing || undefined}
+                  >
+                    <div className={styles.pendingLogSlotInner}>
+                      <div
+                        className={styles.pendingLogBanner}
+                        role="status"
+                        lang={getLocale()}
+                      >
+                        <span className={styles.pendingLogIconWrap} aria-hidden="true">
+                          <JioIcon
+                            state="thinking"
+                            active={!pendingBannerPresence.closing}
+                            className={styles.pendingLogIcon}
+                          />
+                        </span>
+                        <div className={styles.pendingLogCopy}>
+                          <span className={styles.pendingLogTitle}>
+                            {t(($) => $.composer.backgroundPending)}
+                          </span>
+                          <span className={styles.pendingLogHint}>
+                            {t(($) => $.composer.backgroundPendingHint)}
+                          </span>
+                        </div>
+                        <span className={styles.pendingLogCount}>
+                          {t(($) => $.composer.backgroundPendingCount, {
+                            count: pendingBannerCount,
+                          })}
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 )}
 

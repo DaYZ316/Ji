@@ -73,8 +73,9 @@ export default {
     parseTextDirect: 'Parse and log directly',
     submitting: 'Sending to Jio',
     queuedToast: 'Sent to Jio in the background—will log automatically once ready',
-    backgroundPending:
-      'Jio is logging {{count}} meal(s) in the background—will update automatically',
+    backgroundPending: 'Jio is logging in the background',
+    backgroundPendingHint: 'Updates automatically once ready',
+    backgroundPendingCount: '{{count}} in queue',
     backgroundFailed: 'Jio could not finish logging that meal in the background. Please try again',
     manual: 'Log manually',
     freeManualHint: 'Enter ingredients or nutrition totals directly',

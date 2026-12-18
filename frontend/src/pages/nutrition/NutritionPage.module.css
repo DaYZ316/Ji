@@ -1492,12 +1492,97 @@
   margin-top: var(--space-3);
 }
 
+.pendingLogSlot {
+  display: grid;
+  grid-template-rows: 1fr;
+  margin-bottom: var(--space-4);
+  transition:
+    grid-template-rows var(--motion-feedback) var(--ease-out),
+    margin-bottom var(--motion-feedback) var(--ease-out),
+    opacity var(--motion-feedback) var(--ease-out);
+  animation: pendingLogEnter var(--motion-feedback) var(--ease-out) backwards;
+}
+
+.pendingLogSlot[data-closing='true'] {
+  grid-template-rows: 0fr;
+  margin-bottom: 0;
+  opacity: 0;
+}
+
+.pendingLogSlotInner {
+  min-height: 0;
+  overflow: hidden;
+}
+
 .pendingLogBanner {
-  margin-bottom: var(--space-3);
-  padding: var(--space-2-5) var(--space-3);
-  border: var(--stroke-width) solid var(--border-strong);
-  border-radius: var(--radius-control);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-group);
   background: var(--surface);
+  transition: transform var(--motion-feedback) var(--ease-out);
+}
+
+.pendingLogSlot[data-closing='true'] .pendingLogBanner {
+  transform: translateY(calc(-1 * var(--space-1)));
+}
+
+.pendingLogIconWrap {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-circle);
+  background: var(--ground);
+}
+
+.pendingLogIcon {
+  --jio-icon-size: 20px;
+
+  flex: none;
+}
+
+.pendingLogCopy {
+  display: grid;
+  gap: var(--space-0-5);
+  flex: 1;
+  min-width: 0;
+}
+
+.pendingLogTitle {
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-control);
+}
+
+.pendingLogHint {
+  color: var(--muted);
+  font-size: var(--font-id);
+  line-height: 1.45;
+}
+
+.pendingLogCount {
+  flex: none;
+  padding: var(--space-0-5) var(--space-2-5);
+  border-radius: var(--radius-label);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@keyframes pendingLogEnter {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--space-1)));
+  }
 }
 
 .textFallbackPanel {
@@ -3591,6 +3676,7 @@
   .mobileTabPanel,
   .todayJumpSlot,
   .todayJumpSlot[data-closing='true'],
+  .pendingLogSlot,
   .parsingTrack,
   .mealList[data-dir='prev'],
   .mealList[data-dir='next'],
@@ -3608,6 +3694,8 @@
   .pillGroup .pillOption,
   .compactPill,
   .collapsibleSlot,
+  .pendingLogSlot,
+  .pendingLogBanner,
   .itemSlot,
   .mealRow .mealToggle,
   .favoriteRow .favoriteToggle,
