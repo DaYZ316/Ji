@@ -3714,7 +3714,7 @@
   }
 
   .workspace[data-open] {
-    padding-bottom: calc(160px + var(--safe-bottom));
+    padding-bottom: calc(212px + var(--safe-bottom));
   }
 
   .workspace[data-open] .telemetryAside {
@@ -4091,7 +4091,7 @@
 
   .dockStage {
     display: flex;
-    flex: 1 1 auto;
+    flex: none;
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
@@ -4157,14 +4157,15 @@
 
   .dockMetaReadings {
     display: flex;
+    flex: 1 1 auto;
     align-items: center;
+    justify-content: flex-end;
     gap: var(--space-1-5, var(--space-2));
     min-width: 0;
-    padding-inline-start: var(--space-2);
-    border-inline-start: 1px solid var(--border);
     color: var(--muted);
     font-size: var(--font-id);
     font-variant-numeric: tabular-nums;
+    text-align: end;
     white-space: nowrap;
     overflow: hidden;
   }
@@ -4181,18 +4182,11 @@
     color: var(--border-strong);
   }
 
-  .dockUtilities {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: var(--space-1-5, var(--space-2));
-  }
-
   .dockUtilityButton .icon,
   .dockUtilityButton .soundIcon,
   .dockUtilityButton .vibrateIcon {
-    width: 18px;
-    height: 18px;
+    width: 19px;
+    height: 19px;
   }
 
   .dockProgressRow {
@@ -4232,23 +4226,17 @@
     white-space: nowrap;
   }
 
-  .dockActionRow {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+  .dockTargetRow {
+    display: flex;
     align-items: center;
-    gap: var(--space-2-5, var(--space-3));
+    justify-content: space-between;
+    gap: var(--space-2);
     min-width: 0;
   }
 
-  .dockTarget {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-1);
-    min-width: 0;
-  }
-
-  .dockTarget .dockExerciseJump {
+  .dockTargetRow .dockExerciseJump {
     display: inline-flex;
+    flex: 1 1 auto;
     align-items: center;
     justify-content: flex-start;
     gap: var(--space-1-5, var(--space-2));
@@ -4268,14 +4256,14 @@
     transition: color var(--motion-feedback) var(--ease-out);
   }
 
-  .dockTarget .dockExerciseJump:focus-visible {
+  .dockTargetRow .dockExerciseJump:focus-visible {
     background: transparent;
     color: var(--brand-ink);
     outline: var(--focus-width) solid var(--primary);
     outline-offset: var(--space-0-5);
   }
 
-  .dockTarget .dockExerciseJump:active {
+  .dockTargetRow .dockExerciseJump:active {
     background: transparent;
     color: var(--brand-ink);
     transform: none;
@@ -4321,8 +4309,9 @@
 
   .dockValueRow {
     display: flex;
+    flex: none;
     align-items: center;
-    max-width: 100%;
+    max-width: 48%;
     min-width: 0;
   }
 
@@ -4375,7 +4364,7 @@
   }
 
   @media (hover: hover) {
-    .dockTarget .dockExerciseJump:hover {
+    .dockTargetRow .dockExerciseJump:hover {
       background: transparent;
       color: var(--brand-ink);
     }
@@ -4397,8 +4386,11 @@
   }
 
   .dockTargetDone {
-    display: grid;
-    gap: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    width: 100%;
     min-width: 0;
   }
 
@@ -4412,33 +4404,95 @@
   }
 
   .dockDoneMeta {
+    flex: none;
     color: var(--muted);
     font-size: var(--font-id);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
-  .mobileDockActions {
-    display: flex;
-    flex: none;
+  .dockControlsRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
+    gap: var(--space-2);
+    padding-top: var(--space-0-5);
+  }
+
+  .dockLeftUtilities {
+    display: flex;
+    align-items: center;
+    justify-self: start;
     gap: var(--space-2);
   }
 
-  .mobileDockTimerButton {
-    gap: var(--space-1);
-    min-height: var(--button-height-sm);
-    padding-inline: var(--space-2-5);
-    font-size: var(--font-small);
+  .dockRightUtilities {
+    display: flex;
+    align-items: center;
+    justify-self: end;
   }
 
-  .mobileDockTimerButton .icon {
-    width: 16px;
-    height: 16px;
+  .dockPrimarySlot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    justify-self: center;
   }
 
-  .mobileDockAction {
-    min-width: 5.75rem;
-    padding-inline: var(--space-4);
+  .dockPrimaryRing {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-1);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-circle);
+    background: var(--surface);
+    transition: border-color var(--motion-feedback) var(--ease-out);
+  }
+
+  .dockPrimaryRing[data-emphasis] {
+    border-color: color-mix(in srgb, var(--primary) 50%, var(--border-strong));
+  }
+
+  .mobileDock .dockPrimaryButton[data-button-shape='circle'] {
+    --button-icon-size: 22px;
+
+    width: 72px;
+    height: 72px;
+    min-height: 72px;
+    padding: 0;
+  }
+
+  .mobileDock .dockPrimaryButton[data-button-shape='circle']:not(:disabled):active {
+    transform: scale(0.95);
+  }
+
+  .dockPrimaryContent {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    line-height: 1;
+  }
+
+  .dockPrimaryIcon {
+    flex: none;
+    width: 22px;
+    height: 22px;
+  }
+
+  .dockPrimaryLabel {
+    font-size: var(--font-id);
+    font-weight: var(--weight-semibold);
+    line-height: 1.1;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+
+  .dockPrimaryLabel:lang(en) {
+    font-size: 11px;
+    font-weight: var(--weight-bold);
   }
 
   .pickerDialog {
@@ -4568,15 +4622,6 @@
   .dockHeroTimer {
     font-size: 1.25rem;
   }
-
-  .mobileDockTimerButton {
-    padding-inline: var(--space-2);
-  }
-
-  .mobileDockAction {
-    min-width: 5rem;
-    padding-inline: var(--space-3);
-  }
 }
 
 @media (max-width: 359px) {
@@ -4589,18 +4634,34 @@
   }
 
   .dockMetaReadings {
-    padding-inline-start: var(--space-1-5, var(--space-1));
     font-size: 11px;
   }
 
-  .dockMetaSkipped,
-  .mobileDockTimerButton .icon {
+  .dockMetaSkipped {
     display: none;
   }
 
-  .mobileDockAction {
-    min-width: 4.5rem;
-    padding-inline: var(--space-2-5);
+  .dockLeftUtilities {
+    gap: var(--space-1-5, var(--space-2));
+  }
+
+  .dockControlsRow .dockUtilityButton[data-button-shape='circle'] {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+  }
+
+  .mobileDock .dockPrimaryButton[data-button-shape='circle'] {
+    --button-icon-size: 20px;
+
+    width: 64px;
+    height: 64px;
+    min-height: 64px;
+  }
+
+  .dockPrimaryIcon {
+    width: 20px;
+    height: 20px;
   }
 
   .reportMetrics {
@@ -4629,8 +4690,10 @@
   .dockPhase,
   .dockHeroTimer,
   .dockRestValue,
-  .dockTarget .dockExerciseJump,
+  .dockTargetRow .dockExerciseJump,
   .dockValueRow .dockValueTrigger,
+  .dockPrimaryRing,
+  .dockPrimaryButton,
   .railList .railButton,
   .railIndex,
   .railProgress,
@@ -4713,6 +4776,10 @@
   .substituteChips,
   .substituteList > li {
     animation: none;
+  }
+
+  .mobileDock .dockPrimaryButton[data-button-shape='circle']:not(:disabled):active {
+    transform: none;
   }
 
   :global(:root[data-workout-step]:not([data-theme-transition]))::view-transition-old(
