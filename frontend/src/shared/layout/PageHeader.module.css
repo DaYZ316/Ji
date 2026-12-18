@@ -36,6 +36,16 @@
   overflow-wrap: anywhere;
 }
 
+.title h1[data-truncated] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.title h1[data-truncated]:focus-visible {
+  border-radius: var(--radius-control);
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: var(--focus-offset);
+}
+
 .title p {
   color: var(--muted);
   line-height: var(--leading-body);
