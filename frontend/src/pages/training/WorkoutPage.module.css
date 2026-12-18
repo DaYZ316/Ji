@@ -49,7 +49,12 @@
   height: 2.25rem;
 }
 
-.workoutSkeleton .focusControls > span:first-child,
+.workoutSkeleton .focusControls > span:first-child {
+  flex: none;
+  width: var(--button-height-sm);
+  height: var(--button-height-sm);
+}
+
 .workoutSkeleton .rowActions > span {
   flex: none;
   width: var(--button-height);
@@ -58,6 +63,7 @@
 
 .workoutSkeleton .focusControls > span:last-child {
   width: 3.75rem;
+  height: var(--button-height-sm);
 }
 
 .workoutSkeleton .telemetryFocusHeader > span:first-child {
@@ -285,9 +291,69 @@
   gap: var(--space-2);
 }
 
-.soundButton .icon {
+.soundButton {
+  --sound-icon-accent: var(--primary);
+
+  flex: none;
+}
+
+.soundButton:is(:focus-visible, :active, [data-sound-on='true']) {
+  --sound-icon-accent: var(--on-primary);
+}
+
+.soundIcon {
   width: 20px;
   height: 20px;
+  overflow: visible;
+}
+
+.soundPose {
+  transform-box: view-box;
+  transform-origin: center;
+  transition: transform var(--motion-press) var(--ease-out);
+}
+
+.soundBody {
+  transform-box: view-box;
+  transform-origin: 12px 16px;
+  transition: transform var(--motion-move) var(--ease-out);
+}
+
+.soundWaves {
+  color: var(--sound-icon-accent);
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.soundWaveInner,
+.soundWaveOuter {
+  opacity: 0;
+  transform-box: view-box;
+  transform-origin: 18px 16px;
+  transition:
+    opacity var(--motion-press) var(--ease-out),
+    transform var(--motion-move) var(--ease-sprint);
+}
+
+.soundMute {
+  opacity: 1;
+  transform-box: view-box;
+  transform-origin: 24.9px 16px;
+  transition:
+    opacity var(--motion-press) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
+}
+
+.soundMuteAccent {
+  color: var(--sound-icon-accent);
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.soundButton[data-sound-on='true'] :is(.soundWaveInner, .soundWaveOuter) {
+  opacity: 1;
+}
+
+.soundButton[data-sound-on='true'] .soundMute {
+  opacity: 0;
 }
 
 .notesIconButton {
@@ -2892,12 +2958,73 @@
     transform: scale(1.03);
   }
 
+  .soundButton:hover {
+    --sound-icon-accent: var(--on-primary);
+  }
+
   .notesIconButton:hover {
     --notes-icon-accent: var(--on-primary);
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .soundBody {
+    transform: translateX(-0.5px);
+  }
+
+  .soundWaveInner {
+    transform: translateX(-3px) scale(0.68);
+  }
+
+  .soundWaveOuter {
+    transform: translateX(-5px) scale(0.55);
+  }
+
+  .soundButton[data-sound-on='true'] .soundBody {
+    transform: translateX(0);
+  }
+
+  .soundButton[data-sound-on='true'] .soundWaveInner {
+    transform: translateX(0) scale(1);
+    transition-delay: 25ms;
+  }
+
+  .soundButton[data-sound-on='true'] .soundWaveOuter {
+    transform: translateX(0) scale(1);
+    transition-delay: 65ms;
+  }
+
+  .soundButton[data-sound-on='true'] .soundMute {
+    transform: scale(0.5) rotate(-25deg);
+  }
+
+  .soundButton[data-sound-on='false'] .soundMute {
+    transition-delay: 35ms;
+  }
+
+  .soundButton[data-sound-on='true']:focus-visible .soundPose {
+    transform: translateX(0.5px);
+  }
+
+  .soundButton[data-sound-on='true']:focus-visible .soundWaveInner {
+    transform: translateX(0.9px) scale(1.03);
+    transition-delay: 0ms;
+  }
+
+  .soundButton[data-sound-on='true']:focus-visible .soundWaveOuter {
+    transform: translateX(1.8px) scale(1.06);
+    transition-delay: 35ms;
+  }
+
+  .soundButton[data-sound-on='false']:focus-visible .soundPose {
+    transform: rotate(-3deg);
+  }
+
+  .soundButton[data-sound-on='false']:focus-visible .soundMute {
+    transform: rotate(90deg);
+    transition-delay: 0ms;
+  }
+
   .notesIconButton:focus-visible .notesPose,
   .notesIconButton[data-notes-open='true'] .notesPose {
     transform: rotate(-3deg);
@@ -2915,6 +3042,29 @@
   }
 
   @media (hover: hover) {
+    .soundButton[data-sound-on='true']:hover .soundPose {
+      transform: translateX(0.5px);
+    }
+
+    .soundButton[data-sound-on='true']:hover .soundWaveInner {
+      transform: translateX(0.9px) scale(1.03);
+      transition-delay: 0ms;
+    }
+
+    .soundButton[data-sound-on='true']:hover .soundWaveOuter {
+      transform: translateX(1.8px) scale(1.06);
+      transition-delay: 35ms;
+    }
+
+    .soundButton[data-sound-on='false']:hover .soundPose {
+      transform: rotate(-3deg);
+    }
+
+    .soundButton[data-sound-on='false']:hover .soundMute {
+      transform: rotate(90deg);
+      transition-delay: 0ms;
+    }
+
     .notesIconButton:hover .notesPose {
       transform: rotate(-3deg);
     }
@@ -2929,6 +3079,7 @@
     }
   }
 
+  .soundButton:active .soundPose,
   .notesIconButton:active .notesPose {
     transform: scale(0.92);
   }
@@ -3781,7 +3932,8 @@
     gap: var(--space-1-5, var(--space-2));
   }
 
-  .dockUtilityButton .icon {
+  .dockUtilityButton .icon,
+  .dockUtilityButton .soundIcon {
     width: 18px;
     height: 18px;
   }
@@ -4251,6 +4403,14 @@
   .media img,
   .pickerFeedback,
   .disclosure::details-content,
+  .soundButton,
+  .soundPose,
+  .soundBody,
+  .soundWaves,
+  .soundWaveInner,
+  .soundWaveOuter,
+  .soundMute,
+  .soundMuteAccent,
   .notesIconButton,
   .notesPose,
   .notesAccent,
@@ -4259,6 +4419,8 @@
     transition: none;
   }
 
+  .soundButton:is(:focus-visible, :hover, :active, [data-sound-on='true'], [data-sound-on='false'])
+    :is(.soundPose, .soundBody, .soundWaveInner, .soundWaveOuter, .soundMute),
   .notesIconButton:is(:focus-visible, :hover, :active, [data-notes-open='true'])
     :is(.notesPose, .notesAccent, .notesLines) {
     transform: none;

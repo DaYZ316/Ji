@@ -2411,11 +2411,13 @@ function Workout({ initial }: { initial: Session }) {
                       className={styles.soundButton}
                       variant={sound ? 'accent' : 'secondary'}
                       shape="circle"
+                      size="sm"
                       aria-label={t(($) => $.sound)}
                       aria-pressed={sound}
+                      data-sound-on={sound ? 'true' : 'false'}
                       onClick={() => void toggleSound(!sound)}
                     >
-                      <WorkoutIcon kind={sound ? 'sound' : 'muted'} />
+                      <SoundIcon />
                     </Button>
                   </Tooltip>
                   <Button
@@ -3843,15 +3845,16 @@ function Workout({ initial }: { initial: Session }) {
             <div className={styles.dockUtilities}>
               <Tooltip content={sound ? t(($) => $.soundOn) : t(($) => $.soundOff)}>
                 <Button
-                  className={styles.dockUtilityButton}
+                  className={`${styles.dockUtilityButton} ${styles.soundButton}`}
                   variant={sound ? 'accent' : 'secondary'}
                   shape="circle"
                   size="sm"
                   aria-label={t(($) => $.sound)}
                   aria-pressed={sound}
+                  data-sound-on={sound ? 'true' : 'false'}
                   onClick={() => void toggleSound(!sound)}
                 >
-                  <WorkoutIcon kind={sound ? 'sound' : 'muted'} />
+                  <SoundIcon />
                 </Button>
               </Tooltip>
               <Tooltip content={paused ? t(($) => $.resume) : t(($) => $.pause)}>
@@ -4775,11 +4778,60 @@ function NotesIcon() {
   )
 }
 
+/** Ji App 风格提示音图标：圆润扬声器轮廓配双色声波与静音斜叉，支持开/关连续过渡。 */
+function SoundIcon() {
+  return (
+    <svg className={styles.soundIcon} viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <g className={styles.soundPose}>
+        <path
+          className={styles.soundBody}
+          d="M5.5 13.4a2.2 2.2 0 0 1 2.2-2.2h3.1l5.2-4.3a1.4 1.4 0 0 1 2.3 1.08v16.04a1.4 1.4 0 0 1-2.3 1.08l-5.2-4.3H7.7a2.2 2.2 0 0 1-2.2-2.2v-5.2Z"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <g className={styles.soundWaves}>
+          <path
+            className={styles.soundWaveInner}
+            d="M21.8 12.1a5.4 5.4 0 0 1 0 7.8"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+          <path
+            className={styles.soundWaveOuter}
+            d="M25.3 9.1a9.8 9.8 0 0 1 0 13.8"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+        </g>
+        <g className={styles.soundMute}>
+          <path
+            className={styles.soundMuteAccent}
+            d="M22.2 13l5.4 6"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+          <path
+            d="M27.6 13l-5.4 6"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+        </g>
+      </g>
+    </svg>
+  )
+}
+
 function WorkoutIcon({
   kind,
   className,
 }: {
-  kind: 'check' | 'chevron' | 'sound' | 'muted' | 'timer' | 'pause' | 'play'
+  kind: 'check' | 'chevron' | 'timer' | 'pause' | 'play'
   className?: string
 }) {
   return (
@@ -4795,9 +4847,6 @@ function WorkoutIcon({
     >
       {kind === 'check' && <path d="m5 12.5 4.5 4.5L19 7.5" />}
       {kind === 'chevron' && <path d="m7 9.5 5 5 5-5" />}
-      {(kind === 'sound' || kind === 'muted') && <path d="m11 5-5 4H3v6h3l5 4V5Z" />}
-      {kind === 'sound' && <path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />}
-      {kind === 'muted' && <path d="m16 9 5 6m0-6-5 6" />}
       {kind === 'timer' && (
         <>
           <circle cx="12" cy="13" r="8" />
