@@ -176,6 +176,10 @@
   padding: 0 var(--space-5) var(--space-5);
 }
 
+.mobileSheetBody:first-child {
+  padding-top: var(--space-4);
+}
+
 .conversation {
   flex: 1 1 auto;
   min-height: 0;
@@ -400,7 +404,7 @@
 }
 
 .mobileSheet .scopeRow {
-  padding: var(--space-1) 0 0;
+  padding: 0;
 }
 
 .scopePill {

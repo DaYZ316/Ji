@@ -975,6 +975,7 @@ export function AiEditDialog() {
             onClose={beginClose}
             ariaLabel={t(($) => $.aiEdit.title)}
             returnFocusTo={anchorEl}
+            showHandle={false}
             header={
               hasConversation ? (
                 <div className={styles.mobileTopBar}>
