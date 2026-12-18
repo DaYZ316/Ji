@@ -253,6 +253,7 @@ public class TrainingStatusService implements TrainingStatusQueries {
         Instant end = date.plusDays(1).atStartOfDay(zone).toInstant();
         var workoutRows = workouts.selectList(Wrappers.lambdaQuery(Workout.class)
             .eq(Workout::getUserId, user)
+            .eq(Workout::getQuickLogged, false)
             .in(Workout::getStatus, WorkoutStatus.COMPLETED, WorkoutStatus.ENDED_EARLY)
             .ge(Workout::getStartedAt, start)
             .lt(Workout::getStartedAt, end)
@@ -270,6 +271,9 @@ public class TrainingStatusService implements TrainingStatusQueries {
         var itemsByWorkout = itemRows.stream().collect(Collectors.groupingBy(e -> e.workoutId));
         var result = new ArrayList<FinishedWorkoutSummary>(workoutRows.size());
         for (var w : workoutRows) {
+            if (Boolean.TRUE.equals(w.quickLogged)) {
+                continue;
+            }
             int completed = 0;
             int effective = 0;
             for (var item : itemsByWorkout.getOrDefault(w.id, List.of())) {

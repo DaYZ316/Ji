@@ -1297,6 +1297,7 @@ function RecordDetail({ session, open }: { session: Session; open: boolean }) {
   )
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
   const reportEligible =
+    !session.quickLogged &&
     (session.status === 'COMPLETED' || session.status === 'ENDED_EARLY') &&
     session.exercises.some((exercise) => exercise.sets.some((set) => set.status === 'COMPLETED'))
   const aiReport = useWorkoutAiReport({

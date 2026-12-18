@@ -1303,7 +1303,10 @@ function Workout({ initial }: { initial: Session }) {
       ? `${snapshot.serverSession.id}:${snapshot.serverSession.version}`
       : ''
   const reportLoading = !!reportKey && reportState.key !== reportKey
-  const reportEligible = !!reportKey && snapshot.serverSession.status !== 'ABANDONED'
+  const reportEligible =
+    !!reportKey &&
+    snapshot.serverSession.status !== 'ABANDONED' &&
+    !snapshot.serverSession.quickLogged
   const aiReport = useWorkoutAiReport({
     workoutId: snapshot.serverSession.id,
     cacheKey: reportKey,
@@ -4040,7 +4043,12 @@ function WorkoutBattleReport({
   const locale = getLocale()
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
   const exerciseById = new Map(exercises.map((item) => [item.exerciseId, item]))
-  const showAiReportBlock = !!report && report.status !== 'ABANDONED' && report.completedSets > 0
+  const showAiReportBlock =
+    !!report &&
+    report.status !== 'ABANDONED' &&
+    report.completedSets > 0 &&
+    !quickLogged &&
+    !report.quickLogged
 
   return (
     <section className={styles.reportSection} aria-labelledby="workout-report-title">

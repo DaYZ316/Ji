@@ -471,7 +471,7 @@ public class AiWorkoutReportService {
     }
 
     private static boolean isReportEligible(Session session) {
-        if (session.status().open() || session.status() == WorkoutStatus.ABANDONED) {
+        if (session.quickLogged() || session.status().open() || session.status() == WorkoutStatus.ABANDONED) {
             return false;
         }
         return session.exercises().stream()
