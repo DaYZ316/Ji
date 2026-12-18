@@ -4965,41 +4965,57 @@ function SoundIcon() {
   )
 }
 
-/** Ji App 风格震动图标：圆润机身配双侧震波与静音斜线，支持开/关连续过渡。 */
+/** Ji App 风格震动图标：饱满圆润机身配双层震波与静音斜线，支持开/关震动与连续过渡。 */
 function VibrateIcon() {
   return (
     <svg className={styles.vibrateIcon} viewBox="0 0 32 32" fill="none" aria-hidden="true">
       <g className={styles.vibratePose}>
-        <rect
-          className={styles.vibrateBody}
-          x="11"
-          y="7"
-          width="10"
-          height="18"
-          rx="2.6"
-          stroke="currentColor"
-          strokeWidth="2.3"
-        />
-        <path d="M14.8 21.5h2.4" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
+        <g className={styles.vibratePhone}>
+          <rect
+            x="10"
+            y="4.8"
+            width="12"
+            height="22.4"
+            rx="3.2"
+            stroke="currentColor"
+            strokeWidth="2.4"
+          />
+          <path d="M14.2 23.2h3.6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </g>
         <g className={styles.vibrateWaves}>
           <path
-            className={styles.vibrateWaveLeft}
-            d="M7.2 11.4a7.5 7.5 0 0 0 0 9.2"
+            className={styles.vibrateWaveLeftInner}
+            d="M6.4 10.6a9.5 9.5 0 0 0 0 10.8"
             stroke="currentColor"
-            strokeWidth="2.3"
+            strokeWidth="2.4"
             strokeLinecap="round"
           />
           <path
-            className={styles.vibrateWaveRight}
-            d="M24.8 11.4a7.5 7.5 0 0 1 0 9.2"
+            className={styles.vibrateWaveLeftOuter}
+            d="M3.1 12.8a11 11 0 0 0 0 6.4"
             stroke="currentColor"
-            strokeWidth="2.3"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
+          <path
+            className={styles.vibrateWaveRightInner}
+            d="M25.6 10.6a9.5 9.5 0 0 1 0 10.8"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+          <path
+            className={styles.vibrateWaveRightOuter}
+            d="M28.9 12.8a11 11 0 0 1 0 6.4"
+            stroke="currentColor"
+            strokeWidth="2.2"
             strokeLinecap="round"
           />
         </g>
         <path
           className={styles.vibrateMute}
-          d="M7.5 24.5 24.5 7.5"
+          d="M6.5 25.5 25.5 6.5"
+          pathLength={1}
           stroke="currentColor"
           strokeWidth="2.4"
           strokeLinecap="round"

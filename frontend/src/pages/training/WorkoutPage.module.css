@@ -378,31 +378,87 @@
   transition: transform var(--motion-press) var(--ease-out);
 }
 
+.vibratePhone {
+  transform-box: view-box;
+  transform-origin: center;
+  transition:
+    opacity var(--motion-feedback) var(--ease-out),
+    transform var(--motion-move) var(--ease-out);
+}
+
+.vibrateButton[data-vibrate-on='false'] .vibratePhone {
+  opacity: 0.9;
+}
+
 .vibrateWaves {
   color: var(--vibrate-icon-accent);
   transition: color var(--motion-feedback) var(--ease-out);
 }
 
-.vibrateWaveLeft,
-.vibrateWaveRight {
+.vibrateWaveLeftInner,
+.vibrateWaveLeftOuter,
+.vibrateWaveRightInner,
+.vibrateWaveRightOuter {
   opacity: 0;
-  transition: opacity var(--motion-press) var(--ease-out);
+  transform-box: view-box;
+  transition:
+    opacity var(--motion-press) var(--ease-out),
+    transform var(--motion-move) var(--ease-sprint);
+}
+
+.vibrateWaveLeftInner,
+.vibrateWaveLeftOuter {
+  transform-origin: 10px 16px;
+}
+
+.vibrateWaveRightInner,
+.vibrateWaveRightOuter {
+  transform-origin: 22px 16px;
 }
 
 .vibrateMute {
   opacity: 1;
   color: var(--vibrate-icon-accent);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
   transition:
     opacity var(--motion-press) var(--ease-out),
+    stroke-dashoffset var(--motion-move) var(--ease-out),
     color var(--motion-feedback) var(--ease-out);
 }
 
-.vibrateButton[data-vibrate-on='true'] :is(.vibrateWaveLeft, .vibrateWaveRight) {
+.vibrateButton[data-vibrate-on='true']
+  :is(
+    .vibrateWaveLeftInner,
+    .vibrateWaveLeftOuter,
+    .vibrateWaveRightInner,
+    .vibrateWaveRightOuter
+  ) {
   opacity: 1;
 }
 
 .vibrateButton[data-vibrate-on='true'] .vibrateMute {
   opacity: 0;
+  stroke-dashoffset: 1;
+}
+
+@keyframes vibrateBurst {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-7deg);
+  }
+  45% {
+    transform: rotate(7deg);
+  }
+  70% {
+    transform: rotate(-4deg);
+  }
+  88% {
+    transform: rotate(2.5deg);
+  }
 }
 
 .restAlertBanner {
@@ -3040,6 +3096,10 @@
     --sound-icon-accent: var(--on-primary);
   }
 
+  .vibrateButton:hover {
+    --vibrate-icon-accent: var(--on-primary);
+  }
+
   .notesIconButton:hover {
     --notes-icon-accent: var(--on-primary);
   }
@@ -3103,6 +3163,73 @@
     transition-delay: 0ms;
   }
 
+  .vibrateWaveLeftInner {
+    transform: translateX(3px) scale(0.7);
+  }
+
+  .vibrateWaveLeftOuter {
+    transform: translateX(5px) scale(0.55);
+  }
+
+  .vibrateWaveRightInner {
+    transform: translateX(-3px) scale(0.7);
+  }
+
+  .vibrateWaveRightOuter {
+    transform: translateX(-5px) scale(0.55);
+  }
+
+  .vibrateButton[data-vibrate-on='true'] .vibratePhone {
+    animation: vibrateBurst 360ms var(--ease-out);
+  }
+
+  .vibrateButton[data-vibrate-on='true'] :is(.vibrateWaveLeftInner, .vibrateWaveRightInner) {
+    transform: translateX(0) scale(1);
+    transition-delay: 25ms;
+  }
+
+  .vibrateButton[data-vibrate-on='true'] :is(.vibrateWaveLeftOuter, .vibrateWaveRightOuter) {
+    transform: translateX(0) scale(1);
+    transition-delay: 65ms;
+  }
+
+  .vibrateButton[data-vibrate-on='false'] .vibrateMute {
+    transition-delay: 35ms;
+  }
+
+  .vibrateButton[data-vibrate-on='true']:focus-visible .vibratePhone {
+    transform: rotate(-5deg);
+  }
+
+  .vibrateButton[data-vibrate-on='true']:focus-visible .vibrateWaveLeftInner {
+    transform: translateX(-0.9px) scale(1.03);
+    transition-delay: 0ms;
+  }
+
+  .vibrateButton[data-vibrate-on='true']:focus-visible .vibrateWaveLeftOuter {
+    transform: translateX(-1.8px) scale(1.06);
+    transition-delay: 35ms;
+  }
+
+  .vibrateButton[data-vibrate-on='true']:focus-visible .vibrateWaveRightInner {
+    transform: translateX(0.9px) scale(1.03);
+    transition-delay: 0ms;
+  }
+
+  .vibrateButton[data-vibrate-on='true']:focus-visible .vibrateWaveRightOuter {
+    transform: translateX(1.8px) scale(1.06);
+    transition-delay: 35ms;
+  }
+
+  .vibrateButton[data-vibrate-on='false']:focus-visible .vibratePose {
+    transform: rotate(-3deg);
+  }
+
+  .vibrateButton[data-vibrate-on='false']:focus-visible .vibrateMute {
+    stroke-dashoffset: 0.14;
+    transition-delay: 0ms;
+  }
+
   .notesIconButton:focus-visible .notesPose,
   .notesIconButton[data-notes-open='true'] .notesPose {
     transform: rotate(-3deg);
@@ -3140,6 +3267,39 @@
 
     .soundButton[data-sound-on='false']:hover .soundMute {
       transform: rotate(90deg);
+      transition-delay: 0ms;
+    }
+
+    .vibrateButton[data-vibrate-on='true']:hover .vibratePhone {
+      transform: rotate(-5deg);
+    }
+
+    .vibrateButton[data-vibrate-on='true']:hover .vibrateWaveLeftInner {
+      transform: translateX(-0.9px) scale(1.03);
+      transition-delay: 0ms;
+    }
+
+    .vibrateButton[data-vibrate-on='true']:hover .vibrateWaveLeftOuter {
+      transform: translateX(-1.8px) scale(1.06);
+      transition-delay: 35ms;
+    }
+
+    .vibrateButton[data-vibrate-on='true']:hover .vibrateWaveRightInner {
+      transform: translateX(0.9px) scale(1.03);
+      transition-delay: 0ms;
+    }
+
+    .vibrateButton[data-vibrate-on='true']:hover .vibrateWaveRightOuter {
+      transform: translateX(1.8px) scale(1.06);
+      transition-delay: 35ms;
+    }
+
+    .vibrateButton[data-vibrate-on='false']:hover .vibratePose {
+      transform: rotate(-3deg);
+    }
+
+    .vibrateButton[data-vibrate-on='false']:hover .vibrateMute {
+      stroke-dashoffset: 0.14;
       transition-delay: 0ms;
     }
 
@@ -4029,7 +4189,8 @@
   }
 
   .dockUtilityButton .icon,
-  .dockUtilityButton .soundIcon {
+  .dockUtilityButton .soundIcon,
+  .dockUtilityButton .vibrateIcon {
     width: 18px;
     height: 18px;
   }
@@ -4509,9 +4670,12 @@
   .soundMuteAccent,
   .vibrateButton,
   .vibratePose,
+  .vibratePhone,
   .vibrateWaves,
-  .vibrateWaveLeft,
-  .vibrateWaveRight,
+  .vibrateWaveLeftInner,
+  .vibrateWaveLeftOuter,
+  .vibrateWaveRightInner,
+  .vibrateWaveRightOuter,
   .vibrateMute,
   .notesIconButton,
   .notesPose,
@@ -4530,12 +4694,20 @@
       [data-vibrate-on='true'],
       [data-vibrate-on='false']
     )
-    .vibratePose,
+    :is(
+      .vibratePose,
+      .vibratePhone,
+      .vibrateWaveLeftInner,
+      .vibrateWaveLeftOuter,
+      .vibrateWaveRightInner,
+      .vibrateWaveRightOuter
+    ),
   .notesIconButton:is(:focus-visible, :hover, :active, [data-notes-open='true'])
     :is(.notesPose, .notesAccent, .notesLines) {
     transform: none;
   }
 
+  .vibrateButton[data-vibrate-on='true'] .vibratePhone,
   .spinner,
   .substituteShuffleIcon[data-spin],
   .substituteChips,
