@@ -34,6 +34,7 @@ export function QuickLogWorkoutDialog({
   const { t: common } = useTranslation('common')
   const toast = useToast()
   const dialog = useRef<HTMLDialogElement>(null)
+  const cancelButton = useRef<HTMLButtonElement>(null)
   const titleId = useId()
   const descId = useId()
   const planSelectId = useId()
@@ -60,6 +61,7 @@ export function QuickLogWorkoutDialog({
     const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const overflow = document.documentElement.style.overflow
     document.documentElement.style.overflow = 'hidden'
+    cancelButton.current?.setAttribute('autofocus', '')
     node.showModal()
     return () => {
       node.close()
@@ -190,10 +192,10 @@ export function QuickLogWorkoutDialog({
         </div>
         <div className={styles.actions}>
           <Button
+            ref={cancelButton}
             type="button"
             variant="secondary"
             motion="rise"
-            autoFocus
             disabled={busy}
             onClick={onClose}
           >
