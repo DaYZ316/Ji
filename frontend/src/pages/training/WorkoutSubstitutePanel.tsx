@@ -12,6 +12,7 @@ import {
   orderSubstitutesForFilter,
   SUBSTITUTE_ALL_EQUIPMENT,
 } from './substitutePool'
+import { WorkoutSubstituteConfirmDialog } from './WorkoutSubstituteConfirmDialog'
 import styles from './WorkoutPage.module.css'
 
 type Props = {
@@ -142,6 +143,10 @@ export function WorkoutSubstitutePanel({
     spinCount: 0,
     motionDir: 'up',
   })
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    key: string
+    option: WorkoutSubstituteOption
+  } | null>(null)
 
   const chipsTrackRef = useRef<HTMLDivElement>(null)
   const chipThumbRef = useRef<HTMLSpanElement>(null)
@@ -378,12 +383,16 @@ export function WorkoutSubstitutePanel({
     return null
   }
 
+  const confirmOption =
+    open && pendingConfirm?.key === sessionKey ? pendingConfirm.option : null
+
   return (
-    <div
-      className={styles.substitutePopoverWrap}
-      data-closing={closing ? '' : undefined}
-      inert={closing}
-    >
+    <>
+      <div
+        className={styles.substitutePopoverWrap}
+        data-closing={closing ? '' : undefined}
+        inert={closing}
+      >
       <div className={styles.substitutePopoverInner}>
         <section
           className={styles.substitutePopover}
@@ -482,7 +491,7 @@ export function WorkoutSubstitutePanel({
                       <button
                         type="button"
                         className={styles.substituteOption}
-                        onClick={() => onSelect(option)}
+                        onClick={() => setPendingConfirm({ key: sessionKey, option })}
                       >
                         <span className={styles.substituteMain}>
                           <strong>{option.name}</strong>
@@ -517,5 +526,15 @@ export function WorkoutSubstitutePanel({
         </section>
       </div>
     </div>
+    <WorkoutSubstituteConfirmDialog
+      option={confirmOption}
+      loadLabel={confirmOption ? formatLoad(confirmOption) : null}
+      onCancel={() => setPendingConfirm(null)}
+      onConfirm={(option) => {
+        setPendingConfirm(null)
+        onSelect(option)
+      }}
+    />
+  </>
   )
 }
