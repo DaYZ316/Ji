@@ -56,6 +56,7 @@ export function Shell({
         id="main-content"
         data-app-layout={appLayout || undefined}
         data-mobile-navigation-enabled={showMobileNavigation || undefined}
+        data-no-pull-refresh={disablePullToRefresh || hideHeader ? '' : undefined}
         lang={contentLang ?? locale}
         className={
           styles.main +

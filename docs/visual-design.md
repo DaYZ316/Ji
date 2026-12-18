@@ -22,7 +22,7 @@ Android WebView 与移动浏览器会在网页样式之外叠加一组系统默�
 - 点击高亮：`base.css` 全局设置 `-webkit-tap-highlight-color: transparent`，按钮与链接保留自身按下反馈（2026-11-19）。
 - 焦点环：`controls.css` 将 `-webkit-focus-ring-color` 设为透明，并以透明 outline 兜底，覆盖移除 outline 后仍绘制蓝色焦点环的 WebView 版本；键盘焦点继续由控件自身填色或轮廓表达，规则见[文本选择与焦点反馈](#文本选择与焦点反馈)。
 - 滚动条：原生条隐藏，覆盖条规则见[全局滚动条](#全局滚动条)；手机端（`hover: none` 且 `pointer: coarse`）跳过文档级及常规嵌套覆盖条测量与滚动监听以保持原生触摸惯性。WebView 自己绘制的系统滚动条无法用网页 CSS 去除，Android 壳在 `MainActivity` 中关闭（见[开发环境](development.md#android-应用webview-壳)）。
-- 触控、回弹与字号（2026-12-10 修订）：`html` 设置 `touch-action: manipulation` 消除移动浏览器双击缩放等待，将 `scroll-behavior: smooth` 限定在桌面精细指针端；采用 `overscroll-behavior-x: none` 与 `overscroll-behavior-y: contain` 阻止横向误触返回与滚动链穿透并保留纵向自然缓冲；`text-size-adjust: 100%` 防止横屏字号放大。
+- 触控、回弹与字号（2026-12-18 修订）：`html` 设置 `touch-action: manipulation` 消除移动浏览器双击缩放等待，将 `scroll-behavior: smooth` 限定在桌面精细指针端；统一设置 `overscroll-behavior: none` 阻止横向误触返回、滚动链穿透以及手机端触底/触顶时的页面整体拉伸与回弹；`text-size-adjust: 100%` 防止横屏字号放大。
 - 手机端页面转场（2026-12-10）：`PageTransition` 与 `routeDirection` 根据导航类型、底栏一级 Tab 顺序及路径深度设置临时 `data-route-direction`（`tab-next` / `tab-prev` / `forward` / `back` / `fade`），低于 768px 下使用纯 GPU 位移 + 透明度的方向性 View Transition（`--motion-move` / `--ease-sprint`），页头与底部导航保持稳定；桌面端维持交叉淡入淡出，减少动态下关闭动画。
 - 长按菜单：控件的 `user-select: none` 同组声明关闭 iOS 长按菜单（`-webkit-touch-callout`）；正文和数据仍可选择与复制。
 - 自动填充：`controls.css` 以输入框自身底色（`--input-background`）覆盖浏览器的黄色 / 蓝色自动填充背景；不改文字填充色，避免与校验失败隐藏输入值的规则冲突。

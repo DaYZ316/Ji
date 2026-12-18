@@ -20,7 +20,7 @@ const SETTLE_MS = 240
 const NO_PULL_SELECTOR =
   'input, textarea, select, [contenteditable="true"], [role="slider"], [data-no-pull-refresh], [data-mobile-navigation]'
 const BLOCKING_UI_SELECTOR =
-  'dialog[open], [data-jio-open], :popover-open, header [aria-expanded="true"]'
+  'dialog[open], [data-jio-open], :popover-open:not([data-toast-viewport], [data-scrollbar-overlay]), header [aria-expanded="true"]'
 const BLOCKING_ROOT_ATTRS =
   '[data-mobile-keyboard], [data-startup], [data-route-transition], [data-theme-transition]'
 

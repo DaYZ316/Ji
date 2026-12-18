@@ -272,6 +272,7 @@ public class PullToRefreshLayout extends FrameLayout {
                     capsule.animate().cancel();
                     capsule.setVisibility(View.VISIBLE);
                     setState(State.PULLING);
+                    applyPullVisuals(0f, 0f);
                     if (getParent() != null) {
                         getParent().requestDisallowInterceptTouchEvent(true);
                     }

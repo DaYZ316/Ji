@@ -149,7 +149,7 @@ public class MainActivity extends ComponentActivity {
                     + "if(window.__jiPullGuard)return;"
                     + "window.__jiPullGuard=true;"
                     + "var NO_PULL='input,textarea,select,[contenteditable=\"true\"],[role=\"slider\"],[data-no-pull-refresh],[data-mobile-navigation]';"
-                    + "var BLOCK_UI='dialog[open],[data-jio-open],:popover-open,header [aria-expanded=\"true\"]';"
+                    + "var BLOCK_UI='dialog[open],[data-jio-open],:popover-open:not([data-toast-viewport],[data-scrollbar-overlay],ol[popover=\"manual\"]),header [aria-expanded=\"true\"]';"
                     + "var BLOCK_ROOT='[data-mobile-keyboard],[data-startup],[data-route-transition],[data-theme-transition]';"
                     + "var isBlocked=function(target){"
                     + "if(window.scrollY>1||document.documentElement.scrollTop>1)return true;"
@@ -445,13 +445,10 @@ public class MainActivity extends ComponentActivity {
         settings.setAllowContentAccess(false);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
-        // 系统滚动条由网页隐藏；Android 12+ 使用系统原生物理拉伸弹性，旧版本继续屏蔽边缘光晕。
+        // 系统滚动条由网页隐藏；全版本禁用 WebView 过度滚动（含 Android 12+ 边缘拉伸与旧版边缘光晕）。
         webView.setVerticalScrollBarEnabled(false);
         webView.setHorizontalScrollBarEnabled(false);
-        webView.setOverScrollMode(
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                        ? View.OVER_SCROLL_IF_CONTENT_SCROLLS
-                        : View.OVER_SCROLL_NEVER);
+        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
 
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);

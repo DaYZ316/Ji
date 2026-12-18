@@ -11,9 +11,8 @@
   interpolate-size: allow-keywords;
   touch-action: manipulation;
 
-  /* Prevent horizontal history swipe chaining while allowing natural vertical edge bounce. */
-  overscroll-behavior-x: none;
-  overscroll-behavior-y: contain;
+  /* Prevent horizontal history swipe chaining and vertical edge stretch/bounce on mobile. */
+  overscroll-behavior: none;
   /* stylelint-disable-next-line property-no-vendor-prefix -- Android WebView and iOS inflate text without a fixed adjustment. */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;

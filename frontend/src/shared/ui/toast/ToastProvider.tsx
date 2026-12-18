@@ -146,6 +146,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <Toast.Viewport
             ref={viewport}
             popover="manual"
+            data-toast-viewport=""
             inert={loadingScreen}
             aria-hidden={loadingScreen || undefined}
             className={styles.viewport}
