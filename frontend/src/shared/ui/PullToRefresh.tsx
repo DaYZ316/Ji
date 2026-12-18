@@ -302,17 +302,6 @@ function PullToRefreshNode({ flush }: { flush: boolean }) {
     }
   }, [])
 
-  const label =
-    state === 'ready'
-      ? t(($) => $.pullToRefresh.release)
-      : state === 'refreshing'
-        ? t(($) => $.pullToRefresh.refreshing)
-        : state === 'done'
-          ? t(($) => $.pullToRefresh.done)
-          : state === 'pulling'
-            ? t(($) => $.pullToRefresh.pull)
-            : ''
-
   const liveAnnouncement =
     state === 'refreshing'
       ? t(($) => $.pullToRefresh.refreshing)
@@ -329,40 +318,13 @@ function PullToRefreshNode({ flush }: { flush: boolean }) {
     >
       <div ref={viewportRef} className={styles.viewport} aria-hidden="true">
         <div className={styles.indicator}>
-          <svg className={styles.emblem} viewBox="0 0 32 32" fill="none" focusable="false">
-            <circle className={styles.track} cx="16" cy="16" r="13" />
-            <circle className={styles.progressArc} cx="16" cy="16" r="13" pathLength={100} />
-            <g className={styles.arrowSpin}>
-              <g
-                className={styles.arrowGlyph}
-                transform="translate(16 16) scale(0.56) translate(-16 -16)"
-              >
-                <path
-                  d="M7.2 11.5a10 10 0 0 1 18.2.5M24.8 20.5a10 10 0 0 1-18.2-.5"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                />
-                <path
-                  className={styles.arrowAccent}
-                  d="m21 11.5 5.7 2.5.5-6.4"
-                  fill="currentColor"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="m11 20.5-5.7-2.5-.5 6.4"
-                  fill="currentColor"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                  strokeLinejoin="round"
-                />
-              </g>
+          <svg className={styles.emblem} viewBox="0 0 44 44" fill="none" focusable="false">
+            <circle className={styles.track} cx="22" cy="22" r="16" />
+            <g className={styles.orbitRotor}>
+              <circle className={styles.orbitArc} cx="22" cy="22" r="16" pathLength={100} />
             </g>
-            <path className={styles.check} d="M10.5 16.5 14.3 20.3 21.8 12.2" />
+            <path className={styles.check} d="M15.5 22.5 19.8 26.8 28.8 17.5" />
           </svg>
-          <span className={styles.label}>{label}</span>
         </div>
       </div>
       <span className={styles.liveStatus} role="status" aria-live="polite">
