@@ -224,7 +224,9 @@ export function AiEditDiffView({ diffs }: { diffs: AiEditDiffItem[] }) {
                         const parsed = parseDetailRow(detail)
                         return (
                           <li className={styles.diffLedgerRow} key={detailIdx}>
-                            {parsed.tag && <span className={styles.diffLedgerTag}>{parsed.tag}</span>}
+                            {parsed.tag && (
+                              <span className={styles.diffLedgerTag}>{parsed.tag}</span>
+                            )}
                             {parsed.kind === 'changed' ? (
                               <span className={styles.diffLedgerChange}>
                                 <span className={styles.diffLedgerBefore}>{parsed.before}</span>

@@ -5,7 +5,10 @@ mock.module('../src/shared/api/client.ts', {
   namedExports: {
     ApiError: class extends Error {},
     describeError: () => ({ kind: 'local', key: 'unavailable' }),
+    getAuthState: () => ({ status: 'ready' }),
+    subscribeAuth: () => () => {},
     requestJson: async () => ({}),
+    requestBlob: async () => new Blob(),
     requestEvents: async () => {},
   },
 })
@@ -13,7 +16,7 @@ mock.module('../src/shared/training/weeklySchedule.ts', {
   namedExports: { dispatchWeeklyScheduleUpdated() {} },
 })
 mock.module('../src/shared/jio/aiChannels.ts', {
-  namedExports: { AI_CHANNELS_REFRESH_EVENT: 'ji:channels' },
+  namedExports: { AI_CHANNELS_REFRESH_EVENT: 'ji:channels', announceAiChannelsRefresh() {} },
 })
 mock.module('../src/shared/jio/context.ts', {
   namedExports: { useJio: () => ({}) },

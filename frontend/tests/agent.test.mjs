@@ -24,7 +24,10 @@ mock.module('../src/shared/api/client.ts', {
   namedExports: {
     ApiError: class extends Error {},
     describeError: () => ({ kind: 'local', key: 'unavailable' }),
+    getAuthState: () => ({ status: 'ready' }),
+    subscribeAuth: () => () => {},
     requestJson: async () => ({}),
+    requestBlob: async () => new Blob(),
     requestEvents: async () => {},
   },
 })

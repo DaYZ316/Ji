@@ -49,6 +49,7 @@ export function useJioEvents(userId: string) {
     let hadOpened = false
     let needsReconnectSync = false
     let syncedThisConnection = false
+    const isPageHidden = () => document.visibilityState === 'hidden'
     const schedule = (delay: number) => {
       clearTimeout(timer)
       if (disposed) return
@@ -61,7 +62,7 @@ export function useJioEvents(userId: string) {
       )
     }
     const connect = async () => {
-      if (disposed || running || document.visibilityState === 'hidden' || !navigator.onLine) return
+      if (disposed || running || isPageHidden() || !navigator.onLine) return
       const wait = nextAllowedAt - Date.now()
       if (wait > 0) {
         schedule(wait)
@@ -160,7 +161,7 @@ export function useJioEvents(userId: string) {
           if (hadOpened) {
             needsReconnectSync = true
           }
-          if (document.visibilityState !== 'hidden' && failures < 2) {
+          if (!isPageHidden() && failures < 2) {
             setJioStreamStatus('connecting')
           }
           const backoff = Math.min(10000, 500 * 2 ** Math.min(failures, 4))
@@ -169,11 +170,11 @@ export function useJioEvents(userId: string) {
       }
     }
     const wake = () => {
-      if (document.visibilityState === 'hidden') {
+      if (isPageHidden()) {
         clearTimeout(hideTimer)
         hideTimer = setTimeout(() => {
           hideTimer = undefined
-          if (document.visibilityState === 'hidden') connection?.abort()
+          if (isPageHidden()) connection?.abort()
         }, 15000)
       } else {
         clearTimeout(hideTimer)

@@ -517,15 +517,7 @@ export function AiEditDialog() {
       setOptimisticInstruction(null)
       setInput(trimmed)
     }
-  }, [
-    input,
-    textareaDisabled,
-    submitting,
-    isGenerating,
-    proposal,
-    submitRefine,
-    submitInstruction,
-  ])
+  }, [input, textareaDisabled, submitting, isGenerating, proposal, submitRefine, submitInstruction])
 
   const handleStop = useCallback(async () => {
     if (!proposal || proposal.status !== 'GENERATING' || stopping || confirming || discarding) {
@@ -692,8 +684,10 @@ export function AiEditDialog() {
           turn.summary || (isLast && proposal?.status === 'READY' ? proposal.summary : '')
         const isGeneratingTurn =
           isLast && (turn.optimistic || submitting || proposal?.status === 'GENERATING')
-        const isFailedTurn = isLast && !turn.optimistic && !submitting && proposal?.status === 'FAILED'
-        const isReadyTurn = isLast && !turn.optimistic && !submitting && proposal?.status === 'READY'
+        const isFailedTurn =
+          isLast && !turn.optimistic && !submitting && proposal?.status === 'FAILED'
+        const isReadyTurn =
+          isLast && !turn.optimistic && !submitting && proposal?.status === 'READY'
 
         const renderTurnActions = (
           activeProposal: NonNullable<typeof proposal>,
@@ -891,9 +885,7 @@ export function AiEditDialog() {
               variant="primary"
               shape="circle"
               size="sm"
-              disabled={
-                isStopMode ? stopping || pendingStop || confirming || discarding : !canSend
-              }
+              disabled={isStopMode ? stopping || pendingStop || confirming || discarding : !canSend}
               aria-busy={isStopMode && (stopping || pendingStop) ? true : undefined}
               aria-label={isStopMode ? t(($) => $.stop) : t(($) => $.send)}
               onClick={() => {
@@ -905,10 +897,16 @@ export function AiEditDialog() {
               }}
             >
               <span className={styles.actionIconStack} aria-hidden="true">
-                <span className={styles.actionIconSlot} data-visible={!isStopMode ? 'true' : 'false'}>
+                <span
+                  className={styles.actionIconSlot}
+                  data-visible={!isStopMode ? 'true' : 'false'}
+                >
                   <JioActionIcon name="send" />
                 </span>
-                <span className={styles.actionIconSlot} data-visible={isStopMode ? 'true' : 'false'}>
+                <span
+                  className={styles.actionIconSlot}
+                  data-visible={isStopMode ? 'true' : 'false'}
+                >
                   <JioActionIcon name="stop" />
                 </span>
               </span>
