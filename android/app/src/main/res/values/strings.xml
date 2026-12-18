@@ -6,9 +6,13 @@
     <string name="retry">重试</string>
     <string name="restTimerChannelName">组间休息提醒</string>
     <string name="restTimerChannelDescription">组间休息倒计时结束时提醒开始下一组</string>
+    <string name="restAlertChannelName">组间休息响铃提醒</string>
+    <string name="restAlertChannelDescription">后台或锁屏时按所选音效、震动与循环方式播报组间休息结束提醒</string>
     <string name="restTimerNotificationTitle">休息结束 · %1$s</string>
     <string name="restTimerNotificationTitleDefault">休息结束</string>
     <string name="restTimerNotificationBody">可以开始下一组</string>
+    <string name="restTimerNotificationBodyLoop">按音量键、电源键或点此关闭提示</string>
+    <string name="restTimerDismissAction">关闭提示</string>
     <string name="pullToRefreshPull">下拉刷新</string>
     <string name="pullToRefreshRelease">松开立即刷新</string>
     <string name="pullToRefreshRefreshing">正在刷新…</string>

@@ -123,6 +123,17 @@ public final class TrainingModels {
         }
     }
 
+    public enum RestAlertMode {
+        ONCE(0), INTERVAL(1), LOOP(2);
+        @SuppressWarnings("FieldCanBeLocal") // MyBatis reads @EnumValue reflectively.
+        @EnumValue
+        private final int code;
+
+        RestAlertMode(int code) {
+            this.code = code;
+        }
+    }
+
     public enum Action {
         START_SET, COMPLETE_SET, SKIP_SET, SKIP_EXERCISE, ADD_EXERCISE, ADD_SET, REMOVE_SET, REMOVE_EXERCISE,
         PAUSE, RESUME, FINISH, END_EARLY, ABANDON, NOTES,
@@ -534,9 +545,15 @@ public final class TrainingModels {
         @NotNull Boolean countdownEnabled,
         @NotNull Boolean setCompleteEnabled,
         @NotNull Boolean workoutCompleteEnabled,
-        @NotNull Boolean vibrationEnabled) {
+        @NotNull Boolean vibrationEnabled,
+        RestAlertMode restAlertMode,
+        Integer restAlertDurationSeconds) {
+        public static final int DEFAULT_ALERT_DURATION_SECONDS = 15;
+
         public static SoundPreferences defaults() {
-            return new SoundPreferences(true, SoundPreset.CHIME, 75, true, true, true, true, true);
+            return new SoundPreferences(
+                true, SoundPreset.CHIME, 75, true, true, true, true, true,
+                RestAlertMode.ONCE, DEFAULT_ALERT_DURATION_SECONDS);
         }
     }
 

@@ -1,10 +1,17 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { ApiError, describeError, requestJson } from '@/shared/api/client'
 import { useToast } from '@/shared/ui/toast/toastContext'
+import { cancelRestNotification } from './restNotification'
 
 export const SOUND_PRESETS = ['CHIME', 'BEEP', 'BELL', 'SOFT'] as const
 
 export type SoundPreset = (typeof SOUND_PRESETS)[number]
+
+export const REST_ALERT_MODES = ['ONCE', 'INTERVAL', 'LOOP'] as const
+
+export type RestAlertMode = (typeof REST_ALERT_MODES)[number]
+
+export const REST_ALERT_DURATION_PRESETS = [5, 10, 15, 30, 60, 0] as const
 
 export type TrainingSoundPreferences = {
   enabled: boolean
@@ -15,6 +22,8 @@ export type TrainingSoundPreferences = {
   setCompleteEnabled: boolean
   workoutCompleteEnabled: boolean
   vibrationEnabled: boolean
+  restAlertMode: RestAlertMode
+  restAlertDurationSeconds: number
 }
 
 export type TrainingPreferences = {
@@ -31,6 +40,8 @@ export const defaultTrainingSoundPreferences: TrainingSoundPreferences = {
   setCompleteEnabled: true,
   workoutCompleteEnabled: true,
   vibrationEnabled: true,
+  restAlertMode: 'ONCE',
+  restAlertDurationSeconds: 15,
 }
 
 let owner = ''
@@ -45,6 +56,15 @@ const subscribe = (listener: () => void) => {
   }
 }
 
+function normalizeRestAlertDuration(value?: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return defaultTrainingSoundPreferences.restAlertDurationSeconds
+  }
+  const rounded = Math.round(value)
+  if (rounded === 0) return 0
+  return Math.min(120, Math.max(5, rounded))
+}
+
 function normalizeSoundPreferences(
   value?: Partial<TrainingSoundPreferences>,
 ): TrainingSoundPreferences {
@@ -52,6 +72,10 @@ function normalizeSoundPreferences(
     value?.preset && SOUND_PRESETS.includes(value.preset)
       ? value.preset
       : defaultTrainingSoundPreferences.preset
+  const restAlertMode =
+    value?.restAlertMode && REST_ALERT_MODES.includes(value.restAlertMode)
+      ? value.restAlertMode
+      : defaultTrainingSoundPreferences.restAlertMode
   const rawVolume = value?.volume
   const volume =
     typeof rawVolume === 'number' && Number.isFinite(rawVolume)
@@ -68,6 +92,8 @@ function normalizeSoundPreferences(
     workoutCompleteEnabled:
       value?.workoutCompleteEnabled ?? defaultTrainingSoundPreferences.workoutCompleteEnabled,
     vibrationEnabled: value?.vibrationEnabled ?? defaultTrainingSoundPreferences.vibrationEnabled,
+    restAlertMode,
+    restAlertDurationSeconds: normalizeRestAlertDuration(value?.restAlertDurationSeconds),
   }
 }
 
@@ -160,7 +186,10 @@ export function useTrainingPreferencesSession(userId: string) {
     current = undefined
     writeQueue = Promise.resolve()
     publish()
-    if (!userId) return
+    if (!userId) {
+      cancelRestNotification()
+      return
+    }
     const abort = new AbortController()
     let lastFetchedAt = 0
     const refresh = (force = false) => {
@@ -180,6 +209,7 @@ export function useTrainingPreferencesSession(userId: string) {
     return () => {
       abort.abort()
       window.removeEventListener('focus', onFocus)
+      cancelRestNotification()
       owner = ''
       current = undefined
       writeQueue = Promise.resolve()

@@ -1,4 +1,10 @@
-import { useEffect } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
+import {
+  cancelNativeVibration,
+  setNativeForegroundAlertActive,
+  stopNativeRestAlert,
+  triggerNativeVibration,
+} from './restNotification'
 import { type SoundPreset, type TrainingSoundPreferences } from './soundPreferences'
 
 export type TrainingSoundCue = 'restEnd' | 'countdown' | 'setComplete' | 'workoutComplete'
@@ -58,14 +64,24 @@ export async function unlockTrainingAudio(): Promise<boolean> {
 export function useTrainingAudioUnlock(enabled: boolean): void {
   useEffect(() => {
     if (!enabled || !isTrainingAudioSupported()) return
-    const existing = sharedContext
-    if (existing && existing.state === 'running') return
 
     let disposed = false
+    let listening = false
+
     const detach = () => {
+      if (!listening) return
+      listening = false
       window.removeEventListener('pointerdown', handleGesture, true)
       window.removeEventListener('keydown', handleGesture, true)
     }
+
+    const attach = () => {
+      if (disposed || listening) return
+      listening = true
+      window.addEventListener('pointerdown', handleGesture, { capture: true, passive: true })
+      window.addEventListener('keydown', handleGesture, { capture: true, passive: true })
+    }
+
     const handleGesture = () => {
       if (disposed) return
       void unlockTrainingAudio().then((ready) => {
@@ -73,11 +89,39 @@ export function useTrainingAudioUnlock(enabled: boolean): void {
       })
     }
 
-    window.addEventListener('pointerdown', handleGesture, { capture: true, passive: true })
-    window.addEventListener('keydown', handleGesture, { capture: true, passive: true })
+    const ensureUnlocked = () => {
+      if (disposed) return
+      if (sharedContext && sharedContext.state === 'running') {
+        detach()
+        return
+      }
+      attach()
+      void unlockTrainingAudio().then((ready) => {
+        if (ready && !disposed) detach()
+      })
+    }
+
+    const handleVisibility = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        ensureUnlocked()
+      }
+    }
+
+    if (!sharedContext || sharedContext.state !== 'running') {
+      attach()
+    }
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibility)
+    }
+    window.addEventListener('pageshow', ensureUnlocked)
+
     return () => {
       disposed = true
       detach()
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibility)
+      }
+      window.removeEventListener('pageshow', ensureUnlocked)
     }
   }, [enabled])
 }
@@ -251,22 +295,29 @@ function buildCueSteps(
 }
 
 export function triggerTrainingVibration(cue: TrainingSoundCue): boolean {
+  const pattern =
+    cue === 'restEnd'
+      ? [220, 100, 220]
+      : cue === 'countdown'
+        ? 35
+        : cue === 'setComplete'
+          ? 28
+          : [120, 70, 120, 70, 240]
+  if (triggerNativeVibration(pattern)) {
+    return true
+  }
   if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') {
     return false
   }
-  const pattern =
-    cue === 'restEnd'
-      ? [140, 80, 140]
-      : cue === 'countdown'
-        ? 30
-        : cue === 'setComplete'
-          ? 25
-          : [100, 60, 100, 60, 220]
   try {
     return navigator.vibrate(pattern)
   } catch {
     return false
   }
+}
+
+export function previewTrainingVibration(): boolean {
+  return triggerTrainingVibration('restEnd')
 }
 
 function isCueEnabled(cue: TrainingSoundCue, prefs: TrainingSoundPreferences): boolean {
@@ -303,23 +354,20 @@ export function playTrainingCue(
   prefs: TrainingSoundPreferences,
   options?: PlayCueOptions,
 ): boolean {
-  if (!prefs.enabled || !isCueEnabled(cue, prefs)) return false
-  if (prefs.vibrationEnabled) {
-    triggerTrainingVibration(cue)
-  }
+  if (!isCueEnabled(cue, prefs)) return false
+  const vibrated = prefs.vibrationEnabled ? triggerTrainingVibration(cue) : false
+  if (!prefs.enabled) return vibrated
   const context = getOrCreateAudioContext()
-  if (!context) return false
+  if (!context) return vibrated
   if (context.state === 'running') {
-    return playPresetCue(context, prefs.preset, prefs.volume, cue, options)
+    return playPresetCue(context, prefs.preset, prefs.volume, cue, options) || vibrated
   }
-  if (cue === 'setComplete' || cue === 'workoutComplete') {
-    void unlockTrainingAudio().then((ready) => {
-      if (ready && sharedContext) {
-        playPresetCue(sharedContext, prefs.preset, prefs.volume, cue, options)
-      }
-    })
-  }
-  return false
+  void unlockTrainingAudio().then((ready) => {
+    if (ready && sharedContext) {
+      playPresetCue(sharedContext, prefs.preset, prefs.volume, cue, options)
+    }
+  })
+  return vibrated
 }
 
 export async function previewTrainingSound(
@@ -330,4 +378,75 @@ export async function previewTrainingSound(
   const ready = await unlockTrainingAudio()
   if (!ready || !sharedContext) return false
   return playPresetCue(sharedContext, preset, volume, cue)
+}
+
+let restAlertActive = false
+let restAlertIntervalId: ReturnType<typeof setInterval> | null = null
+let restAlertStopTimeoutId: ReturnType<typeof setTimeout> | null = null
+const restAlertListeners = new Set<() => void>()
+
+function publishRestAlert() {
+  restAlertListeners.forEach((listener) => listener())
+}
+
+function subscribeRestAlert(listener: () => void) {
+  restAlertListeners.add(listener)
+  return () => {
+    restAlertListeners.delete(listener)
+  }
+}
+
+export function useActiveRestAlert(): boolean {
+  return useSyncExternalStore(subscribeRestAlert, () => restAlertActive)
+}
+
+export function stopRestEndAlert(options?: { notifyNativeStop?: boolean }): void {
+  if (restAlertIntervalId !== null) {
+    clearInterval(restAlertIntervalId)
+    restAlertIntervalId = null
+  }
+  if (restAlertStopTimeoutId !== null) {
+    clearTimeout(restAlertStopTimeoutId)
+    restAlertStopTimeoutId = null
+  }
+  cancelNativeVibration()
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    try {
+      navigator.vibrate(0)
+    } catch {
+      // 忽略受限环境抛出的振动停止异常。
+    }
+  }
+  if (options?.notifyNativeStop !== false) {
+    stopNativeRestAlert()
+  }
+  setNativeForegroundAlertActive(false)
+  if (restAlertActive) {
+    restAlertActive = false
+    publishRestAlert()
+  }
+}
+
+export function startRestEndAlert(prefs: TrainingSoundPreferences): boolean {
+  stopRestEndAlert({ notifyNativeStop: false })
+  if (!prefs.restEndEnabled || (!prefs.enabled && !prefs.vibrationEnabled)) {
+    return false
+  }
+  playTrainingCue('restEnd', prefs)
+  if (prefs.restAlertMode === 'ONCE') {
+    return true
+  }
+  const periodMs = prefs.restAlertMode === 'LOOP' ? 1500 : 5000
+  restAlertActive = true
+  setNativeForegroundAlertActive(true)
+  publishRestAlert()
+  restAlertIntervalId = setInterval(() => {
+    playTrainingCue('restEnd', prefs)
+  }, periodMs)
+  if (prefs.restAlertDurationSeconds > 0) {
+    restAlertStopTimeoutId = setTimeout(() => {
+      stopRestEndAlert()
+    }, prefs.restAlertDurationSeconds * 1000)
+  }
+  return true
 }

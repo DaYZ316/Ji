@@ -44,6 +44,7 @@ ordinal，已分配的编码不可修改或复用。
 | 训练组状态（V21）   | PENDING、RUNNING、COMPLETED、SKIPPED、UNFINISHED                                                                                                                                                                                                               |
 | 周课表日类型（V40） | TRAINING、REST |
 | 训练提示音效（V47） | CHIME、BEEP、BELL、SOFT |
+| 训练休息提醒方式（V57） | ONCE、INTERVAL、LOOP |
 | 营养目标（V38）     | CUT、MAINTAIN、BULK                                                                                                                                                                                                                                             |
 | 餐次（V38）         | BREAKFAST、LUNCH、DINNER、SNACK、POST_WORKOUT                                                                                                                                                                                                                    |
 | 油量口径（V38）     | LIGHT、NORMAL、HEAVY                                                                                                                                                                                                                                            |

@@ -1,5 +1,6 @@
 package io.github.dayz316.ji.training.internal.service;
 
+import io.github.dayz316.ji.training.api.TrainingModels.RestAlertMode;
 import io.github.dayz316.ji.training.api.TrainingModels.SoundPreferences;
 import io.github.dayz316.ji.training.api.TrainingModels.SoundPreset;
 import io.github.dayz316.ji.training.api.TrainingModels.TrainingPreferencesInput;
@@ -41,6 +42,10 @@ public class TrainingPreferenceService {
         if (operations.replay(user, input.operationId(), SAVE_KIND, input) != null) {
             return get(user);
         }
+        Integer rawDuration = input.sound().restAlertDurationSeconds();
+        if (rawDuration != null && rawDuration != 0 && (rawDuration < 5 || rawDuration > 120)) {
+            throw TrainingRules.invalid("restAlertDurationSeconds 必须为 0 或 5–120 秒");
+        }
         var existing = preferences.selectById(user);
         long currentVersion = existing == null ? 0L : existing.version;
         operations.version(currentVersion, input.version());
@@ -70,6 +75,10 @@ public class TrainingPreferenceService {
         row.setCompleteEnabled = sound.setCompleteEnabled();
         row.workoutCompleteEnabled = sound.workoutCompleteEnabled();
         row.vibrationEnabled = sound.vibrationEnabled();
+        row.restAlertMode = sound.restAlertMode() == null ? RestAlertMode.ONCE : sound.restAlertMode();
+        row.restAlertDurationSeconds = sound.restAlertDurationSeconds() == null
+            ? SoundPreferences.DEFAULT_ALERT_DURATION_SECONDS
+            : sound.restAlertDurationSeconds();
     }
 
     private static TrainingPreferencesView toView(TrainingPreference row) {
@@ -83,6 +92,10 @@ public class TrainingPreferenceService {
                 !Boolean.FALSE.equals(row.countdownEnabled),
                 !Boolean.FALSE.equals(row.setCompleteEnabled),
                 !Boolean.FALSE.equals(row.workoutCompleteEnabled),
-                !Boolean.FALSE.equals(row.vibrationEnabled)));
+                !Boolean.FALSE.equals(row.vibrationEnabled),
+                row.restAlertMode == null ? RestAlertMode.ONCE : row.restAlertMode,
+                row.restAlertDurationSeconds == null
+                    ? SoundPreferences.DEFAULT_ALERT_DURATION_SECONDS
+                    : row.restAlertDurationSeconds));
     }
 }

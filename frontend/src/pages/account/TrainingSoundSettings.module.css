@@ -247,6 +247,96 @@
   font-variant-numeric: tabular-nums;
 }
 
+.modeGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.durationSection {
+  display: grid;
+  gap: var(--space-3);
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+
+.durationSection[data-muted] {
+  opacity: 0.56;
+}
+
+.subBlockTitle {
+  font-size: var(--font-control);
+  font-weight: var(--weight-semibold);
+  color: var(--ink);
+}
+
+.durationGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.durationChip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    border-color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.durationChip:not(:disabled):is(:hover, :focus-visible) {
+  border-color: var(--border-strong);
+  background: var(--raised);
+}
+
+.durationChip[data-selected] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
+  font-weight: var(--weight-semibold);
+}
+
+.durationChip:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: 2px;
+}
+
+.durationChip:disabled {
+  cursor: not-allowed;
+}
+
+.shortcutBox {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.shortcutTitle {
+  font-size: var(--font-small);
+  font-weight: var(--weight-semibold);
+  color: var(--ink);
+}
+
+.shortcutNote {
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
+}
+
 .cueList {
   display: grid;
 }
@@ -297,7 +387,8 @@
 }
 
 @media (max-width: 639px) {
-  .presetGrid {
+  .presetGrid,
+  .modeGrid {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -318,7 +409,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .fieldset,
+  .durationSection,
   .presetCard,
+  .durationChip,
   .slider::-webkit-slider-thumb {
     transition: none;
   }

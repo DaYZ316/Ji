@@ -43,6 +43,8 @@ class TrainingPreferenceTests extends InfrastructureTestSupport {
         assertTrue(defaultSound.get("setCompleteEnabled").asBoolean());
         assertTrue(defaultSound.get("workoutCompleteEnabled").asBoolean());
         assertTrue(defaultSound.get("vibrationEnabled").asBoolean());
+        assertEquals("ONCE", defaultSound.get("restAlertMode").asString());
+        assertEquals(15, defaultSound.get("restAlertDurationSeconds").asInt());
 
         var customSound = Map.of(
             "enabled", true,
@@ -52,7 +54,9 @@ class TrainingPreferenceTests extends InfrastructureTestSupport {
             "countdownEnabled", false,
             "setCompleteEnabled", true,
             "workoutCompleteEnabled", false,
-            "vibrationEnabled", false
+            "vibrationEnabled", false,
+            "restAlertMode", "LOOP",
+            "restAlertDurationSeconds", 30
         );
 
         // 2. Missing CSRF token returns 403.
@@ -70,12 +74,16 @@ class TrainingPreferenceTests extends InfrastructureTestSupport {
         assertFalse(saved.get("sound").get("countdownEnabled").asBoolean());
         assertFalse(saved.get("sound").get("workoutCompleteEnabled").asBoolean());
         assertFalse(saved.get("sound").get("vibrationEnabled").asBoolean());
+        assertEquals("LOOP", saved.get("sound").get("restAlertMode").asString());
+        assertEquals(30, saved.get("sound").get("restAlertDurationSeconds").asInt());
 
         // 4. Subsequent GET returns persisted state.
         var fetched = json(userA.send("GET", "/training-preferences", null, false));
         assertEquals(1L, fetched.get("version").asLong());
         assertEquals("BELL", fetched.get("sound").get("preset").asString());
         assertEquals(60, fetched.get("sound").get("volume").asInt());
+        assertEquals("LOOP", fetched.get("sound").get("restAlertMode").asString());
+        assertEquals(30, fetched.get("sound").get("restAlertDurationSeconds").asInt());
 
         // 5. Idempotent replay with same operationId + body returns current view.
         var replayRes = userA.send("PUT", "/training-preferences", saveBody, true);
@@ -124,6 +132,71 @@ class TrainingPreferenceTests extends InfrastructureTestSupport {
                 )
             );
             assertEquals(400, userA.send("PUT", "/training-preferences", badBody, true).statusCode());
+        }
+
+        // 8b. Backward-compatible save omitting alert mode/duration falls back to defaults.
+        var legacyBody = Map.of(
+            "operationId", UUID.randomUUID(),
+            "version", 1,
+            "sound", Map.of(
+                "enabled", true,
+                "preset", "SOFT",
+                "volume", 70,
+                "restEndEnabled", true,
+                "countdownEnabled", true,
+                "setCompleteEnabled", true,
+                "workoutCompleteEnabled", true,
+                "vibrationEnabled", true
+            )
+        );
+        var legacyRes = userA.send("PUT", "/training-preferences", legacyBody, true);
+        assertEquals(200, legacyRes.statusCode(), legacyRes.body());
+        var legacySaved = json(legacyRes);
+        assertEquals(2L, legacySaved.get("version").asLong());
+        assertEquals("ONCE", legacySaved.get("sound").get("restAlertMode").asString());
+        assertEquals(15, legacySaved.get("sound").get("restAlertDurationSeconds").asInt());
+
+        // 8c. Save INTERVAL with duration 0 (until manually dismissed).
+        var intervalBody = Map.of(
+            "operationId", UUID.randomUUID(),
+            "version", 2,
+            "sound", Map.of(
+                "enabled", true,
+                "preset", "CHIME",
+                "volume", 75,
+                "restEndEnabled", true,
+                "countdownEnabled", true,
+                "setCompleteEnabled", true,
+                "workoutCompleteEnabled", true,
+                "vibrationEnabled", true,
+                "restAlertMode", "INTERVAL",
+                "restAlertDurationSeconds", 0
+            )
+        );
+        var intervalRes = userA.send("PUT", "/training-preferences", intervalBody, true);
+        assertEquals(200, intervalRes.statusCode(), intervalRes.body());
+        assertEquals("INTERVAL", json(intervalRes).get("sound").get("restAlertMode").asString());
+        assertEquals(0, json(intervalRes).get("sound").get("restAlertDurationSeconds").asInt());
+
+        // 8d. Invalid restAlertDurationSeconds returns 400.
+        for (int badDuration : new int[]{-1, 4, 121}) {
+            var badDurationBody = Map.of(
+                "operationId", UUID.randomUUID(),
+                "version", 3,
+                "sound", Map.of(
+                    "enabled", true,
+                    "preset", "CHIME",
+                    "volume", 75,
+                    "restEndEnabled", true,
+                    "countdownEnabled", true,
+                    "setCompleteEnabled", true,
+                    "workoutCompleteEnabled", true,
+                    "vibrationEnabled", true,
+                    "restAlertMode", "LOOP",
+                    "restAlertDurationSeconds", badDuration
+                )
+            );
+            assertEquals(400, userA.send("PUT", "/training-preferences", badDurationBody, true).statusCode());
         }
 
         // 9. User B remains isolated with default preferences.

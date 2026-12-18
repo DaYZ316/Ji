@@ -5,7 +5,14 @@ import { FloatingField } from '@/shared/ui/FloatingField'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import { FieldFeedback } from '@/shared/ui/FieldFeedback'
 import { useFieldErrors } from '@/shared/ui/useFieldErrors'
-import { type ComponentProps, type FormEvent, useEffect, useRef, useState } from 'react'
+import {
+  type ComponentProps,
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { changePassword, describeError, exportAccountData, logout } from '@/shared/api/client'
@@ -58,6 +65,9 @@ export function AccountPage() {
   const [operation, setOperation] = useState<
     'password' | 'logout' | 'export' | 'oauth' | 'ai' | 'training-sound' | null
   >(null)
+  const handleTrainingSoundBusy = useCallback((saving: boolean) => {
+    setOperation((prev) => (saving ? 'training-sound' : prev === 'training-sound' ? null : prev))
+  }, [])
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const busy = operation !== null
   const sections = [
@@ -468,7 +478,7 @@ export function AccountPage() {
             {current === 'training-sound' && (
               <TrainingSoundSettings
                 disabled={busy && operation !== 'training-sound'}
-                onBusyChange={(saving) => setOperation(saving ? 'training-sound' : null)}
+                onBusyChange={handleTrainingSoundBusy}
               />
             )}
           </div>

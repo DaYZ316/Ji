@@ -1,11 +1,18 @@
-import { type FormEvent, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type FormEvent, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { describeError } from '@/shared/api/client'
 import { usePageExitWarning } from '@/shared/lib/usePageExitWarning'
-import { isTrainingAudioSupported, previewTrainingSound } from '@/shared/training/soundEngine'
+import {
+  isTrainingAudioSupported,
+  previewTrainingSound,
+  previewTrainingVibration,
+} from '@/shared/training/soundEngine'
 import {
   defaultTrainingSoundPreferences,
   refreshTrainingPreferences,
+  REST_ALERT_DURATION_PRESETS,
+  REST_ALERT_MODES,
+  type RestAlertMode,
   SOUND_PRESETS,
   type SoundPreset,
   type TrainingSoundPreferences,
@@ -22,11 +29,7 @@ import workspace from './AccountWorkspace.module.css'
 import styles from './TrainingSoundSettings.module.css'
 
 type ToggleKey =
-  | 'restEndEnabled'
-  | 'countdownEnabled'
-  | 'setCompleteEnabled'
-  | 'workoutCompleteEnabled'
-  | 'vibrationEnabled'
+  'restEndEnabled' | 'countdownEnabled' | 'setCompleteEnabled' | 'workoutCompleteEnabled'
 
 function areSoundPreferencesEqual(
   a: TrainingSoundPreferences,
@@ -40,7 +43,9 @@ function areSoundPreferencesEqual(
     a.countdownEnabled === b.countdownEnabled &&
     a.setCompleteEnabled === b.setCompleteEnabled &&
     a.workoutCompleteEnabled === b.workoutCompleteEnabled &&
-    a.vibrationEnabled === b.vibrationEnabled
+    a.vibrationEnabled === b.vibrationEnabled &&
+    a.restAlertMode === b.restAlertMode &&
+    a.restAlertDurationSeconds === b.restAlertDurationSeconds
   )
 }
 
@@ -59,12 +64,17 @@ export function TrainingSoundSettings({
   const [loaded, setLoaded] = useState(() => saved !== undefined)
   const [busy, setBusy] = useState(false)
   const audioSupported = isTrainingAudioSupported()
-  const abortRef = useRef<AbortController>(undefined)
+  const mountedRef = useRef(true)
+  const saveAbortRef = useRef<AbortController>(undefined)
   const pendingRef = useRef(false)
   const volumeChangedSincePreviewRef = useRef(false)
   const rangeRef = useRef<HTMLInputElement>(null)
   const draft = draftState ?? committed
   const dirty = draftState !== undefined && !areSoundPreferencesEqual(draftState, committed)
+
+  const notifyBusyChange = useEffectEvent((nextBusy: boolean) => {
+    onBusyChange?.(nextBusy)
+  })
 
   usePageExitWarning(
     busy || dirty,
@@ -72,26 +82,30 @@ export function TrainingSoundSettings({
   )
 
   useEffect(() => {
-    onBusyChange?.(busy)
-  }, [busy, onBusyChange])
+    notifyBusyChange(busy)
+  }, [busy])
 
   useEffect(() => {
-    const abort = new AbortController()
-    abortRef.current = abort
-    void refreshTrainingPreferences(abort.signal)
+    mountedRef.current = true
+    const loadAbort = new AbortController()
+    const saveAbort = new AbortController()
+    saveAbortRef.current = saveAbort
+    void refreshTrainingPreferences(loadAbort.signal)
       .catch((failure: unknown) => {
-        if (!abort.signal.aborted) {
+        if (!loadAbort.signal.aborted) {
           toast.showError({ id: 'training-sound-load', error: describeError(failure) })
         }
       })
       .finally(() => {
-        if (!abort.signal.aborted) setLoaded(true)
+        if (!loadAbort.signal.aborted && mountedRef.current) setLoaded(true)
       })
     return () => {
-      abort.abort()
-      onBusyChange?.(false)
+      mountedRef.current = false
+      loadAbort.abort()
+      saveAbort.abort()
+      notifyBusyChange(false)
     }
-  }, [onBusyChange, toast])
+  }, [toast])
 
   useLayoutEffect(() => {
     const node = rangeRef.current
@@ -111,14 +125,14 @@ export function TrainingSoundSettings({
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const signal = abortRef.current?.signal
+    const signal = saveAbortRef.current?.signal
     if (!signal || signal.aborted || pendingRef.current || disabled || !dirty) return
     pendingRef.current = true
     setBusy(true)
     toast.dismiss('training-sound-save')
     try {
       await updateTrainingSoundPreferences(draft, signal)
-      if (!signal.aborted) {
+      if (!signal.aborted && mountedRef.current) {
         setDraftState(undefined)
         volumeChangedSincePreviewRef.current = false
         toast.show({
@@ -128,12 +142,12 @@ export function TrainingSoundSettings({
         })
       }
     } catch (failure) {
-      if (!signal.aborted) {
+      if (!signal.aborted && mountedRef.current) {
         toast.showError({ id: 'training-sound-save', error: describeError(failure) })
       }
     } finally {
       pendingRef.current = false
-      if (!signal.aborted) setBusy(false)
+      if (mountedRef.current) setBusy(false)
     }
   }
 
@@ -145,6 +159,9 @@ export function TrainingSoundSettings({
   }
 
   async function handlePreview(preset: SoundPreset = draft.preset, volume: number = draft.volume) {
+    if (draft.vibrationEnabled) {
+      previewTrainingVibration()
+    }
     const played = await previewTrainingSound(preset, volume, 'restEnd')
     if (!played) {
       toast.show({
@@ -160,6 +177,15 @@ export function TrainingSoundSettings({
     void handlePreview(preset, draft.volume)
     if (preset !== draft.preset) {
       updateDraft({ preset })
+    }
+  }
+
+  function handleAlertModeSelect(mode: RestAlertMode) {
+    if (disabled || busy || (!draft.enabled && !draft.vibrationEnabled) || !draft.restEndEnabled) {
+      return
+    }
+    if (mode !== draft.restAlertMode) {
+      updateDraft({ restAlertMode: mode })
     }
   }
 
@@ -194,14 +220,13 @@ export function TrainingSoundSettings({
       label: t(($) => $.trainingSound.cues.workoutComplete),
       note: t(($) => $.trainingSound.cues.workoutCompleteNote),
     },
-    {
-      key: 'vibrationEnabled',
-      label: t(($) => $.trainingSound.cues.vibration),
-      note: t(($) => $.trainingSound.cues.vibrationNote),
-    },
   ]
 
-  const controlsDisabled = disabled || busy || !draft.enabled
+  const soundControlsDisabled = disabled || busy || !draft.enabled
+  const anyAlertChannelEnabled = draft.enabled || draft.vibrationEnabled
+  const cueControlsDisabled = disabled || busy || !anyAlertChannelEnabled
+  const alertBehaviorDisabled = cueControlsDisabled || !draft.restEndEnabled
+  const durationDisabled = alertBehaviorDisabled || draft.restAlertMode === 'ONCE'
 
   return (
     <section
@@ -237,9 +262,30 @@ export function TrainingSoundSettings({
             />
           </div>
 
+          <div className={`${workspace.preferenceRow} ${accountStyles.preferenceRow}`}>
+            <div>
+              <label className={styles.rowTitle} htmlFor="training-sound-vibration">
+                {t(($) => $.trainingSound.cues.vibration)}
+              </label>
+              <p id="training-sound-vibration-note">
+                {t(($) => $.trainingSound.cues.vibrationNote)}
+              </p>
+            </div>
+            <Switch
+              id="training-sound-vibration"
+              checked={draft.vibrationEnabled}
+              disabled={disabled || busy}
+              aria-describedby="training-sound-vibration-note"
+              onCheckedChange={(checked) => {
+                if (checked) previewTrainingVibration()
+                updateDraft({ vibrationEnabled: checked })
+              }}
+            />
+          </div>
+
           <fieldset
             className={styles.fieldset}
-            disabled={controlsDisabled}
+            disabled={soundControlsDisabled}
             data-muted={!draft.enabled || undefined}
           >
             <div className={styles.block}>
@@ -252,7 +298,7 @@ export function TrainingSoundSettings({
                   variant="secondary"
                   size="sm"
                   width="compact"
-                  disabled={controlsDisabled}
+                  disabled={soundControlsDisabled}
                   onClick={() => void handlePreview(draft.preset, draft.volume)}
                 >
                   <svg className={styles.previewIcon} viewBox="0 0 24 24" aria-hidden="true">
@@ -278,7 +324,7 @@ export function TrainingSoundSettings({
                       aria-checked={selected}
                       className={styles.presetCard}
                       data-selected={selected || undefined}
-                      disabled={controlsDisabled}
+                      disabled={soundControlsDisabled}
                       onClick={() => handlePresetSelect(preset)}
                     >
                       <span className={styles.presetHeader}>
@@ -357,7 +403,108 @@ export function TrainingSoundSettings({
                 </div>
               </div>
             </div>
+          </fieldset>
 
+          <fieldset
+            className={styles.fieldset}
+            disabled={alertBehaviorDisabled}
+            data-muted={!anyAlertChannelEnabled || !draft.restEndEnabled || undefined}
+          >
+            <div className={styles.block}>
+              <div className={styles.cuesHeader}>
+                <h2 className={styles.blockTitle}>{t(($) => $.trainingSound.alertModeTitle)}</h2>
+                <p className={styles.blockNote}>{t(($) => $.trainingSound.alertModeNote)}</p>
+              </div>
+              <div
+                className={styles.modeGrid}
+                role="radiogroup"
+                aria-label={t(($) => $.trainingSound.alertModeTitle)}
+              >
+                {REST_ALERT_MODES.map((mode) => {
+                  const selected = draft.restAlertMode === mode
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      className={styles.presetCard}
+                      data-selected={selected || undefined}
+                      disabled={alertBehaviorDisabled}
+                      onClick={() => handleAlertModeSelect(mode)}
+                    >
+                      <span className={styles.presetHeader}>
+                        <span className={styles.presetName}>
+                          {t(($) => $.trainingSound.alertModes[mode].name)}
+                        </span>
+                        {selected && (
+                          <span className={styles.activeBadge}>
+                            {t(($) => $.trainingSound.currentBadge)}
+                          </span>
+                        )}
+                      </span>
+                      <span className={styles.presetDescription}>
+                        {t(($) => $.trainingSound.alertModes[mode].description)}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+
+              <div className={styles.durationSection} data-muted={durationDisabled || undefined}>
+                <div className={styles.cuesHeader}>
+                  <h3 className={styles.subBlockTitle}>
+                    {t(($) => $.trainingSound.alertDurationTitle)}
+                  </h3>
+                  <p className={styles.blockNote}>
+                    {draft.restAlertMode === 'ONCE'
+                      ? t(($) => $.trainingSound.alertDurationOnceHint)
+                      : t(($) => $.trainingSound.alertDurationNote)}
+                  </p>
+                </div>
+                <div
+                  className={styles.durationGrid}
+                  role="radiogroup"
+                  aria-label={t(($) => $.trainingSound.alertDurationTitle)}
+                >
+                  {REST_ALERT_DURATION_PRESETS.map((seconds) => {
+                    const selected = draft.restAlertDurationSeconds === seconds
+                    return (
+                      <button
+                        key={seconds}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        className={styles.durationChip}
+                        data-selected={selected || undefined}
+                        disabled={durationDisabled}
+                        onClick={() => updateDraft({ restAlertDurationSeconds: seconds })}
+                      >
+                        {seconds === 0
+                          ? t(($) => $.trainingSound.alertDurationUntilDismiss)
+                          : t(($) => $.trainingSound.alertDurationSeconds, { seconds })}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <div className={styles.shortcutBox}>
+                <p className={styles.shortcutTitle}>
+                  {t(($) => $.trainingSound.shortcutDismissTitle)}
+                </p>
+                <p className={styles.shortcutNote}>
+                  {t(($) => $.trainingSound.shortcutDismissNote)}
+                </p>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset
+            className={styles.fieldset}
+            disabled={cueControlsDisabled}
+            data-muted={!anyAlertChannelEnabled || undefined}
+          >
             <div className={styles.block}>
               <div className={styles.cuesHeader}>
                 <h2 className={styles.blockTitle}>{t(($) => $.trainingSound.cuesTitle)}</h2>
@@ -375,7 +522,7 @@ export function TrainingSoundSettings({
                     <Switch
                       id={`training-sound-${key}`}
                       checked={draft[key]}
-                      disabled={controlsDisabled}
+                      disabled={cueControlsDisabled}
                       aria-describedby={`training-sound-note-${key}`}
                       onCheckedChange={(checked) => updateDraft({ [key]: checked })}
                     />

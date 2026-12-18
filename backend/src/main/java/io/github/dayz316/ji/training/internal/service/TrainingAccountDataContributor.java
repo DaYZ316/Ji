@@ -198,6 +198,8 @@ public class TrainingAccountDataContributor implements AccountDataExporter, Acco
         row.put("setCompleteEnabled", pref.setCompleteEnabled);
         row.put("workoutCompleteEnabled", pref.workoutCompleteEnabled);
         row.put("vibrationEnabled", pref.vibrationEnabled);
+        row.put("restAlertMode", pref.restAlertMode);
+        row.put("restAlertDurationSeconds", pref.restAlertDurationSeconds);
         row.put("updatedAt", pref.updatedAt);
         return row;
     }

@@ -150,25 +150,52 @@ export default {
       },
     },
     volumeTitle: 'Cue volume',
-    volumeNote: 'Adjust playback loudness for synthesized workout cues (10%–100%)',
-    cuesTitle: 'Cue triggers & haptics',
-    cuesNote: 'Toggle individual workout moments and tactile vibration independently',
+    volumeNote: 'Adjust playback loudness for foreground and mobile background cues (10%–100%)',
+    alertModeTitle: 'Rest-complete alert pattern',
+    alertModeNote:
+      'Choose how rest-end alerts behave in the foreground and when the mobile app is in the background or locked',
+    alertModes: {
+      ONCE: {
+        name: 'Single cue',
+        description: 'Play sound and vibration once when the rest timer hits zero',
+      },
+      INTERVAL: {
+        name: 'Interval repeat',
+        description: 'Repeat every 5 seconds for balanced, noticeable reminders',
+      },
+      LOOP: {
+        name: 'Continuous loop',
+        description: 'Loop every 1.5 seconds until timeout or dismissed for loud gyms',
+      },
+    },
+    alertDurationTitle: 'Alert duration',
+    alertDurationNote:
+      'Automatically stops ringing after the chosen duration, or choose “Until dismissed” to keep going until stopped',
+    alertDurationOnceHint:
+      'Single cue plays once; switch to Interval repeat or Continuous loop to set a repeat duration',
+    alertDurationSeconds: '{{seconds}}s',
+    alertDurationUntilDismiss: 'Until dismissed',
+    shortcutDismissTitle: 'Phone shortcut keys to stop alerts',
+    shortcutDismissNote:
+      'While ringing or vibrating, press Volume Up / Volume Down, press Power to lock the screen, press headset play/pause, tap “Dismiss” on the notification, or swipe the notification away; in-app you can also tap Dismiss or press Esc',
+    cuesTitle: 'Cue triggers',
+    cuesNote: 'Toggle individual workout moments independently',
     cues: {
       restEnd: 'Rest timer finished',
-      restEndNote: 'Play the primary cue when your rest countdown reaches zero',
+      restEndNote: 'Trigger your chosen rest-end alert pattern when the countdown hits zero',
       countdown: 'Final 3-second countdown',
       countdownNote: 'Play a short pre-cue beat at 3, 2, and 1 seconds remaining',
       setComplete: 'Set completed',
       setCompleteNote: 'Play a light confirmation tone when checking off a set',
       workoutComplete: 'Workout finished',
       workoutCompleteNote: 'Play a celebratory chord on normal workout completion',
-      vibration: 'Tactile vibration',
-      vibrationNote: 'Add subtle haptic vibration on supported mobile devices',
+      vibration: 'Phone vibration',
+      vibrationNote: 'Toggle independently so haptic alerts still work even when sound is muted',
     },
     foregroundNote:
-      'Audio cues play while the workout page is active; background rest alerts continue through system notifications',
+      'In the Ji Android app, background and locked rest alerts still ring with your preset, vibration, and loop duration; regular mobile browsers rely on web notifications when hidden',
     audioUnavailable:
-      'Web Audio playback is unavailable in this browser; visual and system notifications remain active',
+      'Web Audio playback is unavailable in this browser; vibration and system notifications remain active',
   },
   home: {
     title: 'Home',

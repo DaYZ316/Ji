@@ -3,6 +3,7 @@ package io.github.dayz316.ji.training.internal.entity;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import io.github.dayz316.ji.training.api.TrainingModels.RestAlertMode;
 import io.github.dayz316.ji.training.api.TrainingModels.SoundPreset;
 
 import java.time.Instant;
@@ -20,6 +21,8 @@ public class TrainingPreference {
     public Boolean setCompleteEnabled;
     public Boolean workoutCompleteEnabled;
     public Boolean vibrationEnabled;
+    public RestAlertMode restAlertMode;
+    public Integer restAlertDurationSeconds;
     public Long version;
     public Instant updatedAt;
 
@@ -57,6 +60,14 @@ public class TrainingPreference {
 
     public Boolean getVibrationEnabled() {
         return vibrationEnabled;
+    }
+
+    public RestAlertMode getRestAlertMode() {
+        return restAlertMode;
+    }
+
+    public Integer getRestAlertDurationSeconds() {
+        return restAlertDurationSeconds;
     }
 
     public Long getVersion() {

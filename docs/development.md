@@ -440,6 +440,7 @@ UP。更新环境变量后要创建新部署，Render 的 Restart service
 - 全屏透明沉浸（Edge-to-Edge）：`MainActivity` 不再给状态栏、挖孔/曲面角与底部手势条加原生固定底色 padding，而是让 `WebView` 直接铺满整块物理屏幕（外层仅在软键盘弹出时避让 `ime()`），同时把系统实测安全区注入 CSS 变量 `--ji-safe-top/right/bottom/left`（软键盘弹出时底部归零）；前端通过 `viewport-fit=cover` 与 `tokens.css` 的 `--safe-*`（`max(env(safe-area-inset-*), var(--ji-safe-*))`）避让异形区。系统栏保持完全透明并关闭 Android 10+ 对比度遮罩与 OEM 强制深色反色；页面内容、渐变、弹窗遮罩均自然穿透至状态栏与手势条后方，系统栏图标明暗随页面顶/底实际渲染亮度自动切换，窗口底色与冷启动主题仍通过 `SharedPreferences` 与 `JiShell` 同步。
 - 启动样式与图标封装：接入 `androidx.core:core-splashscreen`，冷启动显示与网页 `--ground` 一致的纯色底与双主题居中矢量 Logo（`ic_splash_logo`），保持至 WebView 首帧可见（最长 1800ms 兜底）后 180ms 轻淡出（减少动态时直接退出）；桌面图标提供 Android 8+ Adaptive Icon（`ic_launcher_foreground` / `ic_launcher_monochrome` 配纯净 `#F7F8FA` 底色 `icLauncherBackground`）与纯净重绘的旧版方形/圆形 mipmap 及 `store_icon.png`；组间休息通知使用透明底单色矢量 `ic_stat_ji`。
 - 登录沿用网页现有的 CSRF、访问令牌与刷新 Cookie。Google 会拒绝在 WebView 内完成 OAuth，需要 Google 登录时应使用外部浏览器；用户名密码与 GitHub 流程不受此限制。
+- 后台休息响铃与快捷键关闭：`MainActivity` 通过 `JiNative`（`scheduleRestTimerV2`、`vibratePattern`、`setWorkoutForeground`、`stopRestAlert` 等）调度 `AlarmManager`（优先 `setAlarmClock`），到点且训练页不在前台时由 `RestTimerReceiver` 启动 `mediaPlayback` 前台服务 `RestAlertService` 合成并播报所选音色、震动与循环时长；响铃期间可通过音量键（`+ / -`）、电源键锁屏、耳机媒体键、通知栏「关闭提示」或滑掉通知立即停止。
 - 工具链位于仓库外 `~/.ji-android`（JDK 17、Android SDK 36）。签名密钥 `~/.ji-android/ji-release.keystore` 与密码文件同目录，均不提交。
 
 构建 debug 包：

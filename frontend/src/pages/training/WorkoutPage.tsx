@@ -35,13 +35,19 @@ import { useToast } from '@/shared/ui/toast/toastContext'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import {
   cancelRestNotification,
+  hasNativeRestBridge,
   requestRestNotificationPermission,
   scheduleRestNotification,
+  setNativeWorkoutForeground,
 } from '@/shared/training/restNotification'
 import {
   isTrainingAudioSupported,
   playTrainingCue,
+  previewTrainingVibration,
+  startRestEndAlert,
+  stopRestEndAlert,
   unlockTrainingAudio,
+  useActiveRestAlert,
   useTrainingAudioUnlock,
 } from '@/shared/training/soundEngine'
 import {
@@ -516,6 +522,7 @@ function WorkoutSkeleton() {
               </div>
               <div className={styles.focusControls}>
                 <Skeleton shape="circle" />
+                <Skeleton shape="circle" />
                 <Skeleton />
               </div>
             </div>
@@ -688,6 +695,8 @@ function Workout({ initial }: { initial: Session }) {
   const notesBodyId = useId()
   const soundPrefs = useTrainingSoundPreferences()
   const sound = soundPrefs.enabled
+  const vibration = soundPrefs.vibrationEnabled
+  const restAlertActive = useActiveRestAlert()
   const [finishAction, setFinishAction] = useState<'FINISH' | 'END_EARLY' | 'ABANDON'>('FINISH')
   const [finishOpen, setFinishOpen] = useState(false)
   const finishSubmittedRef = useRef(false)
@@ -1243,13 +1252,14 @@ function Workout({ initial }: { initial: Session }) {
     }
   }, [snapshot.inFlight])
 
-  // 组件卸载清理
+  // 组件卸载清理（不取消已调度的原生后台休息闹钟，保证切出或退出应用后仍能准时提醒）
   useEffect(
     () => () => {
       window.clearTimeout(pickerBannerTimer.current)
       substituteAbortRef.current?.abort()
       substituteCacheRef.current.clear()
-      cancelRestNotification()
+      stopRestEndAlert({ notifyNativeStop: false })
+      setNativeWorkoutForeground(false)
       stepTransition.current?.skipTransition()
       stepTransition.current = null
       document.documentElement.removeAttribute('data-workout-step')
@@ -1258,19 +1268,69 @@ function Workout({ initial }: { initial: Session }) {
   )
 
   useEffect(() => {
+    const updateForeground = () => {
+      setNativeWorkoutForeground(open && document.visibilityState === 'visible')
+    }
+    updateForeground()
+    document.addEventListener('visibilitychange', updateForeground)
+    return () => {
+      document.removeEventListener('visibilitychange', updateForeground)
+      setNativeWorkoutForeground(false)
+    }
+  }, [open])
+
+  useEffect(() => {
+    const handleNativeDismiss = () => {
+      stopRestEndAlert({ notifyNativeStop: false })
+    }
+    window.addEventListener('ji:dismiss-rest-alert', handleNativeDismiss)
+    return () => {
+      window.removeEventListener('ji:dismiss-rest-alert', handleNativeDismiss)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!restAlertActive) return
+    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (
+        event.key === 'Escape' ||
+        event.key === 'AudioVolumeUp' ||
+        event.key === 'AudioVolumeDown'
+      ) {
+        stopRestEndAlert()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [restAlertActive])
+
+  useEffect(() => {
     substituteCacheRef.current.clear()
   }, [session.id])
 
   // 原生桥接 & Web Notification 组间休息提醒调度
   useEffect(() => {
-    if (!open || paused || !rest || rest.targetSeconds <= 0) {
-      if (scheduledRestKeyRef.current !== null) {
-        scheduledRestKeyRef.current = null
-        cancelRestNotification()
-      }
+    const restAlertEnabled =
+      soundPrefs.restEndEnabled && (soundPrefs.enabled || soundPrefs.vibrationEnabled)
+    if (!open || paused || !rest || rest.targetSeconds <= 0 || !restAlertEnabled) {
+      scheduledRestKeyRef.current = null
+      cancelRestNotification()
+      stopRestEndAlert()
       return
     }
-    const restKey = `${rest.afterSetId}:${rest.startedAt}:${rest.targetSeconds}`
+    const restKey = [
+      rest.afterSetId,
+      rest.startedAt,
+      rest.targetSeconds,
+      soundPrefs.enabled,
+      soundPrefs.preset,
+      soundPrefs.volume,
+      soundPrefs.vibrationEnabled,
+      soundPrefs.restAlertMode,
+      soundPrefs.restAlertDurationSeconds,
+    ].join(':')
     if (scheduledRestKeyRef.current === restKey) return
     scheduledRestKeyRef.current = restKey
     const currentEffectiveNow =
@@ -1284,8 +1344,18 @@ function Workout({ initial }: { initial: Session }) {
       t(($) => $.restFinishNotificationTitle, { exercise: restExerciseLabel }),
       t(($) => $.restFinishNotificationBody),
       restExerciseLabel,
+      {
+        alert: {
+          soundEnabled: soundPrefs.enabled,
+          preset: soundPrefs.preset,
+          volume: soundPrefs.volume,
+          vibrationEnabled: soundPrefs.vibrationEnabled,
+          alertMode: soundPrefs.restAlertMode,
+          alertDurationSeconds: soundPrefs.restAlertDurationSeconds,
+        },
+      },
     )
-  }, [open, paused, rest, restExerciseLabel, session.pauses, t])
+  }, [open, paused, rest, restExerciseLabel, session.pauses, soundPrefs, t])
 
   // 最后 3 秒倒数提示音
   useEffect(() => {
@@ -1305,7 +1375,7 @@ function Workout({ initial }: { initial: Session }) {
     if (countdownAlerted.current.has(key)) return
     countdownAlerted.current.add(key)
     if (
-      soundPrefs.enabled &&
+      (soundPrefs.enabled || soundPrefs.vibrationEnabled) &&
       soundPrefs.countdownEnabled &&
       document.visibilityState === 'visible'
     ) {
@@ -1320,10 +1390,16 @@ function Workout({ initial }: { initial: Session }) {
     if (alerted.current.has(restDedupeKey)) return
     alerted.current.add(restDedupeKey)
     toast.show({ id: 'rest:' + restDedupeKey, tone: 'info', title: t(($) => $.restReady) })
-    if (soundPrefs.enabled && soundPrefs.restEndEnabled && document.visibilityState === 'visible') {
-      playTrainingCue('restEnd', soundPrefs)
+    const overtimeSeconds = restSeconds !== undefined ? Math.max(0, -restSeconds) : 0
+    if (
+      (soundPrefs.enabled || soundPrefs.vibrationEnabled) &&
+      soundPrefs.restEndEnabled &&
+      document.visibilityState === 'visible' &&
+      (overtimeSeconds <= 3 || !hasNativeRestBridge())
+    ) {
+      startRestEndAlert(soundPrefs)
     }
-  }, [rest, restExpired, paused, open, soundPrefs, t, toast])
+  }, [rest, restExpired, restSeconds, paused, open, soundPrefs, t, toast])
 
   // 确认完成组后监听 serverSession，当组已在服务端落库且满足条件时触发小迹动态组间负荷调整建议
   const fastAiEnabled = jio.fastAiEnabled ?? jio.aiEnabled
@@ -1700,9 +1776,11 @@ function Workout({ initial }: { initial: Session }) {
         return pendingCount === old.remainingCount ? old : { ...old, remainingCount: pendingCount }
       })
       if (['FINISH', 'END_EARLY', 'ABANDON'].includes(lastAction)) {
+        stopRestEndAlert()
         cancelRestNotification()
       }
       if (lastAction === 'START_SET' || lastAction === 'PAUSE') {
+        stopRestEndAlert()
         cancelRestNotification()
       }
     })
@@ -1743,7 +1821,7 @@ function Workout({ initial }: { initial: Session }) {
     if (!enqueueCommands(commands)) return
     setDrafts((old) => ({ ...old, [liveCurrent.id]: values }))
     setAdjustmentChip(null)
-    if (soundPrefs.enabled && soundPrefs.setCompleteEnabled) {
+    if ((soundPrefs.enabled || soundPrefs.vibrationEnabled) && soundPrefs.setCompleteEnabled) {
       playTrainingCue('setComplete', soundPrefs)
     }
   }
@@ -2017,6 +2095,17 @@ function Workout({ initial }: { initial: Session }) {
       await updateTrainingSoundPreferences({ enabled })
     } catch (failure) {
       toast.showError({ id: 'workout-sound', error: describeError(failure) })
+    }
+  }
+
+  async function toggleVibration(enabled: boolean) {
+    if (enabled) {
+      previewTrainingVibration()
+    }
+    try {
+      await updateTrainingSoundPreferences({ vibrationEnabled: enabled })
+    } catch (failure) {
+      toast.showError({ id: 'workout-vibration', error: describeError(failure) })
     }
   }
 
@@ -2420,6 +2509,20 @@ function Workout({ initial }: { initial: Session }) {
                       <SoundIcon />
                     </Button>
                   </Tooltip>
+                  <Tooltip content={vibration ? t(($) => $.vibrationOn) : t(($) => $.vibrationOff)}>
+                    <Button
+                      className={styles.vibrateButton}
+                      variant={vibration ? 'accent' : 'secondary'}
+                      shape="circle"
+                      size="sm"
+                      aria-label={t(($) => $.vibration)}
+                      aria-pressed={vibration}
+                      data-vibrate-on={vibration ? 'true' : 'false'}
+                      onClick={() => void toggleVibration(!vibration)}
+                    >
+                      <VibrateIcon />
+                    </Button>
+                  </Tooltip>
                   <Button
                     variant="secondary"
                     size="sm"
@@ -2460,6 +2563,20 @@ function Workout({ initial }: { initial: Session }) {
                 )
               )}
             </div>
+
+            {open && restAlertActive && (
+              <div className={styles.restAlertBanner} role="alert">
+                <div className={styles.restAlertCopy}>
+                  <strong className={styles.restAlertTitle}>{t(($) => $.restAlertRinging)}</strong>
+                  <span className={styles.restAlertHint}>
+                    {t(($) => $.restAlertShortcutHintDesktop)}
+                  </span>
+                </div>
+                <Button size="sm" width="compact" onClick={() => stopRestEndAlert()}>
+                  {t(($) => $.restAlertDismiss)}
+                </Button>
+              </div>
+            )}
 
             {open && (
               <div className={styles.telemetryFocus}>
@@ -3780,6 +3897,18 @@ function Workout({ initial }: { initial: Session }) {
 
       {open && primaryActionKind && (
         <section className={styles.mobileDock} aria-label={t(($) => $.workoutDockLabel)}>
+          {restAlertActive && (
+            <div className={styles.mobileDockAlert} role="alert">
+              <div className={styles.mobileDockAlertCopy}>
+                <strong className={styles.restAlertTitle}>{t(($) => $.restAlertRinging)}</strong>
+                <span className={styles.restAlertHint}>{t(($) => $.restAlertShortcutHint)}</span>
+              </div>
+              <Button size="sm" width="compact" onClick={() => stopRestEndAlert()}>
+                {t(($) => $.restAlertDismiss)}
+              </Button>
+            </div>
+          )}
+
           {!paused && fastAiEnabled && adjustmentChip && (
             <div className={styles.mobileDockAdjustment} role="status">
               <JioIcon active={false} className={styles.aiAdjustmentIcon} />
@@ -3855,6 +3984,20 @@ function Workout({ initial }: { initial: Session }) {
                   onClick={() => void toggleSound(!sound)}
                 >
                   <SoundIcon />
+                </Button>
+              </Tooltip>
+              <Tooltip content={vibration ? t(($) => $.vibrationOn) : t(($) => $.vibrationOff)}>
+                <Button
+                  className={`${styles.dockUtilityButton} ${styles.vibrateButton}`}
+                  variant={vibration ? 'accent' : 'secondary'}
+                  shape="circle"
+                  size="sm"
+                  aria-label={t(($) => $.vibration)}
+                  aria-pressed={vibration}
+                  data-vibrate-on={vibration ? 'true' : 'false'}
+                  onClick={() => void toggleVibration(!vibration)}
+                >
+                  <VibrateIcon />
                 </Button>
               </Tooltip>
               <Tooltip content={paused ? t(($) => $.resume) : t(($) => $.pause)}>
@@ -4105,7 +4248,7 @@ function Workout({ initial }: { initial: Session }) {
           finishSubmittedRef.current = true
           if (
             finishAction === 'FINISH' &&
-            soundPrefs.enabled &&
+            (soundPrefs.enabled || soundPrefs.vibrationEnabled) &&
             soundPrefs.workoutCompleteEnabled
           ) {
             playTrainingCue('workoutComplete', soundPrefs)
@@ -4815,13 +4958,52 @@ function SoundIcon() {
             strokeWidth="2.4"
             strokeLinecap="round"
           />
+          <path d="M27.6 13l-5.4 6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+        </g>
+      </g>
+    </svg>
+  )
+}
+
+/** Ji App 风格震动图标：圆润机身配双侧震波与静音斜线，支持开/关连续过渡。 */
+function VibrateIcon() {
+  return (
+    <svg className={styles.vibrateIcon} viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <g className={styles.vibratePose}>
+        <rect
+          className={styles.vibrateBody}
+          x="11"
+          y="7"
+          width="10"
+          height="18"
+          rx="2.6"
+          stroke="currentColor"
+          strokeWidth="2.3"
+        />
+        <path d="M14.8 21.5h2.4" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
+        <g className={styles.vibrateWaves}>
           <path
-            d="M27.6 13l-5.4 6"
+            className={styles.vibrateWaveLeft}
+            d="M7.2 11.4a7.5 7.5 0 0 0 0 9.2"
             stroke="currentColor"
-            strokeWidth="2.4"
+            strokeWidth="2.3"
+            strokeLinecap="round"
+          />
+          <path
+            className={styles.vibrateWaveRight}
+            d="M24.8 11.4a7.5 7.5 0 0 1 0 9.2"
+            stroke="currentColor"
+            strokeWidth="2.3"
             strokeLinecap="round"
           />
         </g>
+        <path
+          className={styles.vibrateMute}
+          d="M7.5 24.5 24.5 7.5"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
       </g>
     </svg>
   )

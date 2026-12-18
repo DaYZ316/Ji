@@ -2,9 +2,14 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   cancelRestNotification,
+  hasNativeRestBridge,
   requestRestNotificationPermission,
   restNotificationTag,
   scheduleRestNotification,
+  setNativeForegroundAlertActive,
+  setNativeWorkoutForeground,
+  stopNativeRestAlert,
+  triggerNativeVibration,
   triggerRestNotification,
 } from '../src/shared/training/restNotification.ts'
 
@@ -95,6 +100,13 @@ test('missing window, document, and Notification globals are handled safely', as
   assert.doesNotThrow(() => {
     scheduleRestNotification(Date.now() + 5_000, '休息结束', '可以开始下一组', '深蹲')
     cancelRestNotification()
+  })
+  assert.equal(hasNativeRestBridge(), false)
+  assert.equal(triggerNativeVibration([200, 100, 200]), false)
+  assert.doesNotThrow(() => {
+    stopNativeRestAlert()
+    setNativeWorkoutForeground(true)
+    setNativeForegroundAlertActive(true)
   })
   assert.equal(triggerRestNotification(Date.now() + 5_000, '休息结束', '可以开始下一组'), false)
 })
@@ -310,4 +322,88 @@ test('catches throwing Android JiNative bridge calls and falls back to Web Notif
     scheduleRestNotification(Date.now() + 5_000, '休息结束', '可以开始下一组', '深蹲')
     cancelRestNotification()
   })
+})
+
+test('uses scheduleRestTimerV2, native vibration, foreground flags, and cancels when alert channels are off', (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'] })
+  const v2Calls = []
+  let cancelled = 0
+  let stopped = 0
+  const fgStates = []
+  const alertStates = []
+  const vibrated = []
+
+  installGlobals(t, {
+    window: {
+      JiNative: {
+        scheduleRestTimer() {
+          throw new Error('legacy scheduleRestTimer should not be used when V2 is present')
+        },
+        scheduleRestTimerV2(endAtEpochMs, exerciseName, optionsJson) {
+          v2Calls.push({ endAtEpochMs, exerciseName, options: JSON.parse(optionsJson) })
+        },
+        cancelRestTimer() {
+          cancelled += 1
+        },
+        stopRestAlert() {
+          stopped += 1
+        },
+        setWorkoutForeground(value) {
+          fgStates.push(value)
+        },
+        setForegroundAlertActive(value) {
+          alertStates.push(value)
+        },
+        vibratePattern(csv) {
+          vibrated.push(csv)
+        },
+      },
+    },
+    document: { hidden: true, visibilityState: 'hidden' },
+    Notification: undefined,
+  })
+
+  assert.equal(hasNativeRestBridge(), true)
+  const endAt = Date.now() + 20_000
+  scheduleRestNotification(endAt, '休息结束 · 卧推', '可以开始下一组', '卧推', {
+    alert: {
+      soundEnabled: false,
+      preset: 'BELL',
+      volume: 85,
+      vibrationEnabled: true,
+      alertMode: 'LOOP',
+      alertDurationSeconds: 30,
+    },
+  })
+  assert.equal(v2Calls.length, 1)
+  assert.deepEqual(v2Calls[0], {
+    endAtEpochMs: endAt,
+    exerciseName: '卧推',
+    options: {
+      soundEnabled: false,
+      preset: 'BELL',
+      volume: 85,
+      vibrationEnabled: true,
+      alertMode: 'LOOP',
+      alertDurationSeconds: 30,
+    },
+  })
+
+  // Both sound and vibration disabled cancels pending alarm instead of scheduling.
+  scheduleRestNotification(endAt + 5_000, '休息结束', '可以开始下一组', '卧推', {
+    alert: { soundEnabled: false, vibrationEnabled: false },
+  })
+  assert.equal(cancelled, 1)
+  assert.equal(v2Calls.length, 1)
+
+  assert.equal(triggerNativeVibration([220, 100, 220]), true)
+  assert.equal(triggerNativeVibration(35), true)
+  assert.deepEqual(vibrated, ['0,220,100,220', '0,35'])
+
+  setNativeWorkoutForeground(true)
+  setNativeForegroundAlertActive(true)
+  stopNativeRestAlert()
+  assert.deepEqual(fgStates, [true])
+  assert.deepEqual(alertStates, [true])
+  assert.equal(stopped, 1)
 })

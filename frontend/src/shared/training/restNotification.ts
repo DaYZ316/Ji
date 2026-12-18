@@ -1,6 +1,12 @@
 export interface JiNativeBridge {
   scheduleRestTimer(endAtEpochMs: number, exerciseName: string): void
+  scheduleRestTimerV2?(endAtEpochMs: number, exerciseName: string, optionsJson: string): void
   cancelRestTimer(): void
+  stopRestAlert?(): void
+  setWorkoutForeground?(foreground: boolean): void
+  setForegroundAlertActive?(active: boolean): void
+  vibratePattern?(patternCsv: string): void
+  cancelVibration?(): void
 }
 
 declare global {
@@ -11,8 +17,18 @@ declare global {
 
 export type RestNotificationPermission = NotificationPermission | 'unsupported'
 
+export interface RestAlertScheduleConfig {
+  soundEnabled?: boolean
+  preset?: string
+  volume?: number
+  vibrationEnabled?: boolean
+  alertMode?: string
+  alertDurationSeconds?: number
+}
+
 export interface ScheduleRestNotificationOptions {
   onlyWhenHidden?: boolean
+  alert?: RestAlertScheduleConfig
 }
 
 const MAX_DELIVERED_TAGS = 200
@@ -46,6 +62,80 @@ function getNotificationApi(): NotificationConstructor | undefined {
 
 function getJiNative(): JiNativeBridge | undefined {
   return getWindow()?.JiNative
+}
+
+export function hasNativeRestBridge(): boolean {
+  const bridge = getJiNative()
+  return Boolean(
+    bridge &&
+    (typeof bridge.scheduleRestTimerV2 === 'function' ||
+      typeof bridge.scheduleRestTimer === 'function'),
+  )
+}
+
+export function stopNativeRestAlert(): void {
+  const bridge = getJiNative()
+  if (typeof bridge?.stopRestAlert === 'function') {
+    try {
+      bridge.stopRestAlert()
+    } catch {
+      // 忽略 Android WebView 桥接已分离或不可用时抛出的异常。
+    }
+  }
+}
+
+export function setNativeWorkoutForeground(foreground: boolean): void {
+  const bridge = getJiNative()
+  if (typeof bridge?.setWorkoutForeground === 'function') {
+    try {
+      bridge.setWorkoutForeground(foreground)
+    } catch {
+      // 忽略 Android WebView 桥接已分离或不可用时抛出的异常。
+    }
+  }
+}
+
+export function setNativeForegroundAlertActive(active: boolean): void {
+  const bridge = getJiNative()
+  if (typeof bridge?.setForegroundAlertActive === 'function') {
+    try {
+      bridge.setForegroundAlertActive(active)
+    } catch {
+      // 忽略 Android WebView 桥接已分离或不可用时抛出的异常。
+    }
+  }
+}
+
+export function triggerNativeVibration(pattern: number | number[]): boolean {
+  const bridge = getJiNative()
+  if (typeof bridge?.vibratePattern !== 'function') {
+    return false
+  }
+  const steps = Array.isArray(pattern) ? pattern : [pattern]
+  const sanitized = steps
+    .map((value) => (Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0))
+    .filter((value) => value > 0)
+  if (sanitized.length === 0) {
+    return false
+  }
+  const csv = `0,${sanitized.join(',')}`
+  try {
+    bridge.vibratePattern(csv)
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function cancelNativeVibration(): void {
+  const bridge = getJiNative()
+  if (typeof bridge?.cancelVibration === 'function') {
+    try {
+      bridge.cancelVibration()
+    } catch {
+      // 忽略 Android WebView 桥接已分离或不可用时抛出的异常。
+    }
+  }
 }
 
 function isTabHidden(): boolean {
@@ -106,6 +196,7 @@ function deliverRestNotification(
   title: string,
   body: string,
   tag?: string,
+  alert?: RestAlertScheduleConfig,
 ): boolean {
   if (!Number.isFinite(endAtEpochMs)) {
     return false
@@ -119,14 +210,26 @@ function deliverRestNotification(
     return false
   }
   rememberDeliveredTag(resolvedTag)
+  const requireInteraction = alert?.alertMode !== undefined && alert.alertMode !== 'ONCE'
+  const silent = alert?.soundEnabled === false
   try {
     activeNotification = new NotificationApi(title, {
       body,
       tag: resolvedTag,
+      ...(requireInteraction ? { requireInteraction: true } : {}),
+      ...(silent ? { silent: true } : {}),
     })
     return true
   } catch {
-    return false
+    try {
+      activeNotification = new NotificationApi(title, {
+        body,
+        tag: resolvedTag,
+      })
+      return true
+    } catch {
+      return false
+    }
   }
 }
 
@@ -150,11 +253,35 @@ export function scheduleRestNotification(
   options?: ScheduleRestNotificationOptions,
 ): void {
   clearPendingWebTimer()
+  const alert = options?.alert
+  if (alert && alert.soundEnabled === false && alert.vibrationEnabled === false) {
+    cancelRestNotification()
+    return
+  }
   if (!Number.isFinite(endAtEpochMs) || endAtEpochMs <= Date.now()) {
     return
   }
 
   const nativeBridge = getJiNative()
+  if (typeof nativeBridge?.scheduleRestTimerV2 === 'function') {
+    try {
+      nativeBridge.scheduleRestTimerV2(
+        endAtEpochMs,
+        exerciseName,
+        JSON.stringify({
+          soundEnabled: alert?.soundEnabled ?? true,
+          preset: alert?.preset ?? 'CHIME',
+          volume: alert?.volume ?? 75,
+          vibrationEnabled: alert?.vibrationEnabled ?? true,
+          alertMode: alert?.alertMode ?? 'ONCE',
+          alertDurationSeconds: alert?.alertDurationSeconds ?? 15,
+        }),
+      )
+      return
+    } catch {
+      // V2 桥接异常时回退到旧版桥接或 Web Notification。
+    }
+  }
   if (typeof nativeBridge?.scheduleRestTimer === 'function') {
     try {
       nativeBridge.scheduleRestTimer(endAtEpochMs, exerciseName)
@@ -176,7 +303,7 @@ export function scheduleRestNotification(
     if (onlyWhenHidden && !isTabHidden()) {
       return
     }
-    deliverRestNotification(endAtEpochMs, title, body)
+    deliverRestNotification(endAtEpochMs, title, body, undefined, alert)
   }, delayMs)
 }
 

@@ -62,6 +62,8 @@ let respond = async () => ({
     setCompleteEnabled: true,
     workoutCompleteEnabled: true,
     vibrationEnabled: true,
+    restAlertMode: 'ONCE',
+    restAlertDurationSeconds: 15,
   },
 })
 
@@ -83,6 +85,8 @@ test('training sound preferences default to enabled and handle conflict retry an
   assert.equal(prefs.defaultTrainingSoundPreferences.enabled, true)
   assert.equal(prefs.defaultTrainingSoundPreferences.preset, 'CHIME')
   assert.equal(prefs.defaultTrainingSoundPreferences.volume, 75)
+  assert.equal(prefs.defaultTrainingSoundPreferences.restAlertMode, 'ONCE')
+  assert.equal(prefs.defaultTrainingSoundPreferences.restAlertDurationSeconds, 15)
   assert.deepEqual(prefs.useTrainingSoundPreferences(), prefs.defaultTrainingSoundPreferences)
 
   globalThis.document = { hidden: false }
@@ -248,6 +252,106 @@ test('soundEngine synthesizes cues when running and degrades gracefully without 
   )
   assert.ok(startedFrequencies.length > 0)
   assert.equal(vibrationPatterns.length, 1)
+
+  // Vibration works independently even when sound master toggle is off.
+  startedFrequencies.length = 0
+  vibrationPatterns.length = 0
+  assert.equal(
+    engine.playTrainingCue('restEnd', {
+      ...prefs.defaultTrainingSoundPreferences,
+      enabled: false,
+      vibrationEnabled: true,
+    }),
+    true,
+  )
+  assert.equal(startedFrequencies.length, 0)
+  assert.equal(vibrationPatterns.length, 1)
+
+  globalThis.window = originalWindow
+  if (originalNavigatorDescriptor) {
+    Object.defineProperty(globalThis, 'navigator', originalNavigatorDescriptor)
+  }
+})
+
+test('rest alert controller handles ONCE, INTERVAL, LOOP and auto-stop / manual stop', (t) => {
+  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] })
+  const originalWindow = globalThis.window
+  const originalNavigatorDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+  const vibrationPulses = []
+  let cancelVibrations = 0
+
+  globalThis.window = {}
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: {
+      vibrate: (pattern) => {
+        if (pattern === 0) {
+          cancelVibrations += 1
+        } else {
+          vibrationPulses.push(pattern)
+        }
+        return true
+      },
+    },
+  })
+
+  // ONCE plays once and does not keep active state.
+  assert.equal(
+    engine.startRestEndAlert({
+      ...prefs.defaultTrainingSoundPreferences,
+      enabled: false,
+      vibrationEnabled: true,
+      restAlertMode: 'ONCE',
+    }),
+    true,
+  )
+  assert.equal(engine.useActiveRestAlert(), false)
+  assert.equal(vibrationPulses.length, 1)
+
+  // LOOP fires immediately and every 1.5s, then auto-stops after durationSeconds (5s).
+  vibrationPulses.length = 0
+  assert.equal(
+    engine.startRestEndAlert({
+      ...prefs.defaultTrainingSoundPreferences,
+      enabled: false,
+      vibrationEnabled: true,
+      restAlertMode: 'LOOP',
+      restAlertDurationSeconds: 5,
+    }),
+    true,
+  )
+  assert.equal(engine.useActiveRestAlert(), true)
+  assert.equal(vibrationPulses.length, 1)
+
+  t.mock.timers.tick(1500)
+  assert.equal(vibrationPulses.length, 2)
+  t.mock.timers.tick(1500)
+  assert.equal(vibrationPulses.length, 3)
+  t.mock.timers.tick(2000)
+  assert.equal(engine.useActiveRestAlert(), false)
+
+  // INTERVAL fires every 5s until stopped manually when duration is 0.
+  vibrationPulses.length = 0
+  cancelVibrations = 0
+  assert.equal(
+    engine.startRestEndAlert({
+      ...prefs.defaultTrainingSoundPreferences,
+      enabled: false,
+      vibrationEnabled: true,
+      restAlertMode: 'INTERVAL',
+      restAlertDurationSeconds: 0,
+    }),
+    true,
+  )
+  assert.equal(engine.useActiveRestAlert(), true)
+  t.mock.timers.tick(5000)
+  assert.equal(vibrationPulses.length, 2)
+  const cancelsBeforeManualStop = cancelVibrations
+  engine.stopRestEndAlert()
+  assert.equal(engine.useActiveRestAlert(), false)
+  assert.equal(cancelVibrations, cancelsBeforeManualStop + 1)
+  t.mock.timers.tick(10_000)
+  assert.equal(vibrationPulses.length, 2)
 
   globalThis.window = originalWindow
   if (originalNavigatorDescriptor) {
