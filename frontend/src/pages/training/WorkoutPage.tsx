@@ -700,6 +700,7 @@ function Workout({ initial }: { initial: Session }) {
   const pickerBannerTimer = useRef<number | undefined>(undefined)
   const viewerRef = useRef<HTMLDialogElement>(null)
   const focusPanel = useRef<HTMLElement>(null)
+  const mobileDockFocusRef = useRef<HTMLElement | null>(null)
   const lineup = useRef<HTMLElement>(null)
   const exerciseRefs = useRef(new Map<string, HTMLLIElement>())
   const mobileRailListRef = useRef<HTMLDivElement>(null)
@@ -1492,8 +1493,15 @@ function Workout({ initial }: { initial: Session }) {
     const runApply = () => {
       applied = true
       flushSync(apply)
+      const resolveFocusHeading = () => {
+        const desktopHeading =
+          focusPanel.current?.querySelector<HTMLElement>('#workout-focus-title')
+        return desktopHeading && desktopHeading.offsetParent !== null
+          ? desktopHeading
+          : (mobileDockFocusRef.current ?? desktopHeading)
+      }
       if (phaseChanged && !finishOpen) {
-        const heading = focusPanel.current?.querySelector<HTMLElement>('#workout-focus-title')
+        const heading = resolveFocusHeading()
         const field = lineup.current?.querySelector<HTMLElement>(
           '[data-current] button[aria-haspopup="dialog"]:not(:disabled)',
         )
@@ -1510,7 +1518,7 @@ function Workout({ initial }: { initial: Session }) {
           ) ??
           lineup.current?.querySelector<HTMLElement>('[data-active] [data-exercise-toggle]') ??
           lineup.current?.querySelector<HTMLElement>('[data-exercise-toggle]') ??
-          focusPanel.current?.querySelector<HTMLElement>('#workout-focus-title')
+          resolveFocusHeading()
         target?.focus({ preventScroll: true })
       }
     }
@@ -2023,6 +2031,16 @@ function Workout({ initial }: { initial: Session }) {
   const dockProgress = isRestingDock
     ? Math.min(1, Math.max(0, restSeconds) / rest.targetSeconds)
     : progressRatio
+  const dockHeroShowsRest = !!rest && restSeconds !== undefined
+  const dockHeroShowsSetTime = !dockHeroShowsRest && current?.set.status === 'RUNNING'
+  const dockHeroText = dockHeroShowsRest
+    ? shortTimerLabel(restSeconds)
+    : dockHeroShowsSetTime
+      ? timerLabel(timer)
+      : timerLabel(elapsed)
+  const showDockElapsedMeta = dockHeroShowsRest || dockHeroShowsSetTime
+  const currentDockSetType: SetType = current?.set.setType ?? 'NORMAL'
+  const canEditDockValues = !!current && !!currentDisplayExercise && !paused && !finishingPending
 
   function enterCorrection() {
     if (!canCorrect) return
@@ -3635,26 +3653,6 @@ function Workout({ initial }: { initial: Session }) {
 
       {open && primaryActionKind && (
         <section className={styles.mobileDock} aria-label={t(($) => $.workoutDockLabel)}>
-          <svg
-            className={styles.dockRuler}
-            viewBox="0 0 100 2"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <line className={styles.dockRulerTrack} x1="0" y1="1" x2="100" y2="1" />
-            <line
-              className={styles.dockRulerValue}
-              data-rest={isRestingDock || undefined}
-              data-overtime={dockOvertime || undefined}
-              x1="0"
-              y1="1"
-              x2="100"
-              y2="1"
-              pathLength={1}
-              strokeDasharray={1}
-              strokeDashoffset={dockOvertime ? 0 : 1 - dockProgress}
-            />
-          </svg>
           {!paused && fastAiEnabled && adjustmentChip && (
             <div className={styles.mobileDockAdjustment} role="status">
               <JioIcon active={false} className={styles.aiAdjustmentIcon} />
@@ -3684,48 +3682,179 @@ function Workout({ initial }: { initial: Session }) {
               </Button>
             </div>
           )}
-          <div className={styles.mobileDockMain}>
-            {current && currentDisplayExercise ? (
-              <button
-                type="button"
-                className={styles.mobileDockInfo}
-                aria-label={t(($) => $.jumpToCurrentSet)}
-                onClick={() => jumpToExercise(current.exercise.id)}
+
+          <div className={styles.dockTelemetryRow}>
+            <div className={styles.dockStage}>
+              <span
+                className={styles.dockPhase}
+                data-active={(!paused && !finishingPending && !dockOvertime) || undefined}
+                data-overtime={dockOvertime || undefined}
+                data-paused={paused || finishingPending || undefined}
               >
-                <div className={styles.mobileDockTimerRow}>
-                  <strong
-                    className={styles.mobileDockTimer}
-                    data-rest={(!!rest && restSeconds !== undefined) || undefined}
-                  >
-                    {rest && restSeconds !== undefined
-                      ? shortTimerLabel(restSeconds)
-                      : timerLabel(timer)}
-                  </strong>
-                  <span className={styles.mobileDockPhase}>{phaseLabel}</span>
-                </div>
-                <span className={styles.mobileDockContext}>
-                  {`${exerciseName(currentDisplayExercise, getLocale())} · ${t(($) => $.setOf, {
-                    number: current.set.position + 1,
-                    total: current.exercise.sets.length,
-                  })}${currentDockSummary ? ` · ${currentDockSummary}` : ''}`}
-                </span>
-              </button>
-            ) : (
-              <div className={styles.mobileDockInfo}>
-                <div className={styles.mobileDockTimerRow}>
-                  <strong
-                    className={styles.mobileDockTimer}
-                    data-rest={(!!rest && restSeconds !== undefined) || undefined}
-                  >
-                    {rest && restSeconds !== undefined
-                      ? shortTimerLabel(restSeconds)
-                      : timerLabel(timer)}
-                  </strong>
-                  <span className={styles.mobileDockPhase}>{phaseLabel}</span>
-                </div>
-                <span className={styles.mobileDockContext}>{t(($) => $.allSetsHandled)}</span>
+                {phaseLabel}
+              </span>
+              <strong
+                className={styles.dockHeroTimer}
+                role="timer"
+                aria-live="off"
+                data-rest={dockHeroShowsRest || undefined}
+                data-overtime={dockOvertime || undefined}
+                data-paused={paused || undefined}
+              >
+                {dockHeroText}
+              </strong>
+              <div className={styles.dockMetaReadings}>
+                {showDockElapsedMeta && (
+                  <span>{t(($) => $.dockElapsedShort, { time: timerLabel(elapsed) })}</span>
+                )}
+                <span>{t(($) => $.dockProgressShort, { completed, total: all.length })}</span>
+                {!showDockElapsedMeta && skipped > 0 && (
+                  <span className={styles.dockMetaSkipped}>
+                    {t(($) => $.skippedSets, { count: skipped })}
+                  </span>
+                )}
               </div>
+            </div>
+            <div className={styles.dockUtilities}>
+              <Tooltip content={sound ? t(($) => $.soundOn) : t(($) => $.soundOff)}>
+                <Button
+                  className={styles.dockUtilityButton}
+                  variant={sound ? 'accent' : 'secondary'}
+                  shape="circle"
+                  size="sm"
+                  aria-label={t(($) => $.sound)}
+                  aria-pressed={sound}
+                  onClick={() => void toggleSound(!sound)}
+                >
+                  <WorkoutIcon kind={sound ? 'sound' : 'muted'} />
+                </Button>
+              </Tooltip>
+              <Tooltip content={paused ? t(($) => $.resume) : t(($) => $.pause)}>
+                <Button
+                  className={styles.dockUtilityButton}
+                  variant={paused ? 'accent' : 'secondary'}
+                  shape="circle"
+                  size="sm"
+                  disabled={finishingPending}
+                  aria-label={paused ? t(($) => $.resume) : t(($) => $.pause)}
+                  aria-pressed={paused}
+                  onClick={() => act({ action: paused ? 'RESUME' : 'PAUSE' })}
+                >
+                  <WorkoutIcon kind={paused ? 'play' : 'pause'} />
+                </Button>
+              </Tooltip>
+            </div>
+          </div>
+
+          <div className={styles.dockProgressRow}>
+            {isRestingDock && rest ? (
+              <div className={styles.dockRestTrack}>
+                <svg
+                  className={styles.cadenceSvg}
+                  viewBox="0 0 100 4"
+                  preserveAspectRatio="none"
+                  role="img"
+                  aria-label={restLabel}
+                >
+                  <line className={styles.cadenceSvgTrack} x1="0" y1="2" x2="100" y2="2" />
+                  <line
+                    className={styles.dockRestValue}
+                    data-overtime={dockOvertime || undefined}
+                    x1="0"
+                    y1="2"
+                    x2="100"
+                    y2="2"
+                    pathLength={1}
+                    strokeDasharray={1}
+                    strokeDashoffset={dockOvertime ? 0 : 1 - dockProgress}
+                  />
+                </svg>
+                <span className={styles.dockRestTarget}>
+                  {t(($) => $.dockRestTargetShort, { seconds: rest.targetSeconds })}
+                </span>
+              </div>
+            ) : (
+              <CadenceTrack
+                sets={all}
+                currentSetId={current?.set.id}
+                label={t(($) => $.processedSets, { count: settled, total: all.length })}
+              />
             )}
+          </div>
+
+          <div className={styles.dockActionRow}>
+            <div className={styles.dockTarget}>
+              {current && currentDisplayExercise ? (
+                <>
+                  <button
+                    type="button"
+                    ref={(node) => {
+                      mobileDockFocusRef.current = node
+                    }}
+                    className={styles.dockExerciseJump}
+                    aria-label={t(($) => $.jumpToCurrentSet)}
+                    onClick={() => jumpToExercise(current.exercise.id)}
+                  >
+                    <span className={styles.dockExerciseName}>
+                      {exerciseName(currentDisplayExercise, workoutLocale)}
+                    </span>
+                    <span className={styles.dockSetBadge}>
+                      {t(($) => $.setOf, {
+                        number: current.set.position + 1,
+                        total: current.exercise.sets.length,
+                      })}
+                    </span>
+                    {currentDockSetType !== 'NORMAL' && (
+                      <span className={styles.dockSetTypeTag} data-set-type={currentDockSetType}>
+                        {t(($) => $.setTypesShort[currentDockSetType])}
+                      </span>
+                    )}
+                  </button>
+                  {(canEditDockValues || currentDockSummary) && (
+                    <div className={styles.dockValueRow}>
+                      {canEditDockValues ? (
+                        <button
+                          type="button"
+                          className={styles.dockValueTrigger}
+                          data-empty={!currentDockSummary || undefined}
+                          aria-haspopup="dialog"
+                          aria-label={
+                            currentDockSummary
+                              ? t(($) => $.dockEditValuesAria, { summary: currentDockSummary })
+                              : t(($) => $.dockEditValues)
+                          }
+                          onClick={() =>
+                            setNumberSheet({
+                              exerciseId: current.exercise.id,
+                              setId: current.set.id,
+                              field: valueFields(currentDisplayExercise.recordType)[0],
+                            })
+                          }
+                        >
+                          <span>{currentDockSummary || t(($) => $.dockEditValues)}</span>
+                        </button>
+                      ) : (
+                        <span className={styles.dockValueStatic}>{currentDockSummary}</span>
+                      )}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div
+                  ref={(node) => {
+                    mobileDockFocusRef.current = node
+                  }}
+                  tabIndex={-1}
+                  className={styles.dockTargetDone}
+                >
+                  <span className={styles.dockDoneTitle}>{t(($) => $.allSetsHandled)}</span>
+                  <span className={styles.dockDoneMeta}>
+                    {t(($) => $.completed, { count: completed, total: all.length })}
+                  </span>
+                </div>
+              )}
+            </div>
+
             {primaryActionKind === 'start' && !rest && current ? (
               <div className={styles.mobileDockActions}>
                 <Button
@@ -4525,7 +4654,7 @@ function WorkoutIcon({
   kind,
   className,
 }: {
-  kind: 'check' | 'chevron' | 'sound' | 'muted' | 'timer'
+  kind: 'check' | 'chevron' | 'sound' | 'muted' | 'timer' | 'pause' | 'play'
   className?: string
 }) {
   return (
@@ -4550,6 +4679,8 @@ function WorkoutIcon({
           <path d="M12 9v4l2.5 2.5M9.5 3h5" />
         </>
       )}
+      {kind === 'pause' && <path d="M9 6.5v11M15 6.5v11" />}
+      {kind === 'play' && <path d="M8.5 6.5 17.5 12l-9 5.5v-11Z" />}
     </svg>
   )
 }

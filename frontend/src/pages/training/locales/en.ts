@@ -583,6 +583,11 @@ export default {
   setTypeButton: 'Set {{number}}: {{type}}, tap to switch set type',
   setTypeSelect: 'Select set type',
   startTimerShort: 'Timer',
+  dockElapsedShort: 'Total {{time}}',
+  dockProgressShort: '{{completed}}/{{total}} sets',
+  dockRestTargetShort: 'Target {{seconds}}s',
+  dockEditValues: 'Enter set values',
+  dockEditValuesAria: 'Edit current set values: {{summary}}',
   numberSheet: {
     title: 'Enter set values',
     nextField: 'Next: {{field}}',

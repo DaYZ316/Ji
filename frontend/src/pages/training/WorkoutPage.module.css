@@ -781,30 +781,6 @@
   color: inherit;
 }
 
-.dockRuler {
-  display: block;
-  width: 100%;
-  height: 2px;
-  overflow: visible;
-}
-
-.dockRulerTrack {
-  stroke: var(--border);
-  stroke-width: 2;
-}
-
-.dockRulerValue {
-  stroke: var(--primary);
-  stroke-width: 2;
-  transition:
-    stroke-dashoffset var(--motion-move) var(--ease-out),
-    stroke var(--motion-feedback) var(--ease-out);
-}
-
-.dockRulerValue[data-overtime='true'] {
-  stroke: var(--warning);
-}
-
 /* 状态提示横幅 */
 .notice {
   margin: 0;
@@ -3348,7 +3324,7 @@
   }
 
   .workspace[data-open] {
-    padding-bottom: calc(100px + var(--safe-bottom));
+    padding-bottom: calc(160px + var(--safe-bottom));
   }
 
   .workspace[data-open] .telemetryAside {
@@ -3370,48 +3346,32 @@
   }
 
   .workspace[data-open] .telemetryCard {
-    order: 1;
-    gap: var(--space-2);
-    padding: var(--space-3);
+    display: none;
   }
 
   .workspace[data-open] .mobileRail {
-    order: 2;
+    order: 1;
   }
 
   .workspace[data-open] .stageMain {
-    order: 3;
+    order: 2;
   }
 
   .workspace[data-open] .workoutOptionsCard {
-    order: 4;
+    order: 3;
     padding: var(--space-3);
-  }
-
-  .workspace[data-open] .telemetryFocus,
-  .workspace[data-open] .timerValue[data-duplicate-elapsed],
-  .workspace[data-open] .telemetryCard .aiAdjustmentChip {
-    display: none;
   }
 
   .timerValue {
     font-size: 1.875rem;
   }
 
-  .workspace[data-open] .timerValue {
-    font-size: 1.5rem;
+  :global(:root[data-workout-step]:not([data-theme-transition])) .workspace[data-open] .phaseStage {
+    view-transition-name: none;
   }
 
-  .workspace[data-open] .telemetryStats {
-    padding-top: var(--space-2);
-  }
-
-  .workspace[data-open] .telemetryStat dd {
-    font-size: var(--font-heading-small);
-  }
-
-  .telemetryAction {
-    display: none;
+  :global(:root[data-workout-step]:not([data-theme-transition])) .dockStage {
+    view-transition-name: workout-focus;
   }
 
   .mobileRail {
@@ -3682,14 +3642,18 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* 手机端吸底单手操控坞 */
+  /* 手机端吸底训练操作核心 */
   .mobileDock {
     position: fixed;
     inset: auto 0 var(--mobile-keyboard-inset, 0);
     z-index: 8;
     display: grid;
+    gap: var(--space-2);
+    padding: var(--space-2-5, var(--space-3)) max(16px, var(--safe-right))
+      max(var(--space-2-5, var(--space-3)), var(--safe-bottom)) max(16px, var(--safe-left));
+    border-top: 1px solid var(--border-strong);
+    border-radius: var(--radius-large) var(--radius-large) 0 0;
     background: var(--surface);
-    border-top: 1px solid var(--border);
   }
 
   .mobileDockAdjustment {
@@ -3697,9 +3661,9 @@
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-2) max(16px, var(--safe-right)) var(--space-2) max(16px, var(--safe-left));
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-control);
     background: var(--ground);
-    border-bottom: 1px solid var(--border);
   }
 
   .mobileDockAdjustmentText {
@@ -3710,83 +3674,338 @@
     overflow-wrap: anywhere;
   }
 
-  .mobileDockMain {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-2-5, var(--space-3)) max(16px, var(--safe-right))
-      max(var(--space-2-5, var(--space-3)), var(--safe-bottom)) max(16px, var(--safe-left));
-  }
-
-  .mobileDockInfo {
-    display: grid;
-    gap: var(--space-0-5);
-    min-width: 0;
-  }
-
-  button.mobileDockInfo {
-    width: 100%;
-    min-height: 0;
-    justify-items: start;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-control);
-    background: transparent;
-    color: inherit;
-    text-align: start;
-    text-transform: none;
-    transform: none;
-  }
-
-  button.mobileDockInfo:is(:hover, :active) {
-    border-color: transparent;
-    background: transparent;
-    color: inherit;
-    transform: none;
-  }
-
-  button.mobileDockInfo:focus-visible {
-    border-color: transparent;
-    background: transparent;
-    color: inherit;
-    outline: var(--focus-width) solid var(--primary);
-    outline-offset: var(--space-0-5);
-  }
-
-  .mobileDockTimerRow {
+  .dockTelemetryRow {
     display: flex;
-    align-items: baseline;
+    align-items: center;
+    justify-content: space-between;
     gap: var(--space-2);
     min-width: 0;
   }
 
-  .mobileDockTimer {
-    display: inline-block;
-    font-size: var(--font-heading-small);
-    font-weight: var(--weight-bold);
-    line-height: 1.1;
-    letter-spacing: var(--tracking-display);
-    font-variant-numeric: tabular-nums;
-    transform: skewX(var(--figure-slant));
+  .dockStage {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
   }
 
-  .mobileDockTimer[data-rest='true'] {
+  .dockPhase {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    padding: 2px var(--space-2);
+    border-radius: var(--radius-label);
+    background: var(--ground);
+    color: var(--muted);
+    font-size: var(--font-id);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-control);
+    white-space: nowrap;
+    transition:
+      background-color var(--motion-feedback) var(--ease-out),
+      color var(--motion-feedback) var(--ease-out);
+  }
+
+  .dockPhase[data-active] {
+    background: var(--primary);
+    color: var(--button-hover-foreground);
+  }
+
+  .dockPhase[data-overtime] {
+    background: var(--warning-bg);
+    color: var(--warning);
+  }
+
+  .dockPhase[data-paused] {
+    background: var(--raised);
+    color: var(--muted);
+  }
+
+  .dockHeroTimer {
+    display: inline-block;
+    flex: none;
+    color: var(--ink);
+    font-size: 1.375rem;
+    font-weight: var(--weight-bold);
+    line-height: 1.05;
+    letter-spacing: var(--tracking-display);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    transform: skewX(var(--figure-slant));
+    transition: color var(--motion-feedback) var(--ease-out);
+  }
+
+  .dockHeroTimer[data-rest] {
     color: var(--brand-ink);
   }
 
-  .mobileDockPhase {
+  .dockHeroTimer[data-overtime] {
+    color: var(--warning);
+  }
+
+  .dockHeroTimer[data-paused] {
+    color: var(--muted);
+  }
+
+  .dockMetaReadings {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5, var(--space-2));
+    min-width: 0;
+    padding-inline-start: var(--space-2);
+    border-inline-start: 1px solid var(--border);
     color: var(--muted);
     font-size: var(--font-id);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .dockMetaReadings > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dockMetaReadings > span + span::before {
+    content: '·';
+    margin-inline-end: var(--space-1-5, var(--space-2));
+    color: var(--border-strong);
+  }
+
+  .dockUtilities {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1-5, var(--space-2));
+  }
+
+  .dockUtilityButton .icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .dockProgressRow {
+    min-width: 0;
+  }
+
+  .dockProgressRow .cadenceSegment {
+    height: 5px;
+  }
+
+  .dockRestTrack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .dockRestValue {
+    stroke: var(--primary);
+    stroke-width: 4;
+    stroke-linecap: round;
+    transition:
+      stroke-dashoffset var(--motion-move) var(--ease-out),
+      stroke var(--motion-feedback) var(--ease-out);
+  }
+
+  .dockRestValue[data-overtime] {
+    stroke: var(--warning);
+  }
+
+  .dockRestTarget {
+    flex: none;
+    color: var(--muted);
+    font-size: var(--font-id);
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
-  .mobileDockContext {
-    color: var(--muted);
+  .dockActionRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2-5, var(--space-3));
+    min-width: 0;
+  }
+
+  .dockTarget {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .dockTarget .dockExerciseJump {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-1-5, var(--space-2));
+    max-width: 100%;
+    min-width: 0;
+    min-height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--ink);
     font-size: var(--font-small);
+    font-weight: var(--weight-semibold);
+    text-align: start;
+    text-transform: none;
+    transform: none;
+    transition: color var(--motion-feedback) var(--ease-out);
+  }
+
+  .dockTarget .dockExerciseJump:focus-visible {
+    background: transparent;
+    color: var(--brand-ink);
+    outline: var(--focus-width) solid var(--primary);
+    outline-offset: var(--space-0-5);
+  }
+
+  .dockTarget .dockExerciseJump:active {
+    background: transparent;
+    color: var(--brand-ink);
+    transform: none;
+  }
+
+  .dockExerciseName {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .dockSetBadge {
+    flex: none;
+    color: var(--brand-ink);
+    font-size: var(--font-id);
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .dockSetTypeTag {
+    flex: none;
+    padding: 1px var(--space-1-5, var(--space-1));
+    border-radius: var(--radius-label);
+    background: var(--raised);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: var(--weight-medium);
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+
+  .dockSetTypeTag[data-set-type='DROP'] {
+    background: var(--info-bg);
+    color: var(--info);
+  }
+
+  .dockSetTypeTag[data-set-type='FAILURE'] {
+    background: var(--warning-bg);
+    color: var(--warning);
+  }
+
+  .dockValueRow {
+    display: flex;
+    align-items: center;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .dockValueRow .dockValueTrigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 28px;
+    padding: 2px var(--space-2-5);
+    border: 0;
+    border-radius: var(--radius-button);
+    background: var(--raised);
+    color: var(--ink);
+    font-size: var(--font-id);
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
+    text-align: start;
+    text-transform: none;
+    white-space: nowrap;
+    transform: none;
+    transition:
+      background-color var(--motion-feedback) var(--ease-out),
+      color var(--motion-feedback) var(--ease-out),
+      transform var(--motion-press) var(--ease-out);
+  }
+
+  .dockValueRow .dockValueTrigger > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dockValueRow .dockValueTrigger[data-empty] {
+    color: var(--muted);
+    font-weight: var(--weight-medium);
+  }
+
+  .dockValueRow .dockValueTrigger:focus-visible {
+    background: var(--raised);
+    color: var(--brand-ink);
+    outline: var(--focus-width) solid var(--primary);
+    outline-offset: 1px;
+  }
+
+  .dockValueRow .dockValueTrigger:active {
+    background: var(--primary);
+    color: var(--button-hover-foreground);
+    transform: scale(var(--press-scale));
+  }
+
+  @media (hover: hover) {
+    .dockTarget .dockExerciseJump:hover {
+      background: transparent;
+      color: var(--brand-ink);
+    }
+
+    .dockValueRow .dockValueTrigger:hover {
+      background: var(--hover);
+      color: var(--brand-ink);
+    }
+  }
+
+  .dockValueStatic {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    color: var(--muted);
+    font-size: var(--font-id);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .dockTargetDone {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .dockDoneTitle {
+    color: var(--ink);
+    font-size: var(--font-small);
+    font-weight: var(--weight-semibold);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dockDoneMeta {
+    color: var(--muted);
+    font-size: var(--font-id);
+    font-variant-numeric: tabular-nums;
   }
 
   .mobileDockActions {
@@ -3937,13 +4156,44 @@
     font-size: 11px;
   }
 
+  .dockHeroTimer {
+    font-size: 1.25rem;
+  }
+
+  .mobileDockTimerButton {
+    padding-inline: var(--space-2);
+  }
+
   .mobileDockAction {
-    min-width: 5.25rem;
+    min-width: 5rem;
     padding-inline: var(--space-3);
   }
 }
 
 @media (max-width: 359px) {
+  .dockStage {
+    gap: var(--space-1-5, var(--space-1));
+  }
+
+  .dockHeroTimer {
+    font-size: 1.125rem;
+  }
+
+  .dockMetaReadings {
+    padding-inline-start: var(--space-1-5, var(--space-1));
+    font-size: 11px;
+  }
+
+  .dockMetaSkipped,
+  .mobileDockTimerButton .icon {
+    display: none;
+  }
+
+  .mobileDockAction {
+    min-width: 4.5rem;
+    padding-inline: var(--space-2-5);
+  }
+
   .reportMetrics {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -3967,7 +4217,11 @@
   .phaseLabel,
   .cadenceSegment,
   .cadenceSvgValue,
-  .dockRulerValue,
+  .dockPhase,
+  .dockHeroTimer,
+  .dockRestValue,
+  .dockTarget .dockExerciseJump,
+  .dockValueRow .dockValueTrigger,
   .railList .railButton,
   .railIndex,
   .railProgress,

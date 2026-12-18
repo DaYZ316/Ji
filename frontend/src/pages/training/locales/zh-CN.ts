@@ -549,6 +549,11 @@ export default {
   setTypeButton: '第 {{number}} 组：{{type}}，点击切换组类型',
   setTypeSelect: '选择组类型',
   startTimerShort: '计时',
+  dockElapsedShort: '总 {{time}}',
+  dockProgressShort: '{{completed}}/{{total}} 组',
+  dockRestTargetShort: '目标 {{seconds}}秒',
+  dockEditValues: '填写本组数据',
+  dockEditValuesAria: '编辑当前组数据：{{summary}}',
   numberSheet: {
     title: '输入本组数据',
     nextField: '下一项：{{field}}',
