@@ -14,6 +14,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useIsMobile } from '@/shared/layout/useMobileViewport'
 import { JioActionIcon } from '@/shared/jio/JioActionIcon'
+import { JioIcon } from '@/shared/jio/JioIcon'
 import { JioMarkdown } from '@/shared/jio/JioMarkdown'
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
 import { BottomSheet } from '@/shared/ui/BottomSheet'
@@ -162,6 +163,7 @@ export function AiEditDialog() {
   const navigate = useNavigate()
   const {
     open,
+    target,
     anchorEl,
     proposal,
     loadingProposal,
@@ -498,6 +500,9 @@ export function AiEditDialog() {
   const reachedMaxTurns = Boolean(
     proposal && !isGenerating && proposal.turnCount >= proposal.maxTurns,
   )
+  const rawPrefix = !proposal ? (target?.instructionPrefix ?? '') : ''
+  const activePrefix = rawPrefix.trim() ? rawPrefix : ''
+  const textareaMaxLength = Math.max(100, 500 - activePrefix.length)
   const textareaDisabled =
     confirming || discarding || stopping || (loadingProposal && !proposal) || reachedMaxTurns
   const canSend = !textareaDisabled && !submitting && !isGenerating && Boolean(input.trim())
@@ -506,8 +511,10 @@ export function AiEditDialog() {
   const handleSubmit = useCallback(async () => {
     const trimmed = input.trim()
     if (!trimmed || textareaDisabled || submitting || isGenerating) return
+    const optimisticText =
+      activePrefix && !trimmed.startsWith(activePrefix) ? `${activePrefix}${trimmed}` : trimmed
     setPendingStop(false)
-    setOptimisticInstruction(trimmed)
+    setOptimisticInstruction(optimisticText)
     setInput('')
     const ok = proposal ? await submitRefine(trimmed) : await submitInstruction(trimmed)
     if (ok) {
@@ -517,13 +524,22 @@ export function AiEditDialog() {
       setOptimisticInstruction(null)
       setInput(trimmed)
     }
-  }, [input, textareaDisabled, submitting, isGenerating, proposal, submitRefine, submitInstruction])
+  }, [
+    input,
+    textareaDisabled,
+    submitting,
+    isGenerating,
+    activePrefix,
+    proposal,
+    submitRefine,
+    submitInstruction,
+  ])
 
   const handleStop = useCallback(async () => {
     if (!proposal || proposal.status !== 'GENERATING' || stopping || confirming || discarding) {
       return
     }
-    const interruptedInstruction = proposal.turns.at(-1)?.instruction ?? optimisticInstruction ?? ''
+    const rawInterrupted = proposal.turns.at(-1)?.instruction ?? optimisticInstruction ?? ''
     const result = await stopCurrent()
     setOptimisticInstruction(null)
     if (!result?.stopped) return
@@ -532,6 +548,11 @@ export function AiEditDialog() {
     } else {
       setRefiningProposalId(null)
     }
+    const storedPrefix = target?.instructionPrefix ?? ''
+    const interruptedInstruction =
+      !result.proposal && storedPrefix.trim() && rawInterrupted.startsWith(storedPrefix)
+        ? rawInterrupted.slice(storedPrefix.length)
+        : rawInterrupted
     if (!input.trim() && interruptedInstruction) {
       setInput(interruptedInstruction)
       focusAndSelectTextarea()
@@ -549,6 +570,7 @@ export function AiEditDialog() {
     discarding,
     optimisticInstruction,
     stopCurrent,
+    target?.instructionPrefix,
     input,
     focusAndSelectTextarea,
   ])
@@ -825,7 +847,9 @@ export function AiEditDialog() {
 
   const composerPlaceholder = hasConversation
     ? t(($) => $.aiEdit.refinePlaceholder)
-    : t(($) => $.aiEdit.inputPlaceholder)
+    : target?.scopeLabel
+      ? t(($) => $.aiEdit.scopedPlaceholder, { scope: target.scopeLabel })
+      : t(($) => $.aiEdit.inputPlaceholder)
 
   const composerContent = (
     <div
@@ -836,12 +860,20 @@ export function AiEditDialog() {
       inert={!showComposer}
     >
       <div className={styles.composerRevealInner}>
+        {!hasConversation && target?.scopeLabel && (
+          <div className={styles.scopeRow}>
+            <span className={styles.scopePill}>
+              <JioIcon state="idle" className={styles.scopeIcon} />
+              <span className={styles.scopeText}>{target.scopeLabel}</span>
+            </span>
+          </div>
+        )}
         <div className={styles.minimalComposer}>
           <textarea
             ref={textareaRef}
             className={styles.minimalTextarea}
             rows={2}
-            maxLength={500}
+            maxLength={textareaMaxLength}
             value={input}
             disabled={textareaDisabled}
             placeholder={composerPlaceholder}

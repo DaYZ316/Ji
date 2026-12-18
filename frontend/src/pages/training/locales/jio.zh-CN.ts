@@ -758,6 +758,11 @@ export default {
     pendingShort: '待确认',
     ephemeralHint: '临时对话不保存，确认修改或放弃后立即销毁',
     inputPlaceholder: '告诉小迹你想怎么修改，例如调整重量、替换动作或增减食材…',
+    scopedPlaceholder: '告诉小迹你想怎么调整「{{scope}}」…',
+    workoutExerciseScopePrefix: '针对动作「{{exercise}}」（第 {{index}} 项）：',
+    workoutSetScopePrefix: '针对动作「{{exercise}}」第 {{set}} 组：',
+    workoutRunningSetScopePrefix:
+      '针对动作「{{exercise}}」（第 {{set}} 组已开始，请调整后续待开始组或加组）：',
     refinePlaceholder: '还需要调整？继续补充要求（仅临时保留）…',
     generate: '生成修改方案',
     submitting: '正在提交…',

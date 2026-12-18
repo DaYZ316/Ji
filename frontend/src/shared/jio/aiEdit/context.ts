@@ -8,6 +8,8 @@ export type AiEditTargetRequest = {
   targetName: string
   timeZone?: string
   anchorEl?: HTMLElement | null
+  scopeLabel?: string
+  instructionPrefix?: string
 }
 
 export type AiEditContextValue = {

@@ -385,6 +385,8 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
         targetId: nextTarget.targetId,
         targetName: nextTarget.targetName,
         timeZone: nextTarget.timeZone,
+        scopeLabel: nextTarget.scopeLabel,
+        instructionPrefix: nextTarget.instructionPrefix,
       })
       const existing = pendingEdits.find((item) =>
         matchesTarget(item, nextTarget.targetType, nextTarget.targetId),
@@ -507,6 +509,10 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
       if (!target || submitting || stopping || submittingRef.current) return false
       const trimmed = instruction.trim()
       if (!trimmed) return false
+      const rawPrefix = target.instructionPrefix ?? ''
+      const prefix = rawPrefix.trim() ? rawPrefix : ''
+      const finalInstruction =
+        prefix && !trimmed.startsWith(prefix) ? `${prefix}${trimmed}` : trimmed
       submittingRef.current = true
       setSubmitting(true)
       setError(undefined)
@@ -515,7 +521,7 @@ export function AiEditProvider({ userId, children }: { userId: string; children:
         const created = await createAiEdit({
           targetType: target.targetType,
           targetId: target.targetId ?? null,
-          instruction: trimmed,
+          instruction: finalInstruction,
           timeZone: target.timeZone ?? currentBrowserTimeZone(),
         })
         recentLocalStopRef.current = null

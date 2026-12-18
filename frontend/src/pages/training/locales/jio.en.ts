@@ -862,6 +862,11 @@ export default {
       'Temporary dialogue is never saved and is destroyed immediately after confirming or discarding',
     inputPlaceholder:
       'Tell Jio what to change, e.g. adjust weights, swap exercises, or update portions…',
+    scopedPlaceholder: 'Tell Jio how to adjust "{{scope}}"…',
+    workoutExerciseScopePrefix: 'For exercise "{{exercise}}" (#{{index}}): ',
+    workoutSetScopePrefix: 'For "{{exercise}}" Set {{set}}: ',
+    workoutRunningSetScopePrefix:
+      'For "{{exercise}}" (Set {{set}} is already running; adjust remaining pending sets or add sets): ',
     refinePlaceholder: 'Need tweaks? Add follow-up instructions (temporary)…',
     generate: 'Preview Changes',
     submitting: 'Submitting…',

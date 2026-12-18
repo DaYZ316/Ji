@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
 import { Button } from '@/shared/ui/Button'
 import { MoreIcon } from '@/shared/ui/MoreIcon'
 import type { Command } from './api'
@@ -6,10 +14,14 @@ import styles from './WorkoutActions.module.css'
 
 type CommandPayload = Omit<Command, 'version' | 'operationId' | 'occurredAt'>
 
-type Action = {
+export type WorkoutAction = {
   label: string
   disabled?: boolean
   danger?: boolean
+  accent?: boolean
+  icon?: ReactNode
+  badge?: string
+  dividerAfter?: boolean
 } & (
   | {
       command: CommandPayload
@@ -31,9 +43,9 @@ export function WorkoutActions({
 }: {
   label: string
   disabled: boolean
-  actions: Action[]
+  actions: WorkoutAction[]
   onSelect: (command: CommandPayload) => void
-  onCustomAction?: (key: string) => void
+  onCustomAction?: (key: string, anchorEl: HTMLElement | null) => void
 }) {
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)
@@ -162,22 +174,33 @@ export function WorkoutActions({
           if (!event.currentTarget.contains(event.relatedTarget)) menu.current?.hidePopover()
         }}
       >
-        {actions.map((action) => (
-          <button
-            key={action.label}
-            type="button"
-            role="menuitem"
-            className={styles.item}
-            data-danger={action.danger || undefined}
-            disabled={disabled || action.disabled}
-            onClick={() => {
-              close()
-              if (action.customKey) onCustomAction?.(action.customKey)
-              else if (action.command) onSelect(action.command)
-            }}
-          >
-            {action.label}
-          </button>
+        {actions.map((action, index) => (
+          <Fragment key={action.customKey ?? action.label}>
+            <button
+              type="button"
+              role="menuitem"
+              className={styles.item}
+              data-danger={action.danger || undefined}
+              data-accent={action.accent || undefined}
+              disabled={disabled || action.disabled}
+              onClick={() => {
+                close()
+                if (action.customKey) onCustomAction?.(action.customKey, trigger.current)
+                else if (action.command) onSelect(action.command)
+              }}
+            >
+              {action.icon && (
+                <span className={styles.itemIcon} aria-hidden="true">
+                  {action.icon}
+                </span>
+              )}
+              <span className={styles.itemLabel}>{action.label}</span>
+              {action.badge && <span className={styles.itemBadge}>{action.badge}</span>}
+            </button>
+            {action.dividerAfter && index < actions.length - 1 && (
+              <div className={styles.divider} role="separator" />
+            )}
+          </Fragment>
         ))}
       </div>
     </>

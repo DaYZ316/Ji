@@ -101,7 +101,7 @@ import { exerciseLines, exerciseName } from './exerciseName'
 import { ExerciseGuideButton, ExerciseGuideOverlay } from './ExerciseGuide'
 import { historyLocation, historyReturnTo, localDay } from './historyCalendar'
 import { countTutorialParts } from './planReadingModel'
-import { WorkoutActions } from './WorkoutActions'
+import { WorkoutActions, type WorkoutAction } from './WorkoutActions'
 import { WorkoutDateDialog } from './WorkoutDateDialog'
 import { PauseHistoryList } from './PauseHistoryList'
 import { RestHistoryChart } from './RestHistoryChart'
@@ -117,6 +117,7 @@ import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { JioIcon } from '@/shared/jio/JioIcon'
 import { useJio } from '@/shared/jio/context'
 import { AiEditButton } from '@/shared/jio/aiEdit/AiEditButton'
+import { useAiEdit } from '@/shared/jio/aiEdit/context'
 import { EditActionMenu } from '@/shared/jio/aiEdit/EditActionMenu'
 import { useCurrentWorkout } from '@/shared/training/currentWorkout'
 
@@ -167,6 +168,47 @@ const PHASE_CHANGING_ACTIONS = new Set<Command['action']>([
   'END_EARLY',
   'ABANDON',
 ])
+
+function pruneChangedServerDrafts(
+  previous: Session | undefined,
+  next: Session,
+  drafts: Record<string, Values>,
+): Record<string, Values> {
+  const keys = Object.keys(drafts)
+  if (keys.length === 0) return drafts
+  const prevTargets = new Map<string, Values>()
+  if (previous) {
+    for (const exercise of previous.exercises) {
+      for (const set of exercise.sets) {
+        prevTargets.set(set.id, set.target)
+      }
+    }
+  }
+  const nextTargets = new Map<string, Values>()
+  for (const exercise of next.exercises) {
+    for (const set of exercise.sets) {
+      nextTargets.set(set.id, set.target)
+    }
+  }
+  let changed = false
+  const result = { ...drafts }
+  for (const setId of keys) {
+    const nextTarget = nextTargets.get(setId)
+    const prevTarget = prevTargets.get(setId)
+    if (
+      !nextTarget ||
+      (prevTarget &&
+        (prevTarget.reps !== nextTarget.reps ||
+          prevTarget.weight !== nextTarget.weight ||
+          prevTarget.durationSeconds !== nextTarget.durationSeconds ||
+          prevTarget.distanceMeters !== nextTarget.distanceMeters))
+    ) {
+      delete result[setId]
+      changed = true
+    }
+  }
+  return changed ? result : drafts
+}
 
 function latestSessionTimestamp(session: Session): number {
   const rawTimes: (string | null | undefined)[] = [
@@ -592,6 +634,7 @@ function Workout({ initial }: { initial: Session }) {
   const [params, setParams] = useSearchParams()
   const location = useLocation()
   const jio = useJio()
+  const aiEdit = useAiEdit()
   const { t: jioText } = useTranslation('jio')
   const { t } = useTranslation('training')
   const { t: common } = useTranslation('common')
@@ -1160,8 +1203,12 @@ function Workout({ initial }: { initial: Session }) {
       requestJson<Session>(workoutPath(initial.id), { signal: controller.signal })
         .then((next) => {
           if (controller.signal.aborted) return
+          const previousServerSession = queueRef.current?.getSnapshot().serverSession
           syncServerClock(next)
           queueRef.current?.updateServerSession(next)
+          if (force) {
+            setDrafts((old) => pruneChangedServerDrafts(previousServerSession, next, old))
+          }
         })
         .catch((error: unknown) => {
           if (!controller.signal.aborted)
@@ -1281,6 +1328,64 @@ function Workout({ initial }: { initial: Session }) {
   // 确认完成组后监听 serverSession，当组已在服务端落库且满足条件时触发小迹动态组间负荷调整建议
   const fastAiEnabled = jio.fastAiEnabled ?? jio.aiEnabled
   const refreshAiPlan = jio.refreshPlan
+  const activeWorkoutEditPending =
+    open && fastAiEnabled ? aiEdit.getPendingFor('ACTIVE_WORKOUT', session.id) : undefined
+
+  const openScopedAiEdit = (
+    anchorEl: HTMLElement | null,
+    scope:
+      | { kind: 'exercise'; exerciseLabel: string; exerciseIndex: number }
+      | {
+          kind: 'set'
+          exerciseLabel: string
+          setNumber: number
+          setStatus: WorkoutSet['status']
+        },
+  ) => {
+    const scopeLabel =
+      scope.kind === 'exercise'
+        ? scope.exerciseLabel
+        : `${scope.exerciseLabel} · ${t(($) => $.set, { number: scope.setNumber })}`
+    const instructionPrefix =
+      scope.kind === 'exercise'
+        ? jioText(($) => $.aiEdit.workoutExerciseScopePrefix, {
+            exercise: scope.exerciseLabel,
+            index: scope.exerciseIndex,
+          })
+        : scope.setStatus === 'RUNNING'
+          ? jioText(($) => $.aiEdit.workoutRunningSetScopePrefix, {
+              exercise: scope.exerciseLabel,
+              set: scope.setNumber,
+            })
+          : jioText(($) => $.aiEdit.workoutSetScopePrefix, {
+              exercise: scope.exerciseLabel,
+              set: scope.setNumber,
+            })
+    aiEdit.openForTarget({
+      targetType: 'ACTIVE_WORKOUT',
+      targetId: session.id,
+      targetName: session.name,
+      anchorEl,
+      scopeLabel,
+      instructionPrefix,
+    })
+  }
+
+  const aiEditMenuAction: WorkoutAction | null =
+    open && fastAiEnabled
+      ? {
+          label: jioText(($) => $.aiEdit.button),
+          customKey: 'ai-edit',
+          accent: true,
+          dividerAfter: true,
+          icon: (
+            <JioIcon
+              state={activeWorkoutEditPending?.status === 'GENERATING' ? 'thinking' : 'idle'}
+            />
+          ),
+          badge: activeWorkoutEditPending ? jioText(($) => $.aiEdit.pendingShort) : undefined,
+        }
+      : null
   useEffect(() => {
     if (!open || paused || !fastAiEnabled) return
     const server = snapshot.serverSession
@@ -2869,7 +2974,8 @@ function Workout({ initial }: { initial: Session }) {
                   exercise.sets.some(
                     (set) => set.status === 'SKIPPED' || set.status === 'UNFINISHED',
                   )
-                const exerciseActions = [
+                const exerciseActions: WorkoutAction[] = [
+                  ...(aiEditMenuAction ? [aiEditMenuAction] : []),
                   ...(showSubstitute
                     ? [
                         {
@@ -3273,6 +3379,7 @@ function Workout({ initial }: { initial: Session }) {
                                       })}
                                       disabled={frozen}
                                       actions={[
+                                        ...(aiEditMenuAction ? [aiEditMenuAction] : []),
                                         ...(isCurrent && !paused
                                           ? [
                                               {
@@ -3301,6 +3408,16 @@ function Workout({ initial }: { initial: Session }) {
                                           : []),
                                       ]}
                                       onSelect={act}
+                                      onCustomAction={(key, anchorEl) => {
+                                        if (key === 'ai-edit') {
+                                          openScopedAiEdit(anchorEl, {
+                                            kind: 'set',
+                                            exerciseLabel,
+                                            setNumber: set.position + 1,
+                                            setStatus: set.status,
+                                          })
+                                        }
+                                      }}
                                     />
                                   </div>
                                 )}
@@ -3542,8 +3659,16 @@ function Workout({ initial }: { initial: Session }) {
                                   disabled={frozen}
                                   actions={exerciseActions}
                                   onSelect={act}
-                                  onCustomAction={(key) => {
-                                    if (key === 'substitute') toggleSubstitutePopover(exercise)
+                                  onCustomAction={(key, anchorEl) => {
+                                    if (key === 'ai-edit') {
+                                      openScopedAiEdit(anchorEl, {
+                                        kind: 'exercise',
+                                        exerciseLabel,
+                                        exerciseIndex: index + 1,
+                                      })
+                                    } else if (key === 'substitute') {
+                                      toggleSubstitutePopover(exercise)
+                                    }
                                   }}
                                 />
                               )}

@@ -64,7 +64,9 @@
   --workout-item-hover-background: var(--primary);
   --workout-item-hover-foreground: var(--button-hover-foreground);
 
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   width: 100%;
   min-height: 44px;
   padding: var(--space-3) var(--space-4);
@@ -80,6 +82,54 @@
     color var(--motion-feedback) var(--ease-out);
 }
 
+.itemIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.itemLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.itemBadge {
+  flex: none;
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-label);
+  background: var(--on-primary);
+  color: var(--button-hover-foreground);
+  font-size: var(--font-id);
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
+}
+
+.divider {
+  height: var(--stroke-width);
+  margin: var(--space-1) var(--space-2);
+  background: var(--border);
+}
+
+.item[data-accent] {
+  --workout-item-hover-background: var(--primary-hover);
+  --workout-item-hover-foreground: var(--button-hover-foreground);
+  --jio-icon-size: 18px;
+  --jio-icon-accent: var(--on-primary);
+
+  background: var(--primary);
+  color: var(--button-hover-foreground);
+  font-weight: var(--weight-bold);
+}
+
+.item[data-accent] [data-jio-icon] {
+  color: currentcolor;
+  rotate: 0deg;
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    rotate var(--motion-move) var(--ease-spring);
+}
+
 .item[data-danger] {
   --workout-item-hover-background: var(--negative);
   --workout-item-hover-foreground: var(--button-hover-foreground);
@@ -93,11 +143,38 @@
   transform: none;
 }
 
+.item[data-accent]:not(:disabled):is(:focus-visible, :active) {
+  --jio-icon-lift: -5px;
+  --jio-icon-turn: 6deg;
+}
+
+.item[data-accent]:not(:disabled):is(:focus-visible, :active) [data-jio-icon] {
+  rotate: 45deg;
+}
+
+.item[data-accent]:not(:disabled):active {
+  background: var(--primary-pressed);
+}
+
+.item[data-accent]:not(:disabled):focus-visible {
+  outline: var(--focus-width) solid var(--ink);
+  outline-offset: -2px;
+}
+
 @media (hover: hover) {
   .item:not(:disabled):hover {
     background: var(--workout-item-hover-background);
     color: var(--workout-item-hover-foreground);
     transform: none;
+  }
+
+  .item[data-accent]:not(:disabled):hover {
+    --jio-icon-lift: -5px;
+    --jio-icon-turn: 6deg;
+  }
+
+  .item[data-accent]:not(:disabled):hover [data-jio-icon] {
+    rotate: 45deg;
   }
 }
 
@@ -106,9 +183,19 @@
   color: var(--disabled-text);
 }
 
+.item[data-accent]:disabled {
+  background: var(--disabled-bg);
+  color: var(--disabled-text);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .menu,
-  .item {
+  .item,
+  .item[data-accent] [data-jio-icon] {
     transition: none;
+  }
+
+  .item[data-accent]:not(:disabled):is(:focus-visible, :active, :hover) [data-jio-icon] {
+    rotate: 0deg;
   }
 }
