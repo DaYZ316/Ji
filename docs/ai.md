@@ -143,12 +143,19 @@ V35 新增独立的 `ai_official_channel` 与单行 `ai_official_selection`，�
 |-----------------------------------------------|--------------------------------------------------------------------|
 | GET /events?after=游标                        | 用户级任务状态与通知事件；失效游标返回 RESET                       |
 | GET /tasks/{id}/stream                        | 会话级单一长连接（SSE，推送 snapshot、流式正文/思考、工具与标题）  |
-| GET /tasks/{id}/snapshot                      | 会话最新权威快照（与 SSE 首帧同构，用于首屏加速与版本冲突恢复）   |
-| POST /tasks/{id}/stop                         | 携带 operationId、version，幂等停止本轮并中断模型线程与上游连接    |
+| `GET /tasks/{id}/snapshot` | 会话最新权威快照（与 SSE 首帧同构，用于首屏加速与版本冲突恢复） |
+| `GET /tasks/{id}/images/{imageId}` | 读取本人会话上传图片原始字节（Private 缓存 1 小时，越权或不存在返回 404） |
+| `POST /tasks/{id}/stop` | 携带 operationId、version，幂等停止本轮并中断模型线程与上游连接 |
 | GET /notifications、GET /notifications/unread | 分页通知和未读数量                                                 |
 | PUT /notifications/{id}/read                  | 按本人通知 ID 幂等标记已读                                         |
 
 已移除旧的 `/tasks/{id}/live`、`/tasks/{id}/permission`、`/tasks/{id}/tools/{call}/draft`、`/tasks/{id}/tools/{call}/decision`、`/tasks/{id}/tools/{call}/client-result` 与 `/tasks/{id}/continue` 接口。`POST /tasks/{id}/turns` 与 `GET /tasks/{id}` 保留底层字段结构以兼容数据库迁移。
+
+- **渠道识图模态校验与多模态对话（V56，2026-12-18）**：
+  - `ai_connection` 与 `ai_official_channel` 新增 `vision_supported`（默认 `false`）与 `vision_checked_at`；`AI_BUILTIN_*` 新增 `AI_BUILTIN_VISION_SUPPORTED`（默认 `true`），`AiModels.Plan` 暴露当前主渠道是否具备识图能力的 `visionEnabled`。
+  - 新增渠道、修改核心连接配置（接口地址、密钥、模型、协议）或尚无识图检测时间戳时，后端在事务外执行轻量多模态探测（`AiUpstream.probeVision`，发送纯 Java 生成的 32×32 纯红 PNG 并核对三协议文本回复含 `"red"` / `"红"`，15 秒超时、0 积分消耗）；非识图模型或探测失败仍允许保存（记为 `visionSupported = false`），执行连接测试时同步刷新识图状态。
+  - 若当前激活渠道不具备识图能力，`AiInlineService.mealParse`、`AiMealLogService.submit`、`AgentRuntime.submit` 及 `AiService` 出站图文调用均返回 `403 AI_VISION_UNSUPPORTED`（纯文本对话与纯文本记餐不受影响）。
+  - 小迹侧栏及新对话输入区在激活渠道支持识图时提供上传按钮、拖拽与粘贴截图（每条消息最多 4 张，前端压缩后单张 ≤ 2 MiB，支持空文本纯图发送，切换至非识图渠道自动清空待发送图片并提示）。`POST /tasks/{id}/turns` 放宽请求体上限至 `BODY_LIMIT_CHAT_TURN_BYTES`（默认 10 MiB）；图片经 `AiImageCodec` 校验魔数后存入 `ai_task_image`（外键级联随会话与条目删除），`agent_state` 仅存轻量化 `imageIds` 引用，运行前最多水合最近 3 轮图片，切回纯文本渠道时将历史图片轮次自动降级为文本提示。用户气泡缩略图通过受鉴权的 `GET /api/v1/ai/tasks/{id}/images/{imageId}` + 有界 ObjectURL 缓存加载，并接入共享 `ImageViewer`。
 
 ## 会话标题自动生成（2026-11-13）
 
@@ -525,7 +532,7 @@ Anthropic / Responses 编码见上文。内置服务默认未启用，不影响�
 | POST /checks                | 固定内容生成测试                                                   |
 | GET /usage                  | 本人当日次数、成功 / 失败、额度、已知 Token 与重置时间             |
 
-保存配置不调用服务商。密钥留空保留，更换地址须重新提交密钥。地址、模型、密钥、协议或模型目录变更清除旧测试结果；删除选中配置恢复内置来源，不触发外部请求。已发出的请求不保证能因删除或关闭页面撤销；后续请求无法读取已删除配置。测试结果只在配置快照未变时回写。
+新增或更新核心配置（地址、密钥、模型、协议）及连接测试时，在事务外执行轻量识图模态探测（不计入用户积分）并更新 `visionSupported` / `visionCheckedAt`；换址需重填密钥，密钥留空保留原值。地址、模型、密钥、协议或模型目录变更清除旧连通性测试结果；删除选中配置恢复内置来源，不触发外部请求。已发出的请求不保证能因删除或关闭页面撤销；后续请求无法读取已删除配置。测试结果只在配置快照未变时回写。
 
 连接图标（2026-11-11 用户要求自动提取）：新增配置或接口地址变化时，后端在保存事务提交后按该站点取回 logo，依次尝试
 `origin/favicon.ico`、首页 `<link rel="icon">`，再对同站根域名重复这两步；API 域名没有独立站点时按域名别名转到品牌站点（当前

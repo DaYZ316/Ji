@@ -82,6 +82,10 @@ class JioTaskTests extends InfrastructureTestSupport {
     @Autowired
     DataSource dataSource;
     @Autowired
+    io.github.dayz316.ji.ai.internal.service.AiService ai;
+    @Autowired
+    io.github.dayz316.ji.ai.internal.mapper.AiTaskImageMapper imageRows;
+    @Autowired
     jakarta.validation.Validator validator;
     @MockitoBean
     AiUpstream upstream;
@@ -614,5 +618,110 @@ class JioTaskTests extends InfrastructureTestSupport {
         assertEquals("ANSWERED", done.displayState());
         verify(upstream, times(2)).agentStream(anyString(), anyString(), anyString(), anyList(), anyList(), anyLong(), any());
         assertEquals("FAILED", latest(owner, done).state());
+    }
+
+    @Test
+    void chatImagesRequireVisionPersistLoadServeDegradeAndCascade() throws Exception {
+        UUID owner = user();
+        membership.grant(owner, io.github.dayz316.ji.membership.api.MembershipTier.PREMIUM,
+            Instant.now(), null, "Plus会员");
+        UUID other = user();
+
+        byte[] pngBytes = {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x00};
+        String pngDataUrl = "data:image/png;base64," + Base64.getEncoder().encodeToString(pngBytes);
+
+        // Text-only BYOK channel blocks image turns with 403 AI_VISION_UNSUPPORTED while allowing text turns.
+        when(upstream.probeVision(anyString(), anyString(), eq("text-only"), any(), anyLong(), any()))
+            .thenReturn(false);
+        var textChannel = ai.save(owner, null, new AiModels.Input(
+            "纯文本", "https://example.com/v1", "text-only", "sk-text"));
+        ai.select(owner, new AiModels.Selection(AiModels.Source.BYOK, textChannel.id()));
+
+        var task = create(owner);
+        var blocked = assertThrows(ApiProblem.class, () -> tasks.submit(owner, task.id(),
+            new TurnInput(UUID.randomUUID(), task.version(), "帮我看这张图", "Asia/Shanghai", List.of(pngDataUrl))));
+        assertEquals(403, blocked.status);
+        assertEquals("AI_VISION_UNSUPPORTED", blocked.code);
+
+        // Switch to vision-capable BYOK channel and send an image-only turn.
+        when(upstream.probeVision(anyString(), anyString(), eq("vision-model"), any(), anyLong(), any()))
+            .thenReturn(true);
+        var visionChannel = ai.save(owner, null, new AiModels.Input(
+            "识图模型", "https://example.com/v1", "vision-model", "sk-vision"));
+        ai.select(owner, new AiModels.Selection(AiModels.Source.BYOK, visionChannel.id()));
+
+        var messagesCaptor = org.mockito.ArgumentCaptor.forClass(List.class);
+        when(upstream.agentStream(anyString(), anyString(), eq("vision-model"), any(), messagesCaptor.capture(), anyList(), anyLong(), any(), any()))
+            .thenReturn(new AiUpstream.AgentCompletion("图片里是训练动作记录。", List.of(), 15L, 8L));
+        when(upstream.agentStream(anyString(), anyString(), eq("vision-model"), messagesCaptor.capture(), anyList(), anyLong(), any()))
+            .thenReturn(new AiUpstream.AgentCompletion("图片里是训练动作记录。", List.of(), 15L, 8L));
+
+        var imageInput = new TurnInput(UUID.randomUUID(), task.version(), "", "Asia/Shanghai", List.of(pngDataUrl));
+        assertTrue(validator.validate(imageInput).isEmpty());
+        var queued = tasks.submit(owner, task.id(), imageInput);
+        assertTrue(queued.processing());
+        runner.run(owner, task.id(), imageInput.operationId(), "");
+
+        var titled = awaitTitle(owner, task.id(), "图片对话");
+        assertEquals("图片对话", titled.title());
+        assertEquals("ANSWERED", titled.displayState());
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> sentFirst = (List<Map<String, Object>>) messagesCaptor.getValue();
+        var userUpstreamMsg = sentFirst.stream()
+            .filter(m -> "user".equals(m.get("role")))
+            .reduce((a, b) -> b)
+            .orElseThrow();
+        assertNotNull(userUpstreamMsg.get("images"));
+
+        var entries = tasks.entries(owner, task.id(), 0).items();
+        var userEntry = entries.stream().filter(e -> "USER".equals(e.kind())).findFirst().orElseThrow();
+        var contentNode = jsonMapper.valueToTree(userEntry.content());
+        assertEquals("", contentNode.get("text").asString());
+        assertEquals(1, contentNode.get("images").size());
+        UUID imageId = UUID.fromString(contentNode.get("images").get(0).get("id").asString());
+        assertEquals("image/png", contentNode.get("images").get(0).get("mediaType").asString());
+
+        // Download image via authenticated endpoint as owner; non-owner receives 404.
+        String ownerToken = identity.issueSession(owner, false).accessToken();
+        var downloadResp = client.send(java.net.http.HttpRequest.newBuilder(
+                java.net.URI.create("http://127.0.0.1:" + port + "/api/v1/ai/tasks/" + task.id() + "/images/" + imageId))
+            .header("Authorization", "Bearer " + ownerToken)
+            .GET()
+            .build(), java.net.http.HttpResponse.BodyHandlers.ofByteArray());
+        assertEquals(200, downloadResp.statusCode());
+        assertEquals("image/png", downloadResp.headers().firstValue("Content-Type").orElse(""));
+        assertArrayEquals(pngBytes, downloadResp.body());
+
+        String otherToken = identity.issueSession(other, false).accessToken();
+        var forbiddenResp = client.send(java.net.http.HttpRequest.newBuilder(
+                java.net.URI.create("http://127.0.0.1:" + port + "/api/v1/ai/tasks/" + task.id() + "/images/" + imageId))
+            .header("Authorization", "Bearer " + otherToken)
+            .GET()
+            .build(), java.net.http.HttpResponse.BodyHandlers.ofByteArray());
+        assertEquals(404, forbiddenResp.statusCode());
+
+        // Switch back to text-only channel and continue chat: historical image turns degrade without images.
+        ai.select(owner, new AiModels.Selection(AiModels.Source.BYOK, textChannel.id()));
+        reset(upstream);
+        var degradedCaptor = org.mockito.ArgumentCaptor.forClass(List.class);
+        when(upstream.agentStream(anyString(), anyString(), eq("text-only"), degradedCaptor.capture(), anyList(), anyLong(), any()))
+            .thenReturn(new AiUpstream.AgentCompletion("已按纯文本上下文继续回复。", List.of(), 12L, 6L));
+        when(upstream.agentStream(anyString(), anyString(), eq("text-only"), any(), degradedCaptor.capture(), anyList(), anyLong(), any(), any()))
+            .thenReturn(new AiUpstream.AgentCompletion("已按纯文本上下文继续回复。", List.of(), 12L, 6L));
+        var followUp = turn(owner, titled, "继续分析");
+        assertEquals("ANSWERED", followUp.displayState());
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> sentSecond = (List<Map<String, Object>>) degradedCaptor.getValue();
+        assertTrue(sentSecond.stream().noneMatch(m -> m.containsKey("images")));
+
+        // Deleting ai_task cascades to ai_task_image.
+        try (var conn = dataSource.getConnection();
+             var stmt = conn.prepareStatement("delete from ai_task where id = ?")) {
+            stmt.setObject(1, task.id());
+            stmt.executeUpdate();
+        }
+        assertNull(imageRows.selectById(imageId));
     }
 }

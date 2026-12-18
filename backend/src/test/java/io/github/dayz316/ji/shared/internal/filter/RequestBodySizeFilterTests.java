@@ -116,6 +116,30 @@ class RequestBodySizeFilterTests {
     }
 
     @Test
+    void allowsLargerPayloadsOnChatTurnsUpToChatTurnLimit() throws Exception {
+        var filter = new RequestBodySizeFilter(
+            new SecurityHardeningProperties(RateLimit.defaults(),
+                new BodyLimit(true, 1024, 4096, 2048, 8192)),
+            problemResponses());
+        String path = "/api/v1/ai/tasks/11111111-1111-1111-1111-111111111111/turns";
+        var allowedRequest = new MockHttpServletRequest("POST", path);
+        allowedRequest.setContent(new byte[6000]);
+        var allowedResponse = new MockHttpServletResponse();
+        filter.doFilter(allowedRequest, allowedResponse, (req, res) -> {
+            assertEquals(6000, req.getInputStream().readAllBytes().length);
+        });
+        assertEquals(200, allowedResponse.getStatus());
+
+        var rejectedRequest = new MockHttpServletRequest("POST", path);
+        rejectedRequest.setContent(new byte[8193]);
+        var rejectedResponse = new MockHttpServletResponse();
+        filter.doFilter(rejectedRequest, rejectedResponse, new MockFilterChain());
+        assertEquals(413, rejectedResponse.getStatus());
+        JsonNode body = MAPPER.readTree(rejectedResponse.getContentAsString(StandardCharsets.UTF_8));
+        assertEquals("PAYLOAD_TOO_LARGE", body.get("code").asString());
+    }
+
+    @Test
     void skipsGetAndNonApiRequests() throws Exception {
         var filter = new RequestBodySizeFilter(
             new SecurityHardeningProperties(RateLimit.defaults(), new BodyLimit(true, 1024, 4096, 2048)),

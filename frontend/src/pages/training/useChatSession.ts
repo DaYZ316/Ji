@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react'
+import { announceAiPlanRefresh } from '@/shared/account/aiPlan'
 import { ApiError, describeError, requestJson } from '@/shared/api/client'
 import { dispatchWeeklyScheduleUpdated } from '@/shared/training/weeklySchedule'
-import { AI_CHANNELS_REFRESH_EVENT } from '@/shared/jio/aiChannels'
+import { AI_CHANNELS_REFRESH_EVENT, announceAiChannelsRefresh } from '@/shared/jio/aiChannels'
 import { useJio } from '@/shared/jio/context'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import {
@@ -700,22 +701,29 @@ export function useChatSession(id: string, active: boolean, locale?: string) {
   )
 
   const sendMessage = useCallback(
-    async (text: string) => {
+    async (text: string, images?: readonly string[]) => {
       const current = stateRef.current.task
       const signal = controllerRef.current?.signal
       if (!current || !signal || signal.aborted || stateRef.current.busy || current.processing)
         return false
       const message = text.trim()
-      if (!message || message.length > 4000) return false
+      const cleanedImages = images?.filter(Boolean) ?? []
+      if (
+        (!message && cleanedImages.length === 0) ||
+        message.length > 4000 ||
+        cleanedImages.length > 4
+      )
+        return false
       dispatch({ type: 'busy', busy: true })
       const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+      const payload = {
+        ...mutation(current.version),
+        message,
+        ...(cleanedImages.length > 0 ? { images: cleanedImages } : {}),
+        timeZone,
+      }
       try {
-        const next = await taskWrite<JioTask>(
-          taskPath(id, 'turns'),
-          'POST',
-          { ...mutation(current.version), message, timeZone },
-          signal,
-        )
+        const next = await taskWrite<JioTask>(taskPath(id, 'turns'), 'POST', payload, signal)
         if (!signal.aborted) dispatch({ type: 'task_accepted', task: next })
         return true
       } catch (failure) {
@@ -736,20 +744,35 @@ export function useChatSession(id: string, active: boolean, locale?: string) {
               const retried = await taskWrite<JioTask>(
                 taskPath(id, 'turns'),
                 'POST',
-                { ...mutation(refreshed.task.version), message, timeZone },
+                {
+                  ...mutation(refreshed.task.version),
+                  message,
+                  ...(cleanedImages.length > 0 ? { images: cleanedImages } : {}),
+                  timeZone,
+                },
                 signal,
               )
               if (!signal.aborted) dispatch({ type: 'task_accepted', task: retried })
               return true
             } catch (retryError) {
-              if (!signal.aborted)
+              if (!signal.aborted) {
+                if (retryError instanceof ApiError && retryError.code === 'AI_VISION_UNSUPPORTED') {
+                  announceAiPlanRefresh()
+                  announceAiChannelsRefresh()
+                }
                 toast.showError({ id: 'jio-send-' + id, error: describeError(retryError) })
+              }
               return false
             }
           }
         }
-        if (!signal.aborted)
+        if (!signal.aborted) {
+          if (failure instanceof ApiError && failure.code === 'AI_VISION_UNSUPPORTED') {
+            announceAiPlanRefresh()
+            announceAiChannelsRefresh()
+          }
           toast.showError({ id: 'jio-send-' + id, error: describeError(failure) })
+        }
         return false
       } finally {
         if (!signal.aborted) dispatch({ type: 'busy', busy: false })

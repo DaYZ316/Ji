@@ -25,6 +25,7 @@ import { useBackClick } from '@/shared/lib/backNavigation'
 import { Shell } from '@/shared/layout/Shell'
 import { PageHeader } from '@/shared/layout/PageHeader'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
+import { announceAiPlanRefresh } from '@/shared/account/aiPlan'
 import { announceAiChannelsRefresh } from '@/shared/jio/aiChannels'
 import { ConnectionMark } from './ConnectionMark'
 import { loadConnectionIcon } from './loadConnectionIcon'
@@ -472,10 +473,12 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
       method: id ? 'PUT' : 'POST',
       body: JSON.stringify(form),
       signal: abort.signal,
+      timeoutMs: 30000,
     })
       .then(() => {
         if (!abort.signal.aborted) {
           announceAiChannelsRefresh()
+          announceAiPlanRefresh()
           void navigate(sourcesPath)
         }
       })
@@ -671,6 +674,16 @@ export function AiConnectionPage({ official = false }: { official?: boolean }) {
                         <div>
                           <dt>{t(($) => $.apiKey)}</dt>
                           <dd>{keyState}</dd>
+                        </div>
+                      )}
+                      {connection?.visionCheckedAt != null && (
+                        <div>
+                          <dt>{text(($) => $.visionLabel)}</dt>
+                          <dd>
+                            {connection.visionSupported
+                              ? t(($) => $.visionSupported)
+                              : t(($) => $.textOnly)}
+                          </dd>
                         </div>
                       )}
                     </dl>

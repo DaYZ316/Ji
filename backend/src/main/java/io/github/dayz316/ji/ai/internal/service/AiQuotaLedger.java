@@ -69,13 +69,15 @@ public class AiQuotaLedger {
     private final AiLimits limits;
     private final AiProperties properties;
     private final AiAccess access;
+    private final AiConnections connections;
     private final Clock clock;
     private final TransactionTemplate tx;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public AiQuotaLedger(AiDailyUsageMapper usage, AiDailyBudgetMapper budgets, AiConnectionUsageMapper details,
                          AiPointGrantMapper grants, UserDirectory users, MembershipQueries membership,
-                         AiLimits limits, AiProperties properties, AiAccess access, Clock clock,
-                         PlatformTransactionManager manager) {
+                         AiLimits limits, AiProperties properties, AiAccess access, AiConnections connections,
+                         Clock clock, PlatformTransactionManager manager) {
         this.usage = usage;
         this.budgets = budgets;
         this.details = details;
@@ -85,8 +87,16 @@ public class AiQuotaLedger {
         this.limits = limits;
         this.properties = properties;
         this.access = access;
+        this.connections = connections;
         this.clock = clock;
         this.tx = new TransactionTemplate(manager);
+    }
+
+    public AiQuotaLedger(AiDailyUsageMapper usage, AiDailyBudgetMapper budgets, AiConnectionUsageMapper details,
+                         AiPointGrantMapper grants, UserDirectory users, MembershipQueries membership,
+                         AiLimits limits, AiProperties properties, AiAccess access, Clock clock,
+                         PlatformTransactionManager manager) {
+        this(usage, budgets, details, grants, users, membership, limits, properties, access, null, clock, manager);
     }
 
     public LocalDate reserve(UUID user, Source source, UsageTarget target) {
@@ -676,7 +686,8 @@ public class AiQuotaLedger {
             resetAt(date),
             properties.points().fastFixedPoints(),
             dailyClaimedToday,
-            dailyClaimable
+            dailyClaimable,
+            connections != null && connections.activeVisionSupported(user)
         );
     }
 

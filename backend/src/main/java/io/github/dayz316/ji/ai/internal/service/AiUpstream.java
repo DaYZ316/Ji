@@ -8,11 +8,20 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.function.Consumer;
+import java.util.zip.CRC32;
+import java.util.zip.Deflater;
 
 import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
 
@@ -24,6 +33,9 @@ import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
 public class AiUpstream {
     public static final DnsResolver PUBLIC_DNS = AiAddressPolicy.PUBLIC_DNS;
     private static final int MAX_BODY = 1_048_576;
+    private static final String VISION_PROBE_PNG_BASE64 = createSolidRedPngBase64(32, 32);
+    private static final String VISION_PROBE_PROMPT =
+        "What is the main color of this image? Reply with one word only (for example: red, blue, green).";
     private final AiHttpTransport transport;
     private final AiIconService icons;
     private final AiAddressPolicy addresses;
@@ -274,6 +286,115 @@ public class AiUpstream {
             "http".equalsIgnoreCase(uri.getScheme()) ? 512 : 32);
         return transport.post(uri, key, protocol, sessionId, body, deadline, MAX_BODY,
             bytes -> AiProtocolCodec.decodeCheck(protocol, bytes));
+    }
+
+    /**
+     * Probes whether the target model actually accepts and understands image inputs by sending a
+     * 32x32 solid red PNG across the configured protocol. Any rejection, timeout, or non-vision
+     * fallback answer yields {@code false} rather than failing channel persistence.
+     */
+    public boolean probeVision(String baseUrl, String key, String model, Protocol protocol, long deadline,
+                               String sessionId) {
+        if (deadline <= System.nanoTime()) {
+            return false;
+        }
+        try {
+            var uri = uri(endpoint(baseUrl, protocol));
+            var messages = plainMessages(List.of(new Message("user", VISION_PROBE_PROMPT,
+                List.of(new ImagePart("image/png", VISION_PROBE_PNG_BASE64)))));
+            var body = AiProtocolCodec.body(protocol, AiPresets.model(baseUrl, model), messages, null, false, 128);
+            String reply = transport.post(uri, key, protocol, sessionId, body, deadline, MAX_BODY,
+                bytes -> decodeVisionProbeText(protocol, bytes));
+            return reply != null && (reply.toLowerCase(Locale.ROOT).contains("red") || reply.contains("红"));
+        } catch (RuntimeException ex) {
+            if (Thread.currentThread().isInterrupted()) {
+                Thread.currentThread().interrupt();
+            }
+            return false;
+        }
+    }
+
+    private static String decodeVisionProbeText(Protocol protocol, byte[] bytes) {
+        var root = AiCodecSupport.JSON.readTree(bytes);
+        return switch (protocol) {
+            case CHAT_COMPLETIONS -> {
+                var content = root.path("choices").path(0).path("message").path("content");
+                if (content.isString()) {
+                    yield content.asString("");
+                }
+                if (content.isArray()) {
+                    var sb = new StringBuilder();
+                    for (var part : content) {
+                        if (part.path("text").isString()) {
+                            sb.append(part.path("text").asString(""));
+                        }
+                    }
+                    yield sb.toString();
+                }
+                yield "";
+            }
+            case RESPONSES -> ResponsesCodec.responseText(root);
+            case ANTHROPIC_MESSAGES -> AnthropicMessagesCodec.anthropicText(root);
+        };
+    }
+
+    private static String createSolidRedPngBase64(int width, int height) {
+        try {
+            byte[] raw = new byte[height * (1 + width * 3)];
+            int pos = 0;
+            for (int y = 0; y < height; y++) {
+                raw[pos++] = 0;
+                for (int x = 0; x < width; x++) {
+                    raw[pos++] = (byte) 0xFF;
+                    raw[pos++] = 0;
+                    raw[pos++] = 0;
+                }
+            }
+            byte[] compressed = deflate(raw);
+            var out = new ByteArrayOutputStream();
+            out.write(new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A});
+            var ihdr = new ByteArrayOutputStream(13);
+            var ihdrOut = new DataOutputStream(ihdr);
+            ihdrOut.writeInt(width);
+            ihdrOut.writeInt(height);
+            ihdrOut.writeByte(8);
+            ihdrOut.writeByte(2);
+            ihdrOut.writeByte(0);
+            ihdrOut.writeByte(0);
+            ihdrOut.writeByte(0);
+            writePngChunk(out, "IHDR", ihdr.toByteArray());
+            writePngChunk(out, "IDAT", compressed);
+            writePngChunk(out, "IEND", new byte[0]);
+            return Base64.getEncoder().encodeToString(out.toByteArray());
+        } catch (IOException ex) {
+            throw new UncheckedIOException(ex);
+        }
+    }
+
+    private static byte[] deflate(byte[] input) {
+        var deflater = new Deflater();
+        deflater.setInput(input);
+        deflater.finish();
+        var out = new ByteArrayOutputStream();
+        byte[] buf = new byte[256];
+        while (!deflater.finished()) {
+            int n = deflater.deflate(buf);
+            out.write(buf, 0, n);
+        }
+        deflater.end();
+        return out.toByteArray();
+    }
+
+    private static void writePngChunk(ByteArrayOutputStream out, String type, byte[] data) throws IOException {
+        var dos = new DataOutputStream(out);
+        byte[] typeBytes = type.getBytes(StandardCharsets.US_ASCII);
+        dos.writeInt(data.length);
+        dos.write(typeBytes);
+        dos.write(data);
+        var crc = new CRC32();
+        crc.update(typeBytes);
+        crc.update(data);
+        dos.writeInt((int) crc.getValue());
     }
 
     public void validate(String baseUrl, long deadline) {

@@ -29,6 +29,9 @@ public class AiConnection {
     public String checkedModel;
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
     public Long checkDurationMs;
+    public Boolean visionSupported;
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    public Instant visionCheckedAt;
     public Instant createdAt;
     public Instant updatedAt;
 }

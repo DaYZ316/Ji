@@ -61,6 +61,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -284,6 +285,35 @@ class AiMealLogServiceTests {
             service.submit(user, new MealParseRequest("第6餐", null, null, DATE, "Asia/Shanghai")));
         assertEquals(503, busyErr.status);
         assertEquals("AI_UPSTREAM_BUSY", busyErr.code);
+    }
+
+    @Test
+    void submitWithImageRejectsChannelWithoutVisionSupport() {
+        UUID user = UUID.randomUUID();
+        Target target = new Target(Source.BUILTIN, null);
+        when(ai.selectedTarget(user)).thenReturn(target);
+        doThrow(new ApiProblem(403, "AI_VISION_UNSUPPORTED", "problem.ai.AI_VISION_UNSUPPORTED"))
+            .when(ai).requireVision(user, target);
+
+        byte[] pngBytes = {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x00};
+        String pngDataUrl = "data:image/png;base64," + Base64.getEncoder().encodeToString(pngBytes);
+
+        var service = new AiMealLogService(
+            inline,
+            ai,
+            new AiProperties(null, null, null, null, null, null, null, null, null),
+            nutritionAccess,
+            chatUpdates,
+            users,
+            clock,
+            directExecutor());
+
+        ApiProblem visionErr = assertThrows(ApiProblem.class, () ->
+            service.submit(user, new MealParseRequest("", pngDataUrl, null, DATE, "Asia/Shanghai")));
+        assertEquals(403, visionErr.status);
+        assertEquals("AI_VISION_UNSUPPORTED", visionErr.code);
+        verify(ai).requireVision(user, target);
+        verifyNoInteractions(nutritionAccess);
     }
 
     private static Plan planWithPoints(long totalPoints, boolean admin) {

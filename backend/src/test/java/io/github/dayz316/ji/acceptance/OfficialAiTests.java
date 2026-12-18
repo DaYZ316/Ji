@@ -229,6 +229,57 @@ class OfficialAiTests extends InfrastructureTestSupport {
         assertEquals("second-opencode-key", official.resolve(saved.id()).key());
     }
 
+    @Test
+    void savesAndChecksVisionCapabilityForOfficialAndByokChannels() {
+        UUID admin = user();
+        UUID user = user();
+        when(upstream.probeVision(anyString(), anyString(), eq("vision-model"), any(), anyLong(), any()))
+            .thenReturn(true);
+        when(upstream.probeVision(anyString(), anyString(), eq("text-only-model"), any(), anyLong(), any()))
+            .thenReturn(false);
+
+        var officialVision = official.save(null, new Input("识图官方", "https://example.com/v1", "vision-model", "k1"));
+        assertTrue(officialVision.visionSupported());
+        assertNotNull(officialVision.visionCheckedAt());
+        official.select(officialVision.id());
+        assertTrue(ai.plan(admin).visionEnabled());
+
+        var officialText = official.save(officialVision.id(),
+            new Input("纯文本官方", "https://example.com/v1", "text-only-model", ""));
+        assertFalse(officialText.visionSupported());
+        assertNotNull(officialText.visionCheckedAt());
+        assertFalse(ai.plan(admin).visionEnabled());
+
+        // Connection check refreshes visionSupported if model capabilities change.
+        when(upstream.probeVision(anyString(), anyString(), eq("text-only-model"), any(), anyLong(), any()))
+            .thenReturn(true);
+        when(upstream.call(anyString(), anyString(), eq("text-only-model"), eq(true), anyLong()))
+            .thenReturn(new AiUpstream.Result(List.of(), 2L, 1L));
+        when(upstream.call(anyString(), anyString(), eq("text-only-model"), any(), eq(true), anyLong(), any()))
+            .thenReturn(new AiUpstream.Result(List.of(), 2L, 1L));
+        var checkOfficial = ai.checkOfficial(admin, officialText.id());
+        assertTrue(checkOfficial.visionSupported());
+        assertTrue(ai.plan(admin).visionEnabled());
+
+        // BYOK channel create, switch, and check refresh visionEnabled in plan.
+        when(upstream.probeVision(anyString(), anyString(), eq("byok-text"), any(), anyLong(), any()))
+            .thenReturn(false);
+        var byok = ai.save(user, null, new Input("个人文本", "https://example.com/v1", "byok-text", "sk-byok-text"));
+        assertFalse(byok.visionSupported());
+        ai.select(user, new Selection(Source.BYOK, byok.id()));
+        assertFalse(ai.plan(user).visionEnabled());
+
+        when(upstream.probeVision(anyString(), anyString(), eq("byok-text"), any(), anyLong(), any()))
+            .thenReturn(true);
+        when(upstream.call(anyString(), anyString(), eq("byok-text"), eq(true), anyLong()))
+            .thenReturn(new AiUpstream.Result(List.of(), 2L, 1L));
+        when(upstream.call(anyString(), anyString(), eq("byok-text"), any(), eq(true), anyLong(), any()))
+            .thenReturn(new AiUpstream.Result(List.of(), 2L, 1L));
+        var checkByok = ai.check(user, new Target(Source.BYOK, byok.id()));
+        assertTrue(checkByok.visionSupported());
+        assertTrue(ai.plan(user).visionEnabled());
+    }
+
     private HttpResponse<String> request(HttpClient http, String token, String method, String path,
                                          String body, JsonNode csrf) throws Exception {
         var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/v1/admin/ai" + path))

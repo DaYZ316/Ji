@@ -220,7 +220,13 @@ public class ChatTitles {
     private String text(String content) {
         try {
             var node = json.readTree(content);
-            return node.isString() ? node.asString() : content;
+            if (node.isString()) {
+                return node.asString();
+            }
+            if (node.isObject()) {
+                return node.path("text").asString("");
+            }
+            return content;
         } catch (RuntimeException ex) {
             return content;
         }

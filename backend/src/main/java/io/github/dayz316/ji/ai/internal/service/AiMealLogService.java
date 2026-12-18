@@ -93,6 +93,9 @@ public class AiMealLogService {
         if (text.isBlank() && image == null) {
             throw problem(400, "AI_INVALID");
         }
+        if (image != null) {
+            ai.requireVision(user, target);
+        }
         ZoneId zone = inline.parseTimeZone(request.timeZone());
         if (!tryAcquireSlot(user)) {
             throw problem(503, "AI_UPSTREAM_BUSY").retryAfter(5);

@@ -21,6 +21,7 @@ export type JioAction =
   | 'like'
   | 'dislike'
   | 'quota'
+  | 'image'
 
 const paths: Record<Exclude<JioAction, 'stop' | 'copy' | 'close' | 'quota'>, string> = {
   history: 'M4 9a8.5 8.5 0 1 1-.3 5M4 4v5h5M12 7v5l3 2',
@@ -38,6 +39,8 @@ const paths: Record<Exclude<JioAction, 'stop' | 'copy' | 'close' | 'quota'>, str
   external: 'M7 17 18 6M7 6h11v11',
   question:
     'M8 3.75h8A4.25 4.25 0 0 1 20.25 8v7A4.25 4.25 0 0 1 16 19.25H9l-4.75 2V8A4.25 4.25 0 0 1 8 3.75ZM9.75 9a2.25 2.25 0 1 1 3.6 1.8c-.85.6-1.35.95-1.35 2.2M12 16h.01',
+  image:
+    'M4.5 5.5A1.5 1.5 0 0 1 6 4h12a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 18 20H6a1.5 1.5 0 0 1-1.5-1.5v-13ZM4.5 16l4.4-4.4a1.2 1.2 0 0 1 1.7 0l3 3 2.2-2.2a1.2 1.2 0 0 1 1.7 0L19.5 14M9 8.75a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Z',
 }
 
 export function JioActionIcon({ name }: { name: JioAction }) {

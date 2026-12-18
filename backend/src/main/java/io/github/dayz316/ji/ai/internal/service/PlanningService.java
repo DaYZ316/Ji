@@ -129,7 +129,14 @@ public class PlanningService {
     }
 
     boolean claim(UUID user, UUID id, TurnInput input, boolean queued, Duration lease) {
-        var claim = tx.execute(s -> {
+        return claim(user, id, input, queued, lease, input.message()).claimed();
+    }
+
+    record ClaimResult(boolean claimed, UUID userEntryId) {
+    }
+
+    ClaimResult claim(UUID user, UUID id, TurnInput input, boolean queued, Duration lease, Object userEntryContent) {
+        var result = tx.execute(s -> {
             users.lockExisting(user);
             var old = replay(user, input.operationId(), id, "TURN", input);
             if (old != null) {
@@ -137,23 +144,23 @@ public class PlanningService {
                     throw new ApiProblem(old.errorStatus == null ? 502 : old.errorStatus, old.errorCode,
                         old.errorMessageKey == null ? "problem.ai.AI_UPSTREAM_FAILED" : old.errorMessageKey);
                 }
-                return false;
+                return new ClaimResult(false, null);
             }
             var row = editable(user, id, input.version());
             if (running(row)) {
                 throw conflict();
             }
             expire(row);
-            var op = record(user, id, input.operationId(), "TURN", input, input.message());
+            var op = record(user, id, input.operationId(), "TURN", input, input.message().strip());
             operations.update(null, new UpdateWrapper<AiPlanOperation>().eq("id", op.id).set("stage", queued ? "QUEUED" : "ASSESS"));
             row.processingOperationId = op.id;
             row.processingUntil = clock.instant().plus(lease);
             row.lastTurnOperationId = op.id;
-            historyLog.entry(row, "USER", input.message());
+            UUID entryId = historyLog.entry(row, "USER", userEntryContent);
             touch(row);
-            return true;
+            return new ClaimResult(true, entryId);
         });
-        return Boolean.TRUE.equals(claim);
+        return result == null ? new ClaimResult(false, null) : result;
     }
 
     Session processTurn(UUID user, UUID id, TurnInput input) {

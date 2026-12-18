@@ -129,6 +129,16 @@ public class AiService {
         return connections.selectedTarget(user);
     }
 
+    public boolean isVisionSupported(UUID user, Target target) {
+        return connections.resolve(user, target).visionSupported();
+    }
+
+    public void requireVision(UUID user, Target target) {
+        if (!isVisionSupported(user, target)) {
+            throw problem(403, "AI_VISION_UNSUPPORTED");
+        }
+    }
+
     /**
      * Resolves the model for a target without exposing the connection or its credential.
      */
@@ -235,10 +245,22 @@ public class AiService {
         ledger.finish(user, target.source(), date, true, result.input(), result.output(), usageTarget);
         long duration = (System.nanoTime() - start) / 1_000_000;
         var now = clock.instant();
+        boolean visionSupported = probeVisionSafely(user, target, resolved);
         if (resolved.connection() != null) {
-            connections.recordCheck(user, resolved.connection(), now, duration);
+            connections.recordCheck(user, resolved.connection(), now, duration, visionSupported);
         }
-        return new Check(resolved.model(), duration, now);
+        return new Check(resolved.model(), duration, now, visionSupported);
+    }
+
+    private boolean probeVisionSafely(UUID user, Target target, Resolved resolved) {
+        long deadline = System.nanoTime() + 15_000_000_000L;
+        try {
+            String sessionId = AiPresets.isOpenCode(resolved.url()) ? session(user, target, null) : null;
+            return upstream.probeVision(resolved.url(), resolved.key(), resolved.model(),
+                resolved.protocol(), deadline, sessionId);
+        } catch (RuntimeException ex) {
+            return false;
+        }
     }
 
     /**
@@ -273,7 +295,11 @@ public class AiService {
         var resolved = connections.resolve(user, target);
         if (model != null && !model.isBlank() && !model.equals(resolved.model())) {
             resolved = new Resolved(resolved.url(), resolved.key(), model, resolved.protocol(), resolved.catalogUrl(),
-                resolved.catalogOverride(), resolved.connection());
+                resolved.catalogOverride(), resolved.connection(), resolved.visionSupported());
+        }
+        if (messages != null && messages.stream().anyMatch(m -> m.images() != null && !m.images().isEmpty())
+            && !resolved.visionSupported()) {
+            throw problem(403, "AI_VISION_UNSUPPORTED");
         }
         upstream.validate(resolved.url(), deadline);
         var usageTarget = targetOf(resolved, kind);
@@ -310,6 +336,10 @@ public class AiService {
                                                     List<Object> tools, long deadline, java.util.function.Consumer<String> text,
                                                     UUID conversation) {
         var resolved = connections.resolve(user, target);
+        if (messages != null && messages.stream().anyMatch(m -> !AiCodecSupport.images(m).isEmpty())
+            && !resolved.visionSupported()) {
+            throw problem(403, "AI_VISION_UNSUPPORTED");
+        }
         upstream.validate(resolved.url(), deadline);
         var usageTarget = targetOf(resolved, RequestKind.AGENT);
         var date = ledger.reserve(user, target.source(), usageTarget);

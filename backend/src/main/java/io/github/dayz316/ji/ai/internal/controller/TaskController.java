@@ -5,12 +5,15 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
@@ -73,6 +76,16 @@ public class TaskController {
     @GetMapping("/tasks/{id}/entries")
     public Slice<Entry> entries(@AuthenticationPrincipal UUID user, @PathVariable UUID id, @RequestParam(defaultValue = "0") @Min(0) @Max(100000) int page) {
         return tasks.entries(user, id, page);
+    }
+
+    @GetMapping("/tasks/{id}/images/{imageId}")
+    public ResponseEntity<byte[]> image(@AuthenticationPrincipal UUID user, @PathVariable UUID id,
+                                        @PathVariable UUID imageId) {
+        var img = agent.loadImage(user, id, imageId);
+        return ResponseEntity.ok()
+            .contentType(MediaType.parseMediaType(img.mediaType()))
+            .cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePrivate())
+            .body(img.bytes());
     }
 
     @GetMapping("/tasks/{id}/snapshot")

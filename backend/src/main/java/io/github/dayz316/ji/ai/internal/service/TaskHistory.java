@@ -42,8 +42,8 @@ public class TaskHistory {
         this.clock = clock;
     }
 
-    public void entry(AiPlanSession task, String kind, Object content) {
-        entry(task, kind, content, task.processingOperationId);
+    public UUID entry(AiPlanSession task, String kind, Object content) {
+        return entry(task, kind, content, task.processingOperationId);
     }
 
     public UUID entry(AiPlanSession task, String kind, Object content, UUID operation) {
@@ -125,8 +125,8 @@ public class TaskHistory {
         return input;
     }
 
-    public void replaceUserEntry(AiTaskEntry entry, String message, UUID operation) {
-        entry.content = json.writeValueAsString(message);
+    public void replaceUserEntry(AiTaskEntry entry, Object content, UUID operation) {
+        entry.content = json.writeValueAsString(content);
         entry.operationId = operation;
         entries.updateById(entry);
     }

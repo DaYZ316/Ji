@@ -37,7 +37,8 @@ export default {
   saveAdd: 'Add service',
   saveEdit: 'Save changes',
   saveNote:
-    'Returns to model service settings where you can switch the active source or test the connection',
+    'Saving verifies image recognition support and returns to model service settings to switch sources or run a test',
+  visionLabel: 'Vision support',
   lastSavedCheck: 'Last saved connection test',
   protocols: {
     CHAT_COMPLETIONS: 'Chat Completions',

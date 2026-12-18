@@ -31,6 +31,7 @@ export type AiPlan = {
   fastFixedPoints: number
   dailyClaimedToday: boolean
   dailyClaimable: boolean
+  visionEnabled?: boolean
 }
 
 export type DailyBonusClaim = {

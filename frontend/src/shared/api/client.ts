@@ -53,7 +53,14 @@ channel?.addEventListener('message', (event: MessageEvent<unknown>) => {
 })
 type RequestOptions = RequestInit & { timeoutMs?: number }
 
-async function raw<T>(path: string, options: RequestOptions = {}, stream = false): Promise<T> {
+type RequestMode = 'json' | 'stream' | 'blob'
+
+async function raw<T>(
+  path: string,
+  options: RequestOptions = {},
+  mode: RequestMode = 'json',
+): Promise<T> {
+  const stream = mode === 'stream'
   const { timeoutMs = 8000, ...fetchOptions } = options
   const controller = stream ? new AbortController() : undefined
   const forwardAbort = controller ? () => controller.abort(options.signal?.reason) : undefined
@@ -77,9 +84,11 @@ async function raw<T>(path: string, options: RequestOptions = {}, stream = false
   if (path.startsWith('/api/v1/')) headers.set('Accept-Language', locale)
   headers.set(
     'Accept',
-    stream
+    mode === 'stream'
       ? 'text/event-stream, application/problem+json'
-      : 'application/json, application/problem+json',
+      : mode === 'blob'
+        ? 'image/*, application/problem+json'
+        : 'application/json, application/problem+json',
   )
   if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type'))
     headers.set('Content-Type', 'application/json')
@@ -113,6 +122,18 @@ async function raw<T>(path: string, options: RequestOptions = {}, stream = false
       throw new RequestFailure('invalidResponse', false)
     }
     return response as T
+  }
+  if (mode === 'blob' && response.ok) {
+    try {
+      return (await response.blob()) as T
+    } catch (error) {
+      if (options.signal?.aborted) throw error
+      if (timedOut || timeout?.aborted) throw new RequestFailure('timeout', write)
+      throw new RequestFailure('invalidResponse', write)
+    } finally {
+      if (timer !== undefined) clearTimeout(timer)
+      if (forwardAbort) options.signal?.removeEventListener('abort', forwardAbort)
+    }
   }
   let body: unknown
   if (response.status !== 204) {
@@ -474,7 +495,7 @@ async function authorized<T>(
   path: string,
   options: RequestOptions,
   retry: boolean,
-  stream = false,
+  mode: RequestMode = 'json',
 ): Promise<T> {
   if (retry) {
     try {
@@ -492,7 +513,7 @@ async function authorized<T>(
     Object.entries(csrf).forEach(([key, value]) => headers.set(key, value))
   }
   try {
-    return await raw<T>(path, { ...options, headers }, stream)
+    return await raw<T>(path, { ...options, headers }, mode)
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) throw error
     if (!retry) {
@@ -505,12 +526,18 @@ async function authorized<T>(
       if (refreshError instanceof ApiError && refreshError.status === 401) clear()
       throw refreshError
     }
-    return authorized<T>(path, options, false, stream)
+    return authorized<T>(path, options, false, mode)
   }
 }
 
 export async function requestJson<T>(path: string, options: RequestOptions = {}): Promise<T> {
   return path.startsWith('/api/v1/') ? authorized<T>(path, options, true) : raw<T>(path, options)
+}
+
+export async function requestBlob(path: string, options: RequestOptions = {}): Promise<Blob> {
+  return path.startsWith('/api/v1/')
+    ? authorized<Blob>(path, options, true, 'blob')
+    : raw<Blob>(path, options, 'blob')
 }
 
 export async function requestEvents(
@@ -543,7 +570,7 @@ export async function requestEvents(
       path,
       { signal: streamAbort.signal, timeoutMs: connectTimeoutMs },
       true,
-      true,
+      'stream',
     )
     if (!response.body) {
       throw new RequestFailure('invalidResponse', false)

@@ -62,6 +62,8 @@ export type Connection = {
   provider: string
   protocol: Protocol
   modelCatalogUrl: string | null
+  visionSupported?: boolean
+  visionCheckedAt?: string | null
 }
 export type ModelOption = {
   id: string
@@ -80,7 +82,7 @@ export type Preset = {
 export type Plan = AiPlan
 export type Settings = {
   selection: Selection
-  builtin: { enabled: boolean; name: string; model: string }
+  builtin: { enabled: boolean; name: string; model: string; visionSupported?: boolean }
   connections: Connection[]
   presets: Preset[]
   plan: Plan
@@ -835,6 +837,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
         if (!signal.aborted) {
           setSettings((current) => (current ? { ...current, selection } : current))
           if (userId) updateAiChannelSelection(userId, selection)
+          announceAiPlanRefresh()
         }
       } finally {
         if (!signal.aborted) setSelecting(undefined)
@@ -847,6 +850,7 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
       await requestJson('/api/v1/ai/connections/' + id, { method: 'DELETE', signal })
       setDeleting(undefined)
       await reload(signal)
+      announceAiPlanRefresh()
       requestAnimationFrame(() => {
         const activeNode = document.activeElement
         if (activeNode && activeNode !== document.body && activeNode.isConnected) return
@@ -941,6 +945,13 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                   model={
                     settings.builtin.enabled ? settings.builtin.model : t(($) => $.notConfigured)
                   }
+                  capabilityLabel={
+                    settings.builtin.enabled && settings.builtin.visionSupported !== undefined
+                      ? settings.builtin.visionSupported
+                        ? t(($) => $.visionSupported)
+                        : t(($) => $.textOnly)
+                      : undefined
+                  }
                   modelWarning={!settings.builtin.enabled}
                   active={builtinActive}
                   activeLabel={t(($) => $.selected)}
@@ -971,6 +982,13 @@ export function AiSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => 
                     }
                     name={displayName}
                     model={item.model}
+                    capabilityLabel={
+                      item.visionSupported !== undefined
+                        ? item.visionSupported
+                          ? t(($) => $.visionSupported)
+                          : t(($) => $.textOnly)
+                        : undefined
+                    }
                     address={item.baseUrl}
                     active={selected}
                     activeLabel={t(($) => $.selected)}

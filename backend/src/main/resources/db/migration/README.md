@@ -273,3 +273,7 @@ V54 放宽 `ai_point_grant_type_check` 至 `0..3`（纳入 `TOPUP_PACK=3` 永久
 ## 兑换码明文二次查看（V55）
 
 V55 为 `membership_redemption_code` 与 `ai_point_redemption_code` 新增可空 `code_plain` 列（具名 CHECK 约束 `code_plain IS NULL OR char_length(trim(code_plain)) BETWEEN 16 AND 32`），保存格式化的 `XXXX-XXXX-XXXX-XXXX` 明文供管理员二次查看与复制；存量历史行保留 `NULL` 不回填。设 5 秒锁等待与 30 秒语句超时；业务规则见[账号与会员](../../../../../../docs/account-membership.md)。
+
+## AI 渠道识图能力与对话图片附件（V56）
+
+V56 为 `ai_connection` 与 `ai_official_channel` 新增 `vision_supported boolean not null default false` 与 `vision_checked_at timestamptz`，记录渠道保存或测试时校验的识图模态支持状态；同时新增 `ai_task_image` 表存储小迹自由对话用户上传的图片附件（每条消息 0–3 号位最多 4 张，限 JPEG/PNG/WebP 且单张不超过 2 MiB，通过 `(task_id, user_id)` 与 `entry_id` 级联删除）。设 5 秒锁等待与 30 秒语句超时；业务规则见[AI 接入](../../../../../../docs/ai.md)。

@@ -688,4 +688,62 @@ class AiUpstreamTests {
             server.stop(0);
         }
     }
+
+    @Test
+    void probeVisionRecognizesRedImageAcrossProtocolsAndFailsSafe() throws Exception {
+        var chatReply = new java.util.concurrent.atomic.AtomicReference<>("red");
+        var anthropicStatus = new java.util.concurrent.atomic.AtomicInteger(200);
+        var server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/v1/chat/completions", exchange -> {
+            String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            assertTrue(body.contains("\"image_url\""));
+            byte[] reply = ("{\"choices\":[{\"message\":{\"content\":\"" + chatReply.get() + "\"}}]}").getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, reply.length);
+            try (var out = exchange.getResponseBody()) {
+                out.write(reply);
+            }
+        });
+        server.createContext("/v1/responses", exchange -> {
+            String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            assertTrue(body.contains("\"input_image\""));
+            byte[] reply = "{\"output\":[{\"type\":\"message\",\"content\":[{\"type\":\"output_text\",\"text\":\"红色\"}]}]}".getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, reply.length);
+            try (var out = exchange.getResponseBody()) {
+                out.write(reply);
+            }
+        });
+        server.createContext("/v1/messages", exchange -> {
+            String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            assertTrue(body.contains("\"type\":\"image\""));
+            assertTrue(body.contains("\"media_type\":\"image/png\""));
+            int status = anthropicStatus.get();
+            byte[] reply = status == 200
+                ? "{\"content\":[{\"type\":\"text\",\"text\":\"Red\"}]}".getBytes(StandardCharsets.UTF_8)
+                : "{\"error\":{\"type\":\"invalid_request_error\",\"message\":\"images not supported\"}}".getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(status, reply.length);
+            try (var out = exchange.getResponseBody()) {
+                out.write(reply);
+            }
+        });
+        server.start();
+        try {
+            var upstream = upstream(true);
+            String base = "http://127.0.0.1:" + server.getAddress().getPort() + "/v1";
+            long deadline = System.nanoTime() + 5_000_000_000L;
+            assertTrue(upstream.probeVision(base, "k", "gpt-4o", AiModels.Protocol.CHAT_COMPLETIONS, deadline, null));
+            assertTrue(upstream.probeVision(base, "k", "gpt-4.1", AiModels.Protocol.RESPONSES, deadline, null));
+            assertTrue(upstream.probeVision(base, "k", "claude-3-7", AiModels.Protocol.ANTHROPIC_MESSAGES, deadline, null));
+
+            chatReply.set("sorry I cannot view images");
+            assertFalse(upstream.probeVision(base, "k", "text-only", AiModels.Protocol.CHAT_COMPLETIONS, deadline, null));
+
+            anthropicStatus.set(400);
+            assertFalse(upstream.probeVision(base, "k", "text-claude", AiModels.Protocol.ANTHROPIC_MESSAGES, deadline, null));
+        } finally {
+            server.stop(0);
+        }
+    }
 }

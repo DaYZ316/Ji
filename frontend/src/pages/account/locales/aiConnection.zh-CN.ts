@@ -33,7 +33,8 @@ export default {
   modelRouting: '此模型将使用 {{protocol}} 协议',
   saveAdd: '添加服务',
   saveEdit: '保存修改',
-  saveNote: '保存后返回大模型服务设置，可在那里切换调用来源或测试连接',
+  saveNote: '保存时将校验服务是否支持识图并返回列表，可在那里切换调用来源或测试连接',
+  visionLabel: '识图能力',
   lastSavedCheck: '上次保存配置的测试',
   protocols: {
     CHAT_COMPLETIONS: 'Chat Completions',

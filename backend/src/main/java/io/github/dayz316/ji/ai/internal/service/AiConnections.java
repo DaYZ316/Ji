@@ -125,10 +125,25 @@ public class AiConnections {
             selection = new Selection(Source.BUILTIN, null);
         }
         return new Settings(selection,
-            new Builtin(builtin.enabled(), builtin.name(), builtin.model()),
+            new Builtin(builtin.enabled(), builtin.name(), builtin.model(), builtin.visionSupported()),
             saved,
             AiPresets.all().stream().map(p -> new Preset(p.id(), p.provider(), p.name(), p.baseUrl(), p.protocol(), p.catalogUrl())).toList(),
             null);
+    }
+
+    public boolean activeVisionSupported(UUID user) {
+        var s = settings(user);
+        if (s.selection().source() == Source.BUILTIN) {
+            return access.canUseOfficial(user) && s.builtin().enabled() && s.builtin().visionSupported();
+        }
+        if (s.selection().connectionId() == null) {
+            return false;
+        }
+        return s.connections().stream()
+            .filter(c -> c.id().equals(s.selection().connectionId()))
+            .findFirst()
+            .map(Connection::visionSupported)
+            .orElse(false);
     }
 
     public Target selectedTarget(UUID user) {
@@ -146,6 +161,31 @@ public class AiConnections {
         String requestedCatalog = input.modelCatalogUrl() == null || input.modelCatalogUrl().isBlank()
             ? null : catalogUrl(base, input.modelCatalogUrl());
         String catalog = requestedCatalog != null && requestedCatalog.equals(url + "/models") ? null : requestedCatalog;
+        String name = input.name().strip();
+        String model = AiPresets.model(url, input.model());
+        if (name.isEmpty() || model.isEmpty()) {
+            throw problem(400, "AI_INVALID");
+        }
+        var existing = id == null ? null : owned(user, id);
+        boolean preAddressChanged = id == null || !url.equals(existing.baseUrl);
+        if (preAddressChanged && key.isEmpty()) {
+            throw problem(400, "AI_KEY_REQUIRED");
+        }
+        boolean configChanged = id == null || preAddressChanged || !model.equals(existing.model)
+            || !key.isEmpty() || protocol.code() != protocol(existing).code();
+        boolean needsVisionProbe = configChanged || existing.visionCheckedAt == null;
+        boolean probedVision = false;
+        java.time.Instant probedAt = null;
+        if (needsVisionProbe) {
+            String probeKey = !key.isEmpty() ? key : decrypt(user, existing);
+            String sessionId = AiPresets.isOpenCode(url)
+                ? AiService.session(user, new Target(Source.BYOK, id), null)
+                : null;
+            probedVision = probeVisionSafely(url, probeKey, model, protocol, sessionId);
+            probedAt = clock.instant();
+        }
+        final boolean visionResult = probedVision;
+        final java.time.Instant visionCheckedAt = probedAt;
         var saved = tx.execute(status -> {
             users.lockExisting(user);
             var c = id == null ? new AiConnection() : owned(user, id);
@@ -161,10 +201,9 @@ public class AiConnections {
                 c.userId = user;
                 c.createdAt = clock.instant();
             }
-            String model = AiPresets.model(url, input.model());
             boolean changed = addressChanged || !model.equals(c.model) || !key.isEmpty()
                 || protocolChanged || catalogChanged;
-            c.name = input.name().strip();
+            c.name = name;
             c.baseUrl = url;
             c.model = model;
             c.updatedAt = clock.instant();
@@ -173,9 +212,6 @@ public class AiConnections {
             c.modelCatalogUrl = catalog;
             if (addressChanged) {
                 c.iconData = null;
-            }
-            if (c.name.isEmpty() || c.model.isEmpty()) {
-                throw problem(400, "AI_INVALID");
             }
             if (!key.isEmpty()) {
                 var encrypted = crypt.encrypt(user, c.id, key);
@@ -187,6 +223,10 @@ public class AiConnections {
                 c.checkedAt = null;
                 c.checkedModel = null;
                 c.checkDurationMs = null;
+            }
+            if (needsVisionProbe) {
+                c.visionSupported = visionResult;
+                c.visionCheckedAt = visionCheckedAt;
             }
             if (id == null) {
                 connections.insert(c);
@@ -218,6 +258,25 @@ public class AiConnections {
             }
         }
         return view(saved.row());
+    }
+
+    private boolean probeVisionSafely(String baseUrl, String key, String model, Protocol protocol, String sessionId) {
+        long deadline = System.nanoTime() + 15_000_000_000L;
+        try {
+            upstream.validate(baseUrl, deadline);
+            return upstream.probeVision(baseUrl, key, model, protocol, deadline, sessionId);
+        } catch (RuntimeException ex) {
+            return false;
+        }
+    }
+
+    private String decrypt(UUID user, AiConnection c) {
+        try {
+            return cipher().decrypt(user, c.id,
+                new CredentialCipher.Encrypted(c.keyVersion, c.keyNonce, c.keyCiphertext));
+        } catch (IllegalStateException e) {
+            throw problem(503, "AI_KEY_UNAVAILABLE");
+        }
     }
 
     /**
@@ -304,7 +363,7 @@ public class AiConnections {
             String base = AiPresets.apiBaseUrl(builtin.baseUrl());
             String override = builtin.modelCatalogUrl();
             return new Resolved(base, builtin.apiKey(), builtin.model(), builtin.protocol(),
-                catalogUrl(endpoint(base), override), !override.isEmpty(), null);
+                catalogUrl(endpoint(base), override), !override.isEmpty(), null, builtin.visionSupported());
         }
         access.requireByok(user);
         if (target.connectionId() == null) {
@@ -315,7 +374,7 @@ public class AiConnections {
             return new Resolved(AiPresets.apiBaseUrl(c.baseUrl),
                 cipher().decrypt(user, c.id, new CredentialCipher.Encrypted(c.keyVersion, c.keyNonce, c.keyCiphertext)),
                 c.model, protocol(c), c.modelCatalogUrl == null ? AiPresets.catalogUrl(c.baseUrl) : c.modelCatalogUrl,
-                c.modelCatalogUrl != null, c);
+                c.modelCatalogUrl != null, c, Boolean.TRUE.equals(c.visionSupported));
         } catch (IllegalStateException e) {
             throw problem(503, "AI_KEY_UNAVAILABLE");
         }
@@ -351,6 +410,10 @@ public class AiConnections {
     }
 
     public void recordCheck(UUID user, AiConnection c, java.time.Instant now, long duration) {
+        recordCheck(user, c, now, duration, Boolean.TRUE.equals(c.visionSupported));
+    }
+
+    public void recordCheck(UUID user, AiConnection c, java.time.Instant now, long duration, boolean visionSupported) {
         tx.executeWithoutResult(s -> {
             users.lockExisting(user);
             var guard = new UpdateWrapper<AiConnection>().eq("id", c.id).eq("user_id", user)
@@ -361,7 +424,11 @@ public class AiConnections {
             } else {
                 guard.eq("model_catalog_url", c.modelCatalogUrl);
             }
-            connections.update(null, guard.set("checked_at", now).set("checked_model", c.model).set("check_duration_ms", duration));
+            connections.update(null, guard.set("checked_at", now)
+                .set("checked_model", c.model)
+                .set("check_duration_ms", duration)
+                .set("vision_supported", visionSupported)
+                .set("vision_checked_at", now));
         });
     }
 
@@ -378,7 +445,8 @@ public class AiConnections {
 
     private Connection view(AiConnection c) {
         return new Connection(c.id, c.name, c.baseUrl, c.model, true, c.checkedAt, c.checkedModel, c.checkDurationMs,
-            c.iconData, c.provider == null ? "custom" : c.provider, protocol(c), c.modelCatalogUrl);
+            c.iconData, c.provider == null ? "custom" : c.provider, protocol(c), c.modelCatalogUrl,
+            Boolean.TRUE.equals(c.visionSupported), c.visionCheckedAt);
     }
 
     private URI endpoint(String text) {
@@ -404,7 +472,12 @@ public class AiConnections {
     }
 
     public record Resolved(String url, String key, String model, Protocol protocol, String catalogUrl,
-                           boolean catalogOverride, AiConnection connection) {
+                           boolean catalogOverride, AiConnection connection, boolean visionSupported) {
+        public Resolved(String url, String key, String model, Protocol protocol, String catalogUrl,
+                        boolean catalogOverride, AiConnection connection) {
+            this(url, key, model, protocol, catalogUrl, catalogOverride, connection, false);
+        }
+
         @Override
         public String toString() {
             return "AI target [redacted]";

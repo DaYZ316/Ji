@@ -17,6 +17,7 @@ import { TextButton } from '@/shared/ui/TextButton'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { EditIconButton } from '@/shared/ui/EditIconButton'
+import { ImageViewer } from '@/shared/ui/ImageViewer'
 import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { JioActionIcon } from '@/shared/jio/JioActionIcon'
 import { useJio } from '@/shared/jio/context'
@@ -24,7 +25,7 @@ import { getNotices, readNotice } from '@/shared/jio/chatApi'
 import { registerActiveNoticeHandler } from '@/shared/jio/unread'
 import { describeError } from '@/shared/api/client'
 import { useToast } from '@/shared/ui/toast/toastContext'
-import { type Entry } from './jioApi'
+import { type Entry, type UserImageAttachment, loadChatImageUrl, readUserEntry } from './jioApi'
 import {
   type AgentTurnBlock,
   type TurnProcessSummary,
@@ -346,6 +347,7 @@ export function JioChat({
               {block.kind === 'user' ? (
                 <div className={styles.entry} data-kind="USER" data-entry-id={block.entry.id}>
                   <UserMessage
+                    taskId={id}
                     entry={block.entry}
                     canEdit={task.agent && task.status === 'OPEN' && !task.processing}
                     disabled={busy}
@@ -633,12 +635,67 @@ const AgentTurn = memo(function AgentTurn({
   )
 })
 
+function ChatAttachmentImage({
+  taskId,
+  image,
+  onPreview,
+}: {
+  taskId: string
+  image: UserImageAttachment
+  onPreview: (src: string) => void
+}) {
+  const { t } = useTranslation('jio')
+  const key = `${taskId}:${image.id}`
+  const [loaded, setLoaded] = useState<{ key: string; src?: string; failed: boolean }>({
+    key,
+    failed: false,
+  })
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void loadChatImageUrl(taskId, image.id, controller.signal)
+      .then((url) => {
+        if (!controller.signal.aborted) setLoaded({ key, src: url, failed: false })
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLoaded({ key, failed: true })
+      })
+    return () => controller.abort()
+  }, [image.id, key, taskId])
+
+  const failed = loaded.key === key && loaded.failed
+  const src = loaded.key === key ? loaded.src : undefined
+
+  if (failed) {
+    return <span className={styles.userImageFallback}>{t(($) => $.imageLoadFailed)}</span>
+  }
+  if (!src) {
+    return (
+      <span className={styles.userImageSkeleton} aria-hidden="true">
+        <Skeleton shape="rectangle" />
+      </span>
+    )
+  }
+  return (
+    <button
+      type="button"
+      className={styles.userImageButton}
+      aria-label={t(($) => $.previewAttachedImage)}
+      onClick={() => onPreview(src)}
+    >
+      <img src={src} alt={t(($) => $.attachedImages)} />
+    </button>
+  )
+}
+
 function UserMessage({
+  taskId,
   entry,
   canEdit,
   disabled,
   onResubmit,
 }: {
+  taskId: string
   entry: Entry
   canEdit: boolean
   disabled: boolean
@@ -648,12 +705,18 @@ function UserMessage({
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [preview, setPreview] = useState<string>()
   const sending = useRef(false)
   const textarea = useRef<HTMLTextAreaElement>(null)
   const editHost = useRef<HTMLSpanElement>(null)
+  const viewerRef = useRef<HTMLDialogElement>(null)
   const restoreFocus = useRef(false)
   const inputId = useId()
-  const text = typeof entry.content === 'string' ? entry.content : ''
+  const { text, images } = readUserEntry(entry)
+
+  useEffect(() => {
+    if (preview) viewerRef.current?.showModal()
+  }, [preview])
 
   useEffect(() => {
     if (!editing) return
@@ -742,27 +805,51 @@ function UserMessage({
 
   return (
     <div className={styles.userMessage}>
-      <p className={styles.user}>{text}</p>
-      <div className={styles.userActions}>
-        <JioCopyButton text={text} />
-        {canEdit && (
-          <span ref={editHost} className={styles.editHost}>
-            <Tooltip content={t(($) => $.editMessage)}>
-              <EditIconButton
-                className={styles.editAction}
-                shape="pill"
-                width="compact"
-                motion="fade"
-                aria-label={t(($) => $.editMessage)}
-                onClick={() => {
-                  setDraft(text)
-                  setEditing(true)
-                }}
-              />
-            </Tooltip>
-          </span>
-        )}
-      </div>
+      {images.length > 0 && (
+        <div className={styles.userImages} data-count={images.length}>
+          {images.map((image) => (
+            <ChatAttachmentImage
+              key={image.id}
+              taskId={taskId}
+              image={image}
+              onPreview={(src) => setPreview(src)}
+            />
+          ))}
+        </div>
+      )}
+      {text && <p className={styles.user}>{text}</p>}
+      {(text || canEdit) && (
+        <div className={styles.userActions}>
+          {text && <JioCopyButton text={text} />}
+          {canEdit && (
+            <span ref={editHost} className={styles.editHost}>
+              <Tooltip content={t(($) => $.editMessage)}>
+                <EditIconButton
+                  className={styles.editAction}
+                  shape="pill"
+                  width="compact"
+                  motion="fade"
+                  aria-label={t(($) => $.editMessage)}
+                  onClick={() => {
+                    setDraft(text)
+                    setEditing(true)
+                  }}
+                />
+              </Tooltip>
+            </span>
+          )}
+        </div>
+      )}
+      {preview && (
+        <ImageViewer
+          ref={viewerRef}
+          src={preview}
+          alt={t(($) => $.attachedImages)}
+          closeLabel={t(($) => $.closeImage)}
+          onClose={() => setPreview(undefined)}
+          contained
+        />
+      )}
     </div>
   )
 }

@@ -5,6 +5,7 @@ import io.github.dayz316.ji.training.api.ExerciseModels.Muscle;
 import io.github.dayz316.ji.training.api.TrainingModels.Plan;
 import io.github.dayz316.ji.training.api.TrainingPlanning.Draft;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -22,11 +23,29 @@ public final class PlanningModels {
     public record Mutation(@NotNull UUID operationId, @Min(0) long version) {
     }
 
-    public record TurnInput(@NotNull UUID operationId, @Min(0) long version,
-                            @NotBlank @Size(max = 4000) String message,
-                            @Size(max = 64) String timeZone) {
+    public record TurnInput(
+        @NotNull UUID operationId,
+        @Min(0) long version,
+        @Size(max = 4000) String message,
+        @Size(max = 64) String timeZone,
+        @Size(max = 4) List<@NotBlank @Size(max = 3_000_000) String> images
+    ) {
+        public TurnInput {
+            message = message == null ? "" : message;
+            images = images == null ? List.of() : List.copyOf(images);
+        }
+
         public TurnInput(UUID operationId, long version, String message) {
-            this(operationId, version, message, null);
+            this(operationId, version, message, null, List.of());
+        }
+
+        public TurnInput(UUID operationId, long version, String message, String timeZone) {
+            this(operationId, version, message, timeZone, List.of());
+        }
+
+        @AssertTrue(message = "{validation.required}")
+        public boolean hasContent() {
+            return !message.isBlank() || !images.isEmpty();
         }
     }
 

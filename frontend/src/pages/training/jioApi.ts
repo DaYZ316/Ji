@@ -1,4 +1,10 @@
-import { requestEvents, requestJson } from '@/shared/api/client'
+import {
+  getAuthState,
+  requestBlob,
+  requestEvents,
+  requestJson,
+  subscribeAuth,
+} from '@/shared/api/client'
 import type { Plan, PlanItemInput } from './api'
 
 export type Reasoning = {
@@ -80,6 +86,14 @@ export type TaskCard = Pick<
 
 export type Feedback = 'NONE' | 'LIKE' | 'DISLIKE'
 
+export type UserImageAttachment = {
+  id: string
+  mediaType: string
+  mimeType?: string
+  width?: number
+  height?: number
+}
+
 export type Entry = {
   id: string
   operationId?: string | null
@@ -87,6 +101,8 @@ export type Entry = {
   content:
     | string
     | {
+        text?: string
+        images?: UserImageAttachment[]
         rationale?: string
         streamState?: string
         reasoning?: Reasoning
@@ -96,6 +112,28 @@ export type Entry = {
       }
   createdAt: string
   feedback?: Feedback
+}
+
+export function readUserEntry(entry: Pick<Entry, 'content'>): {
+  text: string
+  images: UserImageAttachment[]
+} {
+  if (typeof entry.content === 'string') {
+    return { text: entry.content, images: [] }
+  }
+  if (!entry.content || typeof entry.content !== 'object') {
+    return { text: '', images: [] }
+  }
+  const text = typeof entry.content.text === 'string' ? entry.content.text : ''
+  const images = Array.isArray(entry.content.images)
+    ? entry.content.images.filter(
+        (item): item is UserImageAttachment =>
+          Boolean(item) &&
+          typeof item.id === 'string' &&
+          (typeof item.mediaType === 'string' || typeof item.mimeType === 'string'),
+      )
+    : []
+  return { text, images }
 }
 
 export type Memory = {
@@ -327,6 +365,50 @@ export function taskStream(
     },
     signal,
   )
+}
+
+const MAX_CHAT_IMAGE_CACHE = 48
+const chatImageUrlCache = new Map<string, string>()
+
+function clearChatImageCache() {
+  chatImageUrlCache.forEach((url) => URL.revokeObjectURL(url))
+  chatImageUrlCache.clear()
+}
+
+subscribeAuth(() => {
+  if (getAuthState().status !== 'ready') {
+    clearChatImageCache()
+  }
+})
+
+export async function loadChatImageUrl(
+  taskId: string,
+  imageId: string,
+  signal?: AbortSignal,
+): Promise<string> {
+  const key = `${taskId}:${imageId}`
+  const cached = chatImageUrlCache.get(key)
+  if (cached) {
+    chatImageUrlCache.delete(key)
+    chatImageUrlCache.set(key, cached)
+    return cached
+  }
+  const blob = await requestBlob(taskPath(taskId, 'images/' + encodeURIComponent(imageId)), {
+    signal,
+  })
+  const existing = chatImageUrlCache.get(key)
+  if (existing) return existing
+  if (chatImageUrlCache.size >= MAX_CHAT_IMAGE_CACHE) {
+    const oldestKey = chatImageUrlCache.keys().next().value
+    if (oldestKey !== undefined) {
+      const oldestUrl = chatImageUrlCache.get(oldestKey)
+      if (oldestUrl) URL.revokeObjectURL(oldestUrl)
+      chatImageUrlCache.delete(oldestKey)
+    }
+  }
+  const objectUrl = URL.createObjectURL(blob)
+  chatImageUrlCache.set(key, objectUrl)
+  return objectUrl
 }
 
 export const mutation = (version = 0) => ({ operationId: crypto.randomUUID(), version })

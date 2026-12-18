@@ -13,6 +13,8 @@ import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { useErrorNotification } from '@/shared/ui/toast/useErrorNotification'
 import { useReveal } from '@/shared/ui/reveal/useReveal'
 import { usePullRefresh } from '@/shared/lib/pageRefresh'
+import { announceAiPlanRefresh } from '@/shared/account/aiPlan'
+import { announceAiChannelsRefresh } from '@/shared/jio/aiChannels'
 import type { Connection, Settings } from './AiSettings'
 import { ServiceList, ServiceListItem, ServiceIconButton } from '@/shared/ui/ServiceList'
 import { ConnectionMark } from './ConnectionMark'
@@ -146,6 +148,8 @@ export function OfficialAiPage() {
       if (!abort.signal.aborted) {
         setSettings(data)
         setDeleting(undefined)
+        announceAiChannelsRefresh()
+        announceAiPlanRefresh()
       }
     } catch (failure) {
       if (!abort.signal.aborted) setError(describeError(failure))
@@ -163,6 +167,13 @@ export function OfficialAiPage() {
         mark={<ConnectionMark name={item.name} baseUrl={item.baseUrl} icon={icons[item.id]} />}
         name={item.name}
         model={item.model}
+        capabilityLabel={
+          item.visionSupported !== undefined
+            ? item.visionSupported
+              ? serviceText(($) => $.visionSupported)
+              : serviceText(($) => $.textOnly)
+            : undefined
+        }
         address={item.baseUrl}
         active={selected}
         activeLabel={serviceText(($) => $.selected)}
@@ -318,6 +329,13 @@ export function OfficialAiPage() {
                         mark={<ConnectionMark name={t(($) => $.environment)} baseUrl="" builtin />}
                         name={t(($) => $.environment)}
                         model={settings.builtin.model}
+                        capabilityLabel={
+                          settings.builtin.visionSupported !== undefined
+                            ? settings.builtin.visionSupported
+                              ? serviceText(($) => $.visionSupported)
+                              : serviceText(($) => $.textOnly)
+                            : undefined
+                        }
                         active
                         activeLabel={serviceText(($) => $.selected)}
                         actions={

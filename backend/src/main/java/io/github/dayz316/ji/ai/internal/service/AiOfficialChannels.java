@@ -89,16 +89,42 @@ public class AiOfficialChannels {
     private Builtin builtin(AiOfficialSelection selection) {
         if (!selection.configured) {
             var legacy = properties.builtin();
-            return new Builtin(legacy.enabled(), legacy.name(), legacy.model());
+            return new Builtin(legacy.enabled(), legacy.name(), legacy.model(),
+                legacy.enabled() && legacy.visionSupported());
         }
         var channel = selection.channelId == null ? null : channels.selectById(selection.channelId);
-        return new Builtin(channel != null, "小迹官方 AI", channel == null ? "" : channel.model);
+        return new Builtin(channel != null, "小迹官方 AI", channel == null ? "" : channel.model,
+            channel != null && Boolean.TRUE.equals(channel.visionSupported));
     }
 
     public Connection save(UUID id, Input input) {
         String base = endpoint(AiPresets.apiBaseUrl(input.baseUrl())).toString().replaceAll("/+$", "");
         String catalog = catalog(base, input.modelCatalogUrl());
         String key = validatedKey(input.apiKey());
+        String name = input.name().strip();
+        String model = AiPresets.model(base, input.model());
+        if (name.isEmpty() || model.isEmpty()) {
+            throw problem(400, "AI_INVALID");
+        }
+        Protocol protocol = input.protocol() == null ? Protocol.CHAT_COMPLETIONS : input.protocol();
+        String provider = AiPresets.provider(input.provider());
+        var existing = id == null ? null : channel(id);
+        boolean preAddressChanged = id == null || !base.equals(existing.baseUrl);
+        if (preAddressChanged && key.isEmpty()) {
+            throw problem(400, "AI_KEY_REQUIRED");
+        }
+        boolean configChanged = id == null || preAddressChanged || !model.equals(existing.model)
+            || !key.isEmpty() || !Objects.equals(existing.protocol, protocol.code());
+        boolean needsVisionProbe = configChanged || existing.visionCheckedAt == null;
+        boolean probedVision = false;
+        Instant probedAt = null;
+        if (needsVisionProbe) {
+            String probeKey = !key.isEmpty() ? key : decrypt(existing);
+            probedVision = probeVisionSafely(base, probeKey, model, protocol);
+            probedAt = clock.instant();
+        }
+        final boolean visionResult = probedVision;
+        final Instant visionCheckedAt = probedAt;
         var saved = tx.execute(status -> {
             lock();
             var row = id == null ? new AiOfficialChannel() : channel(id);
@@ -106,24 +132,19 @@ public class AiOfficialChannels {
             if (addressChanged && key.isEmpty()) {
                 throw problem(400, "AI_KEY_REQUIRED");
             }
-            String model = AiPresets.model(base, input.model());
-            Protocol protocol = input.protocol() == null ? Protocol.CHAT_COMPLETIONS : input.protocol();
             boolean changed = addressChanged || !model.equals(row.model) || !key.isEmpty()
                 || !Objects.equals(row.protocol, protocol.code()) || !Objects.equals(row.modelCatalogUrl, catalog);
             if (id == null) {
                 row.id = UUID.randomUUID();
                 row.createdAt = clock.instant();
             }
-            row.name = input.name().strip();
+            row.name = name;
             row.baseUrl = base;
             row.model = model;
-            row.provider = AiPresets.provider(input.provider());
+            row.provider = provider;
             row.protocol = protocol.code();
             row.modelCatalogUrl = catalog;
             row.updatedAt = clock.instant();
-            if (row.name.isEmpty() || row.model.isEmpty()) {
-                throw problem(400, "AI_INVALID");
-            }
             if (!key.isEmpty()) {
                 var encrypted = cipher().encrypt(CREDENTIAL_SCOPE, row.id, key);
                 row.keyVersion = encrypted.version();
@@ -134,6 +155,10 @@ public class AiOfficialChannels {
                 row.checkedAt = null;
                 row.checkDurationMs = null;
             }
+            if (needsVisionProbe) {
+                row.visionSupported = visionResult;
+                row.visionCheckedAt = visionCheckedAt;
+            }
             if (id == null) {
                 channels.insert(row);
             } else {
@@ -143,6 +168,16 @@ public class AiOfficialChannels {
         });
         builtinCache = null;
         return saved;
+    }
+
+    private boolean probeVisionSafely(String baseUrl, String key, String model, Protocol protocol) {
+        long deadline = System.nanoTime() + 15_000_000_000L;
+        try {
+            upstream.validate(baseUrl, deadline);
+            return upstream.probeVision(baseUrl, key, model, protocol, deadline, null);
+        } catch (RuntimeException ex) {
+            return false;
+        }
     }
 
     public void select(UUID id) {
@@ -188,7 +223,7 @@ public class AiOfficialChannels {
         var row = channel(id);
         return new AiConnections.Resolved(row.baseUrl, decrypt(row), row.model, Protocol.from(row.protocol),
             row.modelCatalogUrl == null ? AiPresets.catalogUrl(row.baseUrl) : row.modelCatalogUrl,
-            row.modelCatalogUrl != null, null);
+            row.modelCatalogUrl != null, null, Boolean.TRUE.equals(row.visionSupported));
     }
 
     AiQuotaService.QueryConnection quotaConnection(UUID id) {
@@ -213,9 +248,13 @@ public class AiOfficialChannels {
             var row = channels.selectById(id);
             if (row != null && resolve(id).equals(resolved)) {
                 channels.update(null, new UpdateWrapper<AiOfficialChannel>().eq("id", id)
-                    .set("checked_at", result.checkedAt()).set("check_duration_ms", result.durationMs()));
+                    .set("checked_at", result.checkedAt())
+                    .set("check_duration_ms", result.durationMs())
+                    .set("vision_supported", result.visionSupported())
+                    .set("vision_checked_at", result.checkedAt()));
             }
         });
+        builtinCache = null;
     }
 
     private AiOfficialSelection lock() {
@@ -233,7 +272,8 @@ public class AiOfficialChannels {
     private Connection view(AiOfficialChannel row) {
         return new Connection(row.id, row.name, row.baseUrl, row.model, true, row.checkedAt,
             row.checkedAt == null ? null : row.model, row.checkDurationMs, null, row.provider,
-            Protocol.from(row.protocol), row.modelCatalogUrl);
+            Protocol.from(row.protocol), row.modelCatalogUrl,
+            Boolean.TRUE.equals(row.visionSupported), row.visionCheckedAt);
     }
 
     private CredentialCipher cipher() {

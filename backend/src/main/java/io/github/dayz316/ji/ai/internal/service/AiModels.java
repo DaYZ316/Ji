@@ -168,10 +168,20 @@ public final class AiModels {
 
     public record Connection(UUID id, String name, String baseUrl, String model, boolean keySaved,
                              Instant checkedAt, String checkedModel, Long checkDurationMs, String icon,
-                             String provider, Protocol protocol, String modelCatalogUrl) {
+                             String provider, Protocol protocol, String modelCatalogUrl,
+                             boolean visionSupported, Instant visionCheckedAt) {
+        public Connection(UUID id, String name, String baseUrl, String model, boolean keySaved,
+                          Instant checkedAt, String checkedModel, Long checkDurationMs, String icon,
+                          String provider, Protocol protocol, String modelCatalogUrl) {
+            this(id, name, baseUrl, model, keySaved, checkedAt, checkedModel, checkDurationMs, icon,
+                provider, protocol, modelCatalogUrl, false, null);
+        }
     }
 
-    public record Builtin(boolean enabled, String name, String model) {
+    public record Builtin(boolean enabled, String name, String model, boolean visionSupported) {
+        public Builtin(boolean enabled, String name, String model) {
+            this(enabled, name, model, false);
+        }
     }
 
     public record OfficialSettings(boolean configured, UUID activeChannelId, Builtin builtin,
@@ -217,8 +227,44 @@ public final class AiModels {
         Instant freeDailyResetsAt,
         long fastFixedPoints,
         boolean dailyClaimedToday,
-        boolean dailyClaimable
+        boolean dailyClaimable,
+        boolean visionEnabled
     ) {
+        public Plan(
+            MembershipTier tier,
+            boolean aiEnabled,
+            boolean officialEnabled,
+            boolean byokEnabled,
+            boolean usesPoints,
+            boolean admin,
+            Long totalPoints,
+            Long baseRemainingPoints,
+            Long baseTotalPoints,
+            long dailyRemainingPoints,
+            long dailyGrantPoints,
+            int dailyTtlDays,
+            Instant nextDailyExpiryAt,
+            Long monthlyPoints,
+            long usedPoints,
+            Instant periodStart,
+            Instant periodEnd,
+            int cycleDays,
+            long topupRemainingPoints,
+            boolean fastAiEnabled,
+            int freeDailyFastLimit,
+            int freeDailyFastUsed,
+            Instant freeDailyResetsAt,
+            long fastFixedPoints,
+            boolean dailyClaimedToday,
+            boolean dailyClaimable
+        ) {
+            this(tier, aiEnabled, officialEnabled, byokEnabled, usesPoints, admin,
+                totalPoints, baseRemainingPoints, baseTotalPoints, dailyRemainingPoints,
+                dailyGrantPoints, dailyTtlDays, nextDailyExpiryAt, monthlyPoints, usedPoints,
+                periodStart, periodEnd, cycleDays, topupRemainingPoints, fastAiEnabled,
+                freeDailyFastLimit, freeDailyFastUsed, freeDailyResetsAt, fastFixedPoints,
+                dailyClaimedToday, dailyClaimable, false);
+        }
     }
 
     public record DailyBonusClaim(long grantedPoints, boolean alreadyClaimed, Plan plan) {
@@ -323,7 +369,10 @@ public final class AiModels {
     public record IconInput(@NotBlank @Size(max = 2048) String baseUrl) {
     }
 
-    public record Check(String model, long durationMs, Instant checkedAt) {
+    public record Check(String model, long durationMs, Instant checkedAt, boolean visionSupported) {
+        public Check(String model, long durationMs, Instant checkedAt) {
+            this(model, durationMs, checkedAt, false);
+        }
     }
 
     /**

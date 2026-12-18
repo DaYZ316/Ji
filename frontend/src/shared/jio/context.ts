@@ -17,6 +17,8 @@ export type JioState = {
   aiEnabled: boolean
   /** True when lightweight structured inline AI (meal parse, substitutes, adjustment, recap) is available. */
   fastAiEnabled?: boolean
+  /** True when the active AI channel supports image/vision input. */
+  visionEnabled?: boolean
   plan?: AiPlan
   refreshPlan?: () => void
   openUpgradeDialog?: (reason: AiUpgradeReason) => void

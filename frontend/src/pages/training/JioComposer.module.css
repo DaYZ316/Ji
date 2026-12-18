@@ -14,12 +14,111 @@
     box-shadow var(--motion-feedback) var(--ease-out);
 }
 
-.composer:not([data-disabled]):has(> textarea:focus) {
+.composer:not([data-disabled]):is(:has(> textarea:focus), [data-dragging='true']) {
   border-color: var(--primary);
   box-shadow:
     var(--shadow),
     0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent),
     0 4px 18px color-mix(in srgb, var(--primary) 24%, transparent);
+}
+
+.attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-inline: var(--space-1);
+}
+
+.attachment {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border: var(--stroke-width) solid var(--border);
+  border-radius: var(--radius-button);
+  overflow: hidden;
+  background: var(--raised);
+  transition:
+    border-color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-feedback) var(--ease-out);
+}
+
+.attachment:hover {
+  border-color: var(--border-strong);
+}
+
+.attachmentPreview {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.attachmentPreview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.attachmentRemove {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: var(--stroke-width) solid var(--border);
+  border-radius: 50%;
+  padding: 0;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    border-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out);
+}
+
+.attachmentRemove:is(:hover, :focus-visible):not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--raised);
+}
+
+.attachmentRemove:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.attachmentRemove svg {
+  width: 12px;
+  height: 12px;
+}
+
+.fileInput {
+  display: none;
+}
+
+.attachButton.attachButton {
+  --button-background: var(--raised);
+  --motion-button-background: var(--raised);
+  --button-foreground: var(--ink);
+  --button-border-width: var(--stroke-width);
+  --button-border-color: var(--border);
+  --button-hover-background: var(--raised);
+  --button-hover-foreground: var(--primary);
+  --button-hover-border-color: var(--primary);
+
+  flex: none;
+}
+
+.attachButton svg {
+  width: 18px;
+  height: 18px;
 }
 
 .composer[data-disabled] textarea {
@@ -199,7 +298,8 @@
     height: 44px;
   }
 
-  .action {
+  .action,
+  .attachButton.attachButton {
     --button-height-sm: 44px;
   }
 
@@ -210,7 +310,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .composer,
-  .channelSetupLink {
+  .channelSetupLink,
+  .attachment,
+  .attachmentRemove {
     transition: none;
   }
 }

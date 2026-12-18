@@ -69,6 +69,7 @@ function CameraIcon({ className }: { className?: string }) {
 
 export function MealComposer({
   aiEnabled,
+  visionEnabled,
   busy,
   templates,
   loggingTemplateId,
@@ -77,6 +78,7 @@ export function MealComposer({
   onQuickLogTemplate,
 }: {
   aiEnabled: boolean
+  visionEnabled?: boolean
   busy: boolean
   templates: readonly Template[]
   loggingTemplateId: string | null
@@ -85,6 +87,7 @@ export function MealComposer({
   onQuickLogTemplate: (template: Template, mealType: MealType) => void
 }) {
   const { t } = useTranslation('nutrition')
+  const photoEnabled = aiEnabled && visionEnabled === true
   const [text, setText] = useState('')
   const [photoNote, setPhotoNote] = useState('')
   const [textModeOpen, setTextModeOpen] = useState(false)
@@ -94,6 +97,15 @@ export function MealComposer({
   const [imageOpen, setImageOpen] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [error, setError] = useState<string>()
+  const [prevPhotoEnabled, setPrevPhotoEnabled] = useState(photoEnabled)
+  if (prevPhotoEnabled !== photoEnabled) {
+    setPrevPhotoEnabled(photoEnabled)
+    if (!photoEnabled) {
+      setImageOpen(false)
+      setImage(undefined)
+      setDragging(false)
+    }
+  }
   const cameraBadgeHover = useCircleHover(dragging)
   const composerRef = useRef<HTMLElement>(null)
   const captureInput = useRef<HTMLInputElement>(null)
@@ -113,7 +125,7 @@ export function MealComposer({
   )
 
   useEffect(() => {
-    if (!aiEnabled) return
+    if (!photoEnabled) return
     const handleWindowPaste = (event: globalThis.ClipboardEvent) => {
       if (busy || loggingTemplateId !== null || event.defaultPrevented) return
       const target = event.target
@@ -167,7 +179,7 @@ export function MealComposer({
   }
 
   function handlePaste(event: ClipboardEvent<HTMLElement>) {
-    if (!aiEnabled || busy || loggingTemplateId !== null) return
+    if (!photoEnabled || busy || loggingTemplateId !== null) return
     const file = Array.from(event.clipboardData.files).find((item) =>
       item.type.startsWith('image/'),
     )
@@ -178,7 +190,7 @@ export function MealComposer({
   }
 
   function hasFileTransfer(event: DragEvent<HTMLElement>) {
-    return aiEnabled && Array.from(event.dataTransfer.types).includes('Files')
+    return photoEnabled && Array.from(event.dataTransfer.types).includes('Files')
   }
 
   function handleDragEnter(event: DragEvent<HTMLElement>) {
@@ -259,6 +271,7 @@ export function MealComposer({
     .sort((a, b) => b.useCount - a.useCount)
     .slice(0, 4)
   const actionDisabled = busy || loggingTemplateId !== null
+  const textInputOpen = !photoEnabled || textModeOpen
   const primaryActionLabel = t(($) => $.composer.parsePhotoDirect)
   const textActionLabel = t(($) => $.composer.parseTextDirect)
   const photoTipItems = [
@@ -267,6 +280,46 @@ export function MealComposer({
     { short: t(($) => $.composer.tipScaleShort), full: t(($) => $.composer.tipScale) },
     { short: t(($) => $.composer.tipScreenshotShort), full: t(($) => $.composer.tipScreenshot) },
   ]
+  const textFallbackPanel = (
+    <div className={styles.textFallbackPanel}>
+      <FloatingField label={t(($) => $.composer.textLabel)}>
+        <textarea
+          ref={textAreaRef}
+          value={text}
+          maxLength={500}
+          rows={3}
+          placeholder={t(($) => $.composer.placeholder)}
+          disabled={actionDisabled || !textInputOpen}
+          aria-invalid={error ? true : undefined}
+          onChange={(event) => {
+            setText(event.target.value)
+            if (error) setError(undefined)
+          }}
+          onKeyDown={handleTextKeyDown}
+        />
+      </FloatingField>
+
+      {text.length > 250 && (
+        <p className={styles.charCounter}>
+          {t(($) => $.composer.charCount, { count: text.length })}
+        </p>
+      )}
+
+      <div className={styles.textFallbackFooter}>
+        <span className={styles.composerShortcut}>{t(($) => $.composer.shortcut)}</span>
+        <LoadingButton
+          type="button"
+          width="auto"
+          busy={busy}
+          busyLabel={t(($) => $.composer.submitting)}
+          disabled={actionDisabled || !textInputOpen}
+          onClick={parseText}
+        >
+          <ArrowButtonContent direction="right" label={textActionLabel} />
+        </LoadingButton>
+      </div>
+    </div>
+  )
 
   return (
     <section
@@ -299,324 +352,295 @@ export function MealComposer({
 
       {aiEnabled ? (
         <>
-          <div
-            className={styles.photoStage}
-            data-has-image={imageOpen || undefined}
-            data-dragging={dragging || undefined}
-          >
-            {!image ? (
-              <div className={styles.photoStageEmpty}>
-                <div className={styles.viewfinderFrame}>
-                  <button
-                    {...cameraBadgeHover}
-                    type="button"
-                    className={styles.photoStageBadgeButton}
-                    disabled={actionDisabled}
-                    data-touch-hover-immediate=""
-                    aria-label={t(($) => $.composer.photo)}
-                    onClick={() => {
-                      if (window.matchMedia('(pointer: coarse)').matches) {
-                        captureInput.current?.click()
-                      } else {
-                        fileInput.current?.click()
-                      }
-                    }}
-                  >
-                    <CameraIcon />
-                  </button>
-                  <div className={styles.photoStageCopy}>
-                    <p className={styles.photoStageTitle}>{t(($) => $.composer.photoStageTitle)}</p>
-                    <p className={styles.photoStageSubtitle}>
-                      {t(($) => $.composer.photoStageSubtitle)}
-                    </p>
-                  </div>
-
-                  <div className={styles.photoStageActions}>
-                    <Button
-                      type="button"
-                      variant="primary"
-                      width="auto"
-                      className={`${styles.desktopOnlyAction} ${styles.photoActionButton}`}
-                      disabled={actionDisabled}
-                      data-touch-hover-immediate=""
-                      onClick={() => fileInput.current?.click()}
-                    >
-                      <CameraIcon className={styles.photoIcon} />
-                      <span>{t(($) => $.composer.photo)}</span>
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="primary"
-                      width="auto"
-                      className={`${styles.touchOnlyAction} ${styles.photoActionButton}`}
-                      disabled={actionDisabled}
-                      data-touch-hover-immediate=""
-                      onClick={() => captureInput.current?.click()}
-                    >
-                      <CameraIcon className={styles.photoIcon} />
-                      <span>{t(($) => $.composer.takePhoto)}</span>
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      width="compact"
-                      motion="rise"
-                      className={`${styles.raisedAction} ${styles.touchOnlyAction}`}
-                      disabled={actionDisabled}
-                      data-touch-hover-immediate=""
-                      onClick={() => fileInput.current?.click()}
-                    >
-                      {t(($) => $.composer.chooseFromAlbum)}
-                    </Button>
-                  </div>
-                </div>
-
-                <div className={styles.photoTipsStrip}>
-                  <div className={styles.photoTipsBar}>
-                    <div className={styles.photoTipsBrief}>
-                      {photoTipItems.map((item) => (
-                        <span key={item.short} className={styles.photoTipChip}>
-                          {item.short}
-                        </span>
-                      ))}
-                    </div>
-                    <TextButton
-                      size="sm"
-                      tone="muted"
-                      aria-expanded={tipsOpen}
-                      onClick={() => setTipsOpen((open) => !open)}
-                    >
-                      {tipsOpen
-                        ? t(($) => $.composer.photoTipsCollapse)
-                        : t(($) => $.composer.photoTipsExpand)}
-                    </TextButton>
-                  </div>
-
-                  <div
-                    className={styles.collapsibleSlot}
-                    data-open={tipsOpen ? 'true' : undefined}
-                    aria-hidden={!tipsOpen || undefined}
-                    inert={!tipsOpen || undefined}
-                  >
-                    <div className={styles.collapsibleInner}>
-                      <div className={styles.photoTipsDetail}>
-                        <ul className={styles.photoTipsList}>
-                          {photoTipItems.map((item) => (
-                            <li key={item.full}>{item.full}</li>
-                          ))}
-                        </ul>
-                        <span className={styles.photoPrivacyNote}>
-                          {t(($) => $.composer.photoPrivacy)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ) : (
+          {photoEnabled ? (
+            <>
               <div
-                className={styles.collapsibleSlot}
-                data-open={imageOpen ? 'true' : undefined}
-                aria-hidden={!imageOpen || undefined}
-                inert={!imageOpen || undefined}
+                className={styles.photoStage}
+                data-has-image={imageOpen || undefined}
+                data-dragging={dragging || undefined}
               >
-                <div className={styles.collapsibleInner}>
-                  <div className={styles.photoReadyBody}>
-                    <div className={styles.photoPreviewFrame}>
+                {!image ? (
+                  <div className={styles.photoStageEmpty}>
+                    <div className={styles.viewfinderFrame}>
                       <button
+                        {...cameraBadgeHover}
                         type="button"
-                        className={styles.photoPreviewTrigger}
-                        aria-label={t(($) => $.composer.zoomImage)}
-                        onClick={() => imageViewerRef.current?.showModal()}
+                        className={styles.photoStageBadgeButton}
+                        disabled={actionDisabled}
+                        data-touch-hover-immediate=""
+                        aria-label={t(($) => $.composer.photo)}
+                        onClick={() => {
+                          if (window.matchMedia('(pointer: coarse)').matches) {
+                            captureInput.current?.click()
+                          } else {
+                            fileInput.current?.click()
+                          }
+                        }}
                       >
-                        <img src={image.dataUrl} alt={t(($) => $.composer.imageSelected)} />
+                        <CameraIcon />
                       </button>
-                      <div className={styles.photoFrameControls}>
+                      <div className={styles.photoStageCopy}>
+                        <p className={styles.photoStageTitle}>
+                          {t(($) => $.composer.photoStageTitle)}
+                        </p>
+                        <p className={styles.photoStageSubtitle}>
+                          {t(($) => $.composer.photoStageSubtitle)}
+                        </p>
+                      </div>
+
+                      <div className={styles.photoStageActions}>
                         <Button
                           type="button"
-                          variant="secondary"
-                          size="sm"
-                          width="compact"
-                          motion="rise"
-                          className={styles.photoFramePill}
+                          variant="primary"
+                          width="auto"
+                          className={`${styles.desktopOnlyAction} ${styles.photoActionButton}`}
                           disabled={actionDisabled}
                           data-touch-hover-immediate=""
                           onClick={() => fileInput.current?.click()}
                         >
-                          {t(($) => $.composer.replacePhoto)}
+                          <CameraIcon className={styles.photoIcon} />
+                          <span>{t(($) => $.composer.photo)}</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="primary"
+                          width="auto"
+                          className={`${styles.touchOnlyAction} ${styles.photoActionButton}`}
+                          disabled={actionDisabled}
+                          data-touch-hover-immediate=""
+                          onClick={() => captureInput.current?.click()}
+                        >
+                          <CameraIcon className={styles.photoIcon} />
+                          <span>{t(($) => $.composer.takePhoto)}</span>
                         </Button>
                         <Button
                           type="button"
                           variant="secondary"
-                          size="sm"
-                          shape="circle"
-                          className={styles.photoFramePill}
+                          width="compact"
+                          motion="rise"
+                          className={`${styles.raisedAction} ${styles.touchOnlyAction}`}
                           disabled={actionDisabled}
-                          aria-label={t(($) => $.composer.removeImage)}
-                          onClick={removeImage}
+                          data-touch-hover-immediate=""
+                          onClick={() => fileInput.current?.click()}
                         >
-                          <CloseIcon />
+                          {t(($) => $.composer.chooseFromAlbum)}
                         </Button>
                       </div>
                     </div>
 
-                    <p className={styles.photoReadyPrivacy}>{t(($) => $.composer.imageSelected)}</p>
+                    <div className={styles.photoTipsStrip}>
+                      <div className={styles.photoTipsBar}>
+                        <div className={styles.photoTipsBrief}>
+                          {photoTipItems.map((item) => (
+                            <span key={item.short} className={styles.photoTipChip}>
+                              {item.short}
+                            </span>
+                          ))}
+                        </div>
+                        <TextButton
+                          size="sm"
+                          tone="muted"
+                          aria-expanded={tipsOpen}
+                          onClick={() => setTipsOpen((open) => !open)}
+                        >
+                          {tipsOpen
+                            ? t(($) => $.composer.photoTipsCollapse)
+                            : t(($) => $.composer.photoTipsExpand)}
+                        </TextButton>
+                      </div>
 
-                    <FloatingField label={t(($) => $.composer.photoNoteLabel)}>
-                      <input
-                        value={photoNote}
-                        maxLength={200}
-                        disabled={actionDisabled}
-                        placeholder={t(($) => $.composer.photoNotePlaceholder)}
-                        onChange={(event) => {
-                          setPhotoNote(event.target.value)
-                          if (error) setError(undefined)
-                        }}
-                      />
-                    </FloatingField>
-
-                    <LoadingButton
-                      type="button"
-                      width="full"
-                      busy={busy}
-                      busyLabel={t(($) => $.composer.submitting)}
-                      disabled={actionDisabled}
-                      onClick={parsePhoto}
-                    >
-                      <ArrowButtonContent direction="right" label={primaryActionLabel} />
-                    </LoadingButton>
+                      <div
+                        className={styles.collapsibleSlot}
+                        data-open={tipsOpen ? 'true' : undefined}
+                        aria-hidden={!tipsOpen || undefined}
+                        inert={!tipsOpen || undefined}
+                      >
+                        <div className={styles.collapsibleInner}>
+                          <div className={styles.photoTipsDetail}>
+                            <ul className={styles.photoTipsList}>
+                              {photoTipItems.map((item) => (
+                                <li key={item.full}>{item.full}</li>
+                              ))}
+                            </ul>
+                            <span className={styles.photoPrivacyNote}>
+                              {t(($) => $.composer.photoPrivacy)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            )}
+                ) : (
+                  <div
+                    className={styles.collapsibleSlot}
+                    data-open={imageOpen ? 'true' : undefined}
+                    aria-hidden={!imageOpen || undefined}
+                    inert={!imageOpen || undefined}
+                  >
+                    <div className={styles.collapsibleInner}>
+                      <div className={styles.photoReadyBody}>
+                        <div className={styles.photoPreviewFrame}>
+                          <button
+                            type="button"
+                            className={styles.photoPreviewTrigger}
+                            aria-label={t(($) => $.composer.zoomImage)}
+                            onClick={() => imageViewerRef.current?.showModal()}
+                          >
+                            <img src={image.dataUrl} alt={t(($) => $.composer.imageSelected)} />
+                          </button>
+                          <div className={styles.photoFrameControls}>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              width="compact"
+                              motion="rise"
+                              className={styles.photoFramePill}
+                              disabled={actionDisabled}
+                              data-touch-hover-immediate=""
+                              onClick={() => fileInput.current?.click()}
+                            >
+                              {t(($) => $.composer.replacePhoto)}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              shape="circle"
+                              className={styles.photoFramePill}
+                              disabled={actionDisabled}
+                              aria-label={t(($) => $.composer.removeImage)}
+                              onClick={removeImage}
+                            >
+                              <CloseIcon />
+                            </Button>
+                          </div>
+                        </div>
 
-            {dragging && (
-              <div className={styles.dropOverlay} aria-hidden="true">
-                <span>{t(($) => $.composer.dropPrompt)}</span>
-              </div>
-            )}
+                        <p className={styles.photoReadyPrivacy}>
+                          {t(($) => $.composer.imageSelected)}
+                        </p>
 
-            <input
-              ref={captureInput}
-              className={styles.srOnly}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              tabIndex={-1}
-              aria-hidden="true"
-              onChange={(event) => {
-                void readImage(event.target.files?.[0])
-                event.target.value = ''
-              }}
-            />
-            <input
-              ref={fileInput}
-              className={styles.srOnly}
-              type="file"
-              accept="image/*"
-              tabIndex={-1}
-              aria-hidden="true"
-              onChange={(event) => {
-                void readImage(event.target.files?.[0])
-                event.target.value = ''
-              }}
-            />
-            {image && (
-              <ImageViewer
-                ref={imageViewerRef}
-                src={image.dataUrl}
-                alt={t(($) => $.composer.imageSelected)}
-                closeLabel={t(($) => $.composer.closeZoom)}
-                contained
-              />
-            )}
-          </div>
+                        <FloatingField label={t(($) => $.composer.photoNoteLabel)}>
+                          <input
+                            value={photoNote}
+                            maxLength={200}
+                            disabled={actionDisabled}
+                            placeholder={t(($) => $.composer.photoNotePlaceholder)}
+                            onChange={(event) => {
+                              setPhotoNote(event.target.value)
+                              if (error) setError(undefined)
+                            }}
+                          />
+                        </FloatingField>
 
-          {!image && (
-            <div className={styles.composerControlsBar}>
-              <Button
-                type="button"
-                variant={textModeOpen ? 'accent' : 'secondary'}
-                size="sm"
-                width="compact"
-                motion="rise"
-                className={`${styles.raisedAction} ${styles.textFallbackButton}`}
-                aria-expanded={textModeOpen}
-                disabled={actionDisabled}
-                onClick={toggleTextMode}
-              >
-                <svg
-                  className={`${styles.photoIcon} ${styles.textFallbackIcon}`}
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+                        <LoadingButton
+                          type="button"
+                          width="full"
+                          busy={busy}
+                          busyLabel={t(($) => $.composer.submitting)}
+                          disabled={actionDisabled}
+                          onClick={parsePhoto}
+                        >
+                          <ArrowButtonContent direction="right" label={primaryActionLabel} />
+                        </LoadingButton>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {dragging && (
+                  <div className={styles.dropOverlay} aria-hidden="true">
+                    <span>{t(($) => $.composer.dropPrompt)}</span>
+                  </div>
+                )}
+
+                <input
+                  ref={captureInput}
+                  className={styles.srOnly}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  tabIndex={-1}
                   aria-hidden="true"
-                >
-                  <path className={styles.textLineTop} d="M4 7h16" pathLength={100} />
-                  <path className={styles.textLineMid} d="M4 12h16" pathLength={100} />
-                  <path className={styles.textLineBottom} d="M4 17h16" pathLength={100} />
-                  <path className={styles.textCursor} d="M17.2 14.4v5.2" />
-                </svg>
-                <span>
-                  {textModeOpen
-                    ? t(($) => $.composer.hideTextFallback)
-                    : t(($) => $.composer.useTextFallback)}
-                </span>
-              </Button>
-            </div>
-          )}
-
-          {!image && (
-            <div
-              className={styles.collapsibleSlot}
-              data-open={textModeOpen ? 'true' : undefined}
-              aria-hidden={!textModeOpen || undefined}
-              inert={!textModeOpen || undefined}
-            >
-              <div className={styles.collapsibleInner}>
-                <div className={styles.textFallbackPanel}>
-                  <FloatingField label={t(($) => $.composer.textLabel)}>
-                    <textarea
-                      ref={textAreaRef}
-                      value={text}
-                      maxLength={500}
-                      rows={3}
-                      placeholder={t(($) => $.composer.placeholder)}
-                      disabled={actionDisabled || !textModeOpen}
-                      aria-invalid={error ? true : undefined}
-                      onChange={(event) => {
-                        setText(event.target.value)
-                        if (error) setError(undefined)
-                      }}
-                      onKeyDown={handleTextKeyDown}
-                    />
-                  </FloatingField>
-
-                  {text.length > 250 && (
-                    <p className={styles.charCounter}>
-                      {t(($) => $.composer.charCount, { count: text.length })}
-                    </p>
-                  )}
-
-                  <div className={styles.textFallbackFooter}>
-                    <span className={styles.composerShortcut}>{t(($) => $.composer.shortcut)}</span>
-                    <LoadingButton
-                      type="button"
-                      width="auto"
-                      busy={busy}
-                      busyLabel={t(($) => $.composer.submitting)}
-                      disabled={actionDisabled || !textModeOpen}
-                      onClick={parseText}
-                    >
-                      <ArrowButtonContent direction="right" label={textActionLabel} />
-                    </LoadingButton>
-                  </div>
-                </div>
+                  onChange={(event) => {
+                    void readImage(event.target.files?.[0])
+                    event.target.value = ''
+                  }}
+                />
+                <input
+                  ref={fileInput}
+                  className={styles.srOnly}
+                  type="file"
+                  accept="image/*"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  onChange={(event) => {
+                    void readImage(event.target.files?.[0])
+                    event.target.value = ''
+                  }}
+                />
+                {image && (
+                  <ImageViewer
+                    ref={imageViewerRef}
+                    src={image.dataUrl}
+                    alt={t(($) => $.composer.imageSelected)}
+                    closeLabel={t(($) => $.composer.closeZoom)}
+                    contained
+                  />
+                )}
               </div>
-            </div>
+
+              {photoEnabled && !image && (
+                <div className={styles.composerControlsBar}>
+                  <Button
+                    type="button"
+                    variant={textModeOpen ? 'accent' : 'secondary'}
+                    size="sm"
+                    width="compact"
+                    motion="rise"
+                    className={`${styles.raisedAction} ${styles.textFallbackButton}`}
+                    aria-expanded={textModeOpen}
+                    disabled={actionDisabled}
+                    onClick={toggleTextMode}
+                  >
+                    <svg
+                      className={`${styles.photoIcon} ${styles.textFallbackIcon}`}
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path className={styles.textLineTop} d="M4 7h16" pathLength={100} />
+                      <path className={styles.textLineMid} d="M4 12h16" pathLength={100} />
+                      <path className={styles.textLineBottom} d="M4 17h16" pathLength={100} />
+                      <path className={styles.textCursor} d="M17.2 14.4v5.2" />
+                    </svg>
+                    <span>
+                      {textModeOpen
+                        ? t(($) => $.composer.hideTextFallback)
+                        : t(($) => $.composer.useTextFallback)}
+                    </span>
+                  </Button>
+                </div>
+              )}
+
+              {photoEnabled && !image && (
+                <div
+                  className={styles.collapsibleSlot}
+                  data-open={textModeOpen ? 'true' : undefined}
+                  aria-hidden={!textModeOpen || undefined}
+                  inert={!textModeOpen || undefined}
+                >
+                  <div className={styles.collapsibleInner}>{textFallbackPanel}</div>
+                </div>
+              )}
+            </>
+          ) : (
+            textFallbackPanel
           )}
 
           {error && (

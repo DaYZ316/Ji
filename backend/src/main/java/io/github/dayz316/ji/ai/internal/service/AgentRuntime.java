@@ -6,9 +6,11 @@ import io.github.dayz316.ji.ai.internal.config.AiProperties;
 import io.github.dayz316.ji.ai.internal.entity.AiAgentPreference;
 import io.github.dayz316.ji.ai.internal.entity.AiPlanOperation;
 import io.github.dayz316.ji.ai.internal.entity.AiPlanSession;
+import io.github.dayz316.ji.ai.internal.entity.AiTaskImage;
 import io.github.dayz316.ji.ai.internal.entity.AiToolCall;
 import io.github.dayz316.ji.ai.internal.mapper.AiAgentPreferenceMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiPlanOperationMapper;
+import io.github.dayz316.ji.ai.internal.mapper.AiTaskImageMapper;
 import io.github.dayz316.ji.ai.internal.mapper.AiToolCallMapper;
 import io.github.dayz316.ji.identity.api.UserDirectory;
 import io.github.dayz316.ji.shared.api.ApiProblem;
@@ -39,6 +41,8 @@ import static io.github.dayz316.ji.ai.internal.service.AiService.problem;
 public class AgentRuntime {
     private static final int MAX_REQUESTS = 32;
     private static final int MAX_TOOL_CALLS = 128;
+    private static final int MAX_CHAT_IMAGES_PER_TURN = 4;
+    private static final int MAX_VISION_WINDOW_TURNS = 3;
     static final int MAX_TOOL_RESULT_CHARS = 32000;
     static final String SYSTEM = """
         你是迹的个人健身与饮食助手小迹。对话语言以用户当前请求语言为准；若用户明确声明了目标语种，则遵循其声明；当请求简短或语种不明确时，结合本对话上下文与用户长期记忆中的常用语种自然沟通。
@@ -63,6 +67,7 @@ public class AgentRuntime {
     private final AgentTools tools;
     private final AiPlanOperationMapper operations;
     private final AiToolCallMapper calls;
+    private final AiTaskImageMapper taskImages;
     private final AiAgentPreferenceMapper preferences;
     private final UserDirectory users;
     private final Clock clock;
@@ -76,8 +81,10 @@ public class AgentRuntime {
     private final MessageSource messages;
     private final java.util.concurrent.ConcurrentHashMap<UUID, RunningTurn> running = new java.util.concurrent.ConcurrentHashMap<>();
 
+    @org.springframework.beans.factory.annotation.Autowired
     public AgentRuntime(PlanningService planning, TaskHistory history, AiService ai, AgentTools tools, AiPlanOperationMapper operations,
-                        AiToolCallMapper calls, AiAgentPreferenceMapper preferences, UserDirectory users, Clock clock, JsonMapper json,
+                        AiToolCallMapper calls, AiTaskImageMapper taskImages, AiAgentPreferenceMapper preferences,
+                        UserDirectory users, Clock clock, JsonMapper json,
                         PlatformTransactionManager manager, ChatUpdates chat, ChatRunHub runHub, ChatTitles titles,
                         @Qualifier("aiTaskExecutor") ExecutorService taskExecutor, MessageSource messages, AiProperties properties) {
         this.planning = planning;
@@ -86,6 +93,7 @@ public class AgentRuntime {
         this.tools = tools;
         this.operations = operations;
         this.calls = calls;
+        this.taskImages = taskImages;
         this.preferences = preferences;
         this.users = users;
         this.clock = clock;
@@ -100,6 +108,14 @@ public class AgentRuntime {
         this.activeLimit = properties.tasks().activeTimeout();
         this.processingLease = activeLimit.plusSeconds(30);
         this.immediateDispatch = properties.tasks().enabled();
+    }
+
+    public AgentRuntime(PlanningService planning, TaskHistory history, AiService ai, AgentTools tools, AiPlanOperationMapper operations,
+                        AiToolCallMapper calls, AiAgentPreferenceMapper preferences, UserDirectory users, Clock clock, JsonMapper json,
+                        PlatformTransactionManager manager, ChatUpdates chat, ChatRunHub runHub, ChatTitles titles,
+                        @Qualifier("aiTaskExecutor") ExecutorService taskExecutor, MessageSource messages, AiProperties properties) {
+        this(planning, history, ai, tools, operations, calls, null, preferences, users, clock, json,
+            manager, chat, runHub, titles, taskExecutor, messages, properties);
     }
 
     private static Map<String, Object> message(String role, String content) {
@@ -226,6 +242,36 @@ public class AgentRuntime {
     }
 
     public void submit(UUID user, UUID task, PlanningModels.TurnInput input) {
+        String text = input.message() == null ? "" : input.message().strip();
+        List<String> rawImages = input.images() == null ? List.of() : input.images();
+        if (text.isBlank() && rawImages.isEmpty()) {
+            throw problem(400, "AI_INVALID");
+        }
+        if (rawImages.size() > MAX_CHAT_IMAGES_PER_TURN) {
+            throw problem(400, "AI_INVALID");
+        }
+        var decodedImages = new ArrayList<AiImageCodec.DecodedImage>(rawImages.size());
+        for (String raw : rawImages) {
+            var decoded = AiImageCodec.decode(raw);
+            if (decoded == null) {
+                throw problem(400, "AI_IMAGE_INVALID");
+            }
+            decodedImages.add(decoded);
+        }
+        if (!decodedImages.isEmpty()) {
+            ai.requireVision(user, ai.selectedTarget(user));
+        }
+        var imageIds = new ArrayList<String>(decodedImages.size());
+        var imageRefs = new ArrayList<Map<String, Object>>(decodedImages.size());
+        for (var decoded : decodedImages) {
+            UUID imageId = UUID.randomUUID();
+            imageIds.add(imageId.toString());
+            imageRefs.add(Map.of("id", imageId.toString(), "mediaType", decoded.mediaType()));
+        }
+        Object userEntryContent = decodedImages.isEmpty()
+            ? text
+            : Map.of("text", text, "images", List.copyOf(imageRefs));
+
         boolean created = Boolean.TRUE.equals(tx.execute(s -> {
             users.lockExisting(user);
             if (history.replay(user, input.operationId(), task, "TURN", input) != null) {
@@ -259,13 +305,36 @@ public class AgentRuntime {
                 }
             }
             messagesList.add(message("system", "当前页面上下文：" + json.writeValueAsString(pageContext(row, input.timeZone()))));
-            messagesList.add(message("user", input.message()));
+            var userMsg = message("user", text);
+            if (!imageIds.isEmpty()) {
+                userMsg.put("imageIds", List.copyOf(imageIds));
+            }
+            messagesList.add(userMsg);
             trim(messagesList);
-            planning.claim(user, task, input, true, processingLease);
+            var claim = planning.claim(user, task, input, true, processingLease, userEntryContent);
+            if (!claim.claimed()) {
+                return false;
+            }
+            if (taskImages != null && !decodedImages.isEmpty()) {
+                Instant now = clock.instant();
+                for (int i = 0; i < decodedImages.size(); i++) {
+                    var entity = new AiTaskImage();
+                    entity.id = UUID.fromString(imageIds.get(i));
+                    entity.userId = user;
+                    entity.taskId = task;
+                    entity.entryId = claim.userEntryId();
+                    entity.operationId = input.operationId();
+                    entity.position = (short) i;
+                    entity.mediaType = decodedImages.get(i).mediaType();
+                    entity.imageBytes = decodedImages.get(i).bytes();
+                    entity.createdAt = now;
+                    taskImages.insert(entity);
+                }
+            }
             var claimed = planning.owned(user, task);
             claimed.questions = "[]";
             if (row.lastTurnOperationId == null) {
-                claimed.title = input.message().strip().substring(0, Math.min(40, input.message().strip().length()));
+                claimed.title = text.isEmpty() ? "图片对话" : text.substring(0, Math.min(40, text.length()));
             }
             planning.touch(claimed);
             var op = operations.selectById(input.operationId());
@@ -277,12 +346,13 @@ public class AgentRuntime {
             });
             return true;
         }));
-        if (created) {
+        if (created && !text.isBlank()) {
             titles.request(user, task, input.operationId());
         }
     }
 
     public void resubmit(UUID user, UUID task, UUID entryId, TaskModels.Resubmit input) {
+        String updatedText = input.message().strip();
         var stopped = tx.execute(s -> {
             users.lockExisting(user);
             var replayInput = List.of(entryId, input);
@@ -302,6 +372,10 @@ public class AgentRuntime {
             if (edited == null || !"TURN".equals(edited.kind) || edited.agentState == null || !task.equals(edited.sessionId)) {
                 throw conflict();
             }
+            var entryParts = parseUserEntry(entry.content);
+            if (!entryParts.imageIds().isEmpty()) {
+                ai.requireVision(user, ai.selectedTarget(user));
+            }
             var affected = new LinkedHashSet<UUID>();
             affected.add(edited.id);
             var following = history.followingEntries(task, entry);
@@ -320,7 +394,6 @@ public class AgentRuntime {
             var messagesList = new ArrayList<Map<String, Object>>();
             messagesList.add(message("system", SYSTEM));
             var base = read(edited).messages();
-            var previousMessage = previousMessage(entry.content);
             int request = -1;
             int contextIndex = 0;
             for (int i = 0; i < base.size(); i++) {
@@ -329,7 +402,9 @@ public class AgentRuntime {
                 }
             }
             for (int i = contextIndex; i < base.size(); i++) {
-                if ("user".equals(base.get(i).get("role")) && Objects.equals(base.get(i).get("content"), previousMessage)) {
+                if ("user".equals(base.get(i).get("role"))
+                    && Objects.equals(base.get(i).get("content"), entryParts.text())
+                    && (entryParts.imageIds().isEmpty() || Objects.equals(imageIdsOf(base.get(i)), entryParts.imageIds()))) {
                     request = i;
                     break;
                 }
@@ -340,7 +415,11 @@ public class AgentRuntime {
             base = new ArrayList<>(base.subList(0, request));
             messagesList.addAll(base.stream().filter(m -> !"system".equals(m.get("role"))).toList());
             messagesList.add(message("system", "当前页面上下文：" + json.writeValueAsString(pageContext(row, null))));
-            messagesList.add(message("user", input.message()));
+            var userMsg = message("user", updatedText);
+            if (!entryParts.imageIds().isEmpty()) {
+                userMsg.put("imageIds", entryParts.imageIds());
+            }
+            messagesList.add(userMsg);
             trim(messagesList);
 
             for (var id : affected) {
@@ -363,11 +442,14 @@ public class AgentRuntime {
             op.requestHash = history.hash(replayInput);
             op.status = 0;
             op.stage = "QUEUED";
-            op.message = input.message();
+            op.message = updatedText;
             op.agentState = json.writeValueAsString(new RunState(messagesList, 0, 0, 0));
             op.createdAt = clock.instant();
             operations.insert(op);
-            history.replaceUserEntry(entry, input.message(), op.id);
+            Object updatedEntryContent = entryParts.images().isEmpty()
+                ? updatedText
+                : Map.of("text", updatedText, "images", entryParts.images());
+            history.replaceUserEntry(entry, updatedEntryContent, op.id);
 
             row.questions = "[]";
             row.rationale = "";
@@ -420,12 +502,142 @@ public class AgentRuntime {
         }
     }
 
-    private String previousMessage(String content) {
-        try {
-            return json.readValue(content, String.class);
-        } catch (RuntimeException ex) {
-            return content;
+    public TaskImageData loadImage(UUID user, UUID taskId, UUID imageId) {
+        planning.owned(user, taskId);
+        var row = taskImages == null ? null : taskImages.selectOne(new QueryWrapper<AiTaskImage>()
+            .eq("id", imageId).eq("task_id", taskId).eq("user_id", user));
+        if (row == null) {
+            throw problem(404, "AI_PLANNING_NOT_FOUND");
         }
+        return new TaskImageData(row.mediaType, row.imageBytes);
+    }
+
+    private UserEntryParts parseUserEntry(String content) {
+        try {
+            var node = json.readTree(content);
+            if (node.isString()) {
+                return new UserEntryParts(node.asString(), List.of(), List.of());
+            }
+            if (node.isObject()) {
+                String text = node.path("text").asString("");
+                var images = new ArrayList<Map<String, Object>>();
+                var imageIds = new ArrayList<String>();
+                for (var item : node.path("images")) {
+                    String imgId = item.path("id").asString("");
+                    String mediaType = item.path("mediaType").asString("");
+                    if (!imgId.isBlank() && !mediaType.isBlank()) {
+                        images.add(Map.of("id", imgId, "mediaType", mediaType));
+                        imageIds.add(imgId);
+                    }
+                }
+                return new UserEntryParts(text, List.copyOf(images), List.copyOf(imageIds));
+            }
+        } catch (RuntimeException ignored) {
+            // Fall through to legacy plain text handling.
+        }
+        return new UserEntryParts(content, List.of(), List.of());
+    }
+
+    private static List<String> imageIdsOf(Map<String, Object> message) {
+        if (!(message.get("imageIds") instanceof List<?> raw)) {
+            return List.of();
+        }
+        var ids = new ArrayList<String>(raw.size());
+        for (var item : raw) {
+            if (item != null) {
+                String val = item.toString().strip();
+                if (!val.isEmpty()) {
+                    ids.add(val);
+                }
+            }
+        }
+        return List.copyOf(ids);
+    }
+
+    private List<Map<String, Object>> prepareUpstreamMessages(UUID user, UUID taskId,
+                                                              List<Map<String, Object>> messages,
+                                                              boolean visionSupported) {
+        var imageTurnIndices = new ArrayList<Integer>();
+        int lastUserIndex = -1;
+        for (int i = 0; i < messages.size(); i++) {
+            var msg = messages.get(i);
+            if ("user".equals(msg.get("role"))) {
+                lastUserIndex = i;
+                if (!imageIdsOf(msg).isEmpty()) {
+                    imageTurnIndices.add(i);
+                }
+            }
+        }
+        if (imageTurnIndices.isEmpty()) {
+            return List.copyOf(messages);
+        }
+        if (!visionSupported && lastUserIndex >= 0 && !imageIdsOf(messages.get(lastUserIndex)).isEmpty()) {
+            throw problem(403, "AI_VISION_UNSUPPORTED");
+        }
+        var hydratedIndices = new HashSet<Integer>();
+        var neededIds = new LinkedHashSet<UUID>();
+        if (visionSupported && taskImages != null) {
+            int start = Math.max(0, imageTurnIndices.size() - MAX_VISION_WINDOW_TURNS);
+            for (int k = start; k < imageTurnIndices.size(); k++) {
+                int idx = imageTurnIndices.get(k);
+                hydratedIndices.add(idx);
+                for (String rawId : imageIdsOf(messages.get(idx))) {
+                    try {
+                        neededIds.add(UUID.fromString(rawId));
+                    } catch (IllegalArgumentException ignored) {
+                        // Ignore malformed image IDs.
+                    }
+                }
+            }
+        }
+        var loadedById = new HashMap<UUID, AiTaskImage>();
+        if (!neededIds.isEmpty()) {
+            for (var img : taskImages.selectList(new QueryWrapper<AiTaskImage>()
+                .eq("task_id", taskId).eq("user_id", user).in("id", neededIds))) {
+                loadedById.put(img.id, img);
+            }
+        }
+        var prepared = new ArrayList<Map<String, Object>>(messages.size());
+        for (int i = 0; i < messages.size(); i++) {
+            var msg = messages.get(i);
+            var ids = imageIdsOf(msg);
+            if (ids.isEmpty()) {
+                prepared.add(msg);
+                continue;
+            }
+            var copy = new LinkedHashMap<String, Object>(msg);
+            copy.remove("imageIds");
+            if (hydratedIndices.contains(i)) {
+                var encoded = new ArrayList<Map<String, Object>>(ids.size());
+                for (String rawId : ids) {
+                    try {
+                        var img = loadedById.get(UUID.fromString(rawId));
+                        if (img != null && img.imageBytes != null) {
+                            encoded.add(Map.of(
+                                "mediaType", img.mediaType,
+                                "data", Base64.getEncoder().encodeToString(img.imageBytes)));
+                        }
+                    } catch (IllegalArgumentException ignored) {
+                        // Skip invalid ID.
+                    }
+                }
+                if (!encoded.isEmpty()) {
+                    copy.put("images", List.copyOf(encoded));
+                }
+            } else {
+                String existing = Objects.toString(copy.get("content"), "");
+                String note = "[用户此前上传了 " + ids.size() + " 张图片，当前渠道不支持识图或已超出近期识图窗口]";
+                copy.put("content", existing.isBlank() ? note : existing + "\n\n" + note);
+            }
+            prepared.add(copy);
+        }
+        return List.copyOf(prepared);
+    }
+
+    public record TaskImageData(String mediaType, byte[] bytes) {
+    }
+
+    private record UserEntryParts(String text, List<Map<String, Object>> images, List<String> imageIds) {
     }
 
     public List<ToolView> list(UUID user, UUID task) {
@@ -576,10 +788,12 @@ public class AgentRuntime {
                     requestMessages.add(message("system", "当前用户已在权限设置中关闭以下能力（请勿调用或编造相关数据，若用户问及请提示前往「小迹设置 → AI 能力权限」开启）：" + String.join(", ", disabledTools)));
                 }
                 requestMessages.add(message("system", ConversationLanguage.outputInstruction(userMemories, accountLocale)));
+                var target = ai.selectedTarget(user);
+                var preparedMessages = prepareUpstreamMessages(user, task, requestMessages, ai.isVisionSupported(user, target));
                 AiUpstream.AgentCompletion reply = ai.agentGenerate(
                     user,
-                    ai.selectedTarget(user),
-                    List.copyOf(requestMessages),
+                    target,
+                    preparedMessages,
                     tools.definitions(disabledTools),
                     deadline,
                     sink,

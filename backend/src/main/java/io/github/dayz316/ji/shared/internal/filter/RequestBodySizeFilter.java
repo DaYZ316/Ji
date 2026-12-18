@@ -32,6 +32,8 @@ public class RequestBodySizeFilter extends OncePerRequestFilter {
     private static final String MEAL_PARSE_PATH = "/api/v1/ai/inline/meal-parse";
     private static final String MEAL_LOG_PATH = "/api/v1/ai/inline/meal-logs";
     private static final String AVATAR_PATH = "/api/v1/users/me/avatar";
+    private static final String TASKS_PREFIX = "/api/v1/ai/tasks/";
+    private static final String TURNS_SUFFIX = "/turns";
 
     private final SecurityHardeningProperties.BodyLimit settings;
     private final ProblemResponses problems;
@@ -104,7 +106,21 @@ public class RequestBodySizeFilter extends OncePerRequestFilter {
         if (AVATAR_PATH.equals(path)) {
             return settings.avatarMaxBytes();
         }
+        if (isChatTurnPath(path)) {
+            return settings.chatTurnMaxBytes();
+        }
         return settings.defaultMaxBytes();
+    }
+
+    private static boolean isChatTurnPath(String path) {
+        if (!path.startsWith(TASKS_PREFIX) || !path.endsWith(TURNS_SUFFIX)) {
+            return false;
+        }
+        int idEnd = path.length() - TURNS_SUFFIX.length();
+        if (idEnd <= TASKS_PREFIX.length()) {
+            return false;
+        }
+        return path.indexOf('/', TASKS_PREFIX.length()) == idEnd;
     }
 
     private static final class BoundedRequestWrapper extends HttpServletRequestWrapper {

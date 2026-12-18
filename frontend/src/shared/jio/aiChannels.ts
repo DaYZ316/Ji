@@ -1,3 +1,4 @@
+import type { AiPlan } from '@/shared/account/aiPlan'
 import { getAuthState, subscribeAuth } from '@/shared/api/client'
 
 export type AiChannelSelection = {
@@ -10,11 +11,12 @@ export type AiChannelConnection = {
   name: string
   model: string
   keySaved: boolean
+  visionSupported?: boolean
 }
 
 export type AiChannelsSnapshot = {
   selection: AiChannelSelection
-  builtin: { enabled: boolean; name: string; model: string }
+  builtin: { enabled: boolean; name: string; model: string; visionSupported?: boolean }
   connections: AiChannelConnection[]
 }
 
@@ -43,7 +45,8 @@ function isBuiltin(value: unknown): value is AiChannelsSnapshot['builtin'] {
   return (
     typeof value.enabled === 'boolean' &&
     typeof value.name === 'string' &&
-    typeof value.model === 'string'
+    typeof value.model === 'string' &&
+    (value.visionSupported === undefined || typeof value.visionSupported === 'boolean')
   )
 }
 
@@ -53,7 +56,8 @@ function isConnection(value: unknown): value is AiChannelConnection {
     typeof value.id === 'string' &&
     typeof value.name === 'string' &&
     typeof value.model === 'string' &&
-    typeof value.keySaved === 'boolean'
+    typeof value.keySaved === 'boolean' &&
+    (value.visionSupported === undefined || typeof value.visionSupported === 'boolean')
   )
 }
 
@@ -68,14 +72,40 @@ function sanitize(settings: AiChannelsSnapshot): AiChannelsSnapshot {
       enabled: settings.builtin.enabled,
       name: settings.builtin.name,
       model: settings.builtin.model,
+      ...(typeof settings.builtin.visionSupported === 'boolean'
+        ? { visionSupported: settings.builtin.visionSupported }
+        : {}),
     },
-    connections: settings.connections.map(({ id, name, model, keySaved }) => ({
+    connections: settings.connections.map(({ id, name, model, keySaved, visionSupported }) => ({
       id,
       name,
       model,
       keySaved,
+      ...(typeof visionSupported === 'boolean' ? { visionSupported } : {}),
     })),
   }
+}
+
+export function isActiveChannelVisionSupported(
+  snapshot: AiChannelsSnapshot | undefined,
+  plan?: AiPlan,
+  overrideSelection?: AiChannelSelection,
+): boolean {
+  if (!snapshot) return plan?.visionEnabled === true
+  const selection = overrideSelection ?? snapshot.selection
+  if (selection.source === 'BYOK') {
+    const conn = selection.connectionId
+      ? snapshot.connections.find((item) => item.id === selection.connectionId)
+      : undefined
+    if (!conn) return false
+    return typeof conn.visionSupported === 'boolean'
+      ? conn.visionSupported
+      : plan?.visionEnabled === true
+  }
+  if (!snapshot.builtin.enabled) return false
+  return typeof snapshot.builtin.visionSupported === 'boolean'
+    ? snapshot.builtin.visionSupported
+    : plan?.visionEnabled === true
 }
 
 function parseStored(raw: string, userId: string): AiChannelsSnapshot | undefined {

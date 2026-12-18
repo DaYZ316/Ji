@@ -259,8 +259,7 @@ export function NutritionPage() {
   if (pendingMealLogs.length > 0 && pendingMealLogs.length !== lastPendingCount) {
     setLastPendingCount(pendingMealLogs.length)
   }
-  const pendingBannerCount =
-    pendingMealLogs.length > 0 ? pendingMealLogs.length : lastPendingCount
+  const pendingBannerCount = pendingMealLogs.length > 0 ? pendingMealLogs.length : lastPendingCount
 
   function setDate(next: string | ((current: string) => string)) {
     const resolved = typeof next === 'function' ? next(date) : next
@@ -622,6 +621,15 @@ export function NutritionPage() {
       })
       return
     }
+    if (imageDataUrl && jio.visionEnabled !== true) {
+      jio.refreshPlan?.()
+      toast.show({
+        id: 'nutrition-ai-vision-unavailable',
+        tone: 'warning',
+        title: t(($) => $.composer.aiUnavailable),
+      })
+      return
+    }
     setSubmittingAiMeal(true)
     try {
       const accepted = await submitAiMealLog({ text, imageDataUrl, mealTypeHint, date, timeZone })
@@ -650,6 +658,9 @@ export function NutritionPage() {
         jio.refreshPlan?.()
         jio.openUpgradeDialog?.('quota_exceeded')
         return
+      }
+      if (error instanceof ApiError && error.code === 'AI_VISION_UNSUPPORTED') {
+        jio.refreshPlan?.()
       }
       setActionError(describeError(error))
     } finally {
@@ -1178,6 +1189,7 @@ export function NutritionPage() {
     <MealComposer
       key={composerKey}
       aiEnabled={jio.fastAiEnabled ?? jio.aiEnabled}
+      visionEnabled={jio.visionEnabled}
       busy={submittingAiMeal}
       templates={templateList}
       loggingTemplateId={loggingTemplateId}
@@ -1764,11 +1776,7 @@ export function NutritionPage() {
                     data-closing={pendingBannerPresence.closing || undefined}
                   >
                     <div className={styles.pendingLogSlotInner}>
-                      <div
-                        className={styles.pendingLogBanner}
-                        role="status"
-                        lang={getLocale()}
-                      >
+                      <div className={styles.pendingLogBanner} role="status" lang={getLocale()}>
                         <span className={styles.pendingLogIconWrap} aria-hidden="true">
                           <JioIcon
                             state="thinking"

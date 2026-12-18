@@ -53,6 +53,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -86,6 +87,8 @@ class AiInlineTests extends InfrastructureTestSupport {
     TrainingService training;
     @Autowired
     DataSource dataSource;
+    @Autowired
+    io.github.dayz316.ji.ai.internal.service.AiService aiService;
     @MockitoBean
     AiUpstream upstream;
 
@@ -890,5 +893,51 @@ class AiInlineTests extends InfrastructureTestSupport {
             Thread.sleep(50);
         }
         assertTrue(done, "Timed out waiting for background meal log completion");
+    }
+
+    @Test
+    void mealParseAndMealLogsRejectImagesWhenActiveChannelLacksVisionWhileAllowingText() throws Exception {
+        UUID plusUser = createUser(MembershipTier.PREMIUM);
+        when(upstream.probeVision(anyString(), anyString(), anyString(), any(), anyLong(), any()))
+            .thenReturn(false);
+        var byok = aiService.save(plusUser, null, new io.github.dayz316.ji.ai.internal.service.AiModels.Input(
+            "纯文本模型", "https://example.com/v1", "deepseek-chat", "sk-text-only"));
+        assertFalse(byok.visionSupported());
+        aiService.select(plusUser, new io.github.dayz316.ji.ai.internal.service.AiModels.Selection(
+            io.github.dayz316.ji.ai.internal.service.AiModels.Source.BYOK, byok.id()));
+
+        byte[] pngBytes = {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x00};
+        String pngDataUrl = "data:image/png;base64," + Base64.getEncoder().encodeToString(pngBytes);
+        String date = LocalDate.now().toString();
+
+        var parseImgResp = post(plusUser, "/ai/inline/meal-parse", Map.of(
+            "text", "",
+            "imageDataUrl", pngDataUrl,
+            "date", date,
+            "timeZone", "UTC"
+        ));
+        assertEquals(403, parseImgResp.statusCode(), parseImgResp.body());
+        assertEquals("AI_VISION_UNSUPPORTED", json(parseImgResp).get("code").asString());
+
+        var logImgResp = post(plusUser, "/ai/inline/meal-logs", Map.of(
+            "text", "",
+            "imageDataUrl", pngDataUrl,
+            "date", date,
+            "timeZone", "Asia/Shanghai"
+        ));
+        assertEquals(403, logImgResp.statusCode(), logImgResp.body());
+        assertEquals("AI_VISION_UNSUPPORTED", json(logImgResp).get("code").asString());
+
+        // Text-only meal parse on the same non-vision channel succeeds normally.
+        when(upstream.complete(anyString(), anyString(), anyString(), anyList(), anyLong()))
+            .thenReturn(new AiUpstream.Completion("""
+                {"mealType":"LUNCH","oilLevel":"NORMAL","confidence":"HIGH","title":"红烧牛肉面","description":"一碗红烧牛肉面约 450g","items":[{"name":"牛肉面","grams":450,"portion":"1 碗","calories":580,"protein":25,"carbs":72,"fat":18}],"note":""}
+                """, 40L, 25L));
+        var textResp = post(plusUser, "/ai/inline/meal-parse", Map.of(
+            "text", "一碗红烧牛肉面",
+            "date", date,
+            "timeZone", "UTC"
+        ));
+        assertEquals(200, textResp.statusCode(), textResp.body());
     }
 }

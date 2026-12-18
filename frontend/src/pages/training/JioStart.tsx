@@ -1,10 +1,20 @@
 import { ArrowIcon } from '@/shared/ui/ArrowIcon'
-import { type FormEvent, type MouseEvent, useEffect, useEffectEvent, useRef, useState } from 'react'
+import {
+  type FormEvent,
+  type MouseEvent,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { Button, ButtonLink } from '@/shared/ui/Button'
 import { FloatingField } from '@/shared/ui/FloatingField'
+import { announceAiPlanRefresh } from '@/shared/account/aiPlan'
+import { announceAiChannelsRefresh } from '@/shared/jio/aiChannels'
 import type { JioContextRef } from '@/shared/jio/context'
 import { useJio } from '@/shared/jio/context'
 import { useToast } from '@/shared/ui/toast/toastContext'
@@ -12,7 +22,7 @@ import { ApiError, describeError } from '@/shared/api/client'
 import { showAiPlanEntry } from './aiPlanEntry'
 import { usePageExitWarning } from './usePageExitWarning'
 import { type JioTask, mutation, taskPath, taskWrite } from './jioApi'
-import { JioComposer } from './JioComposer'
+import { type ComposerImage, JioComposer } from './JioComposer'
 import styles from './Jio.module.css'
 
 export function JioStart({
@@ -39,18 +49,33 @@ export function JioStart({
   const [message, setMessage] = useState(
     () => initialMessage || (compact ? jio.getDraft('new') : ''),
   )
+  const [images, setImages] = useState<ComposerImage[]>([])
   const [busy, setBusy] = useState(false)
   const pending = useRef<ReturnType<typeof mutation>>(undefined)
   const lock = useRef(false)
   const created = useRef<JioTask>(undefined)
-  const turn = useRef<{ operationId: string; version: number; message: string; timeZone?: string }>(
-    undefined,
-  )
+  const turn = useRef<{
+    operationId: string
+    version: number
+    message: string
+    images?: string[]
+    timeZone?: string
+  }>(undefined)
+  const hasContent = !!message.trim() || images.length > 0
+  const addImages = useCallback((added: readonly ComposerImage[]) => {
+    setImages((current) => [...current, ...added].slice(0, 4))
+  }, [])
+  const removeImage = useCallback((imageId: string) => {
+    setImages((current) => current.filter((item) => item.id !== imageId))
+  }, [])
+  const clearImages = useCallback(() => {
+    setImages([])
+  }, [])
   const [uncertain, setUncertain] = useState(false)
   const [recoverId, setRecoverId] = useState<string>()
   const controller = useRef<AbortController>(undefined)
   usePageExitWarning(
-    !compact && !!message.trim() && !busy,
+    !compact && hasContent && !busy,
     t(($) => $.unsynced),
   )
   useEffect(() => {
@@ -65,8 +90,9 @@ export function JioStart({
   }, [])
 
   function send() {
-    if (lock.current || !message.trim() || uncertain || !controller.current) return
+    if (lock.current || !hasContent || uncertain || !controller.current) return
     const signal = controller.current.signal
+    const dataUrls = images.map((item) => item.dataUrl)
     lock.current = true
     setBusy(true)
     void (async () => {
@@ -90,11 +116,13 @@ export function JioStart({
       turn.current ??= {
         ...mutation(task.version),
         message: message.trim(),
+        ...(dataUrls.length > 0 ? { images: dataUrls } : {}),
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       }
       await taskWrite<JioTask>(taskPath(task.id, 'turns'), 'POST', turn.current, signal)
       if (!signal.aborted) {
         setMessage('')
+        setImages([])
         if (compact) jio.saveDraft('new', '')
         onCreated(task.id)
       }
@@ -105,6 +133,10 @@ export function JioStart({
         setUncertain(!known)
         if (known) {
           turn.current = undefined
+          if (failure.code === 'AI_VISION_UNSUPPORTED') {
+            announceAiPlanRefresh()
+            announceAiChannelsRefresh()
+          }
         }
         toast.showError({ id: 'jio-create', error: describeError(failure) })
       })
@@ -177,11 +209,15 @@ export function JioStart({
             value={message}
             disabled={busy || uncertain}
             busy={busy}
-            canSend={!!message.trim() && !uncertain}
+            canSend={hasContent && !uncertain}
+            images={images}
             onChange={(value) => {
               setMessage(value)
               jio.saveDraft('new', value)
             }}
+            onAddImages={addImages}
+            onRemoveImage={removeImage}
+            onClearImages={clearImages}
             onSubmit={submit}
           />
           <p className={styles.panelHint}>{t(($) => $.composerHint)}</p>

@@ -134,6 +134,7 @@ app:
       model: ${AI_BUILTIN_MODEL:}
       protocol: ${AI_BUILTIN_PROTOCOL:CHAT_COMPLETIONS}
       model-catalog-url: ${AI_BUILTIN_MODEL_CATALOG_URL:}
+      vision-supported: ${AI_BUILTIN_VISION_SUPPORTED:true}
     tasks:
       enabled: ${AI_TASKS_ENABLED:true}
       max-concurrency: ${AI_TASK_MAX_CONCURRENCY:4}
@@ -224,3 +225,4 @@ app:
       default-max-bytes: ${BODY_LIMIT_DEFAULT_BYTES:262144}
       meal-parse-max-bytes: ${BODY_LIMIT_MEAL_PARSE_BYTES:4194304}
       avatar-max-bytes: ${BODY_LIMIT_AVATAR_BYTES:2097152}
+      chat-turn-max-bytes: ${BODY_LIMIT_CHAT_TURN_BYTES:10485760}

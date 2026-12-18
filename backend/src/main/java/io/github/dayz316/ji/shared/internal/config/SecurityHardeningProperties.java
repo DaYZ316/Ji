@@ -1,6 +1,7 @@
 package io.github.dayz316.ji.shared.internal.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.ConstructorBinding;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.Duration;
@@ -105,13 +106,34 @@ public record SecurityHardeningProperties(
         boolean enabled,
         long defaultMaxBytes,
         long mealParseMaxBytes,
-        long avatarMaxBytes
+        long avatarMaxBytes,
+        long chatTurnMaxBytes
     ) {
         private static final long MIN_BYTES = 1024L;
         private static final long MAX_BYTES = 16_777_216L;
 
+        @ConstructorBinding
+        public BodyLimit(
+            boolean enabled,
+            long defaultMaxBytes,
+            long mealParseMaxBytes,
+            long avatarMaxBytes,
+            long chatTurnMaxBytes
+        ) {
+            this.enabled = enabled;
+            this.defaultMaxBytes = defaultMaxBytes;
+            this.mealParseMaxBytes = mealParseMaxBytes;
+            this.avatarMaxBytes = avatarMaxBytes;
+            this.chatTurnMaxBytes = chatTurnMaxBytes;
+        }
+
+        public BodyLimit(boolean enabled, long defaultMaxBytes, long mealParseMaxBytes, long avatarMaxBytes) {
+            this(enabled, defaultMaxBytes, mealParseMaxBytes, avatarMaxBytes,
+                Math.min(MAX_BYTES, Math.max(mealParseMaxBytes, 10_485_760L)));
+        }
+
         public static BodyLimit defaults() {
-            return new BodyLimit(true, 262_144L, 4_194_304L, 2_097_152L);
+            return new BodyLimit(true, 262_144L, 4_194_304L, 2_097_152L, 10_485_760L);
         }
 
         void validate() {
@@ -125,6 +147,10 @@ public record SecurityHardeningProperties(
             if (avatarMaxBytes < defaultMaxBytes || avatarMaxBytes > MAX_BYTES) {
                 throw new IllegalStateException(
                     "BODY_LIMIT_AVATAR_BYTES must be between BODY_LIMIT_DEFAULT_BYTES and 16777216");
+            }
+            if (chatTurnMaxBytes < defaultMaxBytes || chatTurnMaxBytes > MAX_BYTES) {
+                throw new IllegalStateException(
+                    "BODY_LIMIT_CHAT_TURN_BYTES must be between BODY_LIMIT_DEFAULT_BYTES and 16777216");
             }
         }
     }

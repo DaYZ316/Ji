@@ -4,6 +4,8 @@ export default {
   source: 'Source',
   notConfigured: 'Not configured',
   selected: 'Selected',
+  visionSupported: 'Vision',
+  textOnly: 'Text only',
   quotaCheck: 'Quota',
   edit: 'Edit',
   deleteConfirm: 'Delete this connection?',

@@ -80,6 +80,7 @@ export function ServiceListItem({
   mark,
   name,
   model,
+  capabilityLabel,
   address,
   active = false,
   activeLabel,
@@ -94,6 +95,7 @@ export function ServiceListItem({
   mark: ReactNode
   name: string
   model: string
+  capabilityLabel?: string
   address?: string
   active?: boolean
   activeLabel?: string
@@ -120,6 +122,9 @@ export function ServiceListItem({
             <span className={styles.tag} data-tone={modelWarning ? 'warning' : undefined}>
               <OverflowText className={styles.modelName} text={model} />
             </span>
+            {capabilityLabel && (
+              <span className={`${styles.tag} ${styles.capabilityTag}`}>{capabilityLabel}</span>
+            )}
           </div>
           {address && <OverflowText className={styles.url} text={address} />}
         </div>

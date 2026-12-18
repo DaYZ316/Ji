@@ -1,4 +1,6 @@
 import {
+  type ClipboardEvent,
+  type DragEvent,
   type FormEvent,
   type MouseEvent,
   type ReactNode,
@@ -9,19 +11,24 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { type AiPlan, syncAiPlanCache } from '@/shared/account/aiPlan'
+import { type AiPlan, announceAiPlanRefresh, syncAiPlanCache } from '@/shared/account/aiPlan'
 import { describeError, requestJson } from '@/shared/api/client'
 import { useCurrentUser } from '@/shared/auth/currentUser'
 import { useJio } from '@/shared/jio/context'
+import { compressImage } from '@/shared/media/imageCompress'
 import { Button } from '@/shared/ui/Button'
+import { CloseIcon } from '@/shared/ui/CloseIcon'
+import { ImageViewer } from '@/shared/ui/ImageViewer'
 import { LoadingButton } from '@/shared/ui/LoadingButton'
 import { SearchSelect } from '@/shared/ui/SearchSelect'
+import { Tooltip } from '@/shared/ui/tooltip/Tooltip'
 import { useToast } from '@/shared/ui/toast/toastContext'
 import { JioActionIcon } from '@/shared/jio/JioActionIcon'
 import {
   AI_CHANNELS_REFRESH_EVENT,
   type AiChannelSelection,
   type AiChannelsSnapshot,
+  isActiveChannelVisionSupported,
   readAiChannels,
   subscribeAiChannels,
   updateAiChannelSelection,
@@ -31,6 +38,15 @@ import { submitOnEnter } from './submitOnEnter'
 import { JioQuotaIndicator } from './JioQuotaIndicator'
 import styles from './JioComposer.module.css'
 
+export type ComposerImage = {
+  id: string
+  dataUrl: string
+  width: number
+  height: number
+}
+
+const MAX_COMPOSER_IMAGES = 4
+
 // Sidebar message box shared by the empty state and an open conversation.
 export function JioComposer({
   id,
@@ -39,9 +55,13 @@ export function JioComposer({
   canSend,
   busy = false,
   stopping,
+  images = [],
   options,
   actions,
   onChange,
+  onAddImages,
+  onRemoveImage,
+  onClearImages,
   onSubmit,
 }: {
   id: string
@@ -50,9 +70,13 @@ export function JioComposer({
   canSend: boolean
   busy?: boolean
   stopping?: { disabled: boolean; onStop: () => void }
+  images?: readonly ComposerImage[]
   options?: ReactNode
   actions?: ReactNode
   onChange: (value: string) => void
+  onAddImages?: (images: readonly ComposerImage[]) => void
+  onRemoveImage?: (id: string) => void
+  onClearImages?: () => void
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
 }) {
   const { t } = useTranslation('jio')
@@ -63,7 +87,13 @@ export function JioComposer({
   const settings = useSyncExternalStore(subscribeAiChannels, () => readAiChannels(userId))
   const [settledUser, setSettledUser] = useState('')
   const [switching, setSwitching] = useState(false)
+  const [compressing, setCompressing] = useState(false)
+  const [dragging, setDragging] = useState(false)
+  const [preview, setPreview] = useState<string>()
   const changing = useRef(false)
+  const dragDepth = useRef(0)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const viewerRef = useRef<HTMLDialogElement>(null)
   const controller = useRef<AbortController>(undefined)
   const revision = useRef(0)
   useEffect(() => {
@@ -125,6 +155,122 @@ export function JioComposer({
   const channelLoading = Boolean(userId) && !settings && settledUser !== userId
   const channelBusy = channelLoading || switching
   const channelLabel = channelBusy ? '' : (selectedModel ?? t(($) => $.channelUnavailable))
+  const visionSupported = isActiveChannelVisionSupported(settings, plan)
+  const canUploadImages = Boolean(onAddImages) && visionSupported
+
+  useEffect(() => {
+    if (!visionSupported && images.length > 0) {
+      onClearImages?.()
+    }
+  }, [images.length, onClearImages, visionSupported])
+
+  useEffect(() => {
+    if (preview) {
+      viewerRef.current?.showModal()
+    }
+  }, [preview])
+
+  async function addFiles(rawFiles: File[]) {
+    if (!canUploadImages || disabled || busy || !!stopping || compressing) return
+    const imageFiles = rawFiles.filter((file) => file.type.startsWith('image/'))
+    if (imageFiles.length === 0) return
+    const remaining = MAX_COMPOSER_IMAGES - images.length
+    if (remaining <= 0) {
+      toast.show({
+        id: 'jio-image-limit',
+        tone: 'warning',
+        title: t(($) => $.imageLimitReached, { max: MAX_COMPOSER_IMAGES }),
+      })
+      return
+    }
+    if (imageFiles.length > remaining) {
+      toast.show({
+        id: 'jio-image-limit',
+        tone: 'warning',
+        title: t(($) => $.imageLimitReached, { max: MAX_COMPOSER_IMAGES }),
+      })
+    }
+    const batch = imageFiles.slice(0, remaining)
+    setCompressing(true)
+    const added: ComposerImage[] = []
+    let failed = false
+    try {
+      for (const file of batch) {
+        try {
+          const compressed = await compressImage(file)
+          added.push({
+            id: crypto.randomUUID(),
+            dataUrl: compressed.dataUrl,
+            width: compressed.width,
+            height: compressed.height,
+          })
+        } catch {
+          failed = true
+        }
+      }
+      if (added.length > 0) {
+        onAddImages?.(added)
+      }
+      if (failed) {
+        toast.show({
+          id: 'jio-image-error',
+          tone: 'warning',
+          title: t(($) => $.imageTooLarge),
+        })
+      }
+    } finally {
+      setCompressing(false)
+    }
+  }
+
+  function handlePaste(event: ClipboardEvent<HTMLFormElement>) {
+    if (!canUploadImages || disabled || busy || !!stopping) return
+    const files = Array.from(event.clipboardData.files).filter((item) =>
+      item.type.startsWith('image/'),
+    )
+    if (files.length === 0) return
+    event.preventDefault()
+    void addFiles(files)
+  }
+
+  function hasFileTransfer(event: DragEvent<HTMLFormElement>) {
+    return (
+      canUploadImages &&
+      !disabled &&
+      !busy &&
+      !stopping &&
+      Array.from(event.dataTransfer.types).includes('Files')
+    )
+  }
+
+  function handleDragEnter(event: DragEvent<HTMLFormElement>) {
+    if (!hasFileTransfer(event)) return
+    event.preventDefault()
+    dragDepth.current += 1
+    setDragging(true)
+  }
+
+  function handleDragOver(event: DragEvent<HTMLFormElement>) {
+    if (!hasFileTransfer(event)) return
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'copy'
+  }
+
+  function handleDragLeave(event: DragEvent<HTMLFormElement>) {
+    if (!dragging) return
+    event.preventDefault()
+    dragDepth.current = Math.max(0, dragDepth.current - 1)
+    if (dragDepth.current === 0) setDragging(false)
+  }
+
+  function handleDrop(event: DragEvent<HTMLFormElement>) {
+    dragDepth.current = 0
+    setDragging(false)
+    if (!hasFileTransfer(event)) return
+    event.preventDefault()
+    void addFiles(Array.from(event.dataTransfer.files))
+  }
+
   async function chooseChannel(value: string) {
     const signal = controller.current?.signal
     if (
@@ -151,7 +297,18 @@ export function JioComposer({
         signal,
         body: JSON.stringify(selection),
       })
-      if (!signal.aborted) updateAiChannelSelection(userId, selection)
+      if (!signal.aborted) {
+        updateAiChannelSelection(userId, selection)
+        announceAiPlanRefresh()
+        if (images.length > 0 && !isActiveChannelVisionSupported(settings, plan, selection)) {
+          onClearImages?.()
+          toast.show({
+            id: 'jio-vision-cleared',
+            tone: 'warning',
+            title: t(($) => $.imageClearedOnSwitch),
+          })
+        }
+      }
     } catch (failure) {
       if (!signal.aborted)
         toast.showError({ id: 'jio-channel-switch', error: describeError(failure) })
@@ -168,11 +325,44 @@ export function JioComposer({
     <form
       className={styles.composer}
       data-disabled={disabled || undefined}
+      data-dragging={dragging || undefined}
+      onPaste={handlePaste}
+      onDragEnter={handleDragEnter}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
       onSubmit={(event) => {
-        if (changing.current) event.preventDefault()
+        if (changing.current || compressing) event.preventDefault()
         else onSubmit(event)
       }}
     >
+      {images.length > 0 && (
+        <div className={styles.attachments} role="list" aria-label={t(($) => $.attachedImages)}>
+          {images.map((item, index) => (
+            <div key={item.id} className={styles.attachment} role="listitem">
+              <button
+                type="button"
+                className={styles.attachmentPreview}
+                aria-label={t(($) => $.previewImage, { index: index + 1 })}
+                onClick={() => setPreview(item.dataUrl)}
+              >
+                <img src={item.dataUrl} alt={t(($) => $.previewImage, { index: index + 1 })} />
+              </button>
+              {onRemoveImage && (
+                <button
+                  type="button"
+                  className={styles.attachmentRemove}
+                  disabled={disabled || busy}
+                  aria-label={t(($) => $.removeImage)}
+                  onClick={() => onRemoveImage(item.id)}
+                >
+                  <CloseIcon />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
       <label className={styles.label} htmlFor={id}>
         {t(($) => $.message)}
       </label>
@@ -188,6 +378,44 @@ export function JioComposer({
       />
       <div className={styles.controls}>
         <div className={styles.options}>
+          {canUploadImages && (
+            <>
+              <input
+                ref={fileInput}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/*"
+                multiple
+                className={styles.fileInput}
+                tabIndex={-1}
+                aria-hidden="true"
+                onChange={(event) => {
+                  const picked = Array.from(event.target.files ?? [])
+                  event.target.value = ''
+                  void addFiles(picked)
+                }}
+              />
+              <Tooltip content={t(($) => $.attachImage)}>
+                <Button
+                  type="button"
+                  className={styles.attachButton}
+                  variant="secondary"
+                  size="sm"
+                  shape="circle"
+                  disabled={
+                    disabled ||
+                    busy ||
+                    !!stopping ||
+                    compressing ||
+                    images.length >= MAX_COMPOSER_IMAGES
+                  }
+                  aria-label={t(($) => $.attachImage)}
+                  onClick={() => fileInput.current?.click()}
+                >
+                  <JioActionIcon name="image" />
+                </Button>
+              </Tooltip>
+            </>
+          )}
           {options}
           <div className={styles.channelGroup}>
             {settings && !switching && (
@@ -280,7 +508,7 @@ export function JioComposer({
               shape="circle"
               busy={busy}
               busyLabel={t(($) => $.sending)}
-              disabled={!canSend || switching}
+              disabled={!canSend || switching || compressing}
               aria-label={busy ? t(($) => $.sending) : t(($) => $.send)}
             >
               <JioActionIcon name="send" />
@@ -288,6 +516,16 @@ export function JioComposer({
           )}
         </div>
       </div>
+      {preview && (
+        <ImageViewer
+          ref={viewerRef}
+          src={preview}
+          alt={t(($) => $.attachedImages)}
+          closeLabel={t(($) => $.closeImage)}
+          onClose={() => setPreview(undefined)}
+          contained
+        />
+      )}
     </form>
   )
 }

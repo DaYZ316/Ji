@@ -33,6 +33,7 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
   const plan = useAiPlan(userId)
   const aiEnabled = plan?.aiEnabled === true
   const fastAiEnabled = plan?.fastAiEnabled === true
+  const visionEnabled = plan?.visionEnabled === true
   const [upgradeReason, setUpgradeReason] = useState<AiUpgradeReason | null>(null)
   const refreshPlan = useCallback(() => {
     announceAiPlanRefresh()
@@ -69,6 +70,7 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
       open,
       aiEnabled,
       fastAiEnabled,
+      visionEnabled,
       plan,
       refreshPlan,
       openUpgradeDialog,
@@ -149,6 +151,7 @@ function SessionJio({ children, userId }: { children: ReactNode; userId: string 
       open,
       aiEnabled,
       fastAiEnabled,
+      visionEnabled,
       plan,
       refreshPlan,
       openUpgradeDialog,

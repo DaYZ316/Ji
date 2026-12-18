@@ -1,7 +1,7 @@
 import { type RefObject, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { scrollbarVisibility } from '@/shared/ui/scrollbarVisibility'
-import type { Entry } from './jioApi'
+import { type Entry, readUserEntry } from './jioApi'
 import styles from './JioRequestNavigation.module.css'
 
 export function JioRequestNavigation({
@@ -138,39 +138,46 @@ export function JioRequestNavigation({
       aria-label={t(($) => $.requestNavigation)}
       data-scrollbar="custom"
     >
-      {requests.map((request, index) => (
-        <button
-          key={request.id}
-          type="button"
-          className={styles.marker}
-          data-request-id={request.id}
-          aria-current={index === currentIndex ? 'location' : undefined}
-          aria-label={
-            t(($) => $.jumpToRequest, { number: index + 1 }) +
-            (typeof request.content === 'string' ? ': ' + request.content.slice(0, 80) : '')
-          }
-          onClick={() => {
-            const scroller = scrollerRef.current
-            const target = Array.from(
-              timelineRef.current?.querySelectorAll<HTMLElement>(
-                '[data-kind="USER"][data-entry-id]',
-              ) ?? [],
-            ).find((item) => item.dataset.entryId === request.id)
-            if (!scroller || !target) return
-            onNavigate()
-            scroller.scrollTo({
-              top:
-                scroller.scrollTop +
-                target.getBoundingClientRect().top -
-                scroller.getBoundingClientRect().top -
-                20,
-              behavior: 'instant',
-            })
-          }}
-        >
-          <span aria-hidden="true" />
-        </button>
-      ))}
+      {requests.map((request, index) => {
+        const { text, images } = readUserEntry(request)
+        const summary = text
+          ? text.slice(0, 80)
+          : images.length > 0
+            ? t(($) => $.attachedImages)
+            : ''
+        return (
+          <button
+            key={request.id}
+            type="button"
+            className={styles.marker}
+            data-request-id={request.id}
+            aria-current={index === currentIndex ? 'location' : undefined}
+            aria-label={
+              t(($) => $.jumpToRequest, { number: index + 1 }) + (summary ? ': ' + summary : '')
+            }
+            onClick={() => {
+              const scroller = scrollerRef.current
+              const target = Array.from(
+                timelineRef.current?.querySelectorAll<HTMLElement>(
+                  '[data-kind="USER"][data-entry-id]',
+                ) ?? [],
+              ).find((item) => item.dataset.entryId === request.id)
+              if (!scroller || !target) return
+              onNavigate()
+              scroller.scrollTo({
+                top:
+                  scroller.scrollTop +
+                  target.getBoundingClientRect().top -
+                  scroller.getBoundingClientRect().top -
+                  20,
+                behavior: 'instant',
+              })
+            }}
+          >
+            <span aria-hidden="true" />
+          </button>
+        )
+      })}
     </nav>
   )
 }

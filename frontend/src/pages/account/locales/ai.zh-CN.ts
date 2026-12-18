@@ -4,6 +4,8 @@ export default {
   source: '调用来源',
   notConfigured: '尚未配置',
   selected: '当前使用',
+  visionSupported: '支持识图',
+  textOnly: '仅文字',
   quotaCheck: '额度查询',
   edit: '编辑',
   deleteConfirm: '确认删除此配置？',

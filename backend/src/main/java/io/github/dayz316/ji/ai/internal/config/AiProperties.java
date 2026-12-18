@@ -3,6 +3,7 @@ package io.github.dayz316.ji.ai.internal.config;
 import io.github.dayz316.ji.ai.internal.service.AiModels.Protocol;
 import io.github.dayz316.ji.ai.internal.service.PublicEndpoint;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.ConstructorBinding;
 import org.springframework.validation.annotation.Validated;
 
 import java.net.URI;
@@ -138,7 +139,8 @@ public record AiProperties(
     }
 
     public record Builtin(boolean enabled, String name, String baseUrl, String apiKey, String model,
-                          Protocol protocol, String modelCatalogUrl) {
+                          Protocol protocol, String modelCatalogUrl, boolean visionSupported) {
+        @ConstructorBinding
         public Builtin {
             name = name == null || name.isBlank() ? "迹内置 AI" : name.strip();
             baseUrl = baseUrl == null ? "" : baseUrl.strip();
@@ -148,8 +150,13 @@ public record AiProperties(
             modelCatalogUrl = modelCatalogUrl == null ? "" : modelCatalogUrl.strip();
         }
 
+        public Builtin(boolean enabled, String name, String baseUrl, String apiKey, String model,
+                       Protocol protocol, String modelCatalogUrl) {
+            this(enabled, name, baseUrl, apiKey, model, protocol, modelCatalogUrl, true);
+        }
+
         static Builtin defaults() {
-            return new Builtin(false, "迹内置 AI", "", "", "", Protocol.CHAT_COMPLETIONS, "");
+            return new Builtin(false, "迹内置 AI", "", "", "", Protocol.CHAT_COMPLETIONS, "", true);
         }
 
         void validate(boolean allowLocal) {
@@ -189,7 +196,8 @@ public record AiProperties(
         public String toString() {
             return "Builtin[enabled=" + enabled + ", name=" + name + ", baseUrl=" + baseUrl
                 + ", apiKey=<redacted>, model=" + model
-                + ", protocol=" + protocol + ", modelCatalogUrl=" + modelCatalogUrl + "]";
+                + ", protocol=" + protocol + ", modelCatalogUrl=" + modelCatalogUrl
+                + ", visionSupported=" + visionSupported + "]";
         }
     }
 
