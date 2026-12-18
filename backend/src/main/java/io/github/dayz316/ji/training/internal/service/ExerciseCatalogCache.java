@@ -1,10 +1,12 @@
 package io.github.dayz316.ji.training.internal.service;
 
+import io.github.dayz316.ji.training.api.ExerciseModels.Category;
 import io.github.dayz316.ji.training.api.ExerciseModels.Equipment;
 import io.github.dayz316.ji.training.api.ExerciseModels.IndexItem;
 import io.github.dayz316.ji.training.api.ExerciseModels.Media;
 import io.github.dayz316.ji.training.api.ExerciseModels.Muscle;
 import io.github.dayz316.ji.training.api.ExerciseModels.Origin;
+import io.github.dayz316.ji.training.api.ExerciseModels.RecordType;
 import io.github.dayz316.ji.training.api.ExerciseModels.Translation;
 import io.github.dayz316.ji.training.internal.entity.Exercise;
 import io.github.dayz316.ji.training.internal.mapper.ExerciseContentMapper.SourceRow;
@@ -22,6 +24,7 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -41,6 +44,7 @@ public class ExerciseCatalogCache {
         }
     };
     private OfficialIndexEntry officialIndex;
+    private SubstituteCatalogEntry officialSubstitutes;
     private final Clock clock;
     private final MeterRegistry meters;
 
@@ -120,6 +124,33 @@ public class ExerciseCatalogCache {
         }
     }
 
+    public SubstituteCatalog getOfficialSubstitutes() {
+        if (bypass()) {
+            return null;
+        }
+        Instant now = clock.instant();
+        synchronized (lock) {
+            if (officialSubstitutes == null) {
+                return null;
+            }
+            if (!now.isBefore(officialSubstitutes.expiresAt())) {
+                officialSubstitutes = null;
+                return null;
+            }
+            return officialSubstitutes.catalog();
+        }
+    }
+
+    public void putOfficialSubstitutes(SubstituteCatalog catalog) {
+        if (bypass() || catalog == null) {
+            return;
+        }
+        Instant expiresAt = clock.instant().plus(TTL);
+        synchronized (lock) {
+            officialSubstitutes = new SubstituteCatalogEntry(catalog, expiresAt);
+        }
+    }
+
     public void evictAfterCommit(UUID id) {
         if (id == null) {
             return;
@@ -141,6 +172,7 @@ public class ExerciseCatalogCache {
         synchronized (lock) {
             removed = entries.remove(id) != null;
             officialIndex = null;
+            officialSubstitutes = null;
         }
         if (removed) {
             event("evict");
@@ -148,6 +180,9 @@ public class ExerciseCatalogCache {
     }
 
     private record OfficialIndexEntry(List<IndexItem> items, Instant expiresAt) {
+    }
+
+    private record SubstituteCatalogEntry(SubstituteCatalog catalog, Instant expiresAt) {
     }
 
     private void event(String event) {
@@ -199,6 +234,57 @@ public class ExerciseCatalogCache {
         OfficialEntry withExpiresAt(Instant nextExpiresAt) {
             return new OfficialEntry(exercise, aliases, primaryMuscles, secondaryMuscles, equipment,
                 media, translations, source, nextExpiresAt);
+        }
+    }
+
+    public record SubstituteProfile(UUID id, Origin origin, String zhName, String enName, String fallbackName,
+                                    Category category, RecordType recordType, List<Muscle> primaryMuscles,
+                                    List<Muscle> secondaryMuscles, List<Equipment> equipment,
+                                    String force, String mechanic, String sourceCategory,
+                                    Set<String> finePrimaryMuscles, Set<String> fineSecondaryMuscles,
+                                    ExerciseSubstituteMatcher.MovementPattern pattern,
+                                    ExerciseSubstituteMatcher.MovementAngle angle) {
+        public SubstituteProfile {
+            zhName = zhName == null ? "" : zhName.strip();
+            enName = enName == null ? "" : enName.strip();
+            fallbackName = fallbackName == null ? "" : fallbackName.strip();
+            primaryMuscles = primaryMuscles == null ? List.of() : List.copyOf(primaryMuscles);
+            secondaryMuscles = secondaryMuscles == null ? List.of() : List.copyOf(secondaryMuscles);
+            equipment = equipment == null ? List.of() : List.copyOf(equipment);
+            force = force == null ? "" : force.strip();
+            mechanic = mechanic == null ? "" : mechanic.strip();
+            sourceCategory = sourceCategory == null ? "" : sourceCategory.strip();
+            finePrimaryMuscles = finePrimaryMuscles == null ? Set.of() : Set.copyOf(finePrimaryMuscles);
+            fineSecondaryMuscles = fineSecondaryMuscles == null ? Set.of() : Set.copyOf(fineSecondaryMuscles);
+        }
+
+        public String displayName(boolean english) {
+            if (english) {
+                if (!enName.isBlank()) {
+                    return enName;
+                }
+                if (!zhName.isBlank()) {
+                    return zhName;
+                }
+                return fallbackName;
+            }
+            if (!zhName.isBlank()) {
+                return zhName;
+            }
+            if (!enName.isBlank()) {
+                return enName;
+            }
+            return fallbackName;
+        }
+    }
+
+    public record SubstituteCatalog(List<SubstituteProfile> all,
+                                    Map<Muscle, List<SubstituteProfile>> byPrimaryMuscle,
+                                    Map<UUID, SubstituteProfile> byId) {
+        public SubstituteCatalog {
+            all = List.copyOf(all);
+            byPrimaryMuscle = Map.copyOf(byPrimaryMuscle);
+            byId = Map.copyOf(byId);
         }
     }
 }

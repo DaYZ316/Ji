@@ -975,6 +975,53 @@ class TrainingModuleTests extends InfrastructureTestSupport {
         assertEquals(5L, json(replayed).get("version").asLong());
     }
 
+    @Test
+    void fastSubstitutesEndpointsEnforceAuthIsolationAndReturnPool() throws Exception {
+        var a = new Browser();
+        a.register();
+        var b = new Browser();
+        b.register();
+
+        String primaryExercise = a.exercise("杠铃卧推", List.of("CHEST"), List.of("TRICEPS"));
+        String altExercise = a.exercise("哑铃卧推", List.of("CHEST"), List.of("TRICEPS"));
+
+        var plan = json(a.send("POST", "/training-plans", planInput(primaryExercise, 1), true));
+        var start = new HashMap<String, Object>(stamp(0, 1));
+        start.remove("version");
+        start.put("planId", plan.get("id").asString());
+        start.put("planVersion", 0);
+        var began = json(a.send("POST", "/workouts", start, true));
+        String workoutId = began.get("id").asString();
+        String workoutExerciseId = began.get("exercises").get(0).get("id").asString();
+
+        assertEquals(401, get("/api/v1/workouts/" + workoutId + "/substitutes").statusCode());
+        assertEquals(404, b.send("GET", "/workouts/" + workoutId + "/substitutes", null, false).statusCode());
+
+        var batchResp = a.send("GET", "/workouts/" + workoutId + "/substitutes", null, false);
+        assertEquals(200, batchResp.statusCode(), batchResp.body());
+        var options = json(batchResp).get("exercises").get(workoutExerciseId);
+        assertNotNull(options);
+        assertTrue(options.size() >= 1);
+        assertTrue(hasExerciseOption(options, altExercise));
+
+        var singleResp = a.send("GET", "/workouts/" + workoutId + "/exercises/" + workoutExerciseId + "/substitutes", null, false);
+        assertEquals(200, singleResp.statusCode(), singleResp.body());
+        assertTrue(hasExerciseOption(json(singleResp).get("options"), altExercise));
+
+        a.command(workoutId, 0, 2, "ABANDON", Map.of());
+        assertEquals(409, a.send("GET", "/workouts/" + workoutId + "/substitutes", null, false).statusCode());
+        assertEquals(409, a.send("GET", "/workouts/" + workoutId + "/exercises/" + workoutExerciseId + "/substitutes", null, false).statusCode());
+    }
+
+    private static boolean hasExerciseOption(JsonNode options, String exerciseId) {
+        for (var opt : options) {
+            if (exerciseId.equals(opt.get("exerciseId").asString())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private UUID seedWorkout(UUID user, String at, int status) throws Exception {
         UUID id = UUID.randomUUID();
         var start = Instant.parse(at);

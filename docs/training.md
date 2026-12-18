@@ -64,7 +64,7 @@ workout 关联置空。前端使用站内确认框，默认取消，提交失败
 
 - **组属性（`set_type`）与 RPE（`rpe`）**：V37 为 `training_plan_set` 与 `workout_set` 增加 `set_type`（`NORMAL=0` 正式组、`WARMUP=1` 热身组、`DROP=2` 递减组、`FAILURE=3` 力竭组）与可空 `rpe`（`numeric(3,1)`，范围 `5.0–10.0`）。训练行首序号为可点击切换胶囊（`PENDING / RUNNING / COMPLETED` 组可切换）；`RUNNING / COMPLETED` 且非热身组支持点击选择 RPE（`6–10` 半档，再点清除）。热身组（`WARMUP=1`）不计入有效正式组数、有效容量（`weight × reps`）、肌群有效组数分布、肌群恢复统计、Epley e1RM 及 PR 判定。
 - **单手调参与历史参考回填**：读取训练会话时，后端按 `(exercise_id, position)` 查询本人最近一次已完成或提前结束场次（`COMPLETED / ENDED_EARLY`、组状态 `COMPLETED`）的实际完成值与 RPE 随 `SetView.previous` 返回；页面在组内展示「上次 …」灰字，并在当前组及重量 / 次数编辑态提供 `-2.5kg`、`+2.5kg`、`-1次`、`+1次` 与「沿用上次」快捷胶囊。
-- **嵌入式小迹与即时调整**：在 `aiEnabled` 且未暂停时，每个仍有未处理组的动作旁提供 `⚡ 平替` 入口，调用无状态平替接口原地展示 1–3 个替代动作及建议起始负荷，点击后通过 `REPLACE_EXERCISE` 替换（全未开始时原地替换；已部分完成且动作数未达 50 上限时，将剩余未处理组标为 `SKIPPED` 并在其后插入新动作）。当非热身组确认完成且实际次数与目标偏离 ≥ 3 次、或 `RPE ≥ 9.5`、或组类型为 `FAILURE` 时，自动请求组间动态负荷建议并在休息条下方显示单行胶囊，点击「一键应用」通过 `ADJUST_REMAINING_SETS` 原子更新该动作剩余 `PENDING` 组的目标值及可选休息时长；内联 AI 异常或额度不足时静默降级不阻塞训练。接口与校验见[AI 接入](ai.md#嵌入式小迹m1)。
+- **极速本地平替与组间嵌入式调重**：在训练进行中且未暂停时，每个仍有未处理组的动作旁提供「平替动作」入口，面向所有登录用户零积分即时可用（基于动作库生物力学特征与 `exercise_source` 细分肌群/力学/模式内存索引、本人近 90 天历史与收藏确定性匹配，不调用外部大模型）；进入活跃训练页后台静默预取 `GET /api/v1/workouts/{id}/substitutes`，点开面板、按当前可用器械胶囊筛选及点击「换一批」（每批 3 项，总池至多 24 项）均在客户端 0ms 响应，点击即通过 `REPLACE_EXERCISE` 乐观替换（全未开始时原地替换；已部分完成且动作数未达 50 上限时，将剩余未处理组标为 `SKIPPED` 并在其后插入新动作；有近 90 天真实完成记录时自动带出参考负重，无历史时保留空负重不编造）。旧 `POST /api/v1/ai/inline/exercise-substitutes` 保留向后兼容。当非热身组确认完成且实际次数与目标偏离 ≥ 3 次、或 `RPE ≥ 9.5`、或组类型为 `FAILURE` 时，在 `aiEnabled` 且未暂停下自动请求组间动态负荷建议并在休息条下方显示单行胶囊，点击「一键应用」通过 `ADJUST_REMAINING_SETS` 原子更新该动作剩余 `PENDING` 组的目标值及可选休息时长；内联 AI 异常或额度不足时静默降级不阻塞训练。AI 接口与校验见[AI 接入](ai.md#嵌入式小迹m1)。
 
 ## 成长反馈与今日行动中枢
 
@@ -99,6 +99,7 @@ workout 关联置空。前端使用站内确认框，默认取消，提交失败
 | GET /api/v1/workouts、GET /api/v1/workouts/{id} | 历史分页及本人训练详情 |
 | GET /api/v1/workouts/calendar | month=YYYY-MM、timeZone=IANA 时区；返回 month、timeZone、days，每天包含 date、recordCount、completed、endedEarly、abandoned、completedSets，仅列有记录日期 |
 | GET /api/v1/workouts/{id}/summary | 本人场次课后战报（有效组、有效容量、PR 突破及肌群有效组数） |
+| GET /api/v1/workouts/{id}/substitutes、GET /api/v1/workouts/{id}/exercises/{workoutExerciseId}/substitutes | 进行中训练整场批量及单动作极速平替候选（含生物力学匹配、近 90 天历史负重与分层器械池） |
 | GET /api/v1/workouts/stats/muscles | days=7 或 30、timeZone=IANA 时区；近 7 / 30 天有效肌群组数分布 |
 | GET /api/v1/workouts/daily-brief | timeZone=IANA 时区；今日简报（进行中训练、距上次天数、肌群恢复度与推荐计划） |
 | GET /api/v1/exercises/{id}/stats | days=7–365（默认 90）；动作最佳指标、Epley e1RM 进步曲线与近期完成组 |

@@ -29,6 +29,29 @@ public interface ExerciseContentMapper {
         """)
     List<SourceRow> sources(@Param("ids") List<UUID> ids);
 
+    @Select("""
+        select exercise_id,
+               lower(coalesce(payload->>'force', '')) as force,
+               lower(coalesce(payload->>'mechanic', '')) as mechanic,
+               lower(coalesce(payload->>'category', '')) as source_category,
+               coalesce((
+                   select string_agg(lower(val), ',')
+                   from jsonb_array_elements_text(
+                       case when jsonb_typeof(payload->'primaryMuscles') = 'array'
+                            then payload->'primaryMuscles' else '[]'::jsonb end
+                   ) as val
+               ), '') as fine_primary_muscles,
+               coalesce((
+                   select string_agg(lower(val), ',')
+                   from jsonb_array_elements_text(
+                       case when jsonb_typeof(payload->'secondaryMuscles') = 'array'
+                            then payload->'secondaryMuscles' else '[]'::jsonb end
+                   ) as val
+               ), '') as fine_secondary_muscles
+        from exercise_source
+        """)
+    List<BiomechanicsRow> allOfficialBiomechanics();
+
     @Insert("""
         insert into exercise_translation(exercise_id,locale,name,instructions,tips,mistakes)
         values(#{id},#{locale},#{text.name},#{text.instructions},#{text.tips},#{text.mistakes})
@@ -47,5 +70,9 @@ public interface ExerciseContentMapper {
     }
 
     record SourceRow(UUID exerciseId, String source, String sourceId, Integer difficulty, String revision) {
+    }
+
+    record BiomechanicsRow(UUID exerciseId, String force, String mechanic, String sourceCategory,
+                           String finePrimaryMuscles, String fineSecondaryMuscles) {
     }
 }

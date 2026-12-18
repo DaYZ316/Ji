@@ -156,6 +156,26 @@ export type SubstituteOption = {
 export type SubstituteResponse = {
   options: SubstituteOption[]
 }
+export type WorkoutSubstituteOption = {
+  exerciseId: string
+  name: string
+  origin: 'SYSTEM' | 'CUSTOM'
+  recordType: RecordType
+  primaryMuscles: string[]
+  equipment: string[]
+  category: string
+  suggestedWeight: number | null
+  suggestedReps: number | null
+  hasHistory: boolean
+  reason: string
+}
+export type WorkoutSubstitutesResponse = {
+  exercises: Record<string, WorkoutSubstituteOption[]>
+}
+export type ExerciseSubstitutesResponse = {
+  workoutExerciseId: string
+  options: WorkoutSubstituteOption[]
+}
 export type SetAdjustmentSuggestion = {
   applicable: boolean
   suggestedWeight: number | null
@@ -339,6 +359,24 @@ export function fetchExerciseSubstitutes(
     signal,
     timeoutMs: 15000,
   })
+}
+
+export function fetchWorkoutSubstitutes(workoutId: string, signal?: AbortSignal) {
+  return requestJson<WorkoutSubstitutesResponse>(
+    `/api/v1/workouts/${encodeURIComponent(workoutId)}/substitutes`,
+    { signal },
+  )
+}
+
+export function fetchWorkoutExerciseSubstitutes(
+  workoutId: string,
+  workoutExerciseId: string,
+  signal?: AbortSignal,
+) {
+  return requestJson<ExerciseSubstitutesResponse>(
+    `/api/v1/workouts/${encodeURIComponent(workoutId)}/exercises/${encodeURIComponent(workoutExerciseId)}/substitutes`,
+    { signal },
+  )
 }
 
 export function fetchSetAdjustment(

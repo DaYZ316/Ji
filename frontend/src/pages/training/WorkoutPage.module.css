@@ -1196,12 +1196,44 @@
   display: none;
 }
 
-/* 平替内联弹层 */
+/* 平替内联弹层（成对开合过渡） */
+.substitutePopoverWrap {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translateY(0);
+  margin-bottom: var(--space-4);
+  transition:
+    grid-template-rows 240ms var(--ease-out),
+    opacity 240ms var(--ease-out),
+    transform 240ms var(--ease-out),
+    margin-bottom 240ms var(--ease-out);
+
+  @starting-style {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transform: translateY(-6px);
+    margin-bottom: 0;
+  }
+}
+
+.substitutePopoverWrap[data-closing] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-6px);
+  margin-bottom: 0;
+}
+
+.substitutePopoverInner {
+  min-height: 0;
+  overflow: hidden;
+}
+
 .substitutePopover {
   display: grid;
   gap: var(--space-3);
-  margin-bottom: var(--space-4);
   padding: var(--space-4);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-control);
   background: var(--ground);
 }
@@ -1216,6 +1248,116 @@
 .substituteHeader h3 {
   margin: 0;
   font-size: var(--font-body);
+}
+
+.substituteHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.substituteShuffle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  padding: 0 var(--space-2-5, var(--space-2));
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition:
+    border-color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.substituteShuffle:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: 2px;
+}
+
+.substituteShuffleIcon {
+  flex-shrink: 0;
+}
+
+.substituteShuffleIcon[data-spin='1'] {
+  animation: substituteSpinOdd 240ms var(--ease-out) forwards;
+}
+
+.substituteShuffleIcon[data-spin='0'] {
+  animation: substituteSpinEven 240ms var(--ease-out) forwards;
+}
+
+@keyframes substituteSpinOdd {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(180deg);
+  }
+}
+
+@keyframes substituteSpinEven {
+  from {
+    transform: rotate(180deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.substitutePageIndicator {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.substituteChips {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5, var(--space-2));
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-block: 2px;
+}
+
+.substituteChips::-webkit-scrollbar {
+  display: none;
+}
+
+.substituteChip {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color var(--motion-feedback) var(--ease-out),
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.substituteChip:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: 2px;
+}
+
+.substituteChip[data-active] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--button-hover-foreground);
+  font-weight: var(--weight-semibold);
 }
 
 .substituteStatus {
@@ -1303,6 +1445,24 @@
 .substituteReason {
   color: var(--muted);
   font-size: var(--font-small);
+}
+
+.substituteLoadGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5, var(--space-2));
+  flex-shrink: 0;
+}
+
+.substituteHistoryTag {
+  padding: 1px var(--space-1-5, 6px);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: var(--weight-medium);
+  line-height: 1.4;
 }
 
 .substituteLoad {
@@ -2666,6 +2826,16 @@
     color: var(--ink);
   }
 
+  .substituteShuffle:hover {
+    border-color: var(--border-strong);
+    background: var(--hover);
+  }
+
+  .substituteChip:not([data-active]):hover {
+    border-color: var(--border-strong);
+    background: var(--hover);
+  }
+
   .setTypeMenu .setTypeMenuItem:not([aria-checked='true']):hover {
     background: var(--hover);
     color: var(--ink);
@@ -3716,6 +3886,13 @@
   }
 }
 
+@media (pointer: coarse) {
+  .substituteChip,
+  .substituteShuffle {
+    min-height: 40px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .exerciseCard,
   .phaseLabel,
@@ -3732,6 +3909,10 @@
   .workoutNotesHeading .workoutNotesTrigger,
   .workoutNotesTrigger .workoutNotesChevron,
   .workoutNotesCollapse,
+  .substitutePopoverWrap,
+  .substituteShuffle,
+  .substituteShuffleIcon,
+  .substituteChip,
   .substituteList .substituteOption,
   .setRow,
   .setRow .setTypeButton,
@@ -3760,7 +3941,8 @@
     transform: none;
   }
 
-  .spinner {
+  .spinner,
+  .substituteShuffleIcon[data-spin] {
     animation: none;
   }
 

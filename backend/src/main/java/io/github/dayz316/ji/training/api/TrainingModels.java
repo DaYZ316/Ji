@@ -13,6 +13,7 @@ import java.util.UUID;
 import static io.github.dayz316.ji.training.api.ExerciseModels.Detail;
 import static io.github.dayz316.ji.training.api.ExerciseModels.Muscle;
 import static io.github.dayz316.ji.training.api.ExerciseModels.RecordType;
+import java.util.Map;
 
 public final class TrainingModels {
     private TrainingModels() {
@@ -548,5 +549,17 @@ public final class TrainingModels {
         @NotNull UUID operationId,
         @NotNull @Min(0) Long version,
         @NotNull @Valid SoundPreferences sound) {
+    }
+
+    public record SubstituteOption(UUID exerciseId, String name, ExerciseModels.Origin origin,
+                                   RecordType recordType, List<Muscle> primaryMuscles,
+                                   List<ExerciseModels.Equipment> equipment, ExerciseModels.Category category,
+                                   BigDecimal suggestedWeight, Integer suggestedReps, boolean hasHistory, String reason) {
+    }
+
+    public record WorkoutSubstitutes(Map<UUID, List<SubstituteOption>> exercises) {
+    }
+
+    public record ExerciseSubstitutes(UUID workoutExerciseId, List<SubstituteOption> options) {
     }
 }

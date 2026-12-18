@@ -3,6 +3,7 @@ package io.github.dayz316.ji.training.internal.controller;
 import io.github.dayz316.ji.training.api.TrainingStatusQueries.DailyBrief;
 import io.github.dayz316.ji.training.internal.service.TrainingService;
 import io.github.dayz316.ji.training.internal.service.TrainingStatusService;
+import io.github.dayz316.ji.training.internal.service.WorkoutSubstituteService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,10 +19,13 @@ import static io.github.dayz316.ji.training.api.TrainingModels.*;
 public class WorkoutsController {
     private final TrainingService training;
     private final TrainingStatusService status;
+    private final WorkoutSubstituteService substitutes;
 
-    public WorkoutsController(TrainingService training, TrainingStatusService status) {
+    public WorkoutsController(TrainingService training, TrainingStatusService status,
+                              WorkoutSubstituteService substitutes) {
         this.training = training;
         this.status = status;
+        this.substitutes = substitutes;
     }
 
     @GetMapping
@@ -64,6 +68,17 @@ public class WorkoutsController {
     @GetMapping("/{id}/summary")
     public WorkoutReport summary(@AuthenticationPrincipal UUID user, @PathVariable UUID id) {
         return status.workoutReport(user, id);
+    }
+
+    @GetMapping("/{id}/substitutes")
+    public WorkoutSubstitutes substitutes(@AuthenticationPrincipal UUID user, @PathVariable UUID id) {
+        return substitutes.workoutSubstitutes(user, id);
+    }
+
+    @GetMapping("/{id}/exercises/{workoutExerciseId}/substitutes")
+    public ExerciseSubstitutes exerciseSubstitutes(@AuthenticationPrincipal UUID user, @PathVariable UUID id,
+                                                   @PathVariable UUID workoutExerciseId) {
+        return substitutes.exerciseSubstitutes(user, id, workoutExerciseId);
     }
 
     @DeleteMapping("/{id}")

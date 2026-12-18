@@ -14,7 +14,7 @@ import { useLocation, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { getLocale } from '@/shared/i18n/i18n'
 import { formatDate } from '@/shared/i18n/format'
-import { describeError, requestJson, ApiError } from '@/shared/api/client'
+import { describeError, requestJson } from '@/shared/api/client'
 import { Shell } from '@/shared/layout/Shell'
 import { PageHeader } from '@/shared/layout/PageHeader'
 import { LoadingRegion, Skeleton } from '@/shared/ui/Skeleton'
@@ -66,8 +66,9 @@ import {
   correctWorkoutRecord,
   defaultTarget,
   emptyValues,
-  fetchExerciseSubstitutes,
   fetchSetAdjustment,
+  fetchWorkoutExerciseSubstitutes,
+  fetchWorkoutSubstitutes,
   fetchWorkoutSummary,
   type PreviousSet,
   type Session,
@@ -75,14 +76,16 @@ import {
   type SetCorrectionInput,
   type SetType,
   stamp,
-  type SubstituteOption,
   type Target,
   type Values,
   type WorkoutItem,
   workoutPath,
   type WorkoutReport,
   type WorkoutSet,
+  type WorkoutSubstituteOption,
 } from './api'
+import { toOptimisticSnapshot } from './substitutePool'
+import { WorkoutSubstitutePanel } from './WorkoutSubstitutePanel'
 import {
   acquireWorkoutQueue,
   type ExerciseDisplayMeta,
@@ -663,12 +666,13 @@ function Workout({ initial }: { initial: Session }) {
     open: boolean
   }>()
 
-  // 内联 AI 平替浮层状态
+  // 极速平替浮层状态
   const [substituteTargetId, setSubstituteTargetId] = useState<string | null>(null)
+  const [substituteOpenSeq, setSubstituteOpenSeq] = useState(0)
   const [substituteState, setSubstituteState] = useState<{
     workoutExerciseId: string
     loading: boolean
-    options: SubstituteOption[]
+    options: WorkoutSubstituteOption[]
     error?: string
   } | null>(null)
 
@@ -719,7 +723,13 @@ function Workout({ initial }: { initial: Session }) {
   const scheduledRestKeyRef = useRef<string | null>(null)
   const checkedAdjustmentKeysRef = useRef(new Set<string>())
   const substituteAbortRef = useRef<AbortController | null>(null)
-  const substituteCacheRef = useRef(new Map<string, SubstituteOption[]>())
+  const substituteCacheRef = useRef(new Map<string, WorkoutSubstituteOption[]>())
+  const substitutePrefetchRef = useRef<{
+    key: string
+    promise: Promise<void>
+    controller: AbortController
+  } | null>(null)
+  const sessionExercisesRef = useRef(session.exercises)
 
   const sessionReveal = useReveal<HTMLElement>(true)
   const lineupReveal = useReveal<HTMLElement>()
@@ -1077,6 +1087,44 @@ function Workout({ initial }: { initial: Session }) {
       })),
     [session.exercises, workoutLocale],
   )
+
+  useEffect(() => {
+    sessionExercisesRef.current = session.exercises
+  }, [session.exercises])
+
+  useEffect(() => {
+    if (!open) return
+    const key = `${session.id}:${workoutLocale}`
+    const controller = new AbortController()
+    const promise = fetchWorkoutSubstitutes(session.id, controller.signal)
+      .then((res) => {
+        if (controller.signal.aborted) return
+        const byId = new Map(sessionExercisesRef.current.map((item) => [item.id, item]))
+        for (const [workoutExerciseId, options] of Object.entries(res.exercises)) {
+          const item = byId.get(workoutExerciseId)
+          if (!item) continue
+          substituteCacheRef.current.set(
+            `${session.id}:${workoutExerciseId}:${item.exerciseId}:${workoutLocale}`,
+            options,
+          )
+        }
+      })
+      .catch(() => {
+        // 后台预取静默失败，用户点开时再按单动作接口拉取或重试
+      })
+      .finally(() => {
+        if (substitutePrefetchRef.current?.controller === controller) {
+          substitutePrefetchRef.current = null
+        }
+      })
+    substitutePrefetchRef.current = { key, promise, controller }
+    return () => {
+      controller.abort()
+      if (substitutePrefetchRef.current?.controller === controller) {
+        substitutePrefetchRef.current = null
+      }
+    }
+  }, [session.id, open, workoutLocale])
 
   useEffect(() => {
     if (!open) return
@@ -1675,10 +1723,11 @@ function Workout({ initial }: { initial: Session }) {
   }
 
   function loadExerciseSubstitutes(exercise: WorkoutItem, options?: { force?: boolean }) {
-    const cacheKey = `${session.id}:${exercise.id}:${exercise.exerciseId}`
+    if (exercise.id.startsWith('local-')) return
+    const cacheKey = `${session.id}:${exercise.id}:${exercise.exerciseId}:${workoutLocale}`
     if (!options?.force) {
       const cached = substituteCacheRef.current.get(cacheKey)
-      if (cached && cached.length > 0) {
+      if (cached !== undefined) {
         substituteAbortRef.current?.abort()
         setSubstituteTargetId(exercise.id)
         setSubstituteState({
@@ -1694,17 +1743,33 @@ function Workout({ initial }: { initial: Session }) {
     substituteAbortRef.current = controller
     setSubstituteTargetId(exercise.id)
     setSubstituteState({ workoutExerciseId: exercise.id, loading: true, options: [] })
-    void fetchExerciseSubstitutes(
-      { workoutId: session.id, workoutExerciseId: exercise.id },
-      controller.signal,
-    )
-      .then((res) => {
-        if (controller.signal.aborted) return
-        jio.refreshPlan?.()
-        const nextOptions = res.options.slice(0, 3)
-        if (nextOptions.length > 0) {
-          substituteCacheRef.current.set(cacheKey, nextOptions)
+
+    const prefetch = substitutePrefetchRef.current
+    const prefetchKey = `${session.id}:${workoutLocale}`
+    const waitPrefetch =
+      !options?.force && prefetch && prefetch.key === prefetchKey
+        ? prefetch.promise
+        : Promise.resolve()
+
+    void waitPrefetch
+      .then(() => {
+        if (controller.signal.aborted) return null
+        if (!options?.force) {
+          const prefetched = substituteCacheRef.current.get(cacheKey)
+          if (prefetched !== undefined) {
+            return prefetched
+          }
         }
+        return fetchWorkoutExerciseSubstitutes(session.id, exercise.id, controller.signal).then(
+          (res) => {
+            if (controller.signal.aborted) return null
+            substituteCacheRef.current.set(cacheKey, res.options)
+            return res.options
+          },
+        )
+      })
+      .then((nextOptions) => {
+        if (controller.signal.aborted || nextOptions === null) return
         setSubstituteState({
           workoutExerciseId: exercise.id,
           loading: false,
@@ -1713,12 +1778,6 @@ function Workout({ initial }: { initial: Session }) {
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
-        if (error instanceof ApiError && error.code === 'AI_QUOTA_EXCEEDED') {
-          setSubstituteTargetId(null)
-          jio.refreshPlan?.()
-          jio.openUpgradeDialog?.('quota_exceeded')
-          return
-        }
         const desc = describeError(error)
         const errorText =
           desc.kind === 'server' ? desc.message : t(($) => $.inlineAi.substituteEmpty)
@@ -1737,6 +1796,7 @@ function Workout({ initial }: { initial: Session }) {
       setSubstituteTargetId(null)
       return
     }
+    setSubstituteOpenSeq((n) => n + 1)
     setExpansion((old) => ({
       ...old,
       overrides: { ...old.overrides, [exercise.id]: true },
@@ -1750,7 +1810,7 @@ function Workout({ initial }: { initial: Session }) {
     })
   }
 
-  function applySubstitute(exercise: WorkoutItem, option: SubstituteOption) {
+  function applySubstitute(exercise: WorkoutItem, option: WorkoutSubstituteOption) {
     const pendingOrRunningCount = exercise.sets.filter(
       (s) => s.status === 'PENDING' || s.status === 'RUNNING',
     ).length
@@ -1763,7 +1823,9 @@ function Workout({ initial }: { initial: Session }) {
     if (fields.includes('reps') && option.suggestedReps !== null) {
       targetValues.reps = option.suggestedReps
     }
-    substituteCacheRef.current.delete(`${session.id}:${exercise.id}:${exercise.exerciseId}`)
+    substituteCacheRef.current.delete(
+      `${session.id}:${exercise.id}:${exercise.exerciseId}:${workoutLocale}`,
+    )
     setSubstituteTargetId(null)
     setAdjustmentChip((old) => (old?.workoutExerciseId === exercise.id ? null : old))
     act(
@@ -1781,7 +1843,7 @@ function Workout({ initial }: { initial: Session }) {
           })),
         },
       },
-      { name: option.name, snapshot: option.snapshot },
+      { name: option.name, snapshot: toOptimisticSnapshot(option) },
     )
   }
 
@@ -2739,7 +2801,8 @@ function Workout({ initial }: { initial: Session }) {
                 const hasRemainingSets = exercise.sets.some(
                   (set) => set.status === 'PENDING' || set.status === 'RUNNING',
                 )
-                const showSubstitute = open && !paused && fastAiEnabled && hasRemainingSets
+                const showSubstitute =
+                  open && !paused && hasRemainingSets && !exercise.id.startsWith('local-')
                 const substituteOpen = substituteTargetId === exercise.id
                 const valueLabels = {
                   reps: t(($) => $.reps),
@@ -2869,82 +2932,28 @@ function Workout({ initial }: { initial: Session }) {
                         </TextButton>
                       </div>
                     )}
-                    {substituteOpen && (
-                      <section
-                        className={styles.substitutePopover}
-                        aria-label={t(($) => $.inlineAi.substituteTitle)}
-                        onKeyDown={(event) => {
-                          if (event.key === 'Escape') {
-                            event.stopPropagation()
-                            setSubstituteTargetId(null)
-                          }
-                        }}
-                      >
-                        <div className={styles.substituteHeader}>
-                          <h3>{t(($) => $.inlineAi.substituteTitle)}</h3>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            shape="circle"
-                            aria-label={t(($) => $.inlineAi.closePopover)}
-                            onClick={() => setSubstituteTargetId(null)}
-                          >
-                            <CloseIcon />
-                          </Button>
-                        </div>
-                        {substituteState?.workoutExerciseId === exercise.id &&
-                        substituteState.loading ? (
-                          <p className={styles.substituteStatus}>
-                            {t(($) => $.inlineAi.substituteLoading)}
-                          </p>
-                        ) : substituteState?.workoutExerciseId === exercise.id &&
-                          substituteState.options.length > 0 ? (
-                          <ul className={styles.substituteList}>
-                            {substituteState.options.map((option) => (
-                              <li key={option.exerciseId}>
-                                <button
-                                  type="button"
-                                  className={styles.substituteOption}
-                                  onClick={() => applySubstitute(exercise, option)}
-                                >
-                                  <span className={styles.substituteMain}>
-                                    <strong>{option.name}</strong>
-                                    <span className={styles.substituteReason}>{option.reason}</span>
-                                  </span>
-                                  {option.suggestedReps !== null && (
-                                    <span className={styles.substituteLoad}>
-                                      {option.suggestedWeight !== null
-                                        ? t(($) => $.inlineAi.substituteTarget, {
-                                            weight: option.suggestedWeight,
-                                            reps: option.suggestedReps,
-                                          })
-                                        : t(($) => $.inlineAi.substituteRepsOnly, {
-                                            reps: option.suggestedReps,
-                                          })}
-                                    </span>
-                                  )}
-                                </button>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : substituteState?.workoutExerciseId === exercise.id &&
-                          substituteState.error ? (
-                          <div className={styles.substituteStatusRow}>
-                            <p className={styles.substituteStatus}>{substituteState.error}</p>
-                            <TextButton
-                              className={styles.substituteRetry}
-                              onClick={() => loadExerciseSubstitutes(exercise, { force: true })}
-                            >
-                              {t(($) => $.inlineAi.substituteRetry)}
-                            </TextButton>
-                          </div>
-                        ) : (
-                          <p className={styles.substituteStatus}>
-                            {t(($) => $.inlineAi.substituteEmpty)}
-                          </p>
-                        )}
-                      </section>
-                    )}
+                    <WorkoutSubstitutePanel
+                      open={substituteOpen}
+                      sessionKey={`${exercise.id}:${exercise.exerciseId}:${substituteOpenSeq}`}
+                      loading={
+                        substituteState?.workoutExerciseId === exercise.id &&
+                        substituteState.loading
+                      }
+                      error={
+                        substituteState?.workoutExerciseId === exercise.id
+                          ? substituteState.error
+                          : undefined
+                      }
+                      options={
+                        substituteState?.workoutExerciseId === exercise.id
+                          ? substituteState.options
+                          : []
+                      }
+                      currentEquipment={exercise.snapshot.equipment}
+                      onSelect={(option) => applySubstitute(exercise, option)}
+                      onRetry={() => loadExerciseSubstitutes(exercise, { force: true })}
+                      onClose={() => setSubstituteTargetId(null)}
+                    />
                     {exercise.snapshot.provenance && (
                       <ButtonLink
                         variant="secondary"
