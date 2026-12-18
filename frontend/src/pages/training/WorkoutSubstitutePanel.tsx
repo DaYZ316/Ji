@@ -259,7 +259,8 @@ export function WorkoutSubstitutePanel({
 
       const timing = getComputedStyle(track)
       const duration = parseFloat(timing.getPropertyValue('--motion-move')) || 240
-      const easing = timing.getPropertyValue('--ease-out').trim() || 'cubic-bezier(0.22, 1, 0.36, 1)'
+      const easing =
+        timing.getPropertyValue('--ease-out').trim() || 'cubic-bezier(0.22, 1, 0.36, 1)'
       thumbAnimRef.current = thumb.animate(
         [
           from,
@@ -383,8 +384,7 @@ export function WorkoutSubstitutePanel({
     return null
   }
 
-  const confirmOption =
-    open && pendingConfirm?.key === sessionKey ? pendingConfirm.option : null
+  const confirmOption = open && pendingConfirm?.key === sessionKey ? pendingConfirm.option : null
 
   return (
     <>
@@ -393,148 +393,148 @@ export function WorkoutSubstitutePanel({
         data-closing={closing ? '' : undefined}
         inert={closing}
       >
-      <div className={styles.substitutePopoverInner}>
-        <section
-          className={styles.substitutePopover}
-          aria-label={t(($) => $.inlineAi.substituteTitle)}
-          onKeyDown={handleKeyDown}
-        >
-          <div className={styles.substituteHeader}>
-            <h3>{t(($) => $.inlineAi.substituteTitle)}</h3>
-            <div className={styles.substituteHeaderActions}>
-              {!loading && !error && batch.canShuffle && (
+        <div className={styles.substitutePopoverInner}>
+          <section
+            className={styles.substitutePopover}
+            aria-label={t(($) => $.inlineAi.substituteTitle)}
+            onKeyDown={handleKeyDown}
+          >
+            <div className={styles.substituteHeader}>
+              <h3>{t(($) => $.inlineAi.substituteTitle)}</h3>
+              <div className={styles.substituteHeaderActions}>
+                {!loading && !error && batch.canShuffle && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    width="compact"
+                    motion="rise"
+                    className={styles.substituteShuffle}
+                    onClick={handleShuffle}
+                  >
+                    <ShuffleIcon spinCount={spinCount} />
+                    <span>{t(($) => $.inlineAi.substituteShuffle)}</span>
+                    <span className={styles.substitutePageIndicator}>
+                      {batch.pageIndex + 1}/{batch.totalPages}
+                    </span>
+                  </Button>
+                )}
                 <Button
-                  variant="secondary"
+                  variant="ghost"
                   size="sm"
-                  width="compact"
-                  motion="rise"
-                  className={styles.substituteShuffle}
-                  onClick={handleShuffle}
+                  shape="circle"
+                  aria-label={t(($) => $.inlineAi.closePopover)}
+                  onClick={onClose}
                 >
-                  <ShuffleIcon spinCount={spinCount} />
-                  <span>{t(($) => $.inlineAi.substituteShuffle)}</span>
-                  <span className={styles.substitutePageIndicator}>
-                    {batch.pageIndex + 1}/{batch.totalPages}
-                  </span>
+                  <CloseIcon />
                 </Button>
-              )}
-              <Button
-                variant="ghost"
-                size="sm"
-                shape="circle"
-                aria-label={t(($) => $.inlineAi.closePopover)}
-                onClick={onClose}
-              >
-                <CloseIcon />
-              </Button>
-            </div>
-          </div>
-
-          {showChips && (
-            <div
-              className={styles.substituteChips}
-              role="group"
-              aria-label={t(($) => $.inlineAi.substituteFilterLabel)}
-            >
-              <div className={styles.substituteChipsTrack} ref={chipsTrackRef}>
-                <span
-                  className={styles.substituteChipThumb}
-                  ref={chipThumbRef}
-                  aria-hidden="true"
-                />
-                <button
-                  type="button"
-                  className={styles.substituteChip}
-                  data-active={activeEquipment === SUBSTITUTE_ALL_EQUIPMENT ? '' : undefined}
-                  aria-pressed={activeEquipment === SUBSTITUTE_ALL_EQUIPMENT}
-                  onClick={() => handleSelectEquipment(SUBSTITUTE_ALL_EQUIPMENT)}
-                >
-                  {t(($) => $.inlineAi.substituteAllEquipment)}
-                </button>
-                {availableFilters.map((code) => {
-                  const active = activeEquipment === code
-                  return (
-                    <button
-                      key={code}
-                      type="button"
-                      className={styles.substituteChip}
-                      data-active={active ? '' : undefined}
-                      aria-pressed={active}
-                      onClick={() => handleSelectEquipment(code)}
-                    >
-                      {equipmentLabel(code, t)}
-                    </button>
-                  )
-                })}
               </div>
             </div>
-          )}
 
-          <div className={styles.substituteBody} ref={bodyRef}>
-            {loading ? (
-              <div className={styles.substituteLoading} role="status" aria-busy="true">
-                <PageTransitionDots size="button" count={3} />
-                <span className={styles.substituteStatus}>
-                  {t(($) => $.inlineAi.substituteLoading)}
-                </span>
-              </div>
-            ) : batch.items.length > 0 ? (
-              <ul
-                key={`${activeEquipment}:${batch.pageIndex}`}
-                className={styles.substituteList}
-                data-motion-dir={motionDir}
+            {showChips && (
+              <div
+                className={styles.substituteChips}
+                role="group"
+                aria-label={t(($) => $.inlineAi.substituteFilterLabel)}
               >
-                {batch.items.map((option) => {
-                  const loadLabel = formatLoad(option)
-                  return (
-                    <li key={option.exerciseId}>
+                <div className={styles.substituteChipsTrack} ref={chipsTrackRef}>
+                  <span
+                    className={styles.substituteChipThumb}
+                    ref={chipThumbRef}
+                    aria-hidden="true"
+                  />
+                  <button
+                    type="button"
+                    className={styles.substituteChip}
+                    data-active={activeEquipment === SUBSTITUTE_ALL_EQUIPMENT ? '' : undefined}
+                    aria-pressed={activeEquipment === SUBSTITUTE_ALL_EQUIPMENT}
+                    onClick={() => handleSelectEquipment(SUBSTITUTE_ALL_EQUIPMENT)}
+                  >
+                    {t(($) => $.inlineAi.substituteAllEquipment)}
+                  </button>
+                  {availableFilters.map((code) => {
+                    const active = activeEquipment === code
+                    return (
                       <button
+                        key={code}
                         type="button"
-                        className={styles.substituteOption}
-                        onClick={() => setPendingConfirm({ key: sessionKey, option })}
+                        className={styles.substituteChip}
+                        data-active={active ? '' : undefined}
+                        aria-pressed={active}
+                        onClick={() => handleSelectEquipment(code)}
                       >
-                        <span className={styles.substituteMain}>
-                          <strong>{option.name}</strong>
-                          <span className={styles.substituteReason}>{option.reason}</span>
-                        </span>
-                        {loadLabel && (
-                          <span className={styles.substituteLoadGroup}>
-                            {option.hasHistory && (
-                              <span className={styles.substituteHistoryTag}>
-                                {t(($) => $.inlineAi.substituteHistoryBadge)}
-                              </span>
-                            )}
-                            <span className={styles.substituteLoad}>{loadLabel}</span>
-                          </span>
-                        )}
+                        {equipmentLabel(code, t)}
                       </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            ) : error ? (
-              <div className={styles.substituteStatusRow}>
-                <p className={styles.substituteStatus}>{error}</p>
-                <TextButton className={styles.substituteRetry} onClick={onRetry}>
-                  {t(($) => $.inlineAi.substituteRetry)}
-                </TextButton>
+                    )
+                  })}
+                </div>
               </div>
-            ) : (
-              <p className={styles.substituteStatus}>{t(($) => $.inlineAi.substituteEmpty)}</p>
             )}
-          </div>
-        </section>
+
+            <div className={styles.substituteBody} ref={bodyRef}>
+              {loading ? (
+                <div className={styles.substituteLoading} role="status" aria-busy="true">
+                  <PageTransitionDots size="button" count={3} />
+                  <span className={styles.substituteStatus}>
+                    {t(($) => $.inlineAi.substituteLoading)}
+                  </span>
+                </div>
+              ) : batch.items.length > 0 ? (
+                <ul
+                  key={`${activeEquipment}:${batch.pageIndex}`}
+                  className={styles.substituteList}
+                  data-motion-dir={motionDir}
+                >
+                  {batch.items.map((option) => {
+                    const loadLabel = formatLoad(option)
+                    return (
+                      <li key={option.exerciseId}>
+                        <button
+                          type="button"
+                          className={styles.substituteOption}
+                          onClick={() => setPendingConfirm({ key: sessionKey, option })}
+                        >
+                          <span className={styles.substituteMain}>
+                            <strong>{option.name}</strong>
+                            <span className={styles.substituteReason}>{option.reason}</span>
+                          </span>
+                          {loadLabel && (
+                            <span className={styles.substituteLoadGroup}>
+                              {option.hasHistory && (
+                                <span className={styles.substituteHistoryTag}>
+                                  {t(($) => $.inlineAi.substituteHistoryBadge)}
+                                </span>
+                              )}
+                              <span className={styles.substituteLoad}>{loadLabel}</span>
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              ) : error ? (
+                <div className={styles.substituteStatusRow}>
+                  <p className={styles.substituteStatus}>{error}</p>
+                  <TextButton className={styles.substituteRetry} onClick={onRetry}>
+                    {t(($) => $.inlineAi.substituteRetry)}
+                  </TextButton>
+                </div>
+              ) : (
+                <p className={styles.substituteStatus}>{t(($) => $.inlineAi.substituteEmpty)}</p>
+              )}
+            </div>
+          </section>
+        </div>
       </div>
-    </div>
-    <WorkoutSubstituteConfirmDialog
-      option={confirmOption}
-      loadLabel={confirmOption ? formatLoad(confirmOption) : null}
-      onCancel={() => setPendingConfirm(null)}
-      onConfirm={(option) => {
-        setPendingConfirm(null)
-        onSelect(option)
-      }}
-    />
-  </>
+      <WorkoutSubstituteConfirmDialog
+        option={confirmOption}
+        loadLabel={confirmOption ? formatLoad(confirmOption) : null}
+        onCancel={() => setPendingConfirm(null)}
+        onConfirm={(option) => {
+          setPendingConfirm(null)
+          onSelect(option)
+        }}
+      />
+    </>
   )
 }

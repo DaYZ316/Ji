@@ -13,12 +13,7 @@ type Props = {
   onCancel: () => void
 }
 
-export function WorkoutSubstituteConfirmDialog({
-  option,
-  loadLabel,
-  onConfirm,
-  onCancel,
-}: Props) {
+export function WorkoutSubstituteConfirmDialog({ option, loadLabel, onConfirm, onCancel }: Props) {
   const { t } = useTranslation('training')
   const { t: common } = useTranslation('common')
   const dialog = useRef<HTMLDialogElement>(null)
