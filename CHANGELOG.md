@@ -4,6 +4,14 @@
 
 后续变更在准备发布时整理到对应版本。
 
+## [0.5.6] - 2026-12-18
+
+### 训练与 Android 外壳
+
+- 修复手机端下拉刷新被常驻顶层的 `Toast.Viewport`（`:popover-open`）拦截的问题，同步为 `Shell` 禁用页补充 `data-no-pull-refresh` 标记并优化原生下拉胶囊首帧对齐。
+- 全版本禁用 Android WebView 边缘过度滚动拉伸（`View.OVER_SCROLL_NEVER`）并将前端 `:root` 恢复 `overscroll-behavior: none`，消除手机端触底/触顶时的整页拉伸感。
+- 修复训练音效保存卡顿与切后台提醒失效问题，Android 壳新增后台休息响铃与独立震动服务，支持循环提示与音量键/锁屏/通知栏快捷键关闭（含 V57 迁移）。
+
 ## [0.5.5] - 2026-12-18
 
 ### 小迹 AI 与编辑体验
