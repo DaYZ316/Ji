@@ -53,6 +53,7 @@ mock.module('react', {
       if (!Object.hasOwn(states, index)) states[index] = { current: initial }
       return states[index]
     },
+    useSyncExternalStore: (_, get) => get(),
     useEffect: (create) => effects.push(create),
   },
 })
