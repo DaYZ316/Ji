@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   cancelRestNotification,
+  handlesRestAudioNatively,
   hasNativeRestBridge,
+  isNativeRestAlertActive,
   requestRestNotificationPermission,
   restNotificationTag,
   scheduleRestNotification,
@@ -102,6 +104,8 @@ test('missing window, document, and Notification globals are handled safely', as
     cancelRestNotification()
   })
   assert.equal(hasNativeRestBridge(), false)
+  assert.equal(handlesRestAudioNatively(), false)
+  assert.equal(isNativeRestAlertActive(), false)
   assert.equal(triggerNativeVibration([200, 100, 200]), false)
   assert.doesNotThrow(() => {
     stopNativeRestAlert()
@@ -342,6 +346,12 @@ test('uses scheduleRestTimerV2, native vibration, foreground flags, and cancels 
         scheduleRestTimerV2(endAtEpochMs, exerciseName, optionsJson) {
           v2Calls.push({ endAtEpochMs, exerciseName, options: JSON.parse(optionsJson) })
         },
+        handlesRestAudioNatively() {
+          return true
+        },
+        isRestAlertActive() {
+          return true
+        },
         cancelRestTimer() {
           cancelled += 1
         },
@@ -364,6 +374,8 @@ test('uses scheduleRestTimerV2, native vibration, foreground flags, and cancels 
   })
 
   assert.equal(hasNativeRestBridge(), true)
+  assert.equal(handlesRestAudioNatively(), true)
+  assert.equal(isNativeRestAlertActive(), true)
   const endAt = Date.now() + 20_000
   scheduleRestNotification(endAt, '休息结束 · 卧推', '可以开始下一组', '卧推', {
     alert: {
@@ -371,6 +383,9 @@ test('uses scheduleRestTimerV2, native vibration, foreground flags, and cancels 
       preset: 'BELL',
       volume: 85,
       vibrationEnabled: true,
+      restEndEnabled: true,
+      countdownEnabled: true,
+      targetSeconds: 90,
       alertMode: 'LOOP',
       alertDurationSeconds: 30,
     },
@@ -384,17 +399,46 @@ test('uses scheduleRestTimerV2, native vibration, foreground flags, and cancels 
       preset: 'BELL',
       volume: 85,
       vibrationEnabled: true,
+      restEndEnabled: true,
+      countdownEnabled: true,
+      targetSeconds: 90,
       alertMode: 'LOOP',
       alertDurationSeconds: 30,
     },
   })
+
+  // Countdown-only still schedules native alarm when restEndEnabled is false.
+  scheduleRestNotification(endAt + 2_000, '休息结束', '可以开始下一组', '卧推', {
+    alert: {
+      soundEnabled: true,
+      vibrationEnabled: false,
+      restEndEnabled: false,
+      countdownEnabled: true,
+      targetSeconds: 60,
+    },
+  })
+  assert.equal(v2Calls.length, 2)
+  assert.equal(v2Calls[1].options.restEndEnabled, false)
+  assert.equal(v2Calls[1].options.countdownEnabled, true)
 
   // Both sound and vibration disabled cancels pending alarm instead of scheduling.
   scheduleRestNotification(endAt + 5_000, '休息结束', '可以开始下一组', '卧推', {
     alert: { soundEnabled: false, vibrationEnabled: false },
   })
   assert.equal(cancelled, 1)
-  assert.equal(v2Calls.length, 1)
+  assert.equal(v2Calls.length, 2)
+
+  // Both restEndEnabled and countdownEnabled disabled also cancels pending alarm.
+  scheduleRestNotification(endAt + 6_000, '休息结束', '可以开始下一组', '卧推', {
+    alert: {
+      soundEnabled: true,
+      vibrationEnabled: true,
+      restEndEnabled: false,
+      countdownEnabled: false,
+    },
+  })
+  assert.equal(cancelled, 2)
+  assert.equal(v2Calls.length, 2)
 
   assert.equal(triggerNativeVibration([220, 100, 220]), true)
   assert.equal(triggerNativeVibration(35), true)
@@ -406,4 +450,27 @@ test('uses scheduleRestTimerV2, native vibration, foreground flags, and cancels 
   assert.deepEqual(fgStates, [true])
   assert.deepEqual(alertStates, [true])
   assert.equal(stopped, 1)
+})
+
+test('skips Web Notification fallback when restEndEnabled is false', (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'] })
+  const { MockNotification, instances } = createMockNotificationClass('granted')
+
+  installGlobals(t, {
+    window: {},
+    document: { hidden: true, visibilityState: 'hidden' },
+    Notification: MockNotification,
+  })
+
+  scheduleRestNotification(Date.now() + 5_000, '休息结束 · 深蹲', '可以开始下一组', '深蹲', {
+    alert: {
+      soundEnabled: true,
+      vibrationEnabled: false,
+      restEndEnabled: false,
+      countdownEnabled: true,
+      targetSeconds: 30,
+    },
+  })
+  t.mock.timers.tick(6_000)
+  assert.equal(instances.length, 0)
 })

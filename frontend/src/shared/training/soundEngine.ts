@@ -400,6 +400,13 @@ export function useActiveRestAlert(): boolean {
   return useSyncExternalStore(subscribeRestAlert, () => restAlertActive)
 }
 
+export function syncNativeRestAlertActive(active: boolean): void {
+  if (restAlertActive !== active) {
+    restAlertActive = active
+    publishRestAlert()
+  }
+}
+
 export function stopRestEndAlert(options?: { notifyNativeStop?: boolean }): void {
   if (restAlertIntervalId !== null) {
     clearInterval(restAlertIntervalId)

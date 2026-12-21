@@ -353,6 +353,18 @@ test('rest alert controller handles ONCE, INTERVAL, LOOP and auto-stop / manual 
   t.mock.timers.tick(10_000)
   assert.equal(vibrationPulses.length, 2)
 
+  // Native rest alert state sync updates active indicator without starting web timers.
+  engine.syncNativeRestAlertActive(true)
+  assert.equal(engine.useActiveRestAlert(), true)
+  t.mock.timers.tick(10_000)
+  assert.equal(vibrationPulses.length, 2)
+  engine.syncNativeRestAlertActive(false)
+  assert.equal(engine.useActiveRestAlert(), false)
+  engine.syncNativeRestAlertActive(true)
+  assert.equal(engine.useActiveRestAlert(), true)
+  engine.stopRestEndAlert()
+  assert.equal(engine.useActiveRestAlert(), false)
+
   globalThis.window = originalWindow
   if (originalNavigatorDescriptor) {
     Object.defineProperty(globalThis, 'navigator', originalNavigatorDescriptor)

@@ -35,7 +35,9 @@ import { useToast } from '@/shared/ui/toast/toastContext'
 import { LocalizedText } from '@/shared/ui/LocalizedText'
 import {
   cancelRestNotification,
+  handlesRestAudioNatively,
   hasNativeRestBridge,
+  isNativeRestAlertActive,
   requestRestNotificationPermission,
   scheduleRestNotification,
   setNativeWorkoutForeground,
@@ -46,6 +48,7 @@ import {
   previewTrainingVibration,
   startRestEndAlert,
   stopRestEndAlert,
+  syncNativeRestAlertActive,
   unlockTrainingAudio,
   useActiveRestAlert,
   useTrainingAudioUnlock,
@@ -1280,12 +1283,31 @@ function Workout({ initial }: { initial: Session }) {
   }, [open])
 
   useEffect(() => {
+    const syncNativeAlertState = () => {
+      if (handlesRestAudioNatively()) {
+        syncNativeRestAlertActive(isNativeRestAlertActive())
+      }
+    }
     const handleNativeDismiss = () => {
       stopRestEndAlert({ notifyNativeStop: false })
     }
+    const handleNativeAlertState = (event: Event) => {
+      const detail = (event as CustomEvent<{ active?: boolean }>).detail
+      syncNativeRestAlertActive(Boolean(detail?.active))
+    }
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncNativeAlertState()
+      }
+    }
+    syncNativeAlertState()
     window.addEventListener('ji:dismiss-rest-alert', handleNativeDismiss)
+    window.addEventListener('ji:rest-alert-state', handleNativeAlertState)
+    document.addEventListener('visibilitychange', handleVisibility)
     return () => {
       window.removeEventListener('ji:dismiss-rest-alert', handleNativeDismiss)
+      window.removeEventListener('ji:rest-alert-state', handleNativeAlertState)
+      document.removeEventListener('visibilitychange', handleVisibility)
     }
   }, [])
 
@@ -1313,7 +1335,8 @@ function Workout({ initial }: { initial: Session }) {
   // 原生桥接 & Web Notification 组间休息提醒调度
   useEffect(() => {
     const restAlertEnabled =
-      soundPrefs.restEndEnabled && (soundPrefs.enabled || soundPrefs.vibrationEnabled)
+      (soundPrefs.restEndEnabled || soundPrefs.countdownEnabled) &&
+      (soundPrefs.enabled || soundPrefs.vibrationEnabled)
     if (!open || paused || !rest || rest.targetSeconds <= 0 || !restAlertEnabled) {
       scheduledRestKeyRef.current = null
       cancelRestNotification()
@@ -1328,6 +1351,8 @@ function Workout({ initial }: { initial: Session }) {
       soundPrefs.preset,
       soundPrefs.volume,
       soundPrefs.vibrationEnabled,
+      soundPrefs.restEndEnabled,
+      soundPrefs.countdownEnabled,
       soundPrefs.restAlertMode,
       soundPrefs.restAlertDurationSeconds,
     ].join(':')
@@ -1350,6 +1375,9 @@ function Workout({ initial }: { initial: Session }) {
           preset: soundPrefs.preset,
           volume: soundPrefs.volume,
           vibrationEnabled: soundPrefs.vibrationEnabled,
+          restEndEnabled: soundPrefs.restEndEnabled,
+          countdownEnabled: soundPrefs.countdownEnabled,
+          targetSeconds: rest.targetSeconds,
           alertMode: soundPrefs.restAlertMode,
           alertDurationSeconds: soundPrefs.restAlertDurationSeconds,
         },
@@ -1374,10 +1402,14 @@ function Workout({ initial }: { initial: Session }) {
     const key = `${rest.afterSetId}:${rest.startedAt}:${sec}`
     if (countdownAlerted.current.has(key)) return
     countdownAlerted.current.add(key)
+    if (handlesRestAudioNatively()) {
+      return
+    }
+    const allowWhenHidden = !hasNativeRestBridge()
     if (
       (soundPrefs.enabled || soundPrefs.vibrationEnabled) &&
       soundPrefs.countdownEnabled &&
-      document.visibilityState === 'visible'
+      (allowWhenHidden || document.visibilityState === 'visible')
     ) {
       playTrainingCue('countdown', soundPrefs, { countdownSecond: sec })
     }
@@ -1390,12 +1422,18 @@ function Workout({ initial }: { initial: Session }) {
     if (alerted.current.has(restDedupeKey)) return
     alerted.current.add(restDedupeKey)
     toast.show({ id: 'rest:' + restDedupeKey, tone: 'info', title: t(($) => $.restReady) })
+    if (handlesRestAudioNatively()) {
+      return
+    }
     const overtimeSeconds = restSeconds !== undefined ? Math.max(0, -restSeconds) : 0
+    const nativeLegacy = hasNativeRestBridge()
+    const shouldPlay = nativeLegacy
+      ? document.visibilityState === 'visible' && overtimeSeconds <= 3
+      : overtimeSeconds <= 5
     if (
       (soundPrefs.enabled || soundPrefs.vibrationEnabled) &&
       soundPrefs.restEndEnabled &&
-      document.visibilityState === 'visible' &&
-      (overtimeSeconds <= 3 || !hasNativeRestBridge())
+      shouldPlay
     ) {
       startRestEndAlert(soundPrefs)
     }

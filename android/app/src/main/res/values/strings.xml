@@ -6,6 +6,11 @@
     <string name="retry">重试</string>
     <string name="restTimerChannelName">组间休息提醒</string>
     <string name="restTimerChannelDescription">组间休息倒计时结束时提醒开始下一组</string>
+    <string name="restCountdownChannelName">组间休息倒计时</string>
+    <string name="restCountdownChannelDescription">训练组间休息进行中显示实时倒计时，保障后台与熄屏准时提醒</string>
+    <string name="restCountdownNotificationTitle">组间休息中 · %1$s</string>
+    <string name="restCountdownNotificationTitleDefault">组间休息中</string>
+    <string name="restCountdownNotificationBody">倒计时结束后将发出提醒</string>
     <string name="restAlertChannelName">组间休息响铃提醒</string>
     <string name="restAlertChannelDescription">后台或锁屏时按所选音效、震动与循环方式播报组间休息结束提醒</string>
     <string name="restTimerNotificationTitle">休息结束 · %1$s</string>

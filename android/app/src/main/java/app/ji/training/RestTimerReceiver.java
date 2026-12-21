@@ -14,13 +14,15 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
 
 /**
- * 组间休息倒计时广播接收器：到点启动前台响铃/震动服务，或响应通知栏关闭操作。
+ * 组间休息倒计时广播接收器：到点或进入最后 3 秒窗口时持有过渡 WakeLock 交接给 RestAlertService，
+ * 或响应通知栏关闭操作。
  */
 public class RestTimerReceiver extends BroadcastReceiver {
 
     public static final String CHANNEL_ID = "ji_rest_timer";
     public static final int REST_NOTIFICATION_ID = 1001;
     public static final int DISMISS_REQUEST_CODE = 1002;
+    public static final String ACTION_REST_TIMER_WAKE = "app.ji.training.ACTION_REST_TIMER_WAKE";
     public static final String ACTION_REST_TIMER_EXPIRED = "app.ji.training.ACTION_REST_TIMER_EXPIRED";
     public static final String ACTION_DISMISS_REST_ALERT = "app.ji.training.ACTION_DISMISS_REST_ALERT";
     public static final String EXTRA_EXERCISE_NAME = "exercise_name";
@@ -40,6 +42,7 @@ public class RestTimerReceiver extends BroadcastReceiver {
                 context.getString(R.string.restTimerChannelName),
                 NotificationManager.IMPORTANCE_HIGH);
         channel.setDescription(context.getString(R.string.restTimerChannelDescription));
+        channel.setSound(null, null);
         channel.enableVibration(true);
         channel.setVibrationPattern(VIBRATION_PATTERN);
         manager.createNotificationChannel(channel);
@@ -60,50 +63,110 @@ public class RestTimerReceiver extends BroadcastReceiver {
             return;
         }
 
-        if (MainActivity.isWorkoutForegroundVisible()) {
+        if (!ACTION_REST_TIMER_WAKE.equals(action) && !ACTION_REST_TIMER_EXPIRED.equals(action)) {
             return;
         }
 
-        String rawName = intent == null ? null : intent.getStringExtra(EXTRA_EXERCISE_NAME);
+        // 第一时间持有过渡 WakeLock，防止熄屏 Doze 下 CPU 在服务启动前重新休眠。
+        RestAlertService.acquireTransitionWakeLock(context);
+
+        long scheduleToken = intent.getLongExtra(RestAlertService.EXTRA_SCHEDULE_TOKEN, 0L);
+        long endAtEpochMs = intent.getLongExtra(RestAlertService.EXTRA_END_AT_EPOCH_MS, 0L);
+        String rawName = intent.getStringExtra(EXTRA_EXERCISE_NAME);
         String exerciseName = rawName == null ? "" : rawName.trim();
-        boolean soundEnabled =
-                intent == null || intent.getBooleanExtra(RestAlertService.EXTRA_SOUND_ENABLED, true);
-        String preset = intent == null ? "CHIME" : intent.getStringExtra(RestAlertService.EXTRA_PRESET);
-        int volume = intent == null ? 75 : intent.getIntExtra(RestAlertService.EXTRA_VOLUME, 75);
+        boolean soundEnabled = intent.getBooleanExtra(RestAlertService.EXTRA_SOUND_ENABLED, true);
+        String preset = intent.getStringExtra(RestAlertService.EXTRA_PRESET);
+        int volume = intent.getIntExtra(RestAlertService.EXTRA_VOLUME, 75);
         boolean vibrationEnabled =
-                intent == null || intent.getBooleanExtra(RestAlertService.EXTRA_VIBRATION_ENABLED, true);
-        String alertMode =
-                intent == null ? "ONCE" : intent.getStringExtra(RestAlertService.EXTRA_ALERT_MODE);
+                intent.getBooleanExtra(RestAlertService.EXTRA_VIBRATION_ENABLED, true);
+        boolean restEndEnabled =
+                intent.getBooleanExtra(RestAlertService.EXTRA_REST_END_ENABLED, true);
+        boolean countdownEnabled =
+                intent.getBooleanExtra(RestAlertService.EXTRA_COUNTDOWN_ENABLED, false);
+        int targetSeconds = intent.getIntExtra(RestAlertService.EXTRA_TARGET_SECONDS, 0);
+        String alertMode = intent.getStringExtra(RestAlertService.EXTRA_ALERT_MODE);
         int alertDurationSeconds =
-                intent == null
-                        ? 15
-                        : intent.getIntExtra(RestAlertService.EXTRA_ALERT_DURATION_SECONDS, 15);
+                intent.getIntExtra(RestAlertService.EXTRA_ALERT_DURATION_SECONDS, 15);
 
         if (!soundEnabled && !vibrationEnabled) {
+            RestAlertService.releaseTransitionWakeLock();
             return;
         }
 
         ensureNotificationChannel(context);
 
+        boolean serviceRunning = RestAlertService.isRunning();
+        String serviceAction = ACTION_REST_TIMER_WAKE.equals(action)
+                ? RestAlertService.ACTION_WAKE_FINISH
+                : RestAlertService.ACTION_START_ALERT;
+
         Intent serviceIntent = new Intent(context, RestAlertService.class);
-        serviceIntent.setAction(RestAlertService.ACTION_START_ALERT);
+        serviceIntent.setAction(serviceAction);
+        serviceIntent.putExtra(RestAlertService.EXTRA_SCHEDULE_TOKEN, scheduleToken);
+        serviceIntent.putExtra(RestAlertService.EXTRA_END_AT_EPOCH_MS, endAtEpochMs);
         serviceIntent.putExtra(RestAlertService.EXTRA_EXERCISE_NAME, exerciseName);
         serviceIntent.putExtra(RestAlertService.EXTRA_SOUND_ENABLED, soundEnabled);
         serviceIntent.putExtra(RestAlertService.EXTRA_PRESET, preset);
         serviceIntent.putExtra(RestAlertService.EXTRA_VOLUME, volume);
         serviceIntent.putExtra(RestAlertService.EXTRA_VIBRATION_ENABLED, vibrationEnabled);
+        serviceIntent.putExtra(RestAlertService.EXTRA_REST_END_ENABLED, restEndEnabled);
+        serviceIntent.putExtra(RestAlertService.EXTRA_COUNTDOWN_ENABLED, countdownEnabled);
+        serviceIntent.putExtra(RestAlertService.EXTRA_TARGET_SECONDS, targetSeconds);
         serviceIntent.putExtra(RestAlertService.EXTRA_ALERT_MODE, alertMode);
-        serviceIntent.putExtra(RestAlertService.EXTRA_ALERT_DURATION_SECONDS, alertDurationSeconds);
+        serviceIntent.putExtra(
+                RestAlertService.EXTRA_ALERT_DURATION_SECONDS, alertDurationSeconds);
+        serviceIntent.putExtra(RestAlertService.EXTRA_STARTED_AS_FGS, !serviceRunning);
 
         try {
-            ContextCompat.startForegroundService(context, serviceIntent);
+            if (serviceRunning) {
+                context.startService(serviceIntent);
+            } else {
+                ContextCompat.startForegroundService(context, serviceIntent);
+            }
         } catch (RuntimeException ignored) {
-            postFallbackNotification(context, exerciseName, soundEnabled, vibrationEnabled);
+            postFallbackAlert(
+                    context,
+                    exerciseName,
+                    soundEnabled,
+                    preset,
+                    volume,
+                    vibrationEnabled,
+                    restEndEnabled);
         }
     }
 
-    private static void postFallbackNotification(
-            Context context, String exerciseName, boolean soundEnabled, boolean vibrationEnabled) {
+    private void postFallbackAlert(
+            Context context,
+            String exerciseName,
+            boolean soundEnabled,
+            String preset,
+            int volume,
+            boolean vibrationEnabled,
+            boolean restEndEnabled) {
+        if (restEndEnabled) {
+            postSilentFallbackNotification(context, exerciseName);
+        }
+        if (vibrationEnabled) {
+            RestAlertService.triggerVibration(context, VIBRATION_PATTERN);
+        }
+        if (!soundEnabled || !restEndEnabled) {
+            RestAlertService.releaseTransitionWakeLock();
+            return;
+        }
+        final PendingResult pendingResult = goAsync();
+        final Context appContext = context.getApplicationContext();
+        Thread fallbackThread = new Thread(() -> {
+            try {
+                RestAlertService.playFallbackToneOnce(appContext, preset, volume);
+            } finally {
+                RestAlertService.releaseTransitionWakeLock();
+                pendingResult.finish();
+            }
+        }, "JiRestFallbackTone");
+        fallbackThread.start();
+    }
+
+    private static void postSilentFallbackNotification(Context context, String exerciseName) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
                         != PackageManager.PERMISSION_GRANTED) {
@@ -129,26 +192,18 @@ public class RestTimerReceiver extends BroadcastReceiver {
                 launchIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        int defaults = NotificationCompat.DEFAULT_LIGHTS;
-        if (soundEnabled) {
-            defaults |= NotificationCompat.DEFAULT_SOUND;
-        }
-
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
+        // 兜底通知保持严格静音，避免系统通知音在佩戴耳机时通过手机扬声器外放。
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(
+                        context, RestAlertService.CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_ji)
                 .setColor(ContextCompat.getColor(context, R.color.brandPrimary))
                 .setContentTitle(title)
                 .setContentText(context.getString(R.string.restTimerNotificationBody))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
-                .setDefaults(defaults)
+                .setSilent(true)
                 .setAutoCancel(true)
                 .setContentIntent(contentIntent);
-
-        if (vibrationEnabled) {
-            builder.setVibrate(VIBRATION_PATTERN);
-            RestAlertService.triggerVibration(context, VIBRATION_PATTERN);
-        }
 
         manager.notify(REST_NOTIFICATION_ID, builder.build());
     }

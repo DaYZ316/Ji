@@ -1,7 +1,7 @@
 package app.ji.training;
 
 /**
- * 合成组间休息结束提示音（44.1kHz 单声道 16-bit PCM），音色配方与前端 Web Audio soundEngine 对齐。
+ * 合成组间休息倒数与结束提示音（44.1kHz 单声道 16-bit PCM），音色配方与前端 Web Audio soundEngine 对齐。
  */
 final class RestToneSynthesizer {
 
@@ -20,19 +20,35 @@ final class RestToneSynthesizer {
     }
 
     static short[] synthesizeRestEnd(String preset, int volume) {
-        Step[] steps = stepsForPreset(preset);
+        return synthesizeRestEnd(preset, volume, 0, 0);
+    }
+
+    static short[] synthesizeRestEnd(String preset, int volume, int leadInMs, int tailMs) {
+        return synthesizeSteps(stepsForPreset(preset), volume, leadInMs, tailMs);
+    }
+
+    static short[] synthesizeCountdown(
+            String preset, int volume, int countdownSecond, int leadInMs, int tailMs) {
+        boolean finalCountdown = countdownSecond == 1;
+        return synthesizeSteps(stepsForCountdown(preset, finalCountdown), volume, leadInMs, tailMs);
+    }
+
+    private static short[] synthesizeSteps(Step[] steps, int volume, int leadInMs, int tailMs) {
         double maxEndSec = 0.0;
         for (Step step : steps) {
             maxEndSec = Math.max(maxEndSec, step.delaySec + step.durationSec + 0.02);
         }
-        int totalSamples = Math.max(1, (int) Math.ceil(maxEndSec * SAMPLE_RATE));
+        int leadInSamples = Math.max(0, (int) Math.round(leadInMs * SAMPLE_RATE / 1000.0));
+        int bodySamples = Math.max(1, (int) Math.ceil(maxEndSec * SAMPLE_RATE));
+        int tailSamples = Math.max(0, (int) Math.round(tailMs * SAMPLE_RATE / 1000.0));
+        int totalSamples = leadInSamples + bodySamples + tailSamples;
         double[] mix = new double[totalSamples];
 
         int clampedVolume = Math.max(10, Math.min(100, volume));
         double baseGain = Math.pow(clampedVolume / 100.0, 1.6) * 0.72;
 
         for (Step step : steps) {
-            int startSample = (int) Math.round(step.delaySec * SAMPLE_RATE);
+            int startSample = leadInSamples + (int) Math.round(step.delaySec * SAMPLE_RATE);
             int durationSamples = Math.max(1, (int) Math.round(step.durationSec * SAMPLE_RATE));
             int attackSamples = Math.max(1, (int) Math.round(Math.min(0.01, step.durationSec * 0.2) * SAMPLE_RATE));
             double peak = Math.max(0.002, baseGain * step.gainScale);
@@ -69,6 +85,44 @@ final class RestToneSynthesizer {
             case SINE -> Math.sin(2.0 * Math.PI * phase);
             case TRIANGLE -> 1.0 - 4.0 * Math.abs(Math.round(phase - 0.25) - (phase - 0.25));
             case SQUARE -> phase < 0.5 ? 1.0 : -1.0;
+        };
+    }
+
+    private static Step[] stepsForCountdown(String preset, boolean finalCountdown) {
+        String normalized = preset == null ? "CHIME" : preset.trim().toUpperCase(java.util.Locale.ROOT);
+        return switch (normalized) {
+            case "BEEP" -> new Step[] {
+                new Step(
+                        finalCountdown ? 880.0 : 659.25,
+                        0.0,
+                        0.065,
+                        finalCountdown ? 0.62 : 0.48,
+                        Wave.TRIANGLE)
+            };
+            case "BELL" -> new Step[] {
+                new Step(
+                        finalCountdown ? 1174.66 : 987.77,
+                        0.0,
+                        0.09,
+                        finalCountdown ? 0.65 : 0.52,
+                        Wave.SINE)
+            };
+            case "SOFT" -> new Step[] {
+                new Step(
+                        finalCountdown ? 523.25 : 440.0,
+                        0.0,
+                        0.085,
+                        finalCountdown ? 0.68 : 0.54,
+                        Wave.SINE)
+            };
+            default -> new Step[] {
+                new Step(
+                        finalCountdown ? 1046.5 : 880.0,
+                        0.0,
+                        0.08,
+                        finalCountdown ? 0.72 : 0.58,
+                        Wave.SINE)
+            };
         };
     }
 

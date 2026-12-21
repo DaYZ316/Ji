@@ -1,6 +1,8 @@
 export interface JiNativeBridge {
   scheduleRestTimer(endAtEpochMs: number, exerciseName: string): void
   scheduleRestTimerV2?(endAtEpochMs: number, exerciseName: string, optionsJson: string): void
+  handlesRestAudioNatively?(): boolean
+  isRestAlertActive?(): boolean
   cancelRestTimer(): void
   stopRestAlert?(): void
   setWorkoutForeground?(foreground: boolean): void
@@ -22,6 +24,9 @@ export interface RestAlertScheduleConfig {
   preset?: string
   volume?: number
   vibrationEnabled?: boolean
+  restEndEnabled?: boolean
+  countdownEnabled?: boolean
+  targetSeconds?: number
   alertMode?: string
   alertDurationSeconds?: number
 }
@@ -71,6 +76,30 @@ export function hasNativeRestBridge(): boolean {
     (typeof bridge.scheduleRestTimerV2 === 'function' ||
       typeof bridge.scheduleRestTimer === 'function'),
   )
+}
+
+export function handlesRestAudioNatively(): boolean {
+  const bridge = getJiNative()
+  if (typeof bridge?.handlesRestAudioNatively !== 'function') {
+    return false
+  }
+  try {
+    return bridge.handlesRestAudioNatively() === true
+  } catch {
+    return false
+  }
+}
+
+export function isNativeRestAlertActive(): boolean {
+  const bridge = getJiNative()
+  if (typeof bridge?.isRestAlertActive !== 'function') {
+    return false
+  }
+  try {
+    return bridge.isRestAlertActive() === true
+  } catch {
+    return false
+  }
 }
 
 export function stopNativeRestAlert(): void {
@@ -254,7 +283,11 @@ export function scheduleRestNotification(
 ): void {
   clearPendingWebTimer()
   const alert = options?.alert
-  if (alert && alert.soundEnabled === false && alert.vibrationEnabled === false) {
+  if (
+    alert &&
+    ((alert.soundEnabled === false && alert.vibrationEnabled === false) ||
+      (alert.restEndEnabled === false && alert.countdownEnabled === false))
+  ) {
     cancelRestNotification()
     return
   }
@@ -273,6 +306,9 @@ export function scheduleRestNotification(
           preset: alert?.preset ?? 'CHIME',
           volume: alert?.volume ?? 75,
           vibrationEnabled: alert?.vibrationEnabled ?? true,
+          restEndEnabled: alert?.restEndEnabled ?? true,
+          countdownEnabled: alert?.countdownEnabled ?? false,
+          targetSeconds: alert?.targetSeconds ?? 0,
           alertMode: alert?.alertMode ?? 'ONCE',
           alertDurationSeconds: alert?.alertDurationSeconds ?? 15,
         }),
@@ -289,6 +325,10 @@ export function scheduleRestNotification(
     } catch {
       // Android WebView 桥接已分离或不可用时回退到 Web Notification。
     }
+  }
+
+  if (alert?.restEndEnabled === false) {
+    return
   }
 
   const NotificationApi = getNotificationApi()

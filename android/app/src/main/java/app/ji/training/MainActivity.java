@@ -3,9 +3,7 @@ package app.ji.training;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.ActivityManager;
-import android.app.AlarmManager;
 import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
@@ -24,6 +22,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.view.Gravity;
@@ -82,8 +81,6 @@ public class MainActivity extends ComponentActivity {
     private static final String KEY_LAST_PAGE_THEME = "last_page_theme";
     private static final long SPLASH_MAX_HOLD_MS = 1800L;
     private static final long SPLASH_EXIT_DURATION_MS = 180L;
-    private static final int REST_ALARM_REQUEST_CODE = 1001;
-    private static final int REST_ALARM_SHOW_REQUEST_CODE = 1003;
     private static final int REST_NOTIFICATION_ID = RestTimerReceiver.REST_NOTIFICATION_ID;
     private static volatile boolean workoutForegroundVisible;
     // 同步网页主题及顶/底边缘实际背景色，自动决定透明状态栏与手势条图标明暗并保持窗口/多任务卡片底色一致。
@@ -203,6 +200,7 @@ public class MainActivity extends ComponentActivity {
     private int imeBottomPx;
     private volatile boolean pullRefreshBlocked;
     private boolean activityResumed;
+    private boolean workoutPageActive;
     private volatile boolean foregroundAlertActive;
     private boolean notificationPermissionRequested;
     private ValueCallback<Uri[]> pendingFilePathCallback;
@@ -292,6 +290,7 @@ public class MainActivity extends ComponentActivity {
 
         configureWebView();
         RestTimerReceiver.ensureNotificationChannel(this);
+        RestAlertService.setAlertStateListener(this::dispatchNativeAlertStateToWeb);
         applyShellTheme(initialDark);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -551,7 +550,17 @@ public class MainActivity extends ComponentActivity {
                     return;
                 }
                 scheduleRestAlarm(
-                        endAtEpochMs, exerciseName, true, "CHIME", 75, true, "ONCE", 15);
+                        endAtEpochMs,
+                        exerciseName,
+                        true,
+                        "CHIME",
+                        75,
+                        true,
+                        true,
+                        false,
+                        0,
+                        "ONCE",
+                        15);
             });
         }
 
@@ -562,6 +571,9 @@ public class MainActivity extends ComponentActivity {
             String preset = "CHIME";
             int volume = 75;
             boolean vibrationEnabled = true;
+            boolean restEndEnabled = true;
+            boolean countdownEnabled = false;
+            int targetSeconds = 0;
             String alertMode = "ONCE";
             int alertDurationSeconds = 15;
             if (optionsJson != null && !optionsJson.isEmpty()) {
@@ -571,6 +583,9 @@ public class MainActivity extends ComponentActivity {
                     preset = json.optString("preset", "CHIME");
                     volume = json.optInt("volume", 75);
                     vibrationEnabled = json.optBoolean("vibrationEnabled", true);
+                    restEndEnabled = json.optBoolean("restEndEnabled", true);
+                    countdownEnabled = json.optBoolean("countdownEnabled", false);
+                    targetSeconds = json.optInt("targetSeconds", 0);
                     alertMode = json.optString("alertMode", "ONCE");
                     alertDurationSeconds = json.optInt("alertDurationSeconds", 15);
                 } catch (JSONException ignored) {
@@ -581,6 +596,9 @@ public class MainActivity extends ComponentActivity {
             final String fPreset = preset;
             final int fVolume = volume;
             final boolean fVibration = vibrationEnabled;
+            final boolean fRestEnd = restEndEnabled;
+            final boolean fCountdown = countdownEnabled;
+            final int fTargetSeconds = targetSeconds;
             final String fMode = alertMode;
             final int fDuration = alertDurationSeconds;
             runOnUiThread(() -> {
@@ -594,9 +612,22 @@ public class MainActivity extends ComponentActivity {
                         fPreset,
                         fVolume,
                         fVibration,
+                        fRestEnd,
+                        fCountdown,
+                        fTargetSeconds,
                         fMode,
                         fDuration);
             });
+        }
+
+        @JavascriptInterface
+        public boolean handlesRestAudioNatively() {
+            return true;
+        }
+
+        @JavascriptInterface
+        public boolean isRestAlertActive() {
+            return RestAlertService.isAlerting();
         }
 
         @JavascriptInterface
@@ -623,7 +654,10 @@ public class MainActivity extends ComponentActivity {
 
         @JavascriptInterface
         public void setWorkoutForeground(boolean visible) {
-            runOnUiThread(() -> workoutForegroundVisible = visible && activityResumed);
+            runOnUiThread(() -> {
+                workoutPageActive = visible;
+                refreshWorkoutForegroundVisible();
+            });
         }
 
         @JavascriptInterface
@@ -810,6 +844,24 @@ public class MainActivity extends ComponentActivity {
         }
     }
 
+    private void refreshWorkoutForegroundVisible() {
+        PowerManager powerManager = getSystemService(PowerManager.class);
+        boolean interactive = powerManager == null || powerManager.isInteractive();
+        workoutForegroundVisible = activityResumed && workoutPageActive && interactive;
+    }
+
+    private void dispatchNativeAlertStateToWeb(boolean alerting) {
+        runOnUiThread(() -> {
+            if (webView != null && isAppPage()) {
+                webView.evaluateJavascript(
+                        "window.dispatchEvent(new CustomEvent('ji:rest-alert-state',{detail:{active:"
+                                + alerting
+                                + "}}));",
+                        null);
+            }
+        });
+    }
+
     private void scheduleRestAlarm(
             long endAtEpochMs,
             String exerciseName,
@@ -817,114 +869,40 @@ public class MainActivity extends ComponentActivity {
             String preset,
             int volume,
             boolean vibrationEnabled,
+            boolean restEndEnabled,
+            boolean countdownEnabled,
+            int targetSeconds,
             String alertMode,
             int alertDurationSeconds) {
-        cancelPendingRestAlarm();
-        if ((!soundEnabled && !vibrationEnabled) || endAtEpochMs <= System.currentTimeMillis()) {
+        if ((!soundEnabled && !vibrationEnabled)
+                || (!restEndEnabled && !countdownEnabled)
+                || endAtEpochMs <= System.currentTimeMillis()) {
+            cancelRestAlarm();
             return;
         }
         requestNotificationPermissionIfNeeded();
-        AlarmManager alarmManager = getSystemService(AlarmManager.class);
-        if (alarmManager == null) {
-            return;
-        }
-        PendingIntent pendingIntent = buildRestAlarmIntent(
+        RestAlertService.startCountdown(
+                this,
+                endAtEpochMs,
                 exerciseName,
                 soundEnabled,
                 preset,
                 volume,
                 vibrationEnabled,
+                restEndEnabled,
+                countdownEnabled,
+                targetSeconds,
                 alertMode,
-                alertDurationSeconds,
-                PendingIntent.FLAG_UPDATE_CURRENT);
-        if (pendingIntent == null) {
-            return;
-        }
-        boolean canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S
-                || alarmManager.canScheduleExactAlarms();
-        if (canExact) {
-            try {
-                PendingIntent showIntent = buildShowAppIntent();
-                alarmManager.setAlarmClock(
-                        new AlarmManager.AlarmClockInfo(endAtEpochMs, showIntent), pendingIntent);
-                return;
-            } catch (SecurityException ignored) {
-                // 部分设备限制 AlarmClock 时回退到精确或宽松休眠闹钟。
-            }
-            try {
-                alarmManager.setExactAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP, endAtEpochMs, pendingIntent);
-                return;
-            } catch (SecurityException ignored) {
-                // 回退到非精确唤醒闹钟。
-            }
-        }
-        alarmManager.setAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP, endAtEpochMs, pendingIntent);
+                alertDurationSeconds);
     }
 
     private void cancelRestAlarm() {
         foregroundAlertActive = false;
-        cancelPendingRestAlarm();
-        RestAlertService.stop(this);
+        RestAlertService.cancelAll(this);
         NotificationManager notificationManager = getSystemService(NotificationManager.class);
         if (notificationManager != null) {
             notificationManager.cancel(REST_NOTIFICATION_ID);
         }
-    }
-
-    private void cancelPendingRestAlarm() {
-        PendingIntent existing = buildRestAlarmIntent(
-                "", true, "CHIME", 75, true, "ONCE", 15, PendingIntent.FLAG_NO_CREATE);
-        if (existing == null) {
-            return;
-        }
-        AlarmManager alarmManager = getSystemService(AlarmManager.class);
-        if (alarmManager != null) {
-            alarmManager.cancel(existing);
-        }
-        existing.cancel();
-    }
-
-    private PendingIntent buildShowAppIntent() {
-        Intent showIntent = new Intent(this, MainActivity.class);
-        showIntent.setAction(Intent.ACTION_MAIN);
-        showIntent.addCategory(Intent.CATEGORY_LAUNCHER);
-        showIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        return PendingIntent.getActivity(
-                this,
-                REST_ALARM_SHOW_REQUEST_CODE,
-                showIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-    }
-
-    private PendingIntent buildRestAlarmIntent(
-            String exerciseName,
-            boolean soundEnabled,
-            String preset,
-            int volume,
-            boolean vibrationEnabled,
-            String alertMode,
-            int alertDurationSeconds,
-            int flags) {
-        Intent intent = new Intent(this, RestTimerReceiver.class);
-        intent.setAction(RestTimerReceiver.ACTION_REST_TIMER_EXPIRED);
-        intent.putExtra(
-                RestTimerReceiver.EXTRA_EXERCISE_NAME,
-                exerciseName == null ? "" : exerciseName);
-        intent.putExtra(RestAlertService.EXTRA_SOUND_ENABLED, soundEnabled);
-        intent.putExtra(
-                RestAlertService.EXTRA_PRESET, preset == null ? "CHIME" : preset);
-        intent.putExtra(RestAlertService.EXTRA_VOLUME, volume);
-        intent.putExtra(RestAlertService.EXTRA_VIBRATION_ENABLED, vibrationEnabled);
-        intent.putExtra(
-                RestAlertService.EXTRA_ALERT_MODE, alertMode == null ? "ONCE" : alertMode);
-        intent.putExtra(RestAlertService.EXTRA_ALERT_DURATION_SECONDS, alertDurationSeconds);
-        return PendingIntent.getBroadcast(
-                this,
-                REST_ALARM_REQUEST_CODE,
-                intent,
-                flags | PendingIntent.FLAG_IMMUTABLE);
     }
 
     private void dismissAnyActiveRestAlert() {
@@ -960,7 +938,7 @@ public class MainActivity extends ComponentActivity {
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (event != null
                 && event.getAction() == KeyEvent.ACTION_DOWN
-                && (RestAlertService.isActive() || foregroundAlertActive)) {
+                && (RestAlertService.isAlerting() || foregroundAlertActive)) {
             int keyCode = event.getKeyCode();
             if (keyCode == KeyEvent.KEYCODE_VOLUME_UP
                     || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
@@ -1227,20 +1205,22 @@ public class MainActivity extends ComponentActivity {
     protected void onResume() {
         super.onResume();
         activityResumed = true;
+        refreshWorkoutForegroundVisible();
         if (pullToRefresh != null) {
             pullToRefresh.setReducedMotion(isReducedMotionEnabled());
         }
-        if (RestAlertService.isActive()
+        if (RestAlertService.isAlerting()
                 && getIntent() != null
                 && getIntent().getBooleanExtra(EXTRA_DISMISS_ALERT, false)) {
             dismissAnyActiveRestAlert();
         }
+        dispatchNativeAlertStateToWeb(RestAlertService.isAlerting());
     }
 
     @Override
     protected void onPause() {
         activityResumed = false;
-        workoutForegroundVisible = false;
+        refreshWorkoutForegroundVisible();
         super.onPause();
     }
 
@@ -1262,6 +1242,7 @@ public class MainActivity extends ComponentActivity {
 
     @Override
     protected void onDestroy() {
+        RestAlertService.setAlertStateListener(null);
         mainHandler.removeCallbacks(splashTimeoutRunnable);
         finishFileChooser(null, true);
         if (pullToRefresh != null) {
