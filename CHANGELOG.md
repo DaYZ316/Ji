@@ -4,6 +4,14 @@
 
 后续变更在准备发布时整理到对应版本。
 
+## [0.5.7] - 2026-12-21
+
+### 训练音效与 Android 外壳
+
+- 修复 Android 熄屏与切到其他软件时组间休息音效及震动延迟到返回应用才触发的问题：休息开始即启用静默实时倒计时前台服务保活，配合 `AlarmManager.setAlarmClock`、服务内 `Handler` 与广播过渡 `WakeLock` 双重唤醒，统一托管 3-2-1 倒数与到点提醒，并在 Android 13–16 为后台震动显式指定 `VibrationAttributes.USAGE_ALARM`。
+- 佩戴有线、USB-C、蓝牙 A2DP 或 BLE Audio 耳机时，训练音效自动切换 `AudioAttributes.USAGE_MEDIA` 独占耳机输出、杜绝手机扬声器外放（蓝牙耳机附加前导与尾音静音缓冲防吞音，支持插拔动态切换）；未连耳机时保持 `USAGE_ALARM` 确保外放清晰。
+- 优化 `MediaSession` 与音量键停铃仅在循环提醒态生效，避免倒计时期间调音量或蓝牙 AVRCP 同步误关提醒；普通浏览器放开未冻结后台标签页播报并增加 5 秒过期保护，Android `versionCode` 递增至 8。
+
 ## [0.5.6] - 2026-12-18
 
 ### 训练与 Android 外壳
