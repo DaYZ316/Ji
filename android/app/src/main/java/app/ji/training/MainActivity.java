@@ -81,6 +81,7 @@ public class MainActivity extends ComponentActivity {
     private static final String KEY_LAST_PAGE_THEME = "last_page_theme";
     private static final long SPLASH_MAX_HOLD_MS = 1800L;
     private static final long SPLASH_EXIT_DURATION_MS = 180L;
+    private static final long AUTO_UPDATE_CHECK_DELAY_MS = 2500L;
     private static final int REST_NOTIFICATION_ID = RestTimerReceiver.REST_NOTIFICATION_ID;
     private static volatile boolean workoutForegroundVisible;
     // 同步网页主题及顶/底边缘实际背景色，自动决定透明状态栏与手势条图标明暗并保持窗口/多任务卡片底色一致。
@@ -181,7 +182,11 @@ public class MainActivity extends ComponentActivity {
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Runnable splashTimeoutRunnable = this::markFirstContentReady;
+    private final Runnable autoUpdateCheckRunnable = this::runAutoUpdateCheck;
     private volatile boolean firstContentReady;
+    private volatile boolean currentPageIsAppOrigin;
+    private boolean autoUpdateCheckScheduled;
+    private AppUpdateManager appUpdateManager;
 
     private FrameLayout root;
     private PullToRefreshLayout pullToRefresh;
@@ -217,6 +222,22 @@ public class MainActivity extends ComponentActivity {
                     result -> handleFileChooserResult(result.getResultCode(), result.getData()));
     private final ActivityResultLauncher<String> notificationPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {});
+    private final ActivityResultLauncher<Intent> unknownSourcesLauncher =
+            registerForActivityResult(
+                    new ActivityResultContracts.StartActivityForResult(),
+                    result -> handleUnknownSourcesPermissionResult());
+
+    private void runAutoUpdateCheck() {
+        if (appUpdateManager != null) {
+            appUpdateManager.checkForUpdate(false);
+        }
+    }
+
+    private void handleUnknownSourcesPermissionResult() {
+        if (appUpdateManager != null) {
+            appUpdateManager.onUnknownSourcesPermissionResult(this, unknownSourcesLauncher);
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -289,6 +310,8 @@ public class MainActivity extends ComponentActivity {
         });
 
         configureWebView();
+        appUpdateManager = new AppUpdateManager(this, this::dispatchAppUpdateStateToWeb);
+        appUpdateManager.cleanupOldUpdates();
         RestTimerReceiver.ensureNotificationChannel(this);
         RestAlertService.setAlertStateListener(this::dispatchNativeAlertStateToWeb);
         applyShellTheme(initialDark);
@@ -392,6 +415,10 @@ public class MainActivity extends ComponentActivity {
         }
         firstContentReady = true;
         mainHandler.removeCallbacks(splashTimeoutRunnable);
+        if (!autoUpdateCheckScheduled && appUpdateManager != null) {
+            autoUpdateCheckScheduled = true;
+            mainHandler.postDelayed(autoUpdateCheckRunnable, AUTO_UPDATE_CHECK_DELAY_MS);
+        }
     }
 
     private boolean isReducedMotionEnabled() {
@@ -471,17 +498,20 @@ public class MainActivity extends ComponentActivity {
 
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                currentPageIsAppOrigin = isAppUrl(url);
                 errorView.setVisibility(View.GONE);
             }
 
             @Override
             public void onPageCommitVisible(WebView view, String url) {
+                currentPageIsAppOrigin = isAppUrl(url);
                 injectSafeAreaInsets();
                 markFirstContentReady();
             }
 
             @Override
             public void onPageFinished(WebView view, String url) {
+                currentPageIsAppOrigin = isAppUrl(url);
                 injectSafeAreaInsets();
                 markFirstContentReady();
                 pullRefreshBlocked = false;
@@ -536,6 +566,76 @@ public class MainActivity extends ComponentActivity {
         @JavascriptInterface
         public void setPullRefreshBlocked(boolean blocked) {
             pullRefreshBlocked = blocked;
+        }
+
+        @JavascriptInterface
+        public String getAppVersionInfo() {
+            if (!currentPageIsAppOrigin || appUpdateManager == null) {
+                return "{}";
+            }
+            return appUpdateManager.getVersionInfoJson();
+        }
+
+        @JavascriptInterface
+        public String getAppUpdateState() {
+            if (!currentPageIsAppOrigin || appUpdateManager == null) {
+                return "{}";
+            }
+            return appUpdateManager.getStateJson();
+        }
+
+        @JavascriptInterface
+        public void checkAppUpdate(boolean manual) {
+            runOnUiThread(() -> {
+                if (isAppPage() && appUpdateManager != null) {
+                    appUpdateManager.checkForUpdate(manual);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void startAppUpdateDownload() {
+            runOnUiThread(() -> {
+                if (isAppPage() && appUpdateManager != null) {
+                    appUpdateManager.startDownload();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void cancelAppUpdateDownload() {
+            runOnUiThread(() -> {
+                if (isAppPage() && appUpdateManager != null) {
+                    appUpdateManager.cancelDownload();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void installAppUpdate() {
+            runOnUiThread(() -> {
+                if (isAppPage() && appUpdateManager != null) {
+                    appUpdateManager.installDownloadedApk(MainActivity.this, unknownSourcesLauncher);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void dismissAppUpdate(boolean ignoreVersion) {
+            runOnUiThread(() -> {
+                if (isAppPage() && appUpdateManager != null) {
+                    appUpdateManager.dismissPrompt(ignoreVersion);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void openUpdateExternalUrl(String url) {
+            runOnUiThread(() -> {
+                if (isAppPage() && appUpdateManager != null) {
+                    appUpdateManager.openExternalUrl(MainActivity.this, url);
+                }
+            });
         }
     }
 
@@ -862,6 +962,18 @@ public class MainActivity extends ComponentActivity {
         });
     }
 
+    private void dispatchAppUpdateStateToWeb(String stateJson) {
+        runOnUiThread(() -> {
+            if (webView != null && isAppPage()) {
+                webView.evaluateJavascript(
+                        "window.dispatchEvent(new CustomEvent('ji:app-update-state',{detail:"
+                                + stateJson
+                                + "}));",
+                        null);
+            }
+        });
+    }
+
     private void scheduleRestAlarm(
             long endAtEpochMs,
             String exerciseName,
@@ -952,7 +1064,10 @@ public class MainActivity extends ComponentActivity {
     }
 
     private boolean isAppPage() {
-        String current = webView == null ? null : webView.getUrl();
+        return isAppUrl(webView == null ? null : webView.getUrl());
+    }
+
+    private static boolean isAppUrl(String current) {
         if (current == null) {
             return false;
         }
@@ -1244,6 +1359,11 @@ public class MainActivity extends ComponentActivity {
     protected void onDestroy() {
         RestAlertService.setAlertStateListener(null);
         mainHandler.removeCallbacks(splashTimeoutRunnable);
+        mainHandler.removeCallbacks(autoUpdateCheckRunnable);
+        if (appUpdateManager != null) {
+            appUpdateManager.release();
+            appUpdateManager = null;
+        }
         finishFileChooser(null, true);
         if (pullToRefresh != null) {
             pullToRefresh.release();

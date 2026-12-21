@@ -1,0 +1,223 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.title {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-heading-small);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-heading);
+}
+
+.closeButton {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-circle);
+  background: var(--raised);
+  color: var(--ink);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.closeButton:focus-visible {
+  outline: var(--focus-width) solid var(--primary);
+  outline-offset: 2px;
+}
+
+.closeButton svg {
+  width: 18px;
+  height: 18px;
+}
+
+@media (hover: hover) {
+  .closeButton:hover {
+    background: var(--primary);
+    color: var(--button-hover-foreground);
+  }
+}
+
+.body {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.versionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.versionPair {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.currentBadge,
+.latestBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-label);
+  font-size: var(--font-small);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-bold);
+  line-height: 1;
+}
+
+.currentBadge {
+  background: var(--raised);
+  color: var(--muted);
+}
+
+.latestBadge {
+  background: var(--primary);
+  color: var(--button-hover-foreground);
+}
+
+.arrow {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.sizeLabel {
+  color: var(--muted);
+  font-size: var(--font-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.notesCard {
+  display: grid;
+  gap: var(--space-2);
+  max-height: 36dvh;
+  overflow-y: auto;
+  padding: var(--space-4);
+  border-radius: var(--radius-group);
+  background: var(--raised);
+}
+
+.notesHeading {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--font-small);
+  font-weight: var(--weight-bold);
+}
+
+.notesList {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
+}
+
+.notice {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-group);
+  background: var(--raised);
+  color: var(--ink);
+  font-size: var(--font-small);
+  line-height: var(--leading-body);
+}
+
+.errorNotice {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-group);
+  background: var(--negative-bg);
+  color: var(--negative);
+  font-size: var(--font-small);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-body);
+}
+
+.progressSection {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-group);
+  background: var(--raised);
+}
+
+.progressMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--font-small);
+}
+
+.progressLabel {
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+}
+
+.progressNumbers {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-label);
+  background: var(--surface);
+  appearance: none;
+}
+
+.progress::-webkit-progress-bar {
+  border-radius: var(--radius-label);
+  background: var(--surface);
+}
+
+.progress::-webkit-progress-value {
+  border-radius: var(--radius-label);
+  background: var(--primary);
+  transition: width var(--motion-feedback) var(--ease-out);
+}
+
+.progress::-moz-progress-bar {
+  border-radius: var(--radius-label);
+  background: var(--primary);
+}
+
+.actions {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-1);
+}
+
+.secondaryActions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .closeButton,
+  .progress::-webkit-progress-value {
+    transition: none;
+  }
+}

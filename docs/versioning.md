@@ -53,6 +53,6 @@ gh workflow run release.yml --repo DaYZ316/Ji --ref main -f version=0.0.1
 更新日志缺失、版本不一致或标签指向其他提交时发布失败。
 已有正式 Release 不覆盖；同一提交已有标签但没有 Release 时允许补建。
 预发布版本标记为 GitHub prerelease。发布任务使用 GitHub 自动提供的 Token，不在仓库保存个人 Token。
-Release 的 Assets 统一承载对应版本的 Android 安装包：仓库配置 Android 签名 Secrets（见[开发环境](development.md#android-应用webview-壳)）时自动上传正式签名 `ji-android-<版本>-webview.apk` 与 `.aab`；未配置签名 Secrets 时自动上传可共存安装的 `ji-android-<版本>-dev-webview.apk`。已有 Release 补传或替换安装包可单独手动触发 `android-release-assets.yml` 并传入标签名。
+Release 的 Assets 统一承载对应版本的 Android 安装包：仓库配置 Android 签名 Secrets（见[开发环境](development.md#android-应用webview-壳)）时自动上传正式签名 `ji-android-<版本>-webview.apk` 与 `.aab`；未配置签名 Secrets 时自动上传可共存安装的 `ji-android-<版本>-dev-webview.apk`。若同时配置了仅限公开仓的 `JI_PUBLIC_RELEASES_TOKEN`，正式签名 `.apk`、`release-manifest.json` 与附带 SHA-256 的中文说明还会自动同步至零源码公开分发仓 `DaYZ316/Ji-releases` 供应用内自动更新。已有 Release 补传或替换安装包可单独手动触发 `android-release-assets.yml` 并传入标签名。
 
 发布记录不可原地改写；新的修复使用新版本。提交规范见[Git 协作](git-workflow.md)。

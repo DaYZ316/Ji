@@ -21,6 +21,7 @@ import { FlywayDetailPage } from '@/pages/users/FlywayDetailPage'
 import { NotFoundPage } from '@/pages/not-found/NotFoundPage'
 import { restoreSession } from '@/shared/api/client'
 import { MobileNavigation } from '@/shared/layout/MobileNavigation'
+import { AppUpdateSheet } from '@/shared/ui/AppUpdateSheet'
 import { GlobalScrollbar } from '@/shared/ui/GlobalScrollbar'
 import { PageExitConfirmHost } from '@/shared/ui/PageExitConfirmHost'
 import { PageTransition } from '@/shared/ui/PageTransition'
@@ -566,6 +567,7 @@ export function App() {
           <Route path="/membership" element={<MembershipPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </PageTransition>
+        <AppUpdateSheet />
       </ApplicationProviders>
     </BrowserRouter>
   )

@@ -5,7 +5,25 @@ plugins {
 def appVersion = rootProject.file('../VERSION').exists()
         ? rootProject.file('../VERSION').text.trim()
         : '0.0.0'
+
+def computeVersionCode = { String version ->
+    def clean = version.replaceFirst(/^v/, '').replaceFirst(/[-+].*$/, '')
+    def parts = clean.tokenize('.')
+    if (parts.size() >= 3 && parts[0].isInteger() && parts[1].isInteger() && parts[2].isInteger()) {
+        int major = parts[0].toInteger()
+        int minor = parts[1].toInteger()
+        int patch = parts[2].toInteger()
+        return Math.max(8, major * 100000 + minor * 1000 + patch * 10)
+    }
+    return 8
+}
+
+def overrideVersionCode = findProperty('ji.versionCode')
+def appVersionCode = overrideVersionCode != null && overrideVersionCode.toString().isInteger()
+        ? overrideVersionCode.toString().toInteger()
+        : computeVersionCode(appVersion)
 def startUrl = (findProperty('ji.startUrl') ?: 'https://frontend-rho-hazel-40.vercel.app/training').toString()
+def updateRepo = (findProperty('ji.updateRepo') ?: 'DaYZ316/Ji-releases').toString()
 def signingKeystore = System.getenv('JI_KEYSTORE_PATH')
 def signingStorePassword = System.getenv('JI_KEYSTORE_PASSWORD')
 def signingKeyAlias = System.getenv('JI_KEY_ALIAS') ?: 'ji'
@@ -19,9 +37,12 @@ android {
         applicationId 'app.ji.training'
         minSdk 24
         targetSdk 36
-        versionCode 8
+        versionCode appVersionCode
         versionName appVersion
         buildConfigField 'String', 'START_URL', "\"${startUrl}\""
+        buildConfigField 'String', 'UPDATE_REPO', "\"${updateRepo}\""
+        buildConfigField 'String', 'UPDATE_API_URL', "\"https://api.github.com/repos/${updateRepo}/releases/latest\""
+        buildConfigField 'String', 'UPDATE_RELEASES_URL', "\"https://github.com/${updateRepo}/releases/latest\""
     }
 
     signingConfigs {

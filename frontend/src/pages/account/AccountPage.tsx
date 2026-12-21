@@ -31,6 +31,13 @@ import { ConnectionsLoading, SecurityLoading, SettingsEntryLoading } from './Set
 import { OAuthBindings } from './OAuthBindings'
 import { AccountNavigation } from './AccountNavigation'
 import { setTheme, usePreferences } from '@/shared/lib/preferences'
+import {
+  checkAppUpdate,
+  getAppVersionInfo,
+  isUpdateAvailableStatus,
+  openAppUpdateSheet,
+  useAppUpdate,
+} from '@/shared/lib/appUpdate'
 import { getLocale, setLocale } from '@/shared/i18n/i18n'
 import { transitionLanguage } from '@/shared/ui/startup/transitionLanguage'
 import styles from './AccountPage.module.css'
@@ -60,14 +67,20 @@ export function AccountPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { theme } = usePreferences()
+  const appUpdate = useAppUpdate()
+  const appVersionInfo = appUpdate.supported ? getAppVersionInfo() : null
+  const updateAvailable = isUpdateAvailableStatus(appUpdate.state?.status)
   const locale = getLocale()
   const toast = useToast()
   const [operation, setOperation] = useState<
     'password' | 'logout' | 'export' | 'oauth' | 'ai' | 'training-sound' | null
   >(null)
-  const handleTrainingSoundBusy = useCallback((saving: boolean) => {
-    setOperation((prev) => (saving ? 'training-sound' : prev === 'training-sound' ? null : prev))
-  }, [])
+  const handleTrainingSoundBusy = useCallback(
+    (saving: boolean) => {
+      setOperation((prev) => (saving ? 'training-sound' : prev === 'training-sound' ? null : prev))
+    },
+    [setOperation],
+  )
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const busy = operation !== null
   const sections = [
@@ -464,6 +477,50 @@ export function AccountPage() {
                   ))}
                 </div>
               </div>
+              {appUpdate.supported && appVersionInfo && (
+                <div className={`${workspace.preferenceRow} ${styles.preferenceRow}`}>
+                  <div>
+                    <div className={styles.versionHeading}>
+                      <strong>{accountText(($) => $.settings.appVersion)}</strong>
+                      {updateAvailable && appUpdate.state?.latestVersion && (
+                        <span className={styles.versionBadge}>
+                          {accountText(($) => $.settings.newVersionBadge, {
+                            version: appUpdate.state.latestVersion,
+                          })}
+                        </span>
+                      )}
+                    </div>
+                    <p>
+                      {accountText(($) => $.settings.appVersionNote, {
+                        version: appVersionInfo.versionName,
+                      })}
+                    </p>
+                  </div>
+                  <div className={styles.versionAction}>
+                    {updateAvailable ? (
+                      <Button
+                        variant="accent"
+                        size="sm"
+                        width="compact"
+                        onClick={openAppUpdateSheet}
+                      >
+                        {accountText(($) => $.settings.viewUpdate)}
+                      </Button>
+                    ) : (
+                      <LoadingButton
+                        variant="secondary"
+                        size="sm"
+                        width="compact"
+                        busy={appUpdate.state?.status === 'checking'}
+                        busyLabel={accountText(($) => $.settings.checkingUpdate)}
+                        onClick={() => checkAppUpdate(true)}
+                      >
+                        {accountText(($) => $.settings.checkUpdate)}
+                      </LoadingButton>
+                    )}
+                  </div>
+                </div>
+              )}
             </section>
           </div>
           <div

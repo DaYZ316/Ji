@@ -431,7 +431,7 @@ UP。更新环境变量后要创建新部署，Render 的 Restart service
 
 [android/](../android) 是单 Activity 的 WebView 应用，直接加载已部署网页，不维护独立原生客户端，也不跳转外部浏览器。登录、计划、动作库、AI 与账号管理都随网页当前版本提供，无需逐页移植。
 
-- 包名 `app.ji.training`；debug 包带 `.dev` 后缀，可与旧安装包共存。版本名取根目录 `VERSION`，`versionCode` 从 3 递增；最低 Android 7.0（API 24），`compileSdk` / `targetSdk` 36。
+- 包名 `app.ji.training`；debug 包带 `.dev` 后缀，可与旧安装包共存。版本名取根目录 `VERSION`，`versionCode` 由 SemVer 自动单调派生（`major * 100000 + minor * 1000 + patch * 10`，如 `0.5.7` 对应 `5070`，可用 `-Pji.versionCode=...` 覆盖）；最低 Android 7.0（API 24），`compileSdk` / `targetSdk` 36。
 - 启动地址默认 `https://frontend-rho-hazel-40.vercel.app/training`，构建时可用 `-Pji.startUrl=...` 覆盖；debug 包允许明文，模拟器可指向 `http://10.0.2.2:5173`。
 - 页面内的 http / https 链接始终留在应用内；`mailto:`、`tel:` 等交给系统处理。返回键先回退网页历史，再退出应用。
 - 屏幕方向锁定为竖屏双向（`android:screenOrientation="sensorPortrait"`）：禁用横屏模式与系统横屏旋转建议按钮，同时支持手机倒置 180° 自动翻转；结合 `configChanges` 避免翻转时重建 Activity 或重载网页。
@@ -441,6 +441,7 @@ UP。更新环境变量后要创建新部署，Render 的 Restart service
 - 启动样式与图标封装：接入 `androidx.core:core-splashscreen`，冷启动显示与网页 `--ground` 一致的纯色底与双主题居中矢量 Logo（`ic_splash_logo`），保持至 WebView 首帧可见（最长 1800ms 兜底）后 180ms 轻淡出（减少动态时直接退出）；桌面图标提供 Android 8+ Adaptive Icon（`ic_launcher_foreground` / `ic_launcher_monochrome` 配纯净 `#F7F8FA` 底色 `icLauncherBackground`）与纯净重绘的旧版方形/圆形 mipmap 及 `store_icon.png`；组间休息通知使用透明底单色矢量 `ic_stat_ji`。
 - 登录沿用网页现有的 CSRF、访问令牌与刷新 Cookie。Google 会拒绝在 WebView 内完成 OAuth，需要 Google 登录时应使用外部浏览器；用户名密码与 GitHub 流程不受此限制。
 - 后台休息响铃与快捷键关闭：`MainActivity` 通过 `JiNative`（`scheduleRestTimerV2`、`handlesRestAudioNatively`、`isRestAlertActive`、`vibratePattern`、`setWorkoutForeground`、`stopRestAlert` 等）由 `RestAlertService`（`mediaPlayback` 前台服务）在组间休息期间以静默实时倒计时通知保活，配合 `AlarmManager`（优先 `setAlarmClock`）、`Handler` 双重唤醒及 `RestTimerReceiver` 过渡 `PARTIAL_WAKE_LOCK` 在后台与熄屏下统一播报 3-2-1 倒数、到点音色与 `USAGE_ALARM` 震动；佩戴耳机时自动切换 `USAGE_MEDIA` 独占耳机输出（蓝牙耳机附加前导缓冲防吞音），未连耳机保持 `USAGE_ALARM`；循环提醒期间支持音量键（`+ / -`）、电源键锁屏、耳机媒体键、通知栏「关闭提示」或划掉通知立即停止。
+- 自动检查更新与纯发布公开仓：`AppUpdateManager` 从零源码公开分发仓库 `DaYZ316/Ji-releases`（可通过 `-Pji.updateRepo=...` 覆盖）的 Releases API 检查正式版本，携带 `If-None-Match` ETag 缓存（304 复用不消耗限额），首屏可见 2.5 秒后按 6 小时冷却静默检查，支持忽略版本记忆、域名白名单重定向校验、流式下载进度、SHA-256 完整性校验、`FileProvider` 安装及 Android 8+「允许安装未知应用」授权后自动续装。前端仅在 `JiShell` 桥接可用时挂载 `AppUpdateSheet`（训练执行页暂缓自动弹出）并在「设置 → 外观与语言 → 应用版本」提供手动检查入口。
 - 工具链位于仓库外 `~/.ji-android`（JDK 17、Android SDK 36）。签名密钥 `~/.ji-android/ji-release.keystore` 与密码文件同目录，均不提交。
 
 构建 debug 包：
@@ -468,7 +469,7 @@ export JI_KEY_PASSWORD="$JI_KEYSTORE_PASSWORD"
 ~/.ji-android/android-sdk/platform-tools/adb install -r android/app/build/outputs/apk/release/app-release.apk
 ```
 
-发版安装包统一放到对应 GitHub Release 的 **Assets** 中：[release.yml](../.github/workflows/release.yml) 创建 Release 后会自动调用 [android-release-assets.yml](../.github/workflows/android-release-assets.yml) 构建并上传安装包（也可单独手动触发 `android-release-assets.yml` 为已有标签补传）。若在仓库 Actions Secrets 配置 `JI_ANDROID_KEYSTORE_BASE64`（`base64 -w0 ~/.ji-android/ji-release.keystore`）、`JI_ANDROID_KEYSTORE_PASSWORD`、`JI_ANDROID_KEY_ALIAS`（默认 `ji`）与 `JI_ANDROID_KEY_PASSWORD`，将自动产出正式签名 `apk` / `aab`；未配置时自动产出可共存安装的 `dev` 体验包。
+发版安装包统一放到对应 GitHub Release 的 **Assets** 中：[release.yml](../.github/workflows/release.yml) 创建 Release 后会自动调用 [android-release-assets.yml](../.github/workflows/android-release-assets.yml) 构建并上传安装包（也可单独手动触发 `android-release-assets.yml` 为已有标签补传）。若在仓库 Actions Secrets 配置 `JI_ANDROID_KEYSTORE_BASE64`（`base64 -w0 ~/.ji-android/ji-release.keystore`）、`JI_ANDROID_KEYSTORE_PASSWORD`、`JI_ANDROID_KEY_ALIAS`（默认 `ji`）与 `JI_ANDROID_KEY_PASSWORD`，将自动产出正式签名 `apk` / `aab`；未配置时自动产出可共存安装的 `dev` 体验包。配置最小权限 Secret `JI_PUBLIC_RELEASES_TOKEN`（Fine-grained PAT，仅授权公开仓 `DaYZ316/Ji-releases` 的 `Contents: Read and write`）后，正式签名包还会通过 [sync-public-release.mjs](../scripts/sync-public-release.mjs) 自动同步 `.apk`、`release-manifest.json` 与附带 SHA-256 校验的中文说明到公开分发仓（不推送任何源码与 `.aab`）。
 
 `frontend/public/.well-known/assetlinks.json` 仅保留给已安装的旧 TWA 包；WebView 应用不依赖它。更换签名密钥时仍应同步更新指纹，避免旧包退化为 Custom Tab。真机需验证登录、键盘、状态栏 / 手势条安全区、返回键与锁屏后的计时；这些只在实际设备可用时验证。
 

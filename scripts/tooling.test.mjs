@@ -7,6 +7,7 @@ import {validateCommit} from './check-commit.mjs';
 import {checkVersions, parseVersion, releaseNotes, setVersion} from './version.mjs';
 import {brokenLinks} from './check-docs.mjs';
 import {checkReleaseTarget} from './release.mjs';
+import {buildPublicReleaseBody, buildReleaseManifest} from './sync-public-release.mjs';
 
 test('中文 Conventional Commits 支持范围、破坏性标记和正文', () => {
   for (const message of ['chore: 初始化迹项目框架及版本管理', 'feat(training)!: 修改训练记录结构\n\nBREAKING CHANGE: 需要迁移记录', 'fix: 修复 Token 失效']) {
@@ -89,4 +90,31 @@ test('发布禁止覆盖，允许为同一提交已有标签补建 Release', () 
   assert.equal(checkReleaseTarget('abc', 'abc', false), 'resume');
   assert.throws(() => checkReleaseTarget('abc', 'def', false), /其他提交/);
   assert.throws(() => checkReleaseTarget('abc', 'abc', true), /禁止覆盖/);
+});
+
+test('公开分发清单与校验附注保持幂等且校验字段', () => {
+  const sha = 'A'.repeat(64);
+  const manifest = buildReleaseManifest({
+    version: '0.5.7',
+    versionCode: 5070,
+    tagName: 'v0.5.7',
+    publishedAt: '2026-12-21T10:00:00Z',
+    notes: '- 优化后台提醒',
+    apkName: 'ji-android-0.5.7-webview.apk',
+    apkSize: 2621440,
+    apkSha256: sha,
+  });
+  assert.equal(manifest.versionCode, 5070);
+  assert.equal(manifest.apk.sha256, 'a'.repeat(64));
+  assert.throws(() => buildReleaseManifest({...manifest, apkName: 'bad.aab', apkSize: 10, apkSha256: sha}));
+  assert.throws(() => buildReleaseManifest({...manifest, apkName: 'ok.apk', apkSize: 10, apkSha256: 'short'}));
+
+  const body = buildPublicReleaseBody('- 优化后台提醒\n\n### 安装包校验\n\n旧内容', {
+    apkName: 'ji-android-0.5.7-webview.apk',
+    apkSize: 2621440,
+    apkSha256: sha,
+  });
+  assert.equal((body.match(/### 安装包校验/g) ?? []).length, 1);
+  assert.match(body, /2\.50 MB/);
+  assert.match(body, new RegExp(`\`${'a'.repeat(64)}\``));
 });
