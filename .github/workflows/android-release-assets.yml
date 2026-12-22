@@ -114,32 +114,24 @@ jobs:
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: 准备 Node.js 24（同步公开分发仓）
-        if: steps.build_assets.outputs.signed == 'true' && env.HAS_PUBLIC_TOKEN == 'true'
-        env:
-          HAS_PUBLIC_TOKEN: ${{ secrets.JI_PUBLIC_RELEASES_TOKEN != '' }}
+      - name: 准备 Node.js 24（生成分发清单与校验说明）
+        if: steps.build_assets.outputs.signed == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
 
-      - name: 同步正式安装包到公开分发仓
+      - name: 上传发布清单并写入 SHA-256 校验说明
         if: steps.build_assets.outputs.signed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          PUBLIC_GH_TOKEN: ${{ secrets.JI_PUBLIC_RELEASES_TOKEN }}
-          PUBLIC_REPO: DaYZ316/Ji-releases
+          PUBLIC_REPO: ${{ github.repository }}
           TARGET_TAG: ${{ inputs.tag }}
           APK_PATH: ${{ steps.build_assets.outputs.apk_path }}
           VERSION_CODE: ${{ steps.build_assets.outputs.version_code }}
         run: |
           set -euo pipefail
-          if [ -z "$PUBLIC_GH_TOKEN" ]; then
-            echo "::notice::未配置 JI_PUBLIC_RELEASES_TOKEN，跳过同步到公开分发仓 ${PUBLIC_REPO}。"
-            exit 0
-          fi
-
-          META_JSON="$RUNNER_TEMP/private-release.json"
-          NOTES_FILE="$RUNNER_TEMP/private-release-notes.md"
+          META_JSON="$RUNNER_TEMP/release-meta.json"
+          NOTES_FILE="$RUNNER_TEMP/release-notes.md"
           gh release view "$TARGET_TAG" --repo "$GITHUB_REPOSITORY" \
             --json name,body,isPrerelease,publishedAt > "$META_JSON"
 
@@ -153,4 +145,4 @@ jobs:
 
       - name: 清理临时密钥与元数据文件
         if: always()
-        run: rm -f "$RUNNER_TEMP/ji-release.keystore" "$RUNNER_TEMP/private-release.json" "$RUNNER_TEMP/private-release-notes.md"
+        run: rm -f "$RUNNER_TEMP/ji-release.keystore" "$RUNNER_TEMP/release-meta.json" "$RUNNER_TEMP/release-notes.md"

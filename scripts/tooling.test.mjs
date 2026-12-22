@@ -99,12 +99,13 @@ test('公开分发清单与校验附注保持幂等且校验字段', () => {
     versionCode: 5070,
     tagName: 'v0.5.7',
     publishedAt: '2026-12-21T10:00:00Z',
-    notes: '- 优化后台提醒',
+    notes: '- 优化后台提醒\n\n### 安装包校验\n\n旧校验',
     apkName: 'ji-android-0.5.7-webview.apk',
     apkSize: 2621440,
     apkSha256: sha,
   });
   assert.equal(manifest.versionCode, 5070);
+  assert.equal(manifest.notes, '- 优化后台提醒');
   assert.equal(manifest.apk.sha256, 'a'.repeat(64));
   assert.throws(() => buildReleaseManifest({...manifest, apkName: 'bad.aab', apkSize: 10, apkSha256: sha}));
   assert.throws(() => buildReleaseManifest({...manifest, apkName: 'ok.apk', apkSize: 10, apkSha256: 'short'}));

@@ -23,7 +23,7 @@ def appVersionCode = overrideVersionCode != null && overrideVersionCode.toString
         ? overrideVersionCode.toString().toInteger()
         : computeVersionCode(appVersion)
 def startUrl = (findProperty('ji.startUrl') ?: 'https://frontend-rho-hazel-40.vercel.app/training').toString()
-def updateRepo = (findProperty('ji.updateRepo') ?: 'DaYZ316/Ji-releases').toString()
+def updateRepo = (findProperty('ji.updateRepo') ?: 'DaYZ316/Ji').toString()
 def signingKeystore = System.getenv('JI_KEYSTORE_PATH')
 def signingStorePassword = System.getenv('JI_KEYSTORE_PASSWORD')
 def signingKeyAlias = System.getenv('JI_KEY_ALIAS') ?: 'ji'

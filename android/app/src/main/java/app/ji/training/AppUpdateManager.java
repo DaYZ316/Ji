@@ -42,7 +42,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * 基于公开分发仓库 Releases 的 Android 应用内自动更新管理器：
+ * 基于 GitHub Releases 的 Android 应用内自动更新管理器：
  * 负责 ETag 静默检查、SemVer 比对、流式下载、SHA-256 完整性校验与系统安装器唤起。
  */
 public final class AppUpdateManager {

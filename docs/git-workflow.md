@@ -2,7 +2,7 @@
 
 ## 仓库与分支
 
-目标仓库为 DaYZ316/Ji，保持私有，默认分支 main。
+目标仓库为 DaYZ316/Ji，已公开，默认分支 main。
 默认直接在 `main` 上完成用户授权的提交和推送；只有用户明确要求时才创建或切换到短期分支，例如
 feat/manual-plan、fix/health-check、docs/onboarding。
 PR 使用 Squash 合并，最终提交标题沿用符合规范的中文 PR 标题。

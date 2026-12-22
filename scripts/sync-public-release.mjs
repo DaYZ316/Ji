@@ -18,6 +18,12 @@ function formatMegabytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+function stripChecksumSection(notes) {
+  const raw = String(notes ?? '').replace(/\r/g, '').trim();
+  const headingIndex = raw.indexOf(CHECKSUM_HEADING);
+  return (headingIndex >= 0 ? raw.slice(0, headingIndex) : raw).trim();
+}
+
 export function buildReleaseManifest({
   version,
   versionCode,
@@ -50,7 +56,7 @@ export function buildReleaseManifest({
     versionCode: parsedCode,
     tagName,
     publishedAt: publishedAt || new Date().toISOString(),
-    notes: String(notes ?? '').trim(),
+    notes: stripChecksumSection(notes),
     apk: {
       name: apkName,
       size: apkSize,
@@ -60,9 +66,7 @@ export function buildReleaseManifest({
 }
 
 export function buildPublicReleaseBody(notes, {apkName, apkSize, apkSha256}) {
-  const raw = String(notes ?? '').replace(/\r/g, '').trim();
-  const headingIndex = raw.indexOf(CHECKSUM_HEADING);
-  const cleanNotes = (headingIndex >= 0 ? raw.slice(0, headingIndex) : raw).trim();
+  const cleanNotes = stripChecksumSection(notes);
   const normalizedHash = apkSha256.toLowerCase();
   const section = [
     CHECKSUM_HEADING,
@@ -95,7 +99,7 @@ function releaseExists(publicRepo, tagName, token) {
 function syncPublicRelease() {
   const env = process.env;
   const tagName = (env.TARGET_TAG ?? '').trim();
-  const publicRepo = (env.PUBLIC_REPO ?? 'DaYZ316/Ji-releases').trim();
+  const publicRepo = (env.PUBLIC_REPO || env.GITHUB_REPOSITORY || 'DaYZ316/Ji').trim();
   const token = (env.PUBLIC_GH_TOKEN || env.GH_TOKEN || '').trim();
   const apkPath = (env.APK_PATH ?? '').trim();
   const versionCode = (env.VERSION_CODE ?? '').trim();
