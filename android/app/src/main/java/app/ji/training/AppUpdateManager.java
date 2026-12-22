@@ -31,8 +31,11 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -222,12 +225,14 @@ public final class AppUpdateManager {
         String etag = prefs.getString(KEY_ETAG, "");
         HttpURLConnection conn = null;
         try {
-            conn = openValidatedConnection(BuildConfig.UPDATE_API_URL, CHECK_READ_TIMEOUT_MS, true);
-            conn.setRequestProperty("Accept", "application/vnd.github+json");
-            conn.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
+            Map<String, String> headers = new LinkedHashMap<>();
+            headers.put("Accept", "application/vnd.github+json");
+            headers.put("X-GitHub-Api-Version", "2022-11-28");
             if (!etag.isEmpty() && !cachedJson.isEmpty()) {
-                conn.setRequestProperty("If-None-Match", etag);
+                headers.put("If-None-Match", etag);
             }
+            conn = openValidatedConnection(
+                    BuildConfig.UPDATE_API_URL, CHECK_READ_TIMEOUT_MS, headers);
 
             int code = conn.getResponseCode();
             String releaseJsonStr;
@@ -265,7 +270,7 @@ public final class AppUpdateManager {
             applyParsedRelease(releaseJsonStr, isManual, now);
         } catch (SocketTimeoutException e) {
             handleCheckError(isManual, "timeout");
-        } catch (IOException | JSONException e) {
+        } catch (IOException | JSONException | RuntimeException e) {
             handleCheckError(isManual, "network");
         } finally {
             if (conn != null) {
@@ -454,8 +459,9 @@ public final class AppUpdateManager {
         InputStream in = null;
         FileOutputStream out = null;
         try {
-            conn = openValidatedConnection(targetUrl, DOWNLOAD_READ_TIMEOUT_MS, true);
-            conn.setRequestProperty("Accept", "application/octet-stream");
+            Map<String, String> headers = new LinkedHashMap<>();
+            headers.put("Accept", "application/octet-stream");
+            conn = openValidatedConnection(targetUrl, DOWNLOAD_READ_TIMEOUT_MS, headers);
             int code = conn.getResponseCode();
             if (code < 200 || code >= 300) {
                 failDownload(code == 403 || code == 429 ? "rate_limited" : "network");
@@ -556,7 +562,7 @@ public final class AppUpdateManager {
             //noinspection ResultOfMethodCallIgnored
             partFile.delete();
             failDownload("timeout");
-        } catch (IOException | NoSuchAlgorithmException e) {
+        } catch (IOException | NoSuchAlgorithmException | RuntimeException e) {
             //noinspection ResultOfMethodCallIgnored
             partFile.delete();
             failDownload(isStorageError(e) ? "storage" : "network");
@@ -802,8 +808,10 @@ public final class AppUpdateManager {
     private String fetchManifestSha256(String url) {
         HttpURLConnection conn = null;
         try {
-            conn = openValidatedConnection(url, CHECK_READ_TIMEOUT_MS, true);
-            if (conn.getResponseCode() < 200 || conn.getResponseCode() >= 300) {
+            conn = openValidatedConnection(
+                    url, CHECK_READ_TIMEOUT_MS, Collections.emptyMap());
+            int code = conn.getResponseCode();
+            if (code < 200 || code >= 300) {
                 return "";
             }
             String body = readBoundedString(conn.getInputStream(), 256 * 1024);
@@ -814,7 +822,7 @@ public final class AppUpdateManager {
             }
             String sha = apk.optString("sha256", "").trim().toLowerCase(Locale.ROOT);
             return sha.matches("[a-f0-9]{64}") ? sha : "";
-        } catch (IOException | JSONException ignored) {
+        } catch (IOException | JSONException | RuntimeException ignored) {
             return "";
         } finally {
             if (conn != null) {
@@ -824,7 +832,7 @@ public final class AppUpdateManager {
     }
 
     private HttpURLConnection openValidatedConnection(
-            String initialUrl, int readTimeoutMs, boolean followRedirects) throws IOException {
+            String initialUrl, int readTimeoutMs, Map<String, String> headers) throws IOException {
         String current = initialUrl;
         for (int i = 0; i <= MAX_REDIRECTS; i++) {
             if (!isAllowedHttpsUrl(current)) {
@@ -835,8 +843,13 @@ public final class AppUpdateManager {
             conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
             conn.setReadTimeout(readTimeoutMs);
             conn.setRequestProperty("User-Agent", "Ji-Android/" + getCurrentVersion());
-            if (!followRedirects) {
-                return conn;
+            if (headers != null) {
+                for (Map.Entry<String, String> entry : headers.entrySet()) {
+                    if (i > 0 && "If-None-Match".equalsIgnoreCase(entry.getKey())) {
+                        continue;
+                    }
+                    conn.setRequestProperty(entry.getKey(), entry.getValue());
+                }
             }
             int code = conn.getResponseCode();
             if (code == HttpURLConnection.HTTP_MOVED_PERM
