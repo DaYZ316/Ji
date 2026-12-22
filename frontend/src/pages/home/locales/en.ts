@@ -483,8 +483,8 @@ export default {
   },
   faq: {
     title: 'Frequently asked questions',
-    q1: 'How is Ji different from a fitness course app?',
-    a1: 'Ji sells no video programs and has no social feeds or leaderboards. It is built for lifters who plan their own workouts or move from paper notebooks, connecting planning, rest timers, overload, nutrition, and metabolic calibration in one place.',
+    q1: 'How is 迹 different from a fitness course app?',
+    a1: '迹 sells no video programs and has no social feeds or leaderboards. It is built for lifters who plan their own workouts or move from paper notebooks, connecting planning, rest timers, overload, nutrition, and metabolic calibration in one place.',
     q2: 'Does it work when gym reception is weak?',
     a2: 'During an active workout, logging weights, reps, and rest timers stays responsive even with weak gym reception and syncs automatically once you are back online. Browsing exercises, creating plans, and viewing history require a network connection.',
   },

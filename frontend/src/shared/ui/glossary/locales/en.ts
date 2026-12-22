@@ -65,7 +65,7 @@ export default {
       name: 'Total Daily Energy Expenditure',
       subtitle: 'Daily Burn Baseline & Adaptive Calibration',
       summary:
-        'Total calories burned per day across resting metabolism, daily movement, and training. Ji back-calculates adaptive TDEE from 28 days of logged intake and EMA weight trend',
+        'Total calories burned per day across resting metabolism, daily movement, and training. 迹 back-calculates adaptive TDEE from 28 days of logged intake and EMA weight trend',
       formula: 'Adaptive TDEE ≈ 28-day avg intake − (trend weight change rate × energy equivalent)',
       scale: [
         {
@@ -142,7 +142,7 @@ export default {
       name: 'Planned Deload Week',
       subtitle: 'Structured Fatigue Clearance',
       summary:
-        'A scheduled lower-stress week after 3–7 progressive weeks to dissipate neural and joint fatigue. Ji scales sets and load automatically on workout launch while leaving your base templates intact',
+        'A scheduled lower-stress week after 3–7 progressive weeks to dissipate neural and joint fatigue. 迹 scales sets and load automatically on workout launch while leaving your base templates intact',
       formula: 'Default taper: ~60% working sets × ~80% target load (target RIR raised to 4)',
       scale: [
         {

@@ -8,7 +8,7 @@ export default {
   cancelled: 'Authorization cancelled',
   expired: 'Authorization expired. Start again to continue',
   contextChanged: 'Your login status changed. Start again to continue',
-  identityInUse: 'This connected account is already linked to another Ji account',
+  identityInUse: 'This connected account is already linked to another 迹 account',
   authorizationFailed: 'Couldn’t complete authorization. Start again to continue',
   loginFailed: 'Couldn’t log in with {{provider}}. Try again later',
   disabled: 'This account is disabled. Contact an administrator',

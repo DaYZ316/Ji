@@ -52,7 +52,7 @@ export default {
   membershipFreeNote:
     'Switching to Free revokes the current paid subscription and returns the account to Free (600 one-time welcome credits + 15 daily credits).',
   membershipDirectNote:
-    'Switching to Direct grants permanent BYOK access (0 Ji credit spend) while keeping 1,000 permanent backup official credits and 30 daily credits.',
+    'Switching to Direct grants permanent BYOK access (0 迹 credit spend) while keeping 1,000 permanent backup official credits and 30 daily credits.',
   membershipSave: 'Save membership level',
   membershipSaving: 'Updating membership level…',
   redemptionCodes: {

@@ -117,13 +117,13 @@ export default {
     pointsNote:
       'All Jio features share your available credits. Rolling daily bonus credits are spent first and permanent top-up packs last.',
     directNote:
-      'Permanent Direct pass · Unlimited BYOK access (0 Ji credit spend) plus official backup credits and daily check-in.',
+      'Permanent Direct pass · Unlimited BYOK access (0 迹 credit spend) plus official backup credits and daily check-in.',
   },
   usagePage: {
     title: 'Usage & quota',
-    intro: 'Supplier plan quotas and Ji usage are measured differently',
+    intro: 'Supplier plan quotas and 迹 usage are measured differently',
     back: 'Back to model service settings',
-    tabs: { quota: 'Provider quota', usage: 'Ji usage' },
+    tabs: { quota: 'Provider quota', usage: '迹 usage' },
     loading: 'Loading usage',
     unavailable: 'Usage could not be loaded',
     quota: {
@@ -158,7 +158,7 @@ export default {
       },
     },
     usage: {
-      note: 'Counts only model requests made through Ji with this account, excluding other apps',
+      note: 'Counts only model requests made through 迹 with this account, excluding other apps',
       periods: {
         TODAY: 'Today',
         LAST_7_DAYS: 'Last 7 days',

@@ -9,7 +9,7 @@ export default {
     title: 'Welcome back',
     submit: 'Log in',
     submitting: 'Logging in…',
-    switchPrompt: 'New to Ji?',
+    switchPrompt: 'New to 迹?',
     switchAction: 'Create an account',
     recovery: 'Forgot your password?',
     recoveryUnavailable: 'Self-service password reset isn’t available',
@@ -18,7 +18,7 @@ export default {
     passwordChanged: 'Password changed. Log in with your new password',
   },
   register: {
-    title: 'Start with Ji',
+    title: 'Start with 迹',
     submit: 'Create account',
     submitting: 'Creating your account…',
     switchPrompt: 'Already have an account?',

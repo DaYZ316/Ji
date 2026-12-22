@@ -48,7 +48,7 @@ export default {
     label: 'Notification',
     region: 'Notifications ({hotkey})',
   },
-  brand: { name: 'Ji' },
+  brand: { name: '迹' },
   navigation: {
     main: 'Main navigation',
     home: 'Today',
@@ -123,7 +123,7 @@ export default {
     error: 'Connection failed',
   },
   errors: {
-    network: 'Couldn’t connect to Ji. Try again later',
+    network: 'Couldn’t connect to 迹. Try again later',
     timeout: 'This is taking too long. Try again later',
     invalidResponse: 'Couldn’t load this information. Try again later',
     unknownOutcome: 'Couldn’t confirm the result. Check before trying again',
@@ -135,7 +135,7 @@ export default {
     notFound: 'This item is no longer available',
     conflict: 'This information has changed. Check the latest version before trying again',
     passwordMismatch: 'Passwords don’t match',
-    unavailable: 'Ji is temporarily unavailable. Try again later',
+    unavailable: '迹 is temporarily unavailable. Try again later',
     required: 'Fill in this field',
     format: 'Check the format of this field',
     minLength: 'Use at least {{min}} characters',
@@ -300,7 +300,7 @@ export default {
     downloadingLabel: 'Downloading APK…',
     verifyingLabel: 'Verifying SHA-256 integrity…',
     permissionNote:
-      'Allow Ji to install unknown apps in system settings, then return to continue installing automatically.',
+      'Allow 迹 to install unknown apps in system settings, then return to continue installing automatically.',
     updateNow: 'Update now',
     installNow: 'Install now',
     grantAndInstall: 'Allow & install',

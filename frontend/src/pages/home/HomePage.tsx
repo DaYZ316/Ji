@@ -102,7 +102,7 @@ export function HomePage() {
       </div>
       <div className={styles.footerBottom}>
         <p>
-          © {new Date().getFullYear()} <span lang="zh-CN">迹 Ji</span>
+          © {new Date().getFullYear()} <span lang="zh-CN">迹</span>
         </p>
       </div>
     </div>

@@ -8,7 +8,7 @@ export default {
     description: 'See where you are today and keep track of what changes',
     identity: 'Account overview',
     role: 'Role',
-    joined: 'Joined Ji',
+    joined: 'Joined 迹',
     joinedDays: 'Day <value>{{days}}</value>',
     joinedAt: 'Joined {{date}}',
     tier: 'Membership level',
@@ -62,7 +62,7 @@ export default {
   },
   settings: {
     title: 'Settings',
-    description: 'Make Ji work for you',
+    description: 'Make 迹 work for you',
     sections: 'Personal space navigation',
     appearance: 'Appearance and language',
     trainingSound: 'Training sound',
@@ -199,7 +199,7 @@ export default {
       vibrationNote: 'Toggle independently so haptic alerts still work even when sound is muted',
     },
     foregroundNote:
-      'In the Ji Android app, background and locked rest alerts still ring with your preset, vibration, and loop duration; regular mobile browsers rely on web notifications when hidden',
+      'In the 迹 Android app, background and locked rest alerts still ring with your preset, vibration, and loop duration; regular mobile browsers rely on web notifications when hidden',
     audioUnavailable:
       'Web Audio playback is unavailable in this browser; vibration and system notifications remain active',
   },
@@ -483,7 +483,7 @@ export default {
         dailyQuotaLabel: 'Daily backup (7-day TTL)',
         features: [
           {
-            label: 'Permanent custom third-party model channels (BYOK) with zero Ji credit spend',
+            label: 'Permanent custom third-party model channels (BYOK) with zero 迹 credit spend',
             included: true,
           },
           {
@@ -502,7 +502,7 @@ export default {
         ],
         cautionTitle: 'Setup tip',
         cautionBody:
-          'Built for developers managing their own API keys: primary requests use your provider at zero Ji spend, with official Jio ready as backup',
+          'Built for developers managing their own API keys: primary requests use your provider at zero 迹 spend, with official Jio ready as backup',
       },
     },
     packs: {
@@ -621,12 +621,12 @@ export default {
         {
           question: 'Why do Go and Plus reset every 7 days',
           answer:
-            'Ji training schedules and weekly metabolism calibrations run on a 7-day cadence. Weekly resets let Go (2,000 / 7d) and Plus (7,000 / 7d) provide much higher total allowances while replenishing reliably every week',
+            '迹 training schedules and weekly metabolism calibrations run on a 7-day cadence. Weekly resets let Go (2,000 / 7d) and Plus (7,000 / 7d) provide much higher total allowances while replenishing reliably every week',
         },
         {
           question: 'In what order are credits and top-up packs deducted',
           answer:
-            'Ji follows strict FEFO (First-Expired, First-Out) deduction: 1. 7-day daily bonus credits → 2. Current 7-day subscription cycle credits → 3. Permanent welcome/backup credits → 4. Permanent top-up packs (spent last)',
+            '迹 follows strict FEFO (First-Expired, First-Out) deduction: 1. 7-day daily bonus credits → 2. Current 7-day subscription cycle credits → 3. Permanent welcome/backup credits → 4. Permanent top-up packs (spent last)',
         },
         {
           question: 'What is the difference between Plus and Direct BYOK',
